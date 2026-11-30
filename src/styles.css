@@ -2955,6 +2955,14 @@ h3 {
   gap: 16px;
 }
 
+/* Keep the mobile application heading on one line while Bebas Neue loads. */
+@font-face {
+  font-family: "Application Heading Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold");
+  font-weight: 700;
+  size-adjust: 64%;
+}
+
 .page-hero.application-page-hero {
   padding-top: clamp(24px, 4vw, 42px);
   padding-bottom: clamp(12px, 2vw, 20px);
@@ -5609,6 +5617,7 @@ summary {
   }
 
   .page-hero.application-page-hero .hero-copy h1 {
+    font-family: "Bebas Neue", "Application Heading Fallback", Impact, "Arial Narrow", sans-serif;
     max-width: none;
     font-size: clamp(3rem, 14vw, 4rem);
   }
