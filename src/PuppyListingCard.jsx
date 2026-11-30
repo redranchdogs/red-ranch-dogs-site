@@ -1,6 +1,7 @@
 import { ArrowRight, CirclePlay } from "lucide-react";
 import { litterPuppyStatus } from "./litterPuppyStatus.js";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
+import { puppyCardSizes, responsiveImage } from "./responsiveImage.js";
 
 // Presentation only. All photos, facts, destinations, and video validation
 // remain with the existing PuppyCard source-of-truth flow.
@@ -17,7 +18,7 @@ export default function PuppyListingCard({
     <article className={`puppy-listing-card ${variantClass} litter-puppy-profile is-${tone}`}>
       <figure className="litter-puppy-portrait">
         <PuppyStatusBar status={puppy.status} />
-        {photo ? <img src={photo} alt={`${puppy.name} - ${breed}`} loading="lazy" /> : (
+        {photo ? <img {...responsiveImage(photo, puppyCardSizes)} alt={`${puppy.name} - ${breed}`} loading="lazy" decoding="async" /> : (
           <div className="litter-puppy-photo-placeholder" role="img" aria-label={`${puppy.name} puppy photo coming soon`}>Photo coming soon</div>
         )}
       </figure>

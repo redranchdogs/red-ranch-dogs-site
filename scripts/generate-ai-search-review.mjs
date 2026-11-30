@@ -16,7 +16,7 @@ function extractUrls(sitemap) {
   return [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 }
 
-const app = read("src/App.jsx");
+const app = read("src/App.jsx") + read("src/structuredData.js");
 const robots = read("public/robots.txt");
 const sitemap = read("public/sitemap.xml");
 const llms = read("public/llms.txt");

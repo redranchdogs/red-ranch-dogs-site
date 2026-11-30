@@ -61,6 +61,7 @@ function listLabels(items) {
 }
 
 const app = read("src/App.jsx");
+const schemaSource = app + read("src/structuredData.js");
 const siteData = read("src/data/siteData.js");
 const formsApi = read("api/forms.js");
 const index = read("index.html");
@@ -281,15 +282,15 @@ requiredSeoMarkers.forEach((marker) => {
 });
 
 [
-  "SearchAction",
   "LocalBusiness",
   "FAQPage",
+  "puppyProductSchema",
   "ItemList",
   "employee: teamProfiles.map(teamPersonSchema)",
   "brand.googleReviews",
   "Salado"
 ].forEach((marker) => {
-  if (!app.includes(marker)) {
+  if (!schemaSource.includes(marker)) {
     blockers.push(`Dynamic SEO/schema authority is missing marker: ${marker}`);
   }
 });

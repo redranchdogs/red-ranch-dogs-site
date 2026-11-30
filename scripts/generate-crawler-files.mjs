@@ -1,109 +1,18 @@
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
+import { hasLitterAvailabilityWithoutProfiles, litterCardAvailability } from "../src/litterCardAvailability.js";
 import fs from "node:fs";
 import path from "node:path";
 
+import { breedProfiles, canonicalRoutes as routes, litters, parents, puppies, routeUrl, siteOrigin } from "./public-route-data.mjs";
+
 const root = process.cwd();
-const siteOrigin = "https://www.redranchdogs.com";
-
-function readJson(filePath) {
-  return JSON.parse(fs.readFileSync(path.join(root, filePath), "utf8"));
-}
-
-function isPublic(record = {}) {
-  const visibility = String(record.visibility || "public").trim().toLowerCase();
-  return visibility !== "hidden" && visibility !== "private";
-}
-
-function normalizePath(route) {
-  if (!route || route === "/") return "/";
-  return `/${String(route).replace(/^\/+|\/+$/g, "")}`;
-}
-
-function uniqueRoutes(routes) {
-  const seen = new Set();
-  return routes
-    .map(normalizePath)
-    .filter((route) => {
-      if (seen.has(route)) return false;
-      seen.add(route);
-      return true;
-    });
-}
-
-function routeUrl(route) {
-  return `${siteOrigin}${route === "/" ? "/" : route}`;
-}
+const faqs = JSON.parse(fs.readFileSync(path.join(root, "src/data/faqs.json"), "utf8"))
+  .filter((faq) => faq.question && faq.answer);
 
 function sectionList(items, render) {
   if (!items.length) return "- None currently listed.";
   return items.map(render).join("\n");
 }
-
-const breedProfiles = readJson("src/data/breeds.json").filter(isPublic);
-const puppies = readJson("src/data/puppies.json").filter(isPublic);
-const litters = readJson("src/data/litters.json").filter(isPublic);
-const parents = readJson("src/data/parents.json").filter(isPublic);
-const previousLitters = readJson("src/data/previousLitters.json").filter(isPublic);
-const faqs = readJson("src/data/faqs.json").filter((faq) => faq.question && faq.answer);
-
-const staticRoutes = [
-  "/",
-  "/puppies",
-  "/puppies/available",
-  "/puppies/current-litters",
-  "/puppies/upcoming-litters",
-  "/puppies/previous-litters",
-  "/puppies/what-comes-with-your-puppy",
-  "/puppies/coat-traits",
-  "/puppies/doodle-generations",
-  "/parents",
-  "/parents/mamas",
-  "/parents/studs",
-  "/parents/goldendoodle-parents",
-  "/parents/cavapoo-parents",
-  "/parents/bernedoodle-parents",
-  "/process",
-  "/process/how-it-works",
-  "/process/pricing",
-  "/process/application-and-waitlist",
-  "/process/waitlist",
-  "/process/faq",
-  "/process/pickup-and-delivery",
-  "/stud-services",
-  "/stud-services/our-studs",
-  "/stud-services/reproductive-services",
-  "/stud-services/reproductive-education",
-  "/guardian-program",
-  "/guardian-program/application",
-  "/guardian-program/current-guardian-opportunities",
-  "/guardian-program/faq",
-  "/about",
-  "/about/our-family",
-  "/about/meet-the-team",
-  "/about/reviews",
-  "/contact",
-  "/privacy",
-  "/apply",
-  "/previous-litters",
-  "/previous-litters-goldendoodles",
-  "/previous-litters-bernedoodles",
-  "/previous-litters-cavapoos",
-  "/stop-the-marking",
-];
-
-const routes = uniqueRoutes([
-  ...staticRoutes,
-  guidePath,
-  ...guideArticles.map(articlePath),
-  ...breedProfiles.map((breed) => breed.route),
-  ...puppies.map((puppy) => `/puppies/${puppy.slug}`),
-  ...litters.map((litter) => `/litters/${litter.slug}`),
-  ...litters
-    .filter((litter) => litter.pastPuppyGallery?.images?.length)
-    .map((litter) => `/litters/${litter.slug}/past-puppies`),
-  ...parents.map((parent) => `/parents/${parent.slug}`),
-  ...previousLitters.map((litter) => litter.href),
-]);
 
 const sitemap = [
   '<?xml version="1.0" encoding="UTF-8"?>',
@@ -119,6 +28,9 @@ const upcomingLitters = litters.filter((litter) => {
   return status.includes("planned") || status.includes("upcoming");
 });
 const availablePuppies = puppies.filter((puppy) => String(puppy.status || "").toLowerCase() === "available");
+const availableLittersWithoutProfiles = currentLitters.filter((litter) =>
+  hasLitterAvailabilityWithoutProfiles(litter, puppies.filter((puppy) => puppy.litterSlug === litter.slug))
+);
 
 const llms = `# Red Ranch Dogs
 
@@ -164,6 +76,7 @@ Apply: ${siteOrigin}/apply
 ## Current public status summary
 
 - Available puppy records: ${availablePuppies.length}
+- Litters with confirmed availability and profiles pending: ${availableLittersWithoutProfiles.length}
 - Current litters: ${currentLitters.length}
 - Upcoming or planned litters: ${upcomingLitters.length}
 - Public parent dog profiles: ${parents.length}
@@ -213,9 +126,11 @@ ${sectionList(
 ## Available Puppies
 
 ${sectionList(
-  availablePuppies,
-  (puppy) =>
-    `- ${puppy.name}: ${routeUrl(`/puppies/${puppy.slug}`)}. ${puppy.gender} ${puppy.breed}. Litter: ${puppy.litter}. Go-home: ${puppy.goHomeDate}.`
+  [
+    ...availablePuppies.map((puppy) => `${puppy.name}: ${routeUrl(`/puppies/${puppy.slug}`)}. ${puppy.gender} ${puppy.breed}. Litter: ${puppy.litter}. Go-home: ${puppy.goHomeDate}.`),
+    ...availableLittersWithoutProfiles.map((litter) => `${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. ${litterCardAvailability(litter).label}. ${litter.availabilityNote || ""}`)
+  ],
+  (entry) => `- ${entry}`
 )}
 
 ## Upcoming Litters

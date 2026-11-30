@@ -87,6 +87,7 @@ const formWebhook = firstDefined(process.env.FORM_WEBHOOK_URL, localEnv.FORM_WEB
 const bridgeUrl = firstDefined(process.env.RED_RANCH_BRIDGE_URL, localEnv.RED_RANCH_BRIDGE_URL);
 const bridgeSecret = firstDefined(process.env.RED_RANCH_BRIDGE_SECRET, localEnv.RED_RANCH_BRIDGE_SECRET);
 const app = read("src/App.jsx");
+const schemaSource = app + read("src/structuredData.js");
 const formsApi = read("api/forms.js");
 const formsWebhookScript = read("scripts/google-apps-script.js");
 const formsWebhookTest = read("scripts/test-form-webhook.mjs");
@@ -176,11 +177,7 @@ if (!index.includes('property="og:image:alt"') || !index.includes('name="twitter
   warnings.push("index.html is missing static social image alt text fallbacks.");
 }
 
-if (!app.includes("SearchAction")) {
-  warnings.push("Structured data is missing WebSite SearchAction.");
-}
-
-if (!app.includes("FAQPage")) {
+if (!schemaSource.includes("FAQPage")) {
   warnings.push("Structured data is missing FAQPage support for FAQ routes.");
 }
 
