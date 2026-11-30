@@ -207,7 +207,7 @@ ${guideArticles.map((article) => `- [${article.title}](${siteOrigin}${articlePat
 ${sectionList(
   currentLitters,
   (litter) =>
-    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate}. Go-home: ${litter.goHomeDate}. ${litter.availabilityNote || litter.availabilitySummary || ""}`
+    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate}. ${litter.goHomeWindowPassed ? "Original go-home" : "Go-home"}: ${litter.goHomeDate}. ${litter.availabilityNote || litter.availabilitySummary || ""}`
 )}
 
 ## Available Puppies

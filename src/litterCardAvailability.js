@@ -32,9 +32,10 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
 // Show individual available-puppy prices, or an explicitly confirmed litter
 // price before individual profiles exist. Never infer missing puppy prices.
 export function litterCardPrice(litter, puppies = []) {
-  if (litterCardAvailability(litter, puppies).tone !== "available") return null;
+  const confirmedLitterPrice = puppies.length === 0 && normalize(litter?.status) === "current litter"
+    && litter.birthConfirmed === true && litter.litterPriceConfirmed === true;
+  if (!confirmedLitterPrice && litterCardAvailability(litter, puppies).tone !== "available") return null;
   const available = puppies.filter((puppy) => normalize(puppy.status) === "available");
-  const confirmedLitterPrice = puppies.length === 0 && litter?.litterPriceConfirmed === true;
   if (!available.length && !confirmedLitterPrice) return null;
   const values = confirmedLitterPrice ? [litter.priceRange] : available.map((puppy) => puppy.price);
   const prices = values.map((price) => {
