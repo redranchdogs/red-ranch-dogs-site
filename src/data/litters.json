@@ -232,7 +232,7 @@
     "slug": "beatrix-enzo-planned-2026",
     "name": "Beatrix + Enzo",
     "visibility": "public",
-    "status": "Previous Litter",
+    "status": "Current Litter",
     "archivePuppyProfiles": true,
     "featuredAvailable": false,
     "pregnancyConfirmed": true,
@@ -246,20 +246,21 @@
     "displayDescriptor": "F1B-style Mini Goldendoodles",
     "birthDate": "September 28, 2026",
     "goHomeDate": "November 19-21, 2026",
+    "goHomeWindowPassed": true,
     "expectedSize": "25-35 lbs full-grown",
     "expectedTiming": "Born September 28, 2026",
     "expectedColors": "Warm apricot and red possibilities",
     "expectedCoatTraits": "Silky-soft wavy to curly, lower-shedding coat possibilities",
     "priceRange": "$2,800",
-    "availabilitySummary": "Twain's Week 6 photos are here. View the puppy profiles for current availability.",
-    "availabilityNote": "Puppies were born September 28, 2026, with planned go-home November 19-21, 2026. View the individual puppy profiles for current availability.",
+    "availabilitySummary": "All nine named puppies are reserved. Browse their profiles and litter updates.",
+    "availabilityNote": "All nine named puppies are reserved. Browse their profiles and litter updates.",
     "aboutTitle": "Beatrix and Enzo's second Goldendoodle litter has arrived.",
     "aboutThisLitter": [
       "Beatrix and Enzo's second litter together arrived September 28, 2026. Their first pairing gave us so much to love, and we are excited to share updates as these puppies grow.",
       "Beatrix is one of the sweetest mamas in our program. She has an exceptionally silky-soft coat, an affectionate family-dog temperament, and the kind of gentle personality that has made her a true Red Ranch family favorite.",
       "Enzo is a top-notch Goldendoodle stud in our program and consistently produces some of the cutest puppies. His compact size, beautiful red coat, and proven contribution to our Goldendoodle lines make him a special match for Beatrix.",
       "Based on both parents’ verified Embark breed results, the puppies’ projected breed mix is 72.25% Poodle and 27.75% Golden Retriever. This is an expected average for the pairing; individual puppies’ breed percentages can vary. This Goldendoodle-to-Goldendoodle pairing has an F1B-style genetic balance.",
-      "Puppies were born September 28, 2026, with planned go-home November 19-21, 2026.",
+      "The original go-home window was November 19-21, 2026.",
       "We expect warm apricot and red possibilities with silky-soft wavy to curly, lower-shedding coat possibilities. Puppies are expected to mature around 25-35 lbs full-grown, though individual puppy size can vary."
     ],
     "geneticMakeup": [
@@ -286,7 +287,7 @@
       "bronte",
       "louisa"
     ],
-    "weeklyUpdateStatus": "Twain's Week 6 photos are here. View the puppy profiles for current availability.",
+    "weeklyUpdateStatus": "Twain's Week 6 photos are here. All nine named puppies are reserved.",
     "weeklyUpdateGallery": [
       "/images/puppies/beatrix-2026-week-5/atticus-week-5-01.webp",
       "/images/puppies/2026-11-10/beatrix/twain-week-6-img-8818.webp",
@@ -298,7 +299,7 @@
       "/images/puppies/beatrix-2026-week-5/bronte-week-5-01.webp",
       "/images/puppies/beatrix-2026-week-5/louisa-week-5-01.webp"
     ],
-    "quickNote": "Puppies arrived September 28, 2026. Planned go-home is November 19-21, 2026.",
+    "quickNote": "Puppies arrived September 28, 2026. The original go-home window was November 19-21, 2026.",
     "pastPuppyGallery": {
       "eyebrow": "Beatrix + Enzo Past Puppies",
       "title": "See Their Previous Puppies",
@@ -320,7 +321,7 @@
     "slug": "lulu-bram-fall-2026",
     "name": "Lulu + Bram",
     "visibility": "public",
-    "status": "Previous Litter",
+    "status": "Current Litter",
     "archivePuppyProfiles": true,
     "featuredAvailable": false,
     "litterNumber": "First pairing",
@@ -337,7 +338,7 @@
     "expectedColors": "Deep red, red abstract, caramel, and red-chocolate possibilities",
     "expectedCoatTraits": "Silky-soft straight to wavy, low-shedding coat possibilities",
     "priceRange": "$4,500",
-    "availabilitySummary": "All puppies are reserved. Week 4 photos are here.",
+    "availabilitySummary": "All puppies are reserved. Browse their profiles and photos.",
     "availabilityNote": "All puppies in this litter are reserved.",
     "aboutTitle": "Lulu and Bram's first Micro Goldendoodle puppies have arrived.",
     "aboutThisLitter": [
@@ -346,7 +347,7 @@
       "Bram is a small multigen Goldendoodle with a confident, playful temperament. His verified Embark breed profile supports a balanced Goldendoodle pairing while keeping the compact size and soft coat qualities families love.",
       "Based on both parents’ verified Embark breed results, the puppies’ projected breed mix is 71.2% Poodle and 28.8% Golden Retriever. This is an expected average for the pairing; individual puppies’ breed percentages can vary.",
       "Puppies are expected to mature around 10-15 pounds full grown, with individual size variation possible. Deep red, red abstract, caramel, and red-chocolate tones are possible, along with silky-soft straight to wavy, low-shedding coats.",
-      "Puppies from this litter will be priced at $4,500. We expect strong interest and recommend joining the Goldendoodle waitlist early for timing and availability updates."
+      "All four puppies from this pairing are reserved."
     ],
     "geneticMakeup": [
       "Projected puppies: 71.2% Poodle",
@@ -511,7 +512,7 @@
     "slug": "kylie-ranger-late-summer-2026",
     "name": "Kylie + Ranger",
     "visibility": "public",
-    "status": "Previous Litter",
+    "status": "Current Litter",
     "featuredAvailable": false,
     "pregnancyConfirmed": true,
     "litterNumber": "Kylie repeat",
@@ -523,6 +524,7 @@
     "breed": "Multigen Micro Bernedoodle",
     "birthDate": "September 22, 2026",
     "goHomeDate": "November 14-15, 2026",
+    "goHomeWindowPassed": true,
     "expectedSize": "Around 25 lbs",
     "expectedTiming": "Born September 22, 2026",
     "expectedColors": "Chocolate tri, merle, red, and abstract possibilities",
@@ -530,8 +532,8 @@
     "priceRange": "$4,500",
     "image": "/images/litters/kylie-ranger-parent-pairing-red-ranch-dogs.webp",
     "parentPairingImage": "/images/litters/kylie-ranger-parent-pairing-red-ranch-dogs.webp",
-    "availabilitySummary": "Previous litter. View the puppy profiles and photos.",
-    "availabilityNote": "Puppies were born September 22, 2026, with planned go-home November 14-15, 2026.",
+    "availabilitySummary": "View the puppy profiles and photos.",
+    "availabilityNote": "All six puppies are reserved. Browse this litter's photos and updates.",
     "aboutTitle": "Kylie and Ranger's repeat micro Bernedoodle litter has arrived.",
     "aboutThisLitter": [
       "Kylie's repeat Multigen Micro Bernedoodle litter with outside stud Ranger arrived September 22, 2026. This pairing is known for rich color, compact size, and steady family temperament.",
@@ -539,7 +541,7 @@
       "Based on both parents’ verified Embark breed results, the puppies’ projected breed mix is 63.9% Poodle and 36.1% Bernese Mountain Dog. This is an expected average for the pairing; individual puppies’ breed percentages can vary.",
       "Based on the previous pairing, these puppies are expected to mature around 25 pounds full grown.",
       "Coats are expected to range from straight to wavy, with chocolate tri, merle, red, and abstract possibilities throughout the litter.",
-      "Puppies were born September 22, 2026, with planned go-home November 14-15, 2026."
+      "The original go-home window was November 14-15, 2026."
     ],
     "geneticMakeup": [
       "Projected puppies: 63.9% Poodle",
@@ -757,7 +759,7 @@
     "slug": "evie-waylon-october-2026",
     "name": "Evie + Waylon",
     "visibility": "public",
-    "status": "Previous Litter",
+    "status": "Current Litter",
     "archivePuppyProfiles": true,
     "featuredAvailable": false,
     "litterNumber": "",
@@ -774,8 +776,8 @@
     "expectedColors": "Deep red and red chocolate possibilities",
     "expectedCoatTraits": "Expected straight, low-shedding coats with allergy-friendly possibilities",
     "priceRange": "$3,200",
-    "availabilitySummary": "All puppies are reserved or matched. Week 4 photos are here.",
-    "availabilityNote": "Columbo, Moran, Sherlock, Moriarty, Watson, Nancy, and Agatha are reserved or matched.",
+    "availabilitySummary": "The puppies shown here are reserved or matched. Browse their profiles and photos.",
+    "availabilityNote": "The puppies shown here are reserved or matched.",
     "aboutTitle": "Sweet hearts. Beautiful coats.",
     "aboutThisLitter": [
       "Evie and Waylon are the kind of dogs who make you want to linger a little longer: sweet, affectionate, and happiest close to the people they love. That warmth is at the heart of this pairing. Their puppies arrived October 11, 2026. We are excited to watch their little personalities grow, with the same lovely potential for companionship that makes their parents so special to us.",
@@ -850,27 +852,26 @@
     "birthDate": "Timing to be announced",
     "goHomeDate": "Timing to be announced",
     "expectedSize": "To be announced",
-    "expectedTiming": "Bred; awaiting pregnancy confirmation",
+    "expectedTiming": "Pairing planned, timing to be confirmed",
     "expectedColors": "",
     "expectedCoatTraits": "",
     "priceRange": "To be announced",
-    "availabilitySummary": "Sylvee has been bred to Rooster, an outside Mini Bernedoodle stud from Utah Doodles. Pregnancy is not yet confirmed.",
-    "availabilityNote": "Join the Bernedoodle waitlist for pregnancy and timing updates. Puppy availability will be shared as this pairing progresses.",
+    "availabilitySummary": "Sylvee + Rooster is a planned pairing. Timing is to be confirmed.",
+    "availabilityNote": "Join the Bernedoodle waitlist for pairing and timing updates. Puppy availability will be shared after plans are confirmed.",
     "aboutTitle": "A sweet, confident Bernedoodle pairing",
     "aboutThisLitter": [
       "Sylvee is truly one of the sweetest cuddle bugs among our mamas. Rooster is a confident, well-established stud, and we’re so excited about this pairing.",
       "Based on both parents’ Embark breed results, the puppies’ projected breed mix is 67.3% Poodle and 32.7% Bernese Mountain Dog. This is an expected average for the pairing; individual puppies’ breed percentages can vary.",
-      "Sylvee has been bred to Rooster from Utah Doodles. Pregnancy is not yet confirmed. Birth and go-home timing, expected puppy size, and pricing will be shared once confirmed."
+      "Rooster is the planned sire for this Bernedoodle pairing. Birth and go-home timing, expected puppy size, and pricing will be shared once confirmed."
     ],
     "aboutHighlights": [
-      "Breeding completed",
-      "Pregnancy not yet confirmed",
+      "Planned pairing with Rooster",
       "Outside stud from Utah Doodles",
       "Parent Embark profiles available"
     ],
     "puppySlugs": [],
     "photoFolderHint": "Website Hub / Weekly Media Drops / Upcoming Litters / Sylvee + Rooster",
-    "weeklyUpdateStatus": "Bred; awaiting pregnancy confirmation. Timing updates will follow.",
+    "weeklyUpdateStatus": "Pairing plans and timing will be shared after confirmation.",
     "weeklyUpdateGallery": [],
     "geneticMakeup": [
       "Projected puppies: 67.3% Poodle",
@@ -979,26 +980,25 @@
     "birthDate": "Timing to be announced",
     "goHomeDate": "Timing to be announced",
     "expectedSize": "To be announced",
-    "expectedTiming": "Bred; awaiting pregnancy confirmation",
+    "expectedTiming": "Pairing planned, timing to be confirmed",
     "expectedColors": "",
     "expectedCoatTraits": "",
     "priceRange": "To be announced",
-    "availabilitySummary": "Maisie has been bred to Wyatt Earp for F1B Micro Cavapoos. Pregnancy is not yet confirmed.",
-    "availabilityNote": "Join the Cavapoo waitlist for pregnancy and timing updates. Puppy availability will be shared as this pairing progresses.",
+    "availabilitySummary": "Maisie + Wyatt is a planned pairing. Timing is to be confirmed.",
+    "availabilityNote": "Join the Cavapoo waitlist for pairing and timing updates. Puppy availability will be shared after plans are confirmed.",
     "aboutTitle": "A sweet pairing with silky-soft charm",
     "aboutThisLitter": [
-      "Maisie’s silky-soft coat and gentle, affectionate nature make her such a joy to be around. She has been bred to Wyatt Earp, our proven toy Poodle stud, whose puppies have brought so much sweetness to their families.",
+      "Maisie’s silky-soft coat and gentle, affectionate nature make her such a joy to be around. Wyatt Earp, our proven toy Poodle stud, has brought that same sweetness to his puppies.",
       "Based on both parents’ verified Embark breed results, the puppies’ projected breed mix is 75% Poodle and 25% Cavalier King Charles Spaniel. This is an expected average for the pairing; individual puppies’ breed percentages can vary.",
-      "Maisie has been bred to Wyatt Earp. Pregnancy is not yet confirmed. Birth and go-home timing, expected puppy size, and pricing will be shared once confirmed."
+      "Wyatt Earp is the planned sire for this F1B Micro Cavapoo pairing. Birth and go-home timing, expected puppy size, and pricing will be shared once confirmed."
     ],
     "aboutHighlights": [
       "F1B Micro Cavapoos",
-      "Bred to Wyatt Earp",
-      "Pregnancy not confirmed"
+      "Planned pairing with Wyatt Earp"
     ],
     "puppySlugs": [],
     "photoFolderHint": "",
-    "weeklyUpdateStatus": "Bred; pregnancy not yet confirmed. Timing updates will follow.",
+    "weeklyUpdateStatus": "Pairing plans and timing will be shared after confirmation.",
     "weeklyUpdateGallery": [],
     "geneticMakeup": [
       "Projected puppies: 75% Poodle",
@@ -1107,14 +1107,14 @@
     "expectedCoatTraits": "Individual coats and markings will be shared as the puppies grow",
     "priceRange": "$3,200",
     "availabilitySummary": "Meet Whitley and Waylon’s New Year's Litter, born November 8, 2026, with estimated go-home December 30, 2026 - January 1, 2027.",
-    "availabilityNote": "Puppies are available. Contact us about this litter while individual puppy profiles are being prepared.",
-    "litterAvailabilityConfirmed": true,
+    "availabilityNote": "Puppies were born November 8, 2026. Individual profiles and reservation availability will be shared after the roster is confirmed.",
+    "litterAvailabilityConfirmed": false,
     "aboutTitle": "New Year's Litter",
     "aboutThisLitter": [
       "Whitley is a super-sweet Goldendoodle mama with a gentle, affectionate personality. Her soft red coat and warm expression are easy to love, but her sweetness is what makes her so special. She and Waylon Jennings welcomed their puppies on November 8, 2026.",
       "Whitley is an F1 Goldendoodle weighing about 34 pounds. Waylon is our 19-pound Multigen Mini Goldendoodle stud, known for his sweet, confident nature. Their parent photos and individual profiles are here so you can get to know both dogs behind this pairing.",
       "Based on both parents’ verified Embark breed results, this pairing’s projected average is 57.6% Poodle and 42.4% Golden Retriever. Whitley’s result is 47.6% Poodle and 52.4% Golden Retriever; Waylon’s is 67.6% Poodle and 32.4% Golden Retriever. These percentages describe the expected average for the pairing, not a DNA result for each puppy. Individual puppies can inherit different proportions.",
-      "The puppies’ estimated go-home window is December 30, 2026 - January 1, 2027, depending on their readiness. This litter is listed with our current litters while individual puppy profiles are being prepared. The puppies are priced at $3,200, with an estimated adult weight of 25-30 pounds. Puppies are available, and individual puppy profiles will be shared as they are prepared."
+      "The puppies’ estimated go-home window is December 30, 2026 - January 1, 2027, depending on their readiness. This litter is listed with our current litters while individual puppy profiles are being prepared. The puppies are priced at $3,200, with an estimated adult weight of 25-30 pounds. Individual profiles and reservation availability will be shared after the roster is confirmed."
     ],
     "geneticMakeup": [
       "Projected pairing average: 57.6% Poodle",
