@@ -8100,7 +8100,7 @@ export default function App() {
 
   useEffect(() => {
     captureCurrentAttribution();
-  }, [path]);
+  }, []);
 
   useEffect(() => {
     const onTrackedClick = (event) => {

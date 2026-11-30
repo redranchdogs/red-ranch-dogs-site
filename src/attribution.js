@@ -50,16 +50,16 @@ function readStored() {
   } catch { return null; }
 }
 
-export function captureCurrentAttribution() {
+export function captureCurrentAttribution({ includeReferrer = true } = {}) {
   if (typeof window === "undefined") return {};
-  const result = captureAttribution(readStored(), { url: window.location.href, referrer: document.referrer });
+  const result = captureAttribution(readStored(), { url: window.location.href, referrer: includeReferrer ? document.referrer : "" });
   try { globalThis.localStorage.setItem(storageKey, JSON.stringify(result)); } catch { /* Forms still work. */ }
   return result;
 }
 
 export function collectTrackingPayload() {
   if (typeof window === "undefined") return {};
-  const value = captureCurrentAttribution();
+  const value = captureCurrentAttribution({ includeReferrer: false });
   const payload = {
     landingPage: value.lastLandingPage || "",
     referrer: value.lastReferrer || "",
