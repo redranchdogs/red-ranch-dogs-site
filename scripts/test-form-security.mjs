@@ -100,7 +100,7 @@ const submitted = await submitFormPayload(
     return {
       ok: true,
       status: 200,
-      json: async () => ({ ok: true })
+      json: async () => ({ ok: true, crmDelivered: true })
     };
   }
 );
@@ -109,6 +109,13 @@ assert(
   "Retries should reuse the submission ID retained before the failed request."
 );
 assert(submitted === "", "Submission helper should accept a parsed JSON success response.");
+
+const missingCrmReceipt = await mockSubmissionError({
+  ok: true,
+  status: 200,
+  json: async () => ({ message: "Thank you. We received your submission." })
+});
+assert(missingCrmReceipt.message.includes("CRM delivery was not confirmed"), "A soft HTTP 200 without CRM confirmation must not show success.");
 
 const root = process.cwd();
 const appSource = fs.readFileSync(path.join(root, "src", "App.jsx"), "utf8");
