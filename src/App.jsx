@@ -7759,6 +7759,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   const [started, setStarted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const pendingSubmissionId = useRef("");
+  const pendingSubmittedAt = useRef("");
   const submissionInFlight = useRef(false);
   const statusRef = useRef(null);
   const focusStatus = useRef(false);
@@ -7862,7 +7863,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     payload.currentUrl = location.href;
     payload.referrer = document.referrer;
     payload.userAgent = navigator.userAgent;
-    payload.submittedAt = new Date().toISOString();
+    payload.submittedAt = pendingSubmittedAt.current ||= new Date().toISOString();
     try {
       Object.assign(payload, collectTrackingPayload());
     } catch {
@@ -7903,6 +7904,10 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       data-form-type={formType}
       ref={formRef}
       onChange={(event) => {
+        if (statusType === "error" && event.target.name !== "companyWebsite") {
+          pendingSubmissionId.current = "";
+          pendingSubmittedAt.current = "";
+        }
         if (event.target.name === invalidField) {
           setInvalidField("");
           updateStatus("", "");
@@ -7910,7 +7915,10 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       }}
       aria-busy={busy}
       onFocusCapture={onFormFocusCapture}
-      onReset={() => (pendingSubmissionId.current = "")}
+      onReset={() => {
+        pendingSubmissionId.current = "";
+        pendingSubmittedAt.current = "";
+      }}
       onSubmit={onSubmit}
     >
       <h2>{title}</h2>
@@ -7975,7 +7983,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       {status && (
         <div ref={statusRef} id={statusId} tabIndex={-1} className={`form-status ${statusType}`} role={statusType === "error" ? "alert" : "status"} aria-live="polite">
           <p>{status}</p>
-          {statusType === "error" && !invalidField && <p>Your answers are still here. Please try again, or call or text us for help.</p>}
+          {statusType === "error" && !invalidField && <p>Your answers are still here. If you received a backup reference, please contact us with it before trying again.</p>}
         </div>
       )}
       {statusType === "success" && <FormSuccessPanel formType={formType} />}
