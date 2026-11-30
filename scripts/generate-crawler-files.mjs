@@ -3,7 +3,7 @@ import { hasLitterAvailabilityWithoutProfiles, litterCardAvailability } from "..
 import fs from "node:fs";
 import path from "node:path";
 
-import { breedProfiles, canonicalRoutes as routes, litters, parents, puppies, routeUrl, siteOrigin } from "./public-route-data.mjs";
+import { breedProfiles, canonicalRoutes as routes, litters, parents, puppies, routeUrl, siteOrigin, usesBarnAvailabilityPublication } from "./public-route-data.mjs";
 
 const root = process.cwd();
 const faqs = JSON.parse(fs.readFileSync(path.join(root, "src/data/faqs.json"), "utf8"))
@@ -31,6 +31,7 @@ const availablePuppies = puppies.filter((puppy) => String(puppy.status || "").to
 const availableLittersWithoutProfiles = currentLitters.filter((litter) =>
   hasLitterAvailabilityWithoutProfiles(litter, puppies.filter((puppy) => puppy.litterSlug === litter.slug))
 );
+const availabilityGuidance = `- Check ${siteOrigin}/puppies/available and contact Red Ranch Dogs to confirm current offers.`;
 
 const llms = `# Red Ranch Dogs
 
@@ -75,8 +76,8 @@ Apply: ${siteOrigin}/apply
 
 ## Current public status summary
 
-- Available puppy records: ${availablePuppies.length}
-- Litters with confirmed availability and profiles pending: ${availableLittersWithoutProfiles.length}
+${usesBarnAvailabilityPublication ? availabilityGuidance : `- Available puppy records: ${availablePuppies.length}
+- Litters with confirmed availability and profiles pending: ${availableLittersWithoutProfiles.length}`}
 - Current litters: ${currentLitters.length}
 - Upcoming or planned litters: ${upcomingLitters.length}
 - Public parent dog profiles: ${parents.length}
@@ -119,13 +120,14 @@ ${guideArticles.map((article) => `- [${article.title}](${siteOrigin}${articlePat
 
 ${sectionList(
   currentLitters,
-  (litter) =>
-    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate}. Go-home: ${litter.goHomeDate}. ${litter.availabilityNote || litter.availabilitySummary || ""}`
+  (litter) => usesBarnAvailabilityPublication
+    ? `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Breed: ${litter.breed}.`
+    : `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate}. Go-home: ${litter.goHomeDate}. ${litter.availabilityNote || litter.availabilitySummary || ""}`
 )}
 
 ## Available Puppies
 
-${sectionList(
+${usesBarnAvailabilityPublication ? availabilityGuidance : sectionList(
   [
     ...availablePuppies.map((puppy) => `${puppy.name}: ${routeUrl(`/puppies/${puppy.slug}`)}. ${puppy.gender} ${puppy.breed}. Litter: ${puppy.litter}. Go-home: ${puppy.goHomeDate}.`),
     ...availableLittersWithoutProfiles.map((litter) => `${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. ${litterCardAvailability(litter).label}. ${litter.availabilityNote || ""}`)
@@ -137,8 +139,9 @@ ${sectionList(
 
 ${sectionList(
   upcomingLitters,
-  (litter) =>
-    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Timing: ${litter.expectedTiming || litter.birthDate}.`
+  (litter) => usesBarnAvailabilityPublication
+    ? `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Breed: ${litter.breed}.`
+    : `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Timing: ${litter.expectedTiming || litter.birthDate}.`
 )}
 
 ## Parent Dogs

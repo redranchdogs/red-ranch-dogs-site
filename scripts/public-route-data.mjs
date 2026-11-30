@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import { URL } from "node:url";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
+import { applyAvailabilityPublication } from "../src/availabilityPublication.js";
+import { readBuildAvailabilityPublication } from "./barn-availability-publication.mjs";
 export { canonicalUrl as routeUrl, siteOrigin } from "../src/siteUrls.js";
 
 function readData(name) {
@@ -13,8 +15,14 @@ function isPublic(record) {
 }
 
 export const breedProfiles = readData("breeds").filter(isPublic);
-export const puppies = readData("puppies").filter(isPublic);
-export const litters = readData("litters").filter(isPublic);
+const websitePuppies = readData("puppies").filter(isPublic);
+const websiteLitters = readData("litters").filter(isPublic);
+// Crawler files and static link previews live past the browser offer deadline.
+// Give those outputs stable editorial content when the projection is enabled.
+export const usesBarnAvailabilityPublication = Boolean(readBuildAvailabilityPublication());
+export const { puppies, litters } = usesBarnAvailabilityPublication
+  ? applyAvailabilityPublication(websiteLitters, websitePuppies)
+  : { puppies: websitePuppies, litters: websiteLitters };
 export const parents = readData("parents").filter(isPublic);
 
 // Match the archive pages' publication rules in siteData.js.
