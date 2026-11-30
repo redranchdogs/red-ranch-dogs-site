@@ -2,20 +2,23 @@ import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
 import { readFileSync } from "node:fs";
 import retiredLitterMedia, { retiredLitterMediaPath } from "./api/retired-litter-media.js";
+import { responsiveImageAssets } from "./scripts/responsive-image-assets.mjs";
+import { previewRouting } from "./scripts/preview-routing.mjs";
 
 // Apply the existing publication control before litter records reach the browser.
-function publicLitterData() {
+function publicSiteData() {
   const litterFile = fileURLToPath(new URL("./src/data/litters.json", import.meta.url));
   const parentFile = fileURLToPath(new URL("./src/data/parents.json", import.meta.url));
+  const puppyFile = fileURLToPath(new URL("./src/data/puppies.json", import.meta.url));
   const isHidden = (record) => ["hidden", "private"].includes(String(record.visibility || "public").trim().toLowerCase());
   return {
-    name: "public-litter-data",
+    name: "public-site-data",
     enforce: "pre",
     transform(code, id) {
       const file = id.split("?")[0];
-      if (file !== litterFile && file !== parentFile) return;
+      if (![litterFile, parentFile, puppyFile].includes(file)) return;
       let records = JSON.parse(code);
-      if (file === litterFile) records = records.filter((record) => !isHidden(record));
+      if (file !== parentFile) records = records.filter((record) => !isHidden(record));
       else {
         this.addWatchFile(litterFile);
         const hiddenSlugs = new Set(JSON.parse(readFileSync(litterFile, "utf8")).filter(isHidden).map((record) => record.slug));
@@ -58,7 +61,7 @@ function galleryChunkUrl() {
 }
 
 export default defineConfig({
-  plugins: [publicLitterData(), retiredMediaRoute(), galleryChunkUrl()],
+  plugins: [publicSiteData(), retiredMediaRoute(), galleryChunkUrl(), responsiveImageAssets(), previewRouting()],
   build: {
     rolldownOptions: {
       output: {

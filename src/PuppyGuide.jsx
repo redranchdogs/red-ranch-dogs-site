@@ -1,6 +1,13 @@
 import { ArrowRight, Check, BookOpen, Heart, Home, PawPrint } from "lucide-react";
-import { guideArticles, articlePath, guidePath } from "./data/puppyGuide.js";
+import { useLayoutEffect } from "react";
+import { guideArticles, articleForPath, articlePath, guidePath } from "./data/puppyGuide.js";
 import "./puppyGuide.css";
+
+export default function PuppyGuide({ path, Link, onReady }) {
+  useLayoutEffect(() => onReady(), [onReady, path]);
+  const article = articleForPath(path);
+  return article ? <PuppyGuideArticle article={article} Link={Link} /> : <PuppyGuideHome Link={Link} />;
+}
 
 const topics = [
   { title: "Choosing Your Puppy", copy: "Breeds, sizes, coats and the questions worth asking.", icon: PawPrint, href: articlePath(guideArticles[0]) },

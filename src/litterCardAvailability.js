@@ -35,6 +35,13 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
   return { label: fallbackLabel || "Planning", tone: "neutral" };
 }
 
+export function publicDollarAmount(price) {
+  const value = String(price ?? "").trim();
+  if (!/^\$(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{2})?$/.test(value)) return null;
+  const amount = Number(value.slice(1).replaceAll(",", ""));
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
+}
+
 // Show individual available-puppy prices, or an explicitly confirmed litter
 // price before individual profiles exist. Never infer missing puppy prices.
 export function litterCardPrice(litter, puppies = []) {
@@ -43,12 +50,7 @@ export function litterCardPrice(litter, puppies = []) {
   const confirmedLitterPrice = puppies.length === 0 && litter?.litterPriceConfirmed === true;
   if (!available.length && !confirmedLitterPrice) return null;
   const values = confirmedLitterPrice ? [litter.priceRange] : available.map((puppy) => puppy.price);
-  const prices = values.map((price) => {
-    const value = String(price ?? "").trim();
-    if (!/^\$(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{2})?$/.test(value)) return null;
-    const amount = Number(value.slice(1).replaceAll(",", ""));
-    return Number.isFinite(amount) && amount > 0 ? amount : null;
-  });
+  const prices = values.map(publicDollarAmount);
   if (prices.some((price) => price === null)) return null;
   const min = Math.min(...prices);
   const max = Math.max(...prices);

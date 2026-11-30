@@ -22,7 +22,9 @@ for (const route of [guidePath, ...guideArticles.map(articlePath)]) {
   const html = fs.readFileSync(`dist${route}/index.html`, "utf8");
   assert.ok(html.includes(`<link rel="canonical" href="https://www.redranchdogs.com${route}"`), `${route} has canonical`);
   assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1, `${route} has one build-time H1`);
-  const schema = JSON.parse(html.match(/id="puppy-guide-static-schema">([^<]+)<\/script>/)[1]);
+  assert.match(html, /rel="stylesheet" crossorigin href="\/assets\/PuppyGuide-.+\.css"/);
+  const graph = JSON.parse(html.match(/data-schema="red-ranch-dogs-schema">([^<]+)<\/script>/)[1])["@graph"];
+  const schema = graph.find((node) => node["@type"] === (route === guidePath ? "CollectionPage" : "Article"));
   assert.equal(schema.mainEntityOfPage, `https://www.redranchdogs.com${route}`);
 }
 for (const article of guideArticles) {
