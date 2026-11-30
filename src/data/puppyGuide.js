@@ -211,6 +211,72 @@ export const guideArticles = [
       { label: "Red Ranch Dogs · Application and waitlist", href: "https://www.redranchdogs.com/process/application-and-waitlist" },
       { label: "Red Ranch Dogs · Pricing and deposits", href: "https://www.redranchdogs.com/process/pricing" }
     ]
+  },
+  {
+    slug: "first-ride-home",
+    category: "Bringing Puppy Home",
+    title: "Your puppy’s first ride home: a pickup-day plan",
+    subtitle: "Set up the car, plan the handoff and leave room for breaks",
+    description: "A practical plan for bringing a puppy home by car, from fitting the travel carrier and packing a small bag to planning stops and arriving calmly.",
+    intro: "Pickup day is the day you finally get to bring that little pup home. Before you head out, take a few minutes to set up the car and talk through the drive. You’ll have more room to enjoy the handoff when you already know where the puppy and the travel bag will go.",
+    image: "/images/home/red-ranch-dogs-mobile-testimony-banner.jpg",
+    imageAlt: "A person holding a black-and-white puppy indoors",
+    readTime: "3 min read",
+    sections: [
+      {
+        id: "set-up-the-back-seat",
+        title: "Set up the back seat before you leave",
+        paragraphs: [
+          "Use a secured travel carrier or a vehicle harness that fits your puppy now. For a carrier, check that your puppy can stand, turn around and lie down comfortably. Set it up away from airbags, and follow the equipment instructions for securing it to your vehicle.",
+          "If another adult is coming, they can sit near the puppy and let you know when it’s time to pull over. If you’re driving solo, park safely before checking on your puppy or reaching back."
+        ]
+      },
+      {
+        id: "pack-for-the-drive",
+        title: "Pack one small bag for the drive",
+        paragraphs: ["Keep it where you can reach it when you’re parked. A few things are worth having close by."],
+        items: [
+          "Water and a small bowl for stops.",
+          "A leash, a properly fitted harness for outings and identification with your phone number.",
+          "A spare towel, paper towels and waste bags for the inevitable mess.",
+          "A place for the puppy’s records, care instructions and current food."
+        ]
+      },
+      {
+        id: "at-the-handoff",
+        title: "Take a minute at the handoff",
+        paragraphs: [
+          "Confirm where you’re meeting and leave a little time before you need to be back on the road. Ask when your puppy last ate and had a potty break, and how they’ve done in a carrier or car so far. Those answers give you something to work with on the drive.",
+          "Keep the care instructions and your puppy’s records handy. If you have questions about pickup arrangements, get in touch before you set out."
+        ],
+        links: [
+          { label: "Review puppy pickup and delivery", href: "/process/pickup-and-delivery" },
+          { label: "See how the puppy process works", href: "/process/how-it-works" },
+          { label: "Ask Red Ranch about pickup", href: "/contact" }
+        ]
+      },
+      {
+        id: "plan-breaks",
+        title: "Leave room for breaks",
+        paragraphs: [
+          "Before a long drive, ask your veterinarian what kinds of potty stops make sense for your puppy’s age, vaccination history and the places you’ll pass through. Build some flexibility into the route so you have time to pull over and offer water.",
+          "Once you’re parked, clip on the leash with the car doors still closed before taking your puppy outside. Keep someone with the puppy at stops. If you’re concerned about carsickness or your puppy seems unwell on the road, call your veterinarian for advice."
+        ]
+      },
+      {
+        id: "arrive-calmly",
+        title: "Keep the arrival quiet",
+        paragraphs: [
+          "When you pull in, have the leash ready and head to the potty spot you planned. Then offer water and a quiet place to rest. If everyone’s eager to say hello, let the puppy get their bearings first. There’s plenty of time for a family photo later."
+        ],
+        links: [{ label: "Get ready for the first week with our new-puppy checklist", href: "/puppy-guide/new-puppy-checklist" }]
+      }
+    ],
+    takeaway: "Set up the restraint before you leave, ask about the puppy’s last meal and potty break, and leave enough time to stop when you need to.",
+    sources: [
+      { label: "VCA Animal Hospitals · Tips for traveling with your young dog", href: "https://vcahospitals.com/pediatric/puppy/prep-supplies/how-to-travel-with-a-puppy" },
+      { label: "VCA Animal Hospitals · Road trips and car travel with your dog", href: "https://vcahospitals.com/know-your-pet/road-trips-and-car-travel-with-your-dog" }
+    ]
   }
 ];
 export const articlePath = (article) => `${guidePath}/${article.slug}`;

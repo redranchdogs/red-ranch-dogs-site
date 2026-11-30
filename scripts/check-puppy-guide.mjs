@@ -10,7 +10,8 @@ const requiredSlugs = [
   "micro-and-mini-doodle-size-estimates",
   "new-puppy-checklist",
   "what-to-ask-on-a-puppy-video-call",
-  "what-happens-after-you-apply-for-a-puppy"
+  "what-happens-after-you-apply-for-a-puppy",
+  "first-ride-home"
 ];
 for (const slug of requiredSlugs) {
   assert.ok(guideArticles.some((article) => article.slug === slug), `Published guide retained: ${slug}`);
