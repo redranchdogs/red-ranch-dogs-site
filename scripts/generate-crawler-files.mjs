@@ -1,4 +1,5 @@
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
+import { hasLitterAvailabilityWithoutProfiles, litterCardAvailability } from "../src/litterCardAvailability.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -119,6 +120,9 @@ const upcomingLitters = litters.filter((litter) => {
   return status.includes("planned") || status.includes("upcoming");
 });
 const availablePuppies = puppies.filter((puppy) => String(puppy.status || "").toLowerCase() === "available");
+const availableLittersWithoutProfiles = currentLitters.filter((litter) =>
+  hasLitterAvailabilityWithoutProfiles(litter, puppies.filter((puppy) => puppy.litterSlug === litter.slug))
+);
 
 const llms = `# Red Ranch Dogs
 
@@ -164,6 +168,7 @@ Apply: ${siteOrigin}/apply
 ## Current public status summary
 
 - Available puppy records: ${availablePuppies.length}
+- Litters with confirmed availability and profiles pending: ${availableLittersWithoutProfiles.length}
 - Current litters: ${currentLitters.length}
 - Upcoming or planned litters: ${upcomingLitters.length}
 - Public parent dog profiles: ${parents.length}
@@ -207,15 +212,17 @@ ${guideArticles.map((article) => `- [${article.title}](${siteOrigin}${articlePat
 ${sectionList(
   currentLitters,
   (litter) =>
-    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate}. ${litter.goHomeWindowPassed ? "Original go-home" : "Go-home"}: ${litter.goHomeDate}. ${litter.availabilityNote || litter.availabilitySummary || ""}`
+    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate}. Go-home: ${litter.goHomeDate}. ${litter.availabilityNote || litter.availabilitySummary || ""}`
 )}
 
 ## Available Puppies
 
 ${sectionList(
-  availablePuppies,
-  (puppy) =>
-    `- ${puppy.name}: ${routeUrl(`/puppies/${puppy.slug}`)}. ${puppy.gender} ${puppy.breed}. Litter: ${puppy.litter}. Go-home: ${puppy.goHomeDate}.`
+  [
+    ...availablePuppies.map((puppy) => `${puppy.name}: ${routeUrl(`/puppies/${puppy.slug}`)}. ${puppy.gender} ${puppy.breed}. Litter: ${puppy.litter}. Go-home: ${puppy.goHomeDate}.`),
+    ...availableLittersWithoutProfiles.map((litter) => `${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. ${litterCardAvailability(litter).label}. ${litter.availabilityNote || ""}`)
+  ],
+  (entry) => `- ${entry}`
 )}
 
 ## Upcoming Litters

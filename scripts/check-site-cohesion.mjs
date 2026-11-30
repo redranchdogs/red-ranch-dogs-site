@@ -129,20 +129,18 @@ try {
       await portrait.locator("img").evaluate((el) => Promise.race([el.decode(), new Promise((_, reject) => window.setTimeout(() => reject(new Error("Timed out decoding parent portrait")), 15000))]));
     }
   }
-  for (const [route, breed, movedLitters] of [
-    ["/puppies/previous-litters", "Goldendoodles", ["lulu-bram-fall-2026", "evie-waylon-october-2026", "beatrix-enzo-planned-2026"]],
-    ["/previous-litters-goldendoodles", null, ["lulu-bram-fall-2026", "evie-waylon-october-2026", "beatrix-enzo-planned-2026"]],
-    ["/puppies/previous-litters", "Bernedoodles", ["kylie-ranger-late-summer-2026"]],
-    ["/previous-litters-bernedoodles", null, ["kylie-ranger-late-summer-2026"]]
-  ]) {
+  const movedLitters = ["lulu-bram-fall-2026", "evie-waylon-october-2026", "beatrix-enzo-planned-2026"];
+  for (const route of ["/puppies/previous-litters", "/previous-litters-goldendoodles"]) {
     await visit(page, route);
-    if (breed) await page.getByRole("button", { name: breed, exact: true }).click();
-    assert(await page.locator(".previous-litter-card").count() > 0, `${route}: previous litter cards remain`);
-    for (const slug of movedLitters) {
-      assert.equal(await page.locator(`.previous-litter-card a[href="/litters/${slug}"], .previous-litter-card a[href="/${slug}"]`).count(), 0, `${route}: current litter ${slug} stays out of previous litters`);
+    if (route === "/puppies/previous-litters") {
+      await page.getByRole("button", { name: "Goldendoodles", exact: true }).click();
     }
-    assert.equal(await page.locator(".previous-litter-card").getByText("Ginny's Van Life Litter", { exact: true }).count(), 0, "Archive cards omit theme names");
+    for (const slug of movedLitters) {
+      const href = `/litters/${slug}`;
+      assert.equal(await page.locator(`.previous-litter-card a[href="${href}"]`).count(), 1, `${route}: one archive link to ${href}`);
+    }
   }
+  assert.equal(await page.locator(".previous-litter-card").getByText("Ginny's Van Life Litter", { exact: true }).count(), 0, "Archive cards omit theme names");
   for (const [route, theme] of [
     ["/litters/whitley-waylon-november-2026", "New Year's Litter"],
     ["/litters/kylie-ranger-late-summer-2026", "Moonlit Manor"],

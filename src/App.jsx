@@ -9,7 +9,7 @@ import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyG
 import { hasActiveGallery } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
 import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
-import { listsAvailablePuppies, litterCardAvailability, litterCardPrice } from "./litterCardAvailability.js";
+import { hasLitterAvailabilityWithoutProfiles, listsAvailablePuppies, litterCardAvailability, litterCardPrice } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
 import { trackGa4Event, trackGa4PageView } from "./ga4.js";
 import { submitFormPayload } from "./formSubmission.js";
@@ -2790,7 +2790,7 @@ function LitterCard({ litter, showAvailabilityNote = true }) {
           <div><dt>Mama</dt><dd>{litter.mama || "Mama to be announced"}</dd></div>
           <div><dt>Stud</dt><dd>{litter.stud || "Stud to be announced"}</dd></div>
           <div><dt>{litter.birthConfirmed ? "Birth Date" : plannedLitter ? "Expected Birth" : "Timing"}</dt><dd>{litter.birthConfirmed || plannedLitter ? delivery : litter.expectedTiming || delivery}</dd></div>
-          <div><dt>{litter.goHomeWindowPassed ? "Original Go-Home" : plannedLitter ? "Estimated Go Home" : "Go Home"}</dt><dd>{goHome}</dd></div>
+          <div><dt>{plannedLitter ? "Estimated Go Home" : "Go Home"}</dt><dd>{goHome}</dd></div>
           <div><dt>Size</dt><dd>{size}</dd></div>
         </dl>
         {(litter.expectedColors || litter.expectedCoatTraits || litter.coloring || litter.coat) && (
@@ -3456,10 +3456,6 @@ function sortableLitterDate(value = "") {
 const currentLitterProfiles = publicLitterProfiles
   .filter(isCurrentLitter)
   .sort((first, second) => sortableLitterDate(first.goHomeDate || first.goHome) - sortableLitterDate(second.goHomeDate || second.goHome));
-const nextLitterGoHome = (litters) => {
-  const next = litters.find((litter) => !litter.goHomeWindowPassed && (litter.goHomeDate || litter.goHome));
-  return next?.goHomeDate || next?.goHome;
-};
 const plannedLitterProfiles = publicLitterProfiles
   .filter(isPlannedLitter)
   .sort(compareUpcomingLitters);
@@ -3502,6 +3498,7 @@ const availableEmptyPuppyFocalPoints = {
   ridge: "50% 30%"
 };
 const puppiesForLitter = (litter) => puppyData.filter((puppy) => puppy.litterSlug === litter.slug);
+const availableLittersWithoutProfiles = currentLitterProfiles.filter((litter) => hasLitterAvailabilityWithoutProfiles(litter, puppiesForLitter(litter)));
 const statusMatches = (puppy, status) => normalizedStatus(puppy?.status) === normalizedStatus(status);
 const isAvailablePuppy = (puppy) => statusMatches(puppy, "available");
 const isReservedPuppy = (puppy) => ["reserved", "matched"].includes(normalizedStatus(puppy?.status));
@@ -3536,7 +3533,7 @@ const litterAvailabilityLabel = (litter, litterPuppies = puppiesForLitter(litter
   if (availableCount) return `${availableCount} available`;
   if (waitlistCount) return "Waitlist matching";
   if (litterPuppies.length && reservedCount === litterPuppies.length) return "Reserved";
-  if (isCurrentLitter(litter) && litter?.litterAvailabilityConfirmed) return "Puppies available";
+  if (hasLitterAvailabilityWithoutProfiles(litter, litterPuppies)) return litterCardAvailability(litter, litterPuppies).label;
   if (litter?.birthConfirmed) return "Puppies born";
   if (litter?.pregnancyConfirmed && isPlannedLitter(litter)) return "Pregnancy confirmed";
   if (!isCurrentLitter(litter)) return "Planning";
@@ -4154,7 +4151,7 @@ function LitterPage({ litter }) {
   const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
   const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
   const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
-  const goHomeLabel = litter.goHomeWindowPassed ? "Original Go-Home" : goHomeIsEstimated ? "Estimated Go-Home" : "Go-Home";
+  const goHomeLabel = goHomeIsEstimated ? "Estimated Go-Home" : "Go-Home";
   const displayBirthDate = (litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
   const displayGoHomeDate = (litter.goHomeDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
   const displaySize = (litter.expectedSize || "Size estimate to be announced")
@@ -4193,9 +4190,9 @@ function LitterPage({ litter }) {
               : "Join the waitlist and we will share timing, pregnancy confirmation, and availability updates as this pairing progresses.",
             primaryLabel: "Join the Waitlist"
           }
-      : isCurrentLitter(litter) && puppies.length === 0 && litter.litterAvailabilityConfirmed
+      : hasLitterAvailabilityWithoutProfiles(litter, puppies)
         ? {
-            copy: "Puppies are available. Individual profiles are being prepared; apply or ask us about this litter.",
+            copy: litter.availabilityNote || "Puppies are available. Apply or ask us about this litter.",
             primaryLabel: "Apply for a Puppy"
           }
       : isCurrentLitter(litter) && puppies.length === 0
@@ -4234,10 +4231,9 @@ function LitterPage({ litter }) {
         copy: "Pickup timing, final records, ride-home tips, and puppy prep details are shared directly before go-home day.",
         items: []
       };
-  const applicationHref = isArchived || isFullyReservedLitter ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`;
   const primaryAction = (
     <section className="content-section litter-primary-cta-section">
-      <Link href={applicationHref} className="button primary">{litterCta.primaryLabel}</Link>
+      <Link href={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`} className="button primary">{litterCta.primaryLabel}</Link>
       <p>{litterCta.copy}</p>
       <Link href="/contact" className="litter-question-link">Ask a question</Link>
     </section>
@@ -4374,7 +4370,7 @@ function LitterPage({ litter }) {
           <YouTubeFacade title={`${litter.name} video playlist`} url={litter.videoPlaylistUrl} image={fallbackLitterImage} />
         </section>
       )}
-      {isCurrentLitter(litter) && !litter.goHomeWindowPassed && (
+      {isCurrentLitter(litter) && (
         <section className="content-section narrow litter-go-home-note-section">
           <article className={`note-panel litter-go-home-note${isFullyReservedLitter ? " reserved-litter-go-home-note" : ""}`}>
             <CheckCircle2 size={24} />
@@ -4393,8 +4389,8 @@ function LitterPage({ litter }) {
       )}
       {!isPlannedLitter(litter) && primaryAction}
       <StickyMobileCta
-        primaryHref={applicationHref}
-        primaryLabel={litterCta.primaryLabel}
+        primaryHref={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`}
+        primaryLabel="Apply for a Puppy"
         secondaryHref={availablePuppies.length ? "/puppies/available" : brand.sms}
         secondaryLabel={availablePuppies.length ? "Available" : "Text Us"}
       />
@@ -4520,6 +4516,10 @@ function ParentDetailPage({ parent }) {
 function PuppiesOverviewPage() {
   const [openBreedSlug, setOpenBreedSlug] = useState("");
   const availableNow = listedAvailablePuppies();
+  const hasAvailability = availableNow.length > 0 || availableLittersWithoutProfiles.length > 0;
+  const totalAvailable = availableLittersWithoutProfiles.every((litter) => litter.litterAvailablePuppyCount)
+    ? availableNow.length + availableLittersWithoutProfiles.reduce((count, litter) => count + litter.litterAvailablePuppyCount, 0)
+    : null;
   const currentBreedGroups = plannedLitterBreedGroups
     .map((group) => ({
       ...group,
@@ -4580,8 +4580,10 @@ function PuppiesOverviewPage() {
       />
       <ListingStatusStrip
         items={[
-          { value: availableNow.length, label: `${availableNow.length === 1 ? "puppy" : "puppies"} available now` },
-          { value: currentLitterProfiles.length, label: currentLitterProfiles.length === 1 ? "current litter" : "current litters" },
+          totalAvailable === null
+            ? { value: "Available", label: "puppies open for reservation" }
+            : { value: totalAvailable, label: `${totalAvailable === 1 ? "puppy" : "puppies"} available now` },
+          { value: currentLitterProfiles.length, label: `${currentLitterProfiles.length === 1 ? "current litter" : "current litters"} growing now` },
           { value: "Waitlist", label: "families contacted first" }
         ]}
       />
@@ -4596,10 +4598,10 @@ function PuppiesOverviewPage() {
       <section className="content-section narrow puppy-overview-availability-section">
         <article className="group-panel puppy-overview-availability-card">
           <p className="eyebrow">Current Availability</p>
-          <h2>{availableNow.length ? "Puppies are available now" : noAvailabilityTitle}</h2>
+          <h2>{hasAvailability ? "Puppies are available now" : noAvailabilityTitle}</h2>
           <p>
-            {availableNow.length
-              ? "See each available puppy’s photos, litter, and go-home timing."
+            {hasAvailability
+              ? "Browse available puppies and see go-home timing by litter."
               : "When puppies are ready to reserve publicly, they will appear on the Available Puppies page."}
           </p>
           <div className="actions">
@@ -4615,7 +4617,7 @@ function PuppiesOverviewPage() {
             <LitterBreedAccordionGroup
               countLabel={`${group.litters.length} ${group.litters.length === 1 ? "current litter" : "current litters"}`}
               detailLabel="Next go-home"
-              detailValue={nextLitterGoHome(group.litters)}
+              detailValue={group.litters[0]?.goHomeDate || group.litters[0]?.goHome || "By litter"}
               group={group}
               isOpen={openBreedSlug === group.slug}
               key={group.slug}
@@ -4627,7 +4629,7 @@ function PuppiesOverviewPage() {
             <LitterBreedAccordionGroup
               countLabel={`${ungroupedCurrentLitters.length} ${ungroupedCurrentLitters.length === 1 ? "current litter" : "current litters"}`}
               detailLabel="Next go-home"
-              detailValue={nextLitterGoHome(ungroupedCurrentLitters)}
+              detailValue={ungroupedCurrentLitters[0]?.goHomeDate || ungroupedCurrentLitters[0]?.goHome || "By litter"}
               group={{
                 slug: "additional-puppies-overview-litters",
                 eyebrow: "More Litters",
@@ -5019,11 +5021,12 @@ function OtherBreedActions({ mode, selectedBreed }) {
   );
 }
 
-function AvailablePuppyBrowser({ puppies }) {
+function AvailablePuppyBrowser({ puppies, litters }) {
   const [selectedBreedSlug, setSelectedBreedSlug] = useState(() => litterBrowserSlugFromUrl());
   const tabRefs = useRef([]);
   const selectedBreed = litterBrowserBreeds.find((breed) => breed.slug === selectedBreedSlug) || litterBrowserBreeds[0];
   const selectedPuppies = puppies.filter((puppy) => puppy.breedSlug === selectedBreed.slug);
+  const selectedLitters = litters.filter((litter) => litter.breedSlug === selectedBreed.slug);
   const litterGroups = [...new Set(selectedPuppies.map((puppy) => puppy.litterSlug))].map((slug) => {
     const litter = litterProfileBySlug.get(slug);
     const puppies = selectedPuppies.filter((puppy) => puppy.litterSlug === slug);
@@ -5071,7 +5074,7 @@ function AvailablePuppyBrowser({ puppies }) {
         panelId="available-puppy-panel"
       />
       <div aria-labelledby={`available-puppy-tab-${selectedBreed.slug}`} className="litter-browser-panel" id="available-puppy-panel" key={selectedBreed.slug} role="tabpanel">
-        {!puppies.length ? <AvailablePuppyEmptyHub /> : selectedPuppies.length ? (
+        {!(puppies.length || litters.length) ? <AvailablePuppyEmptyHub /> : (litterGroups.length || selectedLitters.length) ? (
           <>
             <nav className="available-litter-jumps" aria-labelledby="available-litter-jump-title">
               <h2 id="available-litter-jump-title">Jump to a litter</h2>
@@ -5080,6 +5083,12 @@ function AvailablePuppyBrowser({ puppies }) {
                   <strong>{name}</strong>
                   <span>{groupPuppies.length} available</span>
                   {goHome && <small>Go home {goHome}</small>}
+                </a>
+              ))}
+              {selectedLitters.map((litter) => (
+                <a href={`#available-${litter.slug}`} key={litter.slug}>
+                  <strong>{litter.name}</strong>
+                  <span>{litterCardAvailability(litter).label}</span>
                 </a>
               ))}
             </nav>
@@ -5091,6 +5100,19 @@ function AvailablePuppyBrowser({ puppies }) {
                 </div>
               </section>
             ))}
+            {selectedLitters.map((litter) => {
+              const id = `available-${litter.slug}`;
+              return (
+                <section aria-labelledby={id} className="available-litter-group" key={litter.slug}>
+                  <h2 id={id} tabIndex={-1}>{litter.name}</h2>
+                  <div className="group-panel">
+                    <strong>{litterCardAvailability(litter).label}</strong>
+                    <p>{litter.availabilityNote}</p>
+                    <Link href={`/litters/${litter.slug}`} className="button primary">View litter</Link>
+                  </div>
+                </section>
+              );
+            })}
           </>
         ) : (
           <div className="litter-browser-empty">
@@ -5163,16 +5185,18 @@ function AvailablePuppiesPage() {
     personalityNote: "Illustrative local fixture for layout verification only.",
     status: "Available"
   }] : listedAvailablePuppies();
+  const litters = fixturePuppy ? [] : availableLittersWithoutProfiles;
+  const hasAvailability = availableNow.length > 0 || litters.length > 0;
 
   return (
     <BuyerPageTemplate
       eyebrow="Available Puppies"
       title="Find Your Puppy"
-      copy={availableNow.length ? "These puppies are looking for their families now. Browse puppies currently open for reservation." : "Start with current availability, growing litters, or upcoming pairings."}
+      copy={hasAvailability ? "These puppies are looking for their families now. Browse puppies currently open for reservation." : "Start with current availability, growing litters, or upcoming pairings."}
       heroClassName="compact-page-hero buyer-page-hero litter-browser-hero puppy-finder-hero"
     >
-      <AvailablePuppyBrowser puppies={availableNow} />
-      {availableNow.length > 0 && (
+      <AvailablePuppyBrowser puppies={availableNow} litters={litters} />
+      {hasAvailability && (
           <CTASection
             title="Ready to ask about a puppy?"
             copy="Apply and tell us which puppy caught your eye."
@@ -5210,7 +5234,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter }) {
     ? litter.expectedTiming || litter.delivery || litter.birthDate
     : litter.expectedTiming || litter.birthDate;
   const goHome = litter.goHomeDate || litter.goHome;
-  const price = availabilityOverride ? null : litterCardPrice(litter, litterPuppies);
+  const price = availability.tone === "available" ? litterCardPrice(litter, litterPuppies) : null;
 
   return (
     <article className={`litter-browser-card has-availability-banner is-${availability.tone}`}>
@@ -5238,7 +5262,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter }) {
         </div>
         <dl className="litter-browser-facts">
           {timing && <div><dt>{litter.birthConfirmed ? "Birth Date" : isPlannedLitter(litter) ? "Expected" : "Timing"}</dt><dd>{timing}</dd></div>}
-          {goHome && <div><dt>{litter.goHomeWindowPassed ? "Original go-home" : "Go home"}</dt><dd>{goHome}</dd></div>}
+          {goHome && <div><dt>Go home</dt><dd>{goHome}</dd></div>}
         </dl>
         <Link href={route} className="button primary litter-browser-card-action">{availability.tone === "reserved" ? "View litter updates" : "View litter"}</Link>
       </div>
@@ -5406,7 +5430,7 @@ function LitterBreedAccordionGroup({ countLabel, detailLabel, detailValue, group
         <span className="upcoming-breed-toggle-copy">
           <span className="eyebrow">{countLabel}</span>
           <strong id={headingId}>{group.eyebrow}</strong>
-          {detailValue && <span>{detailLabel}: {detailValue}</span>}
+          <span>{detailLabel}: {detailValue}</span>
         </span>
         <ChevronDown aria-hidden="true" className="upcoming-breed-toggle-icon" size={24} />
       </button>
@@ -5518,7 +5542,6 @@ function previousLitterCards(archive) {
       };
     });
   const historicalArchives = archive.litters
-    .filter((href) => !isCurrentLitter(litterProfileBySlug.get(href.slice(1))))
     .map((href) => ({ href, litter: previousLitterDetails[href] }))
     .filter(({ litter }) => Boolean(litter));
   return [...activeArchives, ...historicalArchives];

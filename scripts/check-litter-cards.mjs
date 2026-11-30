@@ -10,7 +10,8 @@ const puppiesWith = (...statuses) => statuses.map((status) => ({ status }));
 const cases = [
   [current, [], "", "Availability pending", "neutral"],
   [{ ...current, litterAvailabilityConfirmed: true }, [], "", "Puppies available", "available"],
-  [{ ...current, litterAvailabilityConfirmed: true }, puppiesWith("Reserved"), "", "Fully reserved", "reserved"],
+  [{ ...current, litterAvailabilityConfirmed: true, litterAvailablePuppyCount: 9 }, [], "", "9 puppies available", "available"],
+  [{ ...current, litterAvailabilityConfirmed: true, litterAvailablePuppyCount: 9 }, puppiesWith("Reserved"), "", "Fully reserved", "reserved"],
   [current, puppiesWith("Reserved", "Matched"), "", "Fully reserved", "reserved"],
   [current, puppiesWith("Reserved", "Availability to be confirmed"), "", "Availability pending", "neutral"],
   [current, puppiesWith("Pending"), "", "Availability pending", "neutral"],
@@ -33,7 +34,7 @@ const priceCases = [
   [current, [], null],
   [{ ...current, litterAvailabilityConfirmed: true, priceRange: "$3,200" }, [], null],
   [{ ...current, litterAvailabilityConfirmed: true, litterPriceConfirmed: true, priceRange: "$3,200" }, [], { label: "Litter price", value: "$3,200", isRange: false }],
-  [{ ...current, litterPriceConfirmed: true, priceRange: "$3,200" }, [], { label: "Litter price", value: "$3,200", isRange: false }],
+  [{ ...current, litterPriceConfirmed: true, priceRange: "$3,200" }, [], null],
   [{ ...current, litterAvailabilityConfirmed: true, litterPriceConfirmed: true, priceRange: "From $3,200" }, [], null],
   [{ ...current, litterAvailabilityConfirmed: true, litterPriceConfirmed: true, priceRange: "$3,200" }, [priced("Available", "")], null],
   [current, [priced("Available", "$4,500")], exactPrice("$4,500")],
@@ -116,10 +117,7 @@ try {
     await page.goBack();
     await page.getByRole("tab", { name: "Bernedoodles", exact: true }).click();
     await page.getByRole("tab", { name: "Bernedoodles", exact: true }).click();
-    const kylieCard = page.locator(".litter-browser-card").filter({ has: page.getByRole("heading", { name: "Kylie + Ranger", exact: true }) });
-    assert.equal((await kylieCard.locator(".litter-availability-banner").innerText()).toLowerCase(), "fully reserved");
-    assert.equal(await kylieCard.locator("dt").filter({ hasText: /^Original go-home$/i }).count(), 1);
-    assert.equal(await kylieCard.getByRole("link", { name: "View litter updates", exact: true }).getAttribute("href"), "/litters/kylie-ranger-late-summer-2026");
+    assert.equal(await page.getByRole("heading", { name: "No current Bernedoodle litters are listed right now.", exact: true }).count(), 1);
     await page.goBack();
     assert.equal(await page.locator(".litter-browser-card").count(), expected.length, "Back restores the prior selected breed.");
     await page.goto(`${base}/puppies/upcoming-litters?breed=cavapoo-puppies`);

@@ -5,7 +5,11 @@ export function listsAvailablePuppies(litter) {
     (litter?.availableDisplayMode === "current-litters" && normalize(litter.status) === "current litter");
 }
 
-// Presentation only. Source puppy statuses and the detail-page status rules stay unchanged.
+export function hasLitterAvailabilityWithoutProfiles(litter, puppies) {
+  return normalize(litter?.status) === "current litter" && litter.birthConfirmed === true &&
+    litter.litterAvailabilityConfirmed === true && puppies.length === 0;
+}
+
 export function litterCardAvailability(litter, puppies = [], fallbackLabel = "") {
   const status = normalize(litter?.status);
   if (status.includes("previous")) return { label: "Previous litter", tone: "neutral" };
@@ -15,8 +19,10 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
   if (puppies.some((puppy) => normalize(puppy.status) === "waitlist matching")) {
     return { label: "Waitlist matching", tone: "neutral" };
   }
-  if (status.includes("current") && litter?.birthConfirmed && litter?.litterAvailabilityConfirmed && puppies.length === 0) {
-    return { label: "Puppies available", tone: "available" };
+  if (hasLitterAvailabilityWithoutProfiles(litter, puppies)) {
+    const count = litter.litterAvailablePuppyCount;
+    const label = count ? `${count} ${count === 1 ? "puppy" : "puppies"} available` : "Puppies available";
+    return { label, tone: "available" };
   }
   const expectedProfiles = Array.isArray(litter?.puppySlugs) ? litter.puppySlugs : [];
   const profilesComplete = expectedProfiles.every((slug) => puppies.some((puppy) => puppy.slug === slug));
@@ -32,10 +38,9 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
 // Show individual available-puppy prices, or an explicitly confirmed litter
 // price before individual profiles exist. Never infer missing puppy prices.
 export function litterCardPrice(litter, puppies = []) {
-  const confirmedLitterPrice = puppies.length === 0 && normalize(litter?.status) === "current litter"
-    && litter.birthConfirmed === true && litter.litterPriceConfirmed === true;
-  if (!confirmedLitterPrice && litterCardAvailability(litter, puppies).tone !== "available") return null;
+  if (litterCardAvailability(litter, puppies).tone !== "available") return null;
   const available = puppies.filter((puppy) => normalize(puppy.status) === "available");
+  const confirmedLitterPrice = puppies.length === 0 && litter?.litterPriceConfirmed === true;
   if (!available.length && !confirmedLitterPrice) return null;
   const values = confirmedLitterPrice ? [litter.priceRange] : available.map((puppy) => puppy.price);
   const prices = values.map((price) => {

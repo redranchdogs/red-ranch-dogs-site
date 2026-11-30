@@ -126,9 +126,8 @@ try {
   }
   assert((await page.locator("#beatrix-inquiry").count()) === 0, "A fully reserved Beatrix litter must not show an available-puppy inquiry form.");
 
-  assert((await page.locator(".litter-detail-status").textContent()) === "Reserved", "The current, fully reserved Beatrix litter must say Reserved.");
-  const beatrixFutureApplication = page.locator(".litter-primary-cta-section").getByRole("link", { name: "Apply for a Future Litter", exact: true });
-  assert((await beatrixFutureApplication.getAttribute("href")) === "/apply", "The reserved Beatrix litter must link to the general application for future litters.");
+  assert((await page.locator(".litter-detail-status").textContent()) === "Previous litter", "Archived Beatrix must say Previous litter.");
+  assert((await page.locator(".litter-primary-cta-section a.button.primary").getAttribute("href")) === "/apply", "Archived Beatrix must use the general application.");
 
   // Browser-only fixtures exercise the open-litter flow without changing public data.
   const litterFixture = JSON.parse(readFileSync(new URL("../src/data/litters.json", import.meta.url), "utf8"));
