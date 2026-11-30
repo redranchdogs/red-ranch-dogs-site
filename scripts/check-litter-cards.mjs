@@ -10,7 +10,8 @@ const puppiesWith = (...statuses) => statuses.map((status) => ({ status }));
 const cases = [
   [current, [], "", "Availability pending", "neutral"],
   [{ ...current, litterAvailabilityConfirmed: true }, [], "", "Puppies available", "available"],
-  [{ ...current, litterAvailabilityConfirmed: true }, puppiesWith("Reserved"), "", "Fully reserved", "reserved"],
+  [{ ...current, litterAvailabilityConfirmed: true, litterAvailablePuppyCount: 9 }, [], "", "9 puppies available", "available"],
+  [{ ...current, litterAvailabilityConfirmed: true, litterAvailablePuppyCount: 9 }, puppiesWith("Reserved"), "", "Fully reserved", "reserved"],
   [current, puppiesWith("Reserved", "Matched"), "", "Fully reserved", "reserved"],
   [current, puppiesWith("Reserved", "Availability to be confirmed"), "", "Availability pending", "neutral"],
   [current, puppiesWith("Pending"), "", "Availability pending", "neutral"],
