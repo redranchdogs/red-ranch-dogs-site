@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Red Ranch Dogs shared inventory snapshot v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "snapshot_revision", "generated_at", "litters", "puppies"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "snapshot_revision": { "$ref": "#/$defs/id" },
+    "generated_at": { "$ref": "#/$defs/timestamp" },
+    "litters": { "type": "array", "items": { "$ref": "#/$defs/litter" } },
+    "puppies": { "type": "array", "items": { "$ref": "#/$defs/puppy" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{2,63}$" },
+    "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "date": { "type": "string", "format": "date" },
+    "nullable_date": { "anyOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["earliest", "latest"],
+      "properties": {
+        "earliest": { "$ref": "#/$defs/date" },
+        "latest": { "$ref": "#/$defs/date" }
+      }
+    },
+    "nullable_window": { "anyOf": [{ "$ref": "#/$defs/window" }, { "type": "null" }] },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "checked_at"],
+      "properties": {
+        "revision": { "$ref": "#/$defs/id" },
+        "checked_at": { "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "listing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "label", "url"],
+      "properties": {
+        "state": { "enum": ["unlisted", "listed", "archived"] },
+        "label": { "anyOf": [{ "$ref": "#/$defs/label" }, { "type": "null" }] },
+        "url": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "string",
+              "maxLength": 250,
+              "format": "uri",
+              "pattern": "^https://www\\.redranchdogs\\.com/puppies/[A-Za-z0-9/_-]+$"
+            }
+          ]
+        }
+      },
+      "if": { "properties": { "state": { "const": "listed" } } },
+      "then": { "properties": { "url": { "type": "string" }, "label": { "type": "string" } } },
+      "else": { "properties": { "url": { "type": "null" }, "label": { "type": "null" } } }
+    },
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amount_cents", "currency"],
+      "properties": {
+        "amount_cents": { "type": "integer", "minimum": 1 },
+        "currency": { "const": "USD" }
+      }
+    },
+    "nullable_price": { "anyOf": [{ "$ref": "#/$defs/price" }, { "type": "null" }] },
+    "litter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["litter_id", "sire_id", "dam_id", "breed", "size_tier", "phase", "birth_date", "expected_birth", "expected_go_home", "price", "listing", "barn", "crm", "website"],
+      "properties": {
+        "litter_id": { "$ref": "#/$defs/id" },
+        "sire_id": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "dam_id": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "breed": { "enum": ["Goldendoodle", "Cavapoo", "Bernedoodle", "other", "unknown"] },
+        "size_tier": { "enum": ["micro", "petite_mini", "mini", "standard", "other", "unknown"] },
+        "phase": { "enum": ["planned", "pregnancy_confirmed", "born", "archive", "unknown"] },
+        "birth_date": { "$ref": "#/$defs/nullable_date" },
+        "expected_birth": { "$ref": "#/$defs/nullable_window" },
+        "expected_go_home": { "$ref": "#/$defs/nullable_window" },
+        "price": { "$ref": "#/$defs/nullable_price" },
+        "listing": { "$ref": "#/$defs/listing" },
+        "barn": { "$ref": "#/$defs/evidence" },
+        "crm": { "$ref": "#/$defs/evidence" },
+        "website": { "$ref": "#/$defs/evidence" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "phase": { "const": "born" } } },
+          "then": { "properties": { "birth_date": { "type": "string" }, "expected_birth": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "phase": { "enum": ["planned", "pregnancy_confirmed", "unknown"] } } },
+          "then": { "properties": { "birth_date": { "type": "null" } } }
+        }
+      ]
+    },
+    "puppy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["puppy_id", "litter_id", "sex", "status", "release_state", "price", "listing", "barn", "crm", "website"],
+      "properties": {
+        "puppy_id": { "$ref": "#/$defs/id" },
+        "litter_id": { "$ref": "#/$defs/id" },
+        "sex": { "enum": ["female", "male", "unknown"] },
+        "status": { "enum": ["available", "hold", "reserved", "placed", "unknown"] },
+        "release_state": { "enum": ["not_evaluated", "pending", "cleared"] },
+        "price": { "$ref": "#/$defs/nullable_price" },
+        "listing": { "$ref": "#/$defs/listing" },
+        "barn": { "$ref": "#/$defs/evidence" },
+        "crm": { "$ref": "#/$defs/evidence" },
+        "website": { "$ref": "#/$defs/evidence" }
+      }
+    }
+  }
+}

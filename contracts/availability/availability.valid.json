@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0.0",
+  "snapshot_revision": "fixture-snapshot-1",
+  "generated_at": "2026-12-07T15:00:00Z",
+  "litters": [
+    {
+      "litter_id": "fixture-litter-1",
+      "sire_id": "fixture-sire-1",
+      "dam_id": "fixture-dam-1",
+      "breed": "Cavapoo",
+      "size_tier": "mini",
+      "phase": "born",
+      "birth_date": "2026-10-26",
+      "expected_birth": null,
+      "expected_go_home": { "earliest": "2026-12-17", "latest": "2026-12-21" },
+      "price": { "amount_cents": 280000, "currency": "USD" },
+      "listing": { "state": "listed", "label": "Fictional Evergreen Litter", "url": "https://www.redranchdogs.com/puppies/fixture-evergreen-litter" },
+      "barn": { "revision": "fixture-barn-1", "checked_at": "2026-12-07T14:00:00Z" },
+      "crm": { "revision": "fixture-crm-1", "checked_at": "2026-12-07T14:15:00Z" },
+      "website": { "revision": "fixture-web-1", "checked_at": "2026-12-07T14:30:00Z" }
+    },
+    {
+      "litter_id": "fixture-litter-2",
+      "sire_id": null,
+      "dam_id": "fixture-dam-2",
+      "breed": "Goldendoodle",
+      "size_tier": "unknown",
+      "phase": "planned",
+      "birth_date": null,
+      "expected_birth": null,
+      "expected_go_home": null,
+      "price": null,
+      "listing": { "state": "unlisted", "label": null, "url": null },
+      "barn": { "revision": "fixture-barn-1", "checked_at": "2026-12-07T14:00:00Z" },
+      "crm": { "revision": "fixture-crm-1", "checked_at": "2026-12-07T14:15:00Z" },
+      "website": { "revision": "fixture-web-1", "checked_at": "2026-12-07T14:30:00Z" }
+    }
+  ],
+  "puppies": [
+    {
+      "puppy_id": "fixture-puppy-1",
+      "litter_id": "fixture-litter-1",
+      "sex": "female",
+      "status": "available",
+      "release_state": "pending",
+      "price": { "amount_cents": 280000, "currency": "USD" },
+      "listing": { "state": "listed", "label": "Fictional Spruce", "url": "https://www.redranchdogs.com/puppies/fixture-spruce" },
+      "barn": { "revision": "fixture-barn-1", "checked_at": "2026-12-07T14:00:00Z" },
+      "crm": { "revision": "fixture-crm-1", "checked_at": "2026-12-07T14:15:00Z" },
+      "website": { "revision": "fixture-web-1", "checked_at": "2026-12-07T14:30:00Z" }
+    },
+    {
+      "puppy_id": "fixture-puppy-2",
+      "litter_id": "fixture-litter-1",
+      "sex": "male",
+      "status": "hold",
+      "release_state": "pending",
+      "price": null,
+      "listing": { "state": "unlisted", "label": null, "url": null },
+      "barn": { "revision": "fixture-barn-1", "checked_at": "2026-12-07T14:00:00Z" },
+      "crm": { "revision": "fixture-crm-1", "checked_at": "2026-12-07T14:15:00Z" },
+      "website": { "revision": "fixture-web-1", "checked_at": "2026-12-07T14:30:00Z" }
+    }
+  ]
+}
