@@ -585,9 +585,6 @@ async function sendEmail(payload) {
 }
 
 async function sendLeadEventToCrm(payload) {
-  if (!["application", "newsletter"].includes(payload.formType)) {
-    return { skipped: true };
-  }
   if (!process.env.CRM_INTAKE_URL || !process.env.CRM_INTAKE_PRIVATE_KEY) {
     return { skipped: true };
   }
@@ -729,26 +726,31 @@ export default async function handler(request, response) {
     utmCampaign: clean(body.utmCampaign),
     utmContent: clean(body.utmContent),
     utmTerm: clean(body.utmTerm),
+    fbclid: clean(body.fbclid),
     gclid: clean(body.gclid),
     gbraid: clean(body.gbraid),
     wbraid: clean(body.wbraid),
     firstLandingPage: clean(body.firstLandingPage),
     firstReferrer: clean(body.firstReferrer),
+    firstCapturedAt: clean(body.firstCapturedAt),
     firstUtmSource: clean(body.firstUtmSource),
     firstUtmMedium: clean(body.firstUtmMedium),
     firstUtmCampaign: clean(body.firstUtmCampaign),
     firstUtmContent: clean(body.firstUtmContent),
     firstUtmTerm: clean(body.firstUtmTerm),
+    firstFbclid: clean(body.firstFbclid),
     firstGclid: clean(body.firstGclid),
     firstGbraid: clean(body.firstGbraid),
     firstWbraid: clean(body.firstWbraid),
     lastLandingPage: clean(body.lastLandingPage),
     lastReferrer: clean(body.lastReferrer),
+    lastCapturedAt: clean(body.lastCapturedAt),
     lastUtmSource: clean(body.lastUtmSource),
     lastUtmMedium: clean(body.lastUtmMedium),
     lastUtmCampaign: clean(body.lastUtmCampaign),
     lastUtmContent: clean(body.lastUtmContent),
     lastUtmTerm: clean(body.lastUtmTerm),
+    lastFbclid: clean(body.lastFbclid),
     lastGclid: clean(body.lastGclid),
     lastGbraid: clean(body.lastGbraid),
     lastWbraid: clean(body.lastWbraid),
@@ -822,6 +824,7 @@ export default async function handler(request, response) {
     const sheetDelivered = sheetDelivery.status === "fulfilled" && !sheetResult.skipped;
 
     const [crmDelivery] = await Promise.allSettled([sendLeadEventToCrm(payload)]);
+    const crmDelivered = crmDelivery.status === "fulfilled" && !crmDelivery.value.skipped;
     let emailDelivery = { status: "fulfilled", value: { skipped: true } };
 
     if (!sheetDelivered || sheetResult.notificationFailed) {
@@ -855,7 +858,7 @@ export default async function handler(request, response) {
       });
     }
 
-    if (emailDelivered || sheetDelivered) {
+    if (emailDelivered || sheetDelivered || crmDelivered) {
       return response.status(200).json({
         message: "Thank you. We received your submission.",
         formType: payload.formType,

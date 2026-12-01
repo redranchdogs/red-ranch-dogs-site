@@ -62,6 +62,8 @@ const basePayload = {
   currentUrl: "https://red-ranch-dogs-site.vercel.app/codex-form-handler-test",
   email: "test@example.com",
   firstGclid: "first-test-gclid",
+  firstFbclid: "first-test-fbclid",
+  firstCapturedAt: "2026-11-01T12:00:00.000Z",
   firstGbraid: "first-test-gbraid",
   firstLandingPage: "https://red-ranch-dogs-site.vercel.app/?utm_source=google&utm_medium=cpc&utm_campaign=tx_doodle_search&gclid=first-test-gclid",
   firstReferrer: "https://www.google.com/",
@@ -72,9 +74,12 @@ const basePayload = {
   firstUtmTerm: "doodle puppies texas",
   firstWbraid: "first-test-wbraid",
   gclid: "last-test-gclid",
+  fbclid: "last-test-fbclid",
   gbraid: "last-test-gbraid",
   landingPage: "https://red-ranch-dogs-site.vercel.app/?utm_source=codex&utm_medium=handler&utm_campaign=forms",
   lastGclid: "last-test-gclid",
+  lastFbclid: "last-test-fbclid",
+  lastCapturedAt: "2026-11-03T12:00:00.000Z",
   lastGbraid: "last-test-gbraid",
   lastLandingPage: "https://red-ranch-dogs-site.vercel.app/apply?utm_source=google&utm_medium=cpc&utm_campaign=tx_doodle_search&gclid=last-test-gclid",
   lastReferrer: "https://www.redranchdogs.com/puppies/current-litters",
@@ -409,6 +414,8 @@ assert(
 );
 const directApplicationPayload = JSON.parse(crmRequest.body);
 assert(directApplicationPayload.formType === "application", "CRM intake should receive the normalized application payload");
+assert(directApplicationPayload.firstFbclid === "first-test-fbclid", "CRM intake should receive the first Meta click ID");
+assert(directApplicationPayload.lastCapturedAt === "2026-11-03T12:00:00.000Z", "CRM intake should receive the last touch timestamp");
 assert(
   directApplicationPayload.name === "=Dangerous CRM Name",
   "Sheet escaping must not alter the original CRM payload"
