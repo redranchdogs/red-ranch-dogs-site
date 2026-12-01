@@ -195,7 +195,7 @@ const routeExpectations = [
   {
     route: "/puppies/upcoming-litters?breed=cavapoo-puppies",
     expectedLitterOrder: ["Maisie + Wyatt"],
-    requiredText: ["choose a breed", "maisie + wyatt", "f1b micro cavapoo", "pregnancy confirmed", "$4,500", "december 31, 2026", "late february 2027"],
+    requiredText: ["choose a breed", "maisie + wyatt", "f1b micro cavapoo", "pregnancy confirmed", "$4,500", "december 31, 2026", "late february 2027", "8–10 lb"],
     forbiddenText: ["no upcoming cavapoo litters are listed right now.", "beatrix + enzo", "kylie + ranger", "awaiting pregnancy confirmation"],
     requiredSelectors: [".litter-browser", ".litter-browser-card"],
     litterBrowserCheck: { mode: "upcoming", selectedBreed: "cavapoo-puppies" },
@@ -206,7 +206,7 @@ const routeExpectations = [
     requiredText: ["maisie + wyatt", "f1b micro cavapoos", "pregnancy confirmed", "$4,500", "estimated birth", "december 31, 2026", "estimated go-home", "late february 2027", "join the waitlist"],
     forbiddenText: ["pregnancy is not yet confirmed", "puppies born", "6 available"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    litterDetailCheck: { expectedStatus: "Pregnancy confirmed", expectedPuppies: 0, expectedDescriptor: "F1B Micro Cavapoos", expectedSize: "To be announced", testParentBack: true, expectedAboutText: ["Maisie’s pregnancy is confirmed", "Go-home timing will depend on when the puppies arrive"] }
+    litterDetailCheck: { expectedStatus: "Pregnancy confirmed", expectedPuppies: 0, expectedDescriptor: "F1B Micro Cavapoos", expectedSize: "8–10 lb", testParentBack: true, expectedAboutText: ["Maisie’s pregnancy is confirmed", "Go-home timing will depend on when the puppies arrive"] }
   },
   {
     route: "/parents/maisie",

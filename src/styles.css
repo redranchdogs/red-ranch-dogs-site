@@ -13015,6 +13015,32 @@ summary {
   background: var(--soft-tan);
 }
 
+.maisie-litter-portrait-crop {
+  position: relative;
+  overflow: hidden;
+}
+
+.maisie-litter-detail-crop {
+  display: block;
+  aspect-ratio: 2 / 3;
+}
+
+/* The original square portrait contains 56 transparent pixels on each side. */
+.maisie-litter-portrait-crop img {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -26%;
+  width: 152%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+
+.maisie-litter-detail-crop img {
+  object-fit: contain;
+}
+
 .litter-parent-caption {
   display: flex;
   flex-wrap: wrap;
