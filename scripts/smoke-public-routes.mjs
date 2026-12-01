@@ -565,6 +565,9 @@ async function auditRoute(context, config, viewportName) {
   try {
     const response = await page.goto(`${baseUrl}${config.route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
     await page.locator("main").waitFor({ state: "visible", timeout: 10000 });
+    if (config.route === guidePath || config.route.startsWith(`${guidePath}/`)) {
+      await page.locator("main h1").waitFor({ state: "visible", timeout: 10000 });
+    }
     const status = response?.status() || 0;
     if (status >= 400 || status === 0) failures.push(`HTTP status ${status || "unknown"}`);
 
