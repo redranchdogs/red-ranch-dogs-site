@@ -4096,12 +4096,13 @@ function PuppyDetailPage({ puppy }) {
   );
 }
 
-function LitterParentPortrait({ parent, role, litterName }) {
+function LitterParentPortrait({ parent, role, litterName, cropPortrait = false }) {
   const href = publicParentProfileHref(parent, publicParentProfiles);
   const Wrapper = href ? Link : "div";
+  const photo = <img src={parent.mainPhoto} alt={`${parent.name} - ${role.toLowerCase()} for ${litterName}`} loading="eager" />;
   return (
     <Wrapper {...(href ? { href, "aria-label": `View ${parent.name}, ${role.toLowerCase()} profile` } : {})} className={`litter-parent-portrait${href ? " litter-parent-portrait-link" : ""}`}>
-      <img src={parent.mainPhoto} alt={`${parent.name} - ${role.toLowerCase()} for ${litterName}`} loading="eager" />
+      {cropPortrait ? <span className="maisie-litter-portrait-crop maisie-litter-detail-crop">{photo}</span> : photo}
       <span className="litter-parent-caption"><strong>{parent.name}</strong><span>· {role}</span></span>
     </Wrapper>
   );
@@ -4261,7 +4262,7 @@ function LitterPage({ litter }) {
         <article className="litter-pairing-card">
           {hasParentPairing ? (
             <div className="litter-parent-portraits" role="group" aria-label={`${litter.name} parent pairing`}>
-              <LitterParentPortrait parent={mama} role="Mama" litterName={litter.name} />
+              <LitterParentPortrait parent={mama} role="Mama" litterName={litter.name} cropPortrait={litter.slug === "maisie-wyatt-2026" && mama.slug === "maisie"} />
               <LitterParentPortrait parent={stud} role="Sire" litterName={litter.name} />
             </div>
           ) : fallbackLitterImage ? (
@@ -5196,6 +5197,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter }) {
   const route = `/litters/${litter.slug}`;
   const mama = parentProfiles.find((parent) => parent.slug === litter.mamaSlug);
   const stud = parentProfiles.find((parent) => parent.slug === litter.studSlug);
+  const isMaisieWyatt = litter.slug === "maisie-wyatt-2026";
   const image = litter.parentPairingImage || litter.image || litter.weeklyUpdateGallery?.[0];
   const litterPuppies = puppiesForLitter(litter);
   const availability = availabilityOverride === "Reserved"
@@ -5212,7 +5214,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter }) {
       <LitterAvailabilityBanner availability={availability} />
       {mama?.mainPhoto && stud?.mainPhoto ? (
         <figure className="litter-browser-pairing" aria-label={`${litter.name} parent pairing`}>
-          <div><img src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%" }} /><figcaption>{mama.name}</figcaption></div>
+          <div className={isMaisieWyatt && mama.slug === "maisie" ? "maisie-litter-portrait-crop" : undefined}><img src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%" }} /><figcaption>{mama.name}</figcaption></div>
           <div><img src={stud.mainPhoto} alt={`${stud.name}, stud for ${litter.name}`} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[stud.slug] || "50% 35%" }} /><figcaption>{stud.name}</figcaption></div>
         </figure>
       ) : image ? (
@@ -5234,6 +5236,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter }) {
         <dl className="litter-browser-facts">
           {timing && <div><dt>{litter.birthConfirmed ? "Birth Date" : isPlannedLitter(litter) ? "Expected" : "Timing"}</dt><dd>{timing}</dd></div>}
           {goHome && <div><dt>Go home</dt><dd>{goHome}</dd></div>}
+          {isMaisieWyatt && litter.expectedSize && <div><dt>Expected adult size</dt><dd>{litter.expectedSize}</dd></div>}
         </dl>
         <Link href={route} className="button primary litter-browser-card-action">{availability.tone === "reserved" ? "View litter updates" : "View litter"}</Link>
       </div>
