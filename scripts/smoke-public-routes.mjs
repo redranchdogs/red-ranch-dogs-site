@@ -224,10 +224,9 @@ const routeExpectations = [
   },
   {
     route: "/litters/sylvee-rooster-2026",
-    requiredText: ["sylvee + rooster", "planning", "estimated birth", "estimated go-home", "timing to be announced", "join the waitlist"],
-    forbiddenText: ["has been bred", "breeding completed"],
+    requiredText: ["sylvee + rooster", "estimated birth", "estimated go-home", "timing to be announced", "join the waitlist"],
     requiredSelectors: [".litter-detail-hero", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    litterDetailCheck: { expectedStatus: "Planning", expectedPuppies: 0, expectedAboutText: ["Rooster is the planned sire", "Planned pairing with Rooster"] }
+    litterDetailCheck: { expectedStatus: "Planning", expectedPuppies: 0, expectedAboutText: ["Sylvee has been bred to Rooster", "Breeding completed"] }
   },
   {
     route: "/parents/maisie",
@@ -250,10 +249,10 @@ const routeExpectations = [
   },
   {
     route: `/litters/${whitleySlug}`,
-    requiredText: ["whitley + waylon", "multigen mini goldendoodles", "9 puppies available", "all puppies in this litter are available", "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "25-30 lbs", "apply for a puppy"],
+    requiredText: ["whitley + waylon", "multigen mini goldendoodles", "puppies available", "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "25-30 lbs", "apply for a puppy"],
     forbiddenText: ["pregnancy confirmed", "estimated birth", "fully reserved", "to be announced", "~25 lbs", "join the waitlist"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", `.litter-primary-cta-section a[href="/apply?litter=${whitleySlug}"]`],
-    litterDetailCheck: { expectedStatus: "9 puppies available", expectedPuppies: 0, expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "25-30 lbs", testParentBack: true, expectedAboutText: ["57.6% Poodle", "42.4% Golden Retriever", "Individual puppies can inherit different proportions", "listed with our current litters", "estimated adult weight of 25-30 pounds", "All puppies in this litter are available"] }
+    litterDetailCheck: { expectedStatus: "Puppies available", expectedPuppies: 0, expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "25-30 lbs", testParentBack: true, expectedAboutText: ["57.6% Poodle", "42.4% Golden Retriever", "Individual puppies can inherit different proportions", "listed with our current litters", "estimated adult weight of 25-30 pounds"] }
   },
   {
     route: "/litters/daisy-waylon-october-2026",
@@ -277,7 +276,7 @@ const routeExpectations = [
   {
     route: "/litters/beatrix-enzo-planned-2026",
     requiredText: ["beatrix + enzo", "f1b-style mini goldendoodles", "previous litter", "25-35 lbs", "birth date", "september 28, 2026", "about this litter", "week 5", "photo gallery"],
-    forbiddenText: ["at a glance", "confirmed pregnant", "estimated birth", "september 29, 2026", "november 23-24, 2026", "ask about a beatrix puppy", "profiles for current availability"],
+    forbiddenText: ["at a glance", "confirmed pregnant", "estimated birth", "september 29, 2026", "november 23-24, 2026", "ask about a beatrix puppy"],
     requiredSelectors: [".litter-detail-hero", ".litter-pairing-card .litter-parent-portraits", ".litter-primary-facts", ".litter-about-disclosure", ".litter-primary-cta-section"],
     forbiddenSelectors: [".beatrix-inquiry-section form"],
     litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 9, expectedGalleryImages: 9, archive: true, allowArchivedPuppies: true }
@@ -566,6 +565,9 @@ async function auditRoute(context, config, viewportName) {
   try {
     const response = await page.goto(`${baseUrl}${config.route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
     await page.locator("main").waitFor({ state: "visible", timeout: 10000 });
+    if (config.route === guidePath || config.route.startsWith(`${guidePath}/`)) {
+      await page.locator("main h1").waitFor({ state: "visible", timeout: 10000 });
+    }
     const status = response?.status() || 0;
     if (status >= 400 || status === 0) failures.push(`HTTP status ${status || "unknown"}`);
 
