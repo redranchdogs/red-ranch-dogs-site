@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "npm run seo:crawler && npm run review:image-budget && node scripts/clean-dist.mjs && vite build && node scripts/generate-link-preview-pages.mjs",
+    "build": "npm run seo:crawler && npm run check:route-status && npm run review:image-budget && node scripts/clean-dist.mjs && vite build && node scripts/generate-link-preview-pages.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "lint": "eslint .",
     "check:source": "node scripts/check-source-of-truth.mjs",
@@ -17,6 +17,7 @@
     "check:ga4": "node scripts/check-ga4-contract.mjs",
     "check:application-journey": "node scripts/check-application-journey.mjs",
     "check:public-routes": "node scripts/smoke-public-routes.mjs",
+    "check:route-status": "node scripts/check-spa-rewrites.mjs",
     "check:bundle-budget": "node scripts/check-bundle-budget.mjs",
     "validate:content": "node scripts/validate-content-data.mjs",
     "seo:crawler": "node scripts/generate-crawler-files.mjs",
