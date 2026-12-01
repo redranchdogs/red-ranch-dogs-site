@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
+import { hasLitterAvailabilityWithoutProfiles, listsAvailablePuppies } from "../src/litterCardAvailability.js";
 
 const root = process.cwd();
 const args = new Set(process.argv.slice(2));
@@ -108,6 +108,9 @@ const guardianPuppies = publicPuppies.filter((puppy) => puppy.guardianOpportunit
 const openGuardianPuppies = guardianPuppies.filter((puppy) => normalize(puppy.guardianOpportunity?.status) === "open");
 const closedGuardianPuppies = guardianPuppies.filter((puppy) => normalize(puppy.guardianOpportunity?.status) !== "open");
 const currentLitters = publicLitters.filter((litter) => normalize(litter.status).includes("current"));
+const availableLittersWithoutProfiles = new Set(currentLitters.filter((litter) =>
+  hasLitterAvailabilityWithoutProfiles(litter, publicPuppies.filter((puppy) => puppy.litterSlug === litter.slug))
+));
 const warnings = [];
 const blockers = [];
 
@@ -138,9 +141,11 @@ guardianPuppies.forEach((puppy) => {
   }
 });
 
-const listedRows = Object.entries(byLitter(listedAvailablePuppies))
-  .map(([litterName, litterPuppies]) => `| ${litterName} | ${litterPuppies.length} | ${names(litterPuppies)} |`)
-  .join("\n");
+const listedRows = [
+  ...Object.entries(byLitter(listedAvailablePuppies))
+    .map(([litterName, litterPuppies]) => `| ${litterName} | ${litterPuppies.length} | ${names(litterPuppies)} |`),
+  ...Array.from(availableLittersWithoutProfiles, (litter) => `| ${litter.name} | ${litter.litterAvailablePuppyCount ?? "Unspecified"} | Individual profiles pending |`)
+].join("\n");
 
 const hiddenRows = Object.entries(byLitter(hiddenAvailablePuppies))
   .map(([litterName, litterPuppies]) => {
@@ -159,7 +164,9 @@ const guardianRows = guardianPuppies
 const currentLitterRows = currentLitters
   .map((litter) => {
     const litterPuppies = publicPuppies.filter((puppy) => puppy.litterSlug === litter.slug);
-    const availableCount = litterPuppies.filter((puppy) => normalize(puppy.status) === "available").length;
+    const availableCount = availableLittersWithoutProfiles.has(litter)
+      ? litter.litterAvailablePuppyCount ?? "Unspecified"
+      : litterPuppies.filter((puppy) => normalize(puppy.status) === "available").length;
     const goHomeDate = parseFirstCalendarDate(litter.goHomeDate || litter.goHome || "");
     const timingNote = timingNoteForGoHome(goHomeDate);
     return `| ${litter.name} | ${litter.goHomeDate || litter.goHome || ""} | ${String(litter.featuredAvailable)} | ${availableCount} | ${timingNote} |`;
@@ -175,7 +182,8 @@ This is a read-only website audit for public availability, guardian opportunitie
 ## Summary
 
 - Public Available puppy records: ${availablePuppies.length}
-- Listed on /puppies/available: ${listedAvailablePuppies.length}
+- Individual profiles listed on /puppies/available: ${listedAvailablePuppies.length}
+- Available litters listed with profiles pending: ${availableLittersWithoutProfiles.size}
 - Public Available but not listed: ${hiddenAvailablePuppies.length}
 - Open guardian opportunities: ${openGuardianPuppies.length}
 - Closed guardian opportunity records: ${closedGuardianPuppies.length}

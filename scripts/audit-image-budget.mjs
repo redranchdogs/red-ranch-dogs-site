@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolveImageUrl } from "../src/imageVersions.js";
+import { brand } from "../src/data/siteData.js";
+import { brandLogoWebp, homeHeroImage } from "../src/siteImages.js";
 
 const root = process.cwd();
 const publicRoot = path.join(root, "public");
@@ -18,7 +20,14 @@ const nov25PortraitPrefix = "/images/puppies/2026-11-25-weekly-portraits/";
 const maxNov25PortraitBytes = 250 * 1024;
 const maxNov25PortraitBatchBytes = 18 * 1024 * 1024;
 const warningImageBytes = 250 * 1024;
-const referencedImages = new Set();
+// Each browser chooses one format per image. Count the larger fallback in
+// the existing budget and require every additional variant to be smaller.
+const alternativeSources = new Map([
+  [brandLogoWebp, brand.logo],
+  [homeHeroImage.avif, homeHeroImage.src],
+  [homeHeroImage.mobileAvif, homeHeroImage.mobileSrc]
+]);
+const referencedImages = new Set([...alternativeSources.keys(), ...alternativeSources.values()]);
 
 const sourceFiles = [
   "src/App.jsx",
@@ -104,6 +113,7 @@ dataFiles
 const missing = [];
 const tooLarge = [];
 const warnings = [];
+let alternativeBytes = 0;
 let totalBytes = 0;
 let optionCBytes = 0;
 let daisyWeek3Bytes = 0;
@@ -123,7 +133,13 @@ for (const imagePath of [...referencedImages].sort()) {
   if (isNov25Portrait) nov25PortraitBytes += bytes;
   else if (isDaisyWeek3Photo) daisyWeek3Bytes += bytes;
   else if (isOptionCPhoto) optionCBytes += bytes;
-  else totalBytes += bytes;
+  else if (alternativeSources.has(imagePath)) {
+    alternativeBytes += bytes;
+    const fallback = path.join(publicRoot, alternativeSources.get(imagePath));
+    if (bytes >= (fs.statSync(fallback, { throwIfNoEntry: false })?.size ?? 0)) {
+      tooLarge.push(`${imagePath} (${formatBytes(bytes)}, expected smaller than its fallback)`);
+    }
+  } else totalBytes += bytes;
   const perFileLimit = isNov25Portrait ? maxNov25PortraitBytes : isOptionCPhoto ? maxOptionCPhotoBytes : maxReferencedImageBytes;
   if (bytes > perFileLimit) {
     tooLarge.push(`${imagePath} (${formatBytes(bytes)})`);
@@ -140,7 +156,7 @@ if (warnings.length) {
 if (missing.length || tooLarge.length) {
   const sections = [];
   if (missing.length) sections.push(`Missing referenced images:\n${missing.map((item) => `- ${item}`).join("\n")}`);
-  if (tooLarge.length) sections.push(`Referenced images over their per-file limit:\n${tooLarge.map((item) => `- ${item}`).join("\n")}`);
+  if (tooLarge.length) sections.push(`Referenced images over their size limit:\n${tooLarge.map((item) => `- ${item}`).join("\n")}`);
   console.error(sections.join("\n\n"));
   process.exit(1);
 }
@@ -167,4 +183,4 @@ if (nov25PortraitBytes > maxNov25PortraitBatchBytes) {
   process.exit(1);
 }
 
-console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, and ${formatBytes(nov25PortraitBytes)} in the November 25 portraits.`);
+console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, and ${formatBytes(nov25PortraitBytes)} in the November 25 portraits. Additional format variants: ${formatBytes(alternativeBytes)}.`);

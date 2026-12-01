@@ -343,7 +343,7 @@ function leadQueueInterest(payload) {
 
 function leadQueueRow(payload) {
   return [
-    "",
+    payload.crmDeliveryStatus === "failed" ? "Needs CRM review" : "",
     "",
     "",
     "",
@@ -360,7 +360,7 @@ function leadQueueRow(payload) {
     payload.recommendedNextStep || "",
     payload.leadSummary || "",
     payload.submissionId || "",
-    ""
+    payload.crmDeliveryStatus === "failed" ? `CRM delivery unconfirmed. Review submission ${payload.submissionId}; do not assume intake.` : ""
   ].map(sanitizeSpreadsheetCell);
 }
 
@@ -585,11 +585,8 @@ async function sendEmail(payload) {
 }
 
 async function sendLeadEventToCrm(payload) {
-  if (!["application", "newsletter"].includes(payload.formType)) {
-    return { skipped: true };
-  }
   if (!process.env.CRM_INTAKE_URL || !process.env.CRM_INTAKE_PRIVATE_KEY) {
-    return { skipped: true };
+    throw new Error("CRM intake is not configured.");
   }
 
   const endpoint = new globalThis.URL(process.env.CRM_INTAKE_URL);
@@ -638,7 +635,14 @@ async function sendLeadEventToCrm(payload) {
     }
 
     if (response.ok) {
-      return { skipped: false };
+      const receipt = await response.json().catch(() => null);
+      const result = receipt?.result;
+      if (receipt?.ok !== true || !["imported", "retried", "duplicate"].includes(result?.status) ||
+          result?.submissionId !== payload.submissionId || result?.eventId !== payload.submissionId ||
+          !result?.familyId || !result?.leadId) {
+        throw new Error("CRM intake returned an unconfirmed receipt.");
+      }
+      return { status: result.status };
     }
 
     if ((response.status === 401 || response.status >= 500) && attempt < 2) {
@@ -729,26 +733,31 @@ export default async function handler(request, response) {
     utmCampaign: clean(body.utmCampaign),
     utmContent: clean(body.utmContent),
     utmTerm: clean(body.utmTerm),
+    fbclid: clean(body.fbclid),
     gclid: clean(body.gclid),
     gbraid: clean(body.gbraid),
     wbraid: clean(body.wbraid),
     firstLandingPage: clean(body.firstLandingPage),
     firstReferrer: clean(body.firstReferrer),
+    firstCapturedAt: clean(body.firstCapturedAt),
     firstUtmSource: clean(body.firstUtmSource),
     firstUtmMedium: clean(body.firstUtmMedium),
     firstUtmCampaign: clean(body.firstUtmCampaign),
     firstUtmContent: clean(body.firstUtmContent),
     firstUtmTerm: clean(body.firstUtmTerm),
+    firstFbclid: clean(body.firstFbclid),
     firstGclid: clean(body.firstGclid),
     firstGbraid: clean(body.firstGbraid),
     firstWbraid: clean(body.firstWbraid),
     lastLandingPage: clean(body.lastLandingPage),
     lastReferrer: clean(body.lastReferrer),
+    lastCapturedAt: clean(body.lastCapturedAt),
     lastUtmSource: clean(body.lastUtmSource),
     lastUtmMedium: clean(body.lastUtmMedium),
     lastUtmCampaign: clean(body.lastUtmCampaign),
     lastUtmContent: clean(body.lastUtmContent),
     lastUtmTerm: clean(body.lastUtmTerm),
+    lastFbclid: clean(body.lastFbclid),
     lastGclid: clean(body.lastGclid),
     lastGbraid: clean(body.lastGbraid),
     lastWbraid: clean(body.lastWbraid),
@@ -804,6 +813,9 @@ export default async function handler(request, response) {
   payload.leadSummary = compactLeadSummary(payload);
 
   try {
+    const [crmDelivery] = await Promise.allSettled([sendLeadEventToCrm(payload)]);
+    const crmDelivered = crmDelivery.status === "fulfilled";
+    payload.crmDeliveryStatus = crmDelivered ? "confirmed" : "failed";
     let sheetDelivery;
 
     try {
@@ -821,7 +833,6 @@ export default async function handler(request, response) {
     const sheetResult = sheetDelivery.status === "fulfilled" ? sheetDelivery.value : { skipped: true };
     const sheetDelivered = sheetDelivery.status === "fulfilled" && !sheetResult.skipped;
 
-    const [crmDelivery] = await Promise.allSettled([sendLeadEventToCrm(payload)]);
     let emailDelivery = { status: "fulfilled", value: { skipped: true } };
 
     if (!sheetDelivered || sheetResult.notificationFailed) {
@@ -848,20 +859,40 @@ export default async function handler(request, response) {
     }
 
     if (crmDelivery.status === "rejected") {
-      console.error("Form CRM intake delivery failed safely; email and Sheets remain authoritative fallbacks.", {
+      console.error("ADMIN ACTION REQUIRED: CRM intake delivery unconfirmed; inspect the Lead Queue backup by submission ID.", {
         error: crmDelivery.reason?.message || String(crmDelivery.reason),
         formType: payload.formType,
         submissionId: payload.submissionId
       });
     }
 
-    if (emailDelivered || sheetDelivered) {
+    if (!crmDelivered) {
+      const hasBackup = sheetDelivered || emailDelivered;
+      const unconfigured = !hasBackup && sheetDelivery.status === "fulfilled" && sheetResult.skipped &&
+        emailDelivery.status === "fulfilled" && emailResult.skipped && process.env.VERCEL_ENV === "production";
+      return response.status(unconfigured ? 500 : 502).json({
+        message: unconfigured
+          ? "Form delivery is not configured yet."
+          : hasBackup
+          ? `Your message reached our backup, but CRM delivery is unconfirmed. Please do not resubmit yet. Contact us with reference ${payload.submissionId}.`
+          : "We could not confirm delivery. Please call or text us for help.",
+        submissionId: payload.submissionId,
+        formType: payload.formType,
+        leadType: payload.leadType,
+        routingBucket: payload.routingBucket,
+        backupDelivered: hasBackup,
+        crmDelivered: false
+      });
+    }
+
+    if (emailDelivered || sheetDelivered || crmDelivered) {
       return response.status(200).json({
         message: "Thank you. We received your submission.",
         formType: payload.formType,
         leadType: payload.leadType,
         routingBucket: payload.routingBucket,
-        submissionId: payload.submissionId
+        submissionId: payload.submissionId,
+        crmDelivered: true
       });
     }
 

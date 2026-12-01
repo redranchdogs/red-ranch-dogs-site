@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@500;600&family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap");
 
 :root {
   --clay: #9f1f18;
@@ -2956,6 +2955,14 @@ h3 {
   gap: 16px;
 }
 
+/* Keep the mobile application heading on one line while Bebas Neue loads. */
+@font-face {
+  font-family: "Application Heading Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold");
+  font-weight: 700;
+  size-adjust: 64%;
+}
+
 .page-hero.application-page-hero {
   padding-top: clamp(24px, 4vw, 42px);
   padding-bottom: clamp(12px, 2vw, 20px);
@@ -5610,6 +5617,7 @@ summary {
   }
 
   .page-hero.application-page-hero .hero-copy h1 {
+    font-family: "Bebas Neue", "Application Heading Fallback", Impact, "Arial Narrow", sans-serif;
     max-width: none;
     font-size: clamp(3rem, 14vw, 4rem);
   }
@@ -13857,8 +13865,6 @@ summary {
 .litter-puppy-status.is-neutral { color: var(--status-neutral-ink); background: var(--status-neutral); letter-spacing: 0.04em; }
 .litter-puppy-portrait { flex-shrink: 0; min-width: 0; margin: 0; background: var(--cream); }
 .litter-puppy-portrait img {
-  /* Reserve portrait space while lazy-loading; the real ratio wins on load. */
-  aspect-ratio: auto 2 / 3;
   display: block;
   width: 100%;
   height: auto;
@@ -13941,12 +13947,15 @@ summary {
   box-shadow: var(--card-shadow);
 }
 .home-ready-puppy-photo img {
-  aspect-ratio: auto 2 / 3;
   height: auto;
   min-height: 0;
   max-height: none;
   object-fit: contain;
 }
+/* Responsive local photos carry intrinsic dimensions. Preserve the fallback
+   portrait ratio for any photos without known dimensions. */
+.litter-puppy-portrait img:not([width]),
+.home-ready-puppy-photo img:not([width]) { aspect-ratio: auto 2 / 3; }
 .home-ready-puppy-body { padding: 18px; gap: 8px; }
 .home-ready-puppy-body h3 { font-size: clamp(2rem, 3vw, 2.7rem); }
 .home-ready-puppy-body p.home-ready-puppy-price { font-size: 1.2rem; }

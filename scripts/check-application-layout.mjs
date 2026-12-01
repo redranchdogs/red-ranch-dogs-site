@@ -26,6 +26,19 @@ try {
   for (const width of [320, 390, 430, 768, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     page.on("pageerror", (error) => errors.push(error.message));
+    if (width === 390) {
+      await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
+      await page.goto(`${base}/apply`);
+      const heading = page.locator(".application-page-hero h1");
+      await heading.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const { height, lineHeight } = await heading.evaluate((element) => ({
+        height: element.getBoundingClientRect().height,
+        lineHeight: Number.parseFloat(window.getComputedStyle(element).lineHeight)
+      }));
+      assert(height <= lineHeight + 1, "Without web fonts, the mobile Apply heading stays on one line.");
+      await page.unroute("https://fonts.gstatic.com/**");
+    }
     await page.goto(`${base}/apply?interest=twain`);
     await page.locator("h1").waitFor();
     assert.equal(await page.locator(".application-reserve-hero").count(), 0, "A reserved puppy must not receive an available-puppy application hero.");

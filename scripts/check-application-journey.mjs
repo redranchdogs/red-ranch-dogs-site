@@ -94,7 +94,8 @@ try {
         message: "Thank you. We received your submission.",
         submissionId: "LOCAL-JOURNEY-TEST",
         formType: "application",
-        leadType: "Puppy Application"
+        leadType: "Puppy Application",
+        crmDelivered: true
       })
     });
   });

@@ -41,7 +41,8 @@ Apply: https://www.redranchdogs.com/apply
 
 ## Current public status summary
 
-- Available puppy records: 9
+- Available puppy records: 7
+- Litters with confirmed availability and profiles pending: 1
 - Current litters: 3
 - Upcoming or planned litters: 2
 - Public parent dog profiles: 33
