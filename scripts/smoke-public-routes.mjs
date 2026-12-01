@@ -195,18 +195,18 @@ const routeExpectations = [
   {
     route: "/puppies/upcoming-litters?breed=cavapoo-puppies",
     expectedLitterOrder: ["Maisie + Wyatt"],
-    requiredText: ["choose a breed", "maisie + wyatt", "f1b micro cavapoo", "planning"],
-    forbiddenText: ["no upcoming cavapoo litters are listed right now.", "beatrix + enzo", "kylie + ranger", "pregnancy confirmed"],
+    requiredText: ["choose a breed", "maisie + wyatt", "f1b micro cavapoo", "pregnancy confirmed", "$4,500", "december 31, 2026", "late february 2027"],
+    forbiddenText: ["no upcoming cavapoo litters are listed right now.", "beatrix + enzo", "kylie + ranger", "awaiting pregnancy confirmation"],
     requiredSelectors: [".litter-browser", ".litter-browser-card"],
     litterBrowserCheck: { mode: "upcoming", selectedBreed: "cavapoo-puppies" },
     finderNavCheck: { mode: "upcoming", selectedBreed: "cavapoo-puppies" }
   },
   {
     route: "/litters/maisie-wyatt-2026",
-    requiredText: ["maisie + wyatt", "f1b micro cavapoos", "planning", "estimated birth", "estimated go-home", "timing to be announced", "join the waitlist"],
-    forbiddenText: ["pregnancy confirmed", "puppies born", "6 available"],
+    requiredText: ["maisie + wyatt", "f1b micro cavapoos", "pregnancy confirmed", "$4,500", "estimated birth", "december 31, 2026", "estimated go-home", "late february 2027", "join the waitlist"],
+    forbiddenText: ["pregnancy is not yet confirmed", "puppies born", "6 available"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    litterDetailCheck: { expectedStatus: "Planning", expectedPuppies: 0, expectedDescriptor: "F1B Micro Cavapoos", expectedSize: "To be announced", testParentBack: true, expectedAboutText: ["Maisie has been bred to Wyatt Earp", "Pregnancy is not yet confirmed"] }
+    litterDetailCheck: { expectedStatus: "Pregnancy confirmed", expectedPuppies: 0, expectedDescriptor: "F1B Micro Cavapoos", expectedSize: "To be announced", testParentBack: true, expectedAboutText: ["Maisie’s pregnancy is confirmed", "Go-home timing will depend on when the puppies arrive"] }
   },
   {
     route: "/parents/maisie",

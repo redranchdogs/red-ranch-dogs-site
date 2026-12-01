@@ -967,7 +967,7 @@
     "name": "Maisie + Wyatt",
     "visibility": "public",
     "status": "Planned Litter",
-    "pregnancyConfirmed": false,
+    "pregnancyConfirmed": true,
     "featuredAvailable": false,
     "litterNumber": "",
     "mamaSlug": "maisie",
@@ -976,29 +976,30 @@
     "stud": "Wyatt Earp",
     "breedSlug": "cavapoo-puppies",
     "breed": "F1B Micro Cavapoo",
-    "birthDate": "Timing to be announced",
-    "goHomeDate": "Timing to be announced",
+    "birthDate": "Around December 31, 2026",
+    "goHomeDate": "Late February 2027 (tentative)",
     "expectedSize": "To be announced",
-    "expectedTiming": "Bred; awaiting pregnancy confirmation",
+    "expectedTiming": "Around December 31, 2026",
     "expectedColors": "",
     "expectedCoatTraits": "",
-    "priceRange": "To be announced",
-    "availabilitySummary": "Maisie has been bred to Wyatt Earp for F1B Micro Cavapoos. Pregnancy is not yet confirmed.",
-    "availabilityNote": "Join the Cavapoo waitlist for pregnancy and timing updates. Puppy availability will be shared as this pairing progresses.",
+    "priceRange": "$4,500",
+    "litterPriceConfirmed": true,
+    "availabilitySummary": "Maisie and Wyatt Earp are expecting F1B Micro Cavapoos. Maisie’s pregnancy is confirmed.",
+    "availabilityNote": "Join the Cavapoo waitlist for timing updates. We’ll share puppy availability as the litter progresses.",
     "aboutTitle": "A sweet pairing with silky-soft charm",
     "aboutThisLitter": [
       "Maisie’s silky-soft coat and gentle, affectionate nature make her such a joy to be around. She has been bred to Wyatt Earp, our proven toy Poodle stud, whose puppies have brought so much sweetness to their families.",
       "Based on both parents’ verified Embark breed results, the puppies’ projected breed mix is 75% Poodle and 25% Cavalier King Charles Spaniel. This is an expected average for the pairing; individual puppies’ breed percentages can vary.",
-      "Maisie has been bred to Wyatt Earp. Pregnancy is not yet confirmed. Birth and go-home timing, expected puppy size, and pricing will be shared once confirmed."
+      "Maisie’s pregnancy is confirmed. Go-home timing will depend on when the puppies arrive and when they’re ready. We’ll share the pickup window and adult size estimate when those details are confirmed."
     ],
     "aboutHighlights": [
       "F1B Micro Cavapoos",
       "Bred to Wyatt Earp",
-      "Pregnancy not confirmed"
+      "Pregnancy confirmed"
     ],
     "puppySlugs": [],
     "photoFolderHint": "",
-    "weeklyUpdateStatus": "Bred; pregnancy not yet confirmed. Timing updates will follow.",
+    "weeklyUpdateStatus": "Pregnancy confirmed. Delivery and go-home timing are estimates.",
     "weeklyUpdateGallery": [],
     "geneticMakeup": [
       "Projected puppies: 75% Poodle",

@@ -29,12 +29,14 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
   return { label: fallbackLabel || "Planning", tone: "neutral" };
 }
 
-// Show individual available-puppy prices, or an explicitly confirmed litter
-// price before individual profiles exist. Never infer missing puppy prices.
+// Use known puppy prices or an explicitly confirmed litter price. A confirmed
+// upcoming litter can show its price while puppy availability is still pending.
 export function litterCardPrice(litter, puppies = []) {
-  if (litterCardAvailability(litter, puppies).tone !== "available") return null;
-  const available = puppies.filter((puppy) => normalize(puppy.status) === "available");
   const confirmedLitterPrice = puppies.length === 0 && litter?.litterPriceConfirmed === true;
+  const confirmedUpcomingPrice = confirmedLitterPrice && litter.pregnancyConfirmed === true &&
+    !litter.birthConfirmed && /planned|upcoming/.test(normalize(litter.status));
+  if (!confirmedUpcomingPrice && litterCardAvailability(litter, puppies).tone !== "available") return null;
+  const available = puppies.filter((puppy) => normalize(puppy.status) === "available");
   if (!available.length && !confirmedLitterPrice) return null;
   const values = confirmedLitterPrice ? [litter.priceRange] : available.map((puppy) => puppy.price);
   const prices = values.map((price) => {
@@ -50,6 +52,6 @@ export function litterCardPrice(litter, puppies = []) {
     style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(amount) ? 0 : 2
   }).format(amount);
   return min === max
-    ? { label: confirmedLitterPrice ? "Litter price" : "Puppy price", value: format(min), isRange: false }
+    ? { label: confirmedLitterPrice && !confirmedUpcomingPrice ? "Litter price" : "Puppy price", value: format(min), isRange: false }
     : { label: "Price range", value: `${format(min)}–${format(max)}`, isRange: true };
 }
