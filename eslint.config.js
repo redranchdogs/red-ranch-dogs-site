@@ -7,6 +7,12 @@ export default [
   { ignores: ["dist", "output", "outputs", "scripts/google-apps-script.js"] },
   js.configs.recommended,
   {
+    files: ["contracts/availability/*.mjs"],
+    languageOptions: {
+      globals: { AbortSignal: "readonly", Response: "readonly", URL: "readonly", structuredClone: "readonly" }
+    }
+  },
+  {
     files: ["**/*.{js,jsx,mjs}"],
     languageOptions: {
       ecmaVersion: 2025,

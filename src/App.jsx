@@ -13,6 +13,7 @@ import { hasActiveGallery } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
 import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
 import { hasLitterAvailabilityWithoutProfiles, listsAvailablePuppies, litterCardAvailability, litterCardPrice } from "./litterCardAvailability.js";
+import { applyAvailabilityPublication } from "./availabilityPublication.js";
 import { track } from "@vercel/analytics";
 import { trackGa4Event, trackGa4PageView } from "./ga4.js";
 import { submitFormPayload } from "./formSubmission.js";
@@ -3282,6 +3283,21 @@ function publicRecords(records = []) {
 
 const publicPuppyProfiles = resolveImageReferences(publicRecords(puppyProfiles));
 const publicLitterProfiles = resolveImageReferences(publicRecords(litterProfiles));
+const availabilityDeadline = Number(import.meta.env.PUBLIC_AVAILABILITY_EXPIRES_AT);
+let availabilityRetired = false;
+
+function retireExpiredAvailability() {
+  if (!availabilityDeadline || Date.now() < availabilityDeadline) return false;
+  if (!availabilityRetired) {
+    const neutral = applyAvailabilityPublication(publicLitterProfiles, publicPuppyProfiles);
+    publicLitterProfiles.forEach((litter, index) => Object.assign(litter, neutral.litters[index]));
+    publicPuppyProfiles.forEach((puppy, index) => Object.assign(puppy, neutral.puppies[index]));
+    availabilityRetired = true;
+  }
+  return true;
+}
+
+retireExpiredAvailability();
 const publicParentProfiles = publicRecords(parentProfiles);
 const puppyData = publicPuppyProfiles;
 const litterProfileBySlug = new Map(publicLitterProfiles.map((litter) => [litter.slug, litter]));
@@ -3293,7 +3309,7 @@ const isPlannedLitter = (litter) => {
 };
 
 function sortableLitterDate(value = "") {
-  const text = String(value).trim();
+  const text = String(value).trim().replace(/^Estimated\s+/i, "").split(" to ")[0];
   const rangeMatch = text.match(/^([A-Za-z]+)\s+(\d{1,2})(?:-\d{1,2})?,\s*(\d{4})$/);
   const monthMatch = text.match(/^([A-Za-z]+)\s+(\d{4})$/);
   const monthInTextMatch = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/i);
@@ -3406,6 +3422,7 @@ const litterAvailabilityLabel = (litter, litterPuppies = puppiesForLitter(litter
 
   if (isPreviousLitter(litter)) return "Previous litter";
   if (availableCount) return `${availableCount} available`;
+  if (litter?.availabilityPublication) return "Availability to be confirmed";
   if (waitlistCount) return "Waitlist matching";
   if (litterPuppies.length && reservedCount === litterPuppies.length) return "Reserved";
   if (hasLitterAvailabilityWithoutProfiles(litter, litterPuppies)) return litterCardAvailability(litter, litterPuppies).label;
@@ -4004,7 +4021,7 @@ function LitterPage({ litter }) {
   const availablePuppies = puppies.filter(isAvailablePuppy);
   const reservedPuppies = puppies.filter(isReservedPuppy);
   const waitlistMatchingPuppies = puppies.filter(isWaitlistMatchingPuppy);
-  const isFullyReservedLitter = puppies.length > 0 && reservedPuppies.length === puppies.length;
+  const isFullyReservedLitter = !litter.availabilityPublication && puppies.length > 0 && reservedPuppies.length === puppies.length;
   const gallery = litter.weeklyUpdateGallery || [];
   const fallbackLitterImage = litter.parentPairingImage || litter.image || gallery[0];
   const hasParentPairing = mama?.mainPhoto && stud?.mainPhoto;
@@ -4049,6 +4066,8 @@ function LitterPage({ litter }) {
         copy: "Apply now or ask about availability, timing, and whether this puppy is the right fit for your family.",
         primaryLabel: "Apply for a Puppy"
       }
+      : litter.availabilityPublication
+        ? { copy: "Contact us to confirm current availability and timing.", primaryLabel: "Join the Waitlist" }
       : waitlistMatchingPuppies.length
       ? {
           copy: `Family selections proceed through the ${waitlistName} waitlist. Individual availability is confirmed after matching. Apply to join the waitlist or ask about this litter.`,
@@ -4130,7 +4149,7 @@ function LitterPage({ litter }) {
       </section>
       <section className="litter-detail-overview">
         <dl className="litter-primary-facts">
-          {!isArchived && <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Price</dt><dd>{litter.priceRange}</dd></div>}
+          {!isArchived && (!litter.availabilityPublication || litter.priceRange) && <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Price</dt><dd>{litter.priceRange}</dd></div>}
           <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Expected Adult Size</dt><dd>{displaySize}</dd></div>
           <div className="litter-primary-fact"><dt>{birthLabel}</dt><dd>{displayBirthDate}</dd></div>
           {!isArchived && <div className="litter-primary-fact"><dt>{goHomeLabel}</dt><dd>{displayGoHomeDate}</dd></div>}
@@ -4228,7 +4247,9 @@ function LitterPage({ litter }) {
             <section className="content-section beatrix-inquiry-section" id="beatrix-inquiry">
               <p className="eyebrow">Start with a question</p>
               <h2>Ask about a Beatrix puppy</h2>
-              <p>Mini Goldendoodles · 25–35 lbs expected adult weight · $2,800 · Planned go-home November 19–21, 2026 · Salado, Texas</p>
+              <p>{litter.availabilityPublication
+                ? [litter.displayDescriptor || litter.breed, litter.priceRange, litter.goHomeDate, "Salado, Texas"].filter(Boolean).join(" · ")
+                : "Mini Goldendoodles · 25–35 lbs expected adult weight · $2,800 · Planned go-home November 19–21, 2026 · Salado, Texas"}</p>
               <LeadForm key={litter.slug} formType="contact" title="Quick puppy inquiry" buyerInquiry={{ litter, puppies: availablePuppies.slice() }} />
               <Link href={`/apply?litter=${encodeURIComponent(litter.slug)}`} className="inline-link">Ready for the full application? Apply for this litter</Link>
             </section>
@@ -7993,6 +8014,20 @@ export default function App() {
     if (!import.meta.env.SSR && document.body.dataset.routeStatus === "404") return "/404";
     return pathNow();
   });
+  const [availabilityExpired, setAvailabilityExpired] = useState(availabilityRetired);
+
+  useEffect(() => {
+    if (!availabilityDeadline || availabilityExpired) return;
+    const check = () => {
+      if (retireExpiredAvailability()) setAvailabilityExpired(true);
+    };
+    const timer = window.setTimeout(check, Math.max(0, availabilityDeadline - Date.now()));
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [availabilityExpired]);
 
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
@@ -8066,10 +8101,14 @@ export default function App() {
   useEffect(() => {
     if (clientRedirects[path]) return;
     applySeo(path);
+  }, [path, availabilityExpired]);
+
+  useEffect(() => {
+    if (clientRedirects[path]) return;
     trackGa4PageView(path);
   }, [path]);
 
-  const page = useMemo(() => {
+  const page = (() => {
     const routes = {
       "/": <HomePage />,
       "/home-maple": <HomePage />,
@@ -8159,7 +8198,7 @@ export default function App() {
     if (damDetails[path]) return <DamDetailPage dam={damDetails[path]} />;
     if (categories[path]) return <CategoryPage {...categories[path]} />;
     return <NotFoundPage />;
-  }, [path]);
+  })();
 
   return page;
 }

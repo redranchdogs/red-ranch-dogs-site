@@ -16,6 +16,7 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
 
   const available = puppies.filter((puppy) => normalize(puppy.status) === "available").length;
   if (available) return { label: `${available} ${available === 1 ? "puppy" : "puppies"} available`, tone: "available" };
+  if (litter?.availabilityPublication) return { label: fallbackLabel || "Availability to be confirmed", tone: "neutral" };
   if (puppies.some((puppy) => normalize(puppy.status) === "waitlist matching")) {
     return { label: "Waitlist matching", tone: "neutral" };
   }
