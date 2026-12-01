@@ -1,4 +1,4 @@
-import previousLitters from "./previousLitters.json";
+import previousLitters from "./previousLitters.json" with { type: "json" };
 const cdn = "https://images.squarespace-cdn.com/content/v1/5f62b20fcd7dbb04e4f4f5a6";
 const seed = "/images/seed";
 

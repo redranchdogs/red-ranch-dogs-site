@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isRouteDocumentRedirect } from "./public-route-data.mjs";
 
 const root = process.cwd();
 const blockers = [];
@@ -141,7 +142,7 @@ const isHostCanonicalRedirect = (redirect = {}) => {
 };
 const vercelRedirectMap = new Map(
   (vercel.redirects || [])
-    .filter((redirect) => !isHostCanonicalRedirect(redirect))
+    .filter((redirect) => !isHostCanonicalRedirect(redirect) && !isRouteDocumentRedirect(redirect))
     .map((redirect) => [redirect.source, redirect.destination])
 );
 
