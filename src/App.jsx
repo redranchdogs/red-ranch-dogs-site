@@ -5205,7 +5205,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter }) {
     ? litter.expectedTiming || litter.delivery || litter.birthDate
     : litter.expectedTiming || litter.birthDate;
   const goHome = litter.goHomeDate || litter.goHome;
-  const price = availability.tone === "available" ? litterCardPrice(litter, litterPuppies) : null;
+  const price = availability.tone === "reserved" ? null : litterCardPrice(litter, litterPuppies);
 
   return (
     <article className={`litter-browser-card has-availability-banner is-${availability.tone}`}>

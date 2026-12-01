@@ -46,6 +46,11 @@ const priceCases = [
   [current, [priced("Availability to be confirmed", "$2,800")], null],
   [current, [priced("Waitlist matching", "$2,800")], null],
   [{ status: "Planned Litter", priceRange: "$3,200" }, [], null],
+  [{ status: "Planned Litter", priceRange: "$4,500", litterPriceConfirmed: true }, [], null],
+  [{ status: "Planned Litter", pregnancyConfirmed: true, priceRange: "$4,500" }, [], null],
+  [{ status: "Planned Litter", pregnancyConfirmed: true, priceRange: "$4,500", litterPriceConfirmed: true }, [], exactPrice("$4,500")],
+  [{ status: "Planned Litter", pregnancyConfirmed: true, birthConfirmed: true, priceRange: "$4,500", litterPriceConfirmed: true }, [], null],
+  [{ status: "Planned Litter", pregnancyConfirmed: true, priceRange: "$4,500", litterPriceConfirmed: true }, puppiesWith("Reserved"), null],
   [{ status: "Previous Litter" }, [priced("Available", "$3,200")], null],
   ...[undefined, "", "$0", "$-10", "$3,20", "USD 3200", "$2,800–$3,200", "From $3,200"].map((value) => [current, [priced("Available", value)], null]),
   [current, [priced("Available", "$3,200"), priced("Available", "")], null]
@@ -120,10 +125,14 @@ try {
     await page.goBack();
     assert.equal(await page.locator(".litter-browser-card").count(), expected.length, "Back restores the prior selected breed.");
     await page.goto(`${base}/puppies/upcoming-litters?breed=cavapoo-puppies`);
-    await page.locator(".litter-availability-banner").waitFor();
-    assert.equal((await page.locator(".litter-availability-banner").innerText()).toLowerCase(), "planning");
+    const maisieCard = page.locator(".litter-browser-card").filter({ has: page.getByRole("heading", { name: "Maisie + Wyatt", exact: true }) });
+    await maisieCard.waitFor();
+    assert.equal((await maisieCard.locator(".litter-availability-banner").innerText()).toLowerCase(), "pregnancy confirmed");
     assert.equal(await page.locator(".litter-browser-card-body > p").count(), 0);
-    assert.equal(await page.locator(".litter-card-price").count(), 0, "No speculative price on upcoming cards");
+    assert.equal(await maisieCard.locator(".litter-card-price strong").innerText(), "$4,500");
+    assert.equal(await page.locator(".litter-card-price").count(), 1, "Only the approved Cavapoo price is shown");
+    await page.getByRole("tab", { name: "Bernedoodles", exact: true }).click();
+    assert.equal(await page.locator(".litter-card-price").count(), 0, "No speculative price for unconfirmed litters");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     await page.goto(`${base}/puppies/goldendoodle-puppies`);
     await page.locator(".litter-card.has-availability-banner").first().waitFor();
