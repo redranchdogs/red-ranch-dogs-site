@@ -246,6 +246,11 @@ litters.filter(isPublicRecord).forEach((litter) => {
     blockers.push(`${litterSlug} has an invalid litter-level availability confirmation.`);
   }
 
+  if ("litterAvailablePuppyCount" in litter && (litter.litterAvailabilityConfirmed !== true ||
+    !Number.isInteger(litter.litterAvailablePuppyCount) || litter.litterAvailablePuppyCount < 1)) {
+    blockers.push(`${litterSlug} must have confirmed litter-level availability and a positive whole puppy count.`);
+  }
+
   if (availableCount === 0 && textIncludesAvailabilityClaim(availabilityText) && !(bornAwaitingProfiles && statusText.includes("current") && litter.litterAvailabilityConfirmed === true)) {
     blockers.push(
       `${litter.litterName || litterSlug} claims public availability, but no public puppy in puppies.json is Available.`
