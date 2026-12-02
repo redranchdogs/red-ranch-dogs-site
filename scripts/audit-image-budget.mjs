@@ -17,6 +17,11 @@ const maxDaisyWeek3Bytes = 6 * 1024 * 1024;
 const nov25PortraitPrefix = "/images/puppies/2026-11-25-weekly-portraits/";
 const maxNov25PortraitBytes = 250 * 1024;
 const maxNov25PortraitBatchBytes = 18 * 1024 * 1024;
+// Week 5 Birdie and Daisy portraits are a fixed 8.1 MB set (36 files, each under 240 KB).
+// Keeping them out of the 98 MB archive cap preserves that cap without recompressing the files.
+const week5PortraitPrefix = "/images/puppies/2026-12-02-week-5/";
+const maxWeek5PortraitBytes = 250 * 1024;
+const maxWeek5PortraitBatchBytes = 9 * 1024 * 1024;
 const warningImageBytes = 250 * 1024;
 const referencedImages = new Set();
 
@@ -108,6 +113,7 @@ let totalBytes = 0;
 let optionCBytes = 0;
 let daisyWeek3Bytes = 0;
 let nov25PortraitBytes = 0;
+let week5PortraitBytes = 0;
 
 for (const imagePath of [...referencedImages].sort()) {
   const localPath = path.join(publicRoot, imagePath.replace(/^\//, ""));
@@ -120,11 +126,19 @@ for (const imagePath of [...referencedImages].sort()) {
   const isDaisyWeek3Photo = imagePath.startsWith(daisyWeek3Prefix);
   const isOptionCPhoto = !isDaisyWeek3Photo && imagePath.startsWith(optionCPhotoPrefix);
   const isNov25Portrait = imagePath.startsWith(nov25PortraitPrefix);
-  if (isNov25Portrait) nov25PortraitBytes += bytes;
+  const isWeek5Portrait = imagePath.startsWith(week5PortraitPrefix);
+  if (isWeek5Portrait) week5PortraitBytes += bytes;
+  else if (isNov25Portrait) nov25PortraitBytes += bytes;
   else if (isDaisyWeek3Photo) daisyWeek3Bytes += bytes;
   else if (isOptionCPhoto) optionCBytes += bytes;
   else totalBytes += bytes;
-  const perFileLimit = isNov25Portrait ? maxNov25PortraitBytes : isOptionCPhoto ? maxOptionCPhotoBytes : maxReferencedImageBytes;
+  const perFileLimit = isWeek5Portrait
+    ? maxWeek5PortraitBytes
+    : isNov25Portrait
+      ? maxNov25PortraitBytes
+      : isOptionCPhoto
+        ? maxOptionCPhotoBytes
+        : maxReferencedImageBytes;
   if (bytes > perFileLimit) {
     tooLarge.push(`${imagePath} (${formatBytes(bytes)})`);
   } else if (bytes > warningImageBytes) {
@@ -167,4 +181,9 @@ if (nov25PortraitBytes > maxNov25PortraitBatchBytes) {
   process.exit(1);
 }
 
-console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, and ${formatBytes(nov25PortraitBytes)} in the November 25 portraits.`);
+if (week5PortraitBytes > maxWeek5PortraitBatchBytes) {
+  console.error(`December 2 Week 5 portraits total ${formatBytes(week5PortraitBytes)}, over the ${formatBytes(maxWeek5PortraitBatchBytes)} limit.`);
+  process.exit(1);
+}
+
+console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes + week5PortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, ${formatBytes(nov25PortraitBytes)} in the November 25 portraits, and ${formatBytes(week5PortraitBytes)} in the December 2 Week 5 portraits.`);
