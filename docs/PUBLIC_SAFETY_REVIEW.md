@@ -1,6 +1,6 @@
 # Public Safety Review
 
-Generated: 12/2/2026, 12:51:39 PM Central
+Generated: 12/2/2026, 1:26:09 PM Central
 
 This scanner looks for public-facing workflow notes, private contact details, raw Google workspace links, and old pricing artifacts in structured website data.
 
