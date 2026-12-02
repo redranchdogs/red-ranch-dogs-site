@@ -89,7 +89,8 @@ const birdiePuppies = puppies.filter((puppy) => puppy.litterSlug === "birdie-way
 const birdieAvailableLabel = `${birdiePuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
 const daisyPuppies = puppies.filter((puppy) => puppy.litterSlug === "daisy-waylon-october-2026");
 const daisyAvailableLabel = `${daisyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
-const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === "whitley-waylon-november-2026");
+const whitleySlug = "whitley-waylon-november-2026";
+const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === whitleySlug);
 const whitleyAvailableLabel = `${whitleyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
 const litters = readJson("src/data/litters.json").filter(isPublicRecord);
 const publicParents = readJson("src/data/parents.json").filter(isPublicRecord);
@@ -100,7 +101,6 @@ const availablePuppies = puppies.filter((puppy) => normalize(puppy.status) === "
 const featuredAvailablePuppies = availablePuppies.filter((puppy) => litterBySlug.get(puppy.litterSlug)?.featuredAvailable === true);
 const litterCardLabel = (slug) => litterCardAvailability(litterBySlug.get(slug), puppies.filter((puppy) => puppy.litterSlug === slug)).label;
 const listedAvailablePuppies = availablePuppies.filter((puppy) => listsAvailablePuppies(litterBySlug.get(puppy.litterSlug)));
-const whitleySlug = "whitley-waylon-november-2026";
 const availableLittersWithoutProfiles = litters.filter((litter) => hasLitterAvailabilityWithoutProfiles(litter, puppies.filter((puppy) => puppy.litterSlug === litter.slug)));
 const hasAvailableListings = listedAvailablePuppies.length > 0 || availableLittersWithoutProfiles.length > 0;
 const overviewAvailableCount = availableLittersWithoutProfiles.every((litter) => litter.litterAvailablePuppyCount)
@@ -250,10 +250,10 @@ const routeExpectations = [
     litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 7, archive: true, allowArchivedPuppies: true, expectedDescriptor: "Petite Mini Goldendoodles", expectedSize: "~20 lbs", testParentBack: true }
   },
   {
-    route: "/litters/whitley-waylon-november-2026",
+    route: `/litters/${whitleySlug}`,
     requiredText: ["whitley + waylon", "multigen mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "25-30 lbs", "apply for a puppy", "week 3", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
     forbiddenText: ["pregnancy confirmed", "estimated birth", "fully reserved", "to be announced", "availability pending", "~25 lbs"],
-    requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
+    requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", `.litter-primary-cta-section a[href="/apply?litter=${whitleySlug}"]`],
     litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 9, expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "25-30 lbs", testParentBack: true, expectedAboutText: ["57.6% Poodle", "42.4% Golden Retriever", "Individual puppies can inherit different proportions", "listed with our current litters", "estimated adult weight of 25-30 pounds"] }
   },
   {
@@ -326,11 +326,13 @@ const routeExpectations = [
   }),
   ...whitleyPuppies.map((puppy) => {
     const available = normalize(puppy.status) === "available";
+    const inquiry = `.puppy-profile-inquiry[href="/contact?interest=${encodeURIComponent(puppy.slug)}#puppy-inquiry"]`;
     return {
       route: `/puppies/${puppy.slug}`,
       requiredText: [puppy.name, "whitley + waylon", puppy.status, "week 3", profileActionLabel(puppy)],
       forbiddenText: ["availability to be confirmed", "reserve this puppy", ...(!available ? [`apply for ${puppy.name}`] : [])],
-      requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
+      requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section", ...(available ? [inquiry] : [])],
+      forbiddenSelectors: available ? [] : [inquiry]
     };
   }),
   ...daisyPuppies.map((puppy) => {

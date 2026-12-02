@@ -1,6 +1,6 @@
 # Barn litter publishing
 
-The website can build its existing litter and puppy pages from a Barn export. The first rehearsal uses Whitley and Waylon's November 2026 litter and its nine existing puppy pages. The [Whitley fixture](../contracts/litter-content/whitley-fixture.json) uses the names, collars, sexes, and Week 3 media already in the website repository. It represents the proposed export format for local testing.
+The website can build its existing litter and puppy pages from a Barn export. The first rehearsal uses Whitley and Waylon's November 2026 litter and its nine existing puppy pages. The [Whitley fixture](../contracts/litter-content/whitley-fixture.json) uses the names, collars, sexes, and 27 Week 3 photos already in the website repository, including the 12 updated portraits for Sutton, Liberty, Crosby, and Astor. It represents the proposed export format for local testing.
 
 ## What the website reads
 
@@ -29,7 +29,7 @@ Use the exact public website slugs and include the full public roster for each r
 
 1. Have the Barn owner review the export agreement, implement the read-only endpoint, and confirm all nine Whitley puppy records and media against Barn's approved public records. Recheck the Sutton, Liberty, and Lennox collar matches called out in the original Week 3 review.
 2. After Adam approves preview configuration, set `BARN_LITTER_CONTENT_ENABLED=true`, `BARN_LITTER_CONTENT_URL`, `BARN_LITTER_CONTENT_TOKEN`, and `BARN_LITTER_CONTENT_LITTERS=whitley-waylon-november-2026` in the preview build environment. Set `BARN_LITTER_CONTENT_IMAGE_ORIGINS` to the approved comma-separated HTTPS origins if photos use a public media host. Keep the token in the host's secret settings.
-3. Build and review the preview on a phone. Check all nine cards, cover photos and weekly galleries, videos, permanent links, and neutral availability. Test a deliberately unavailable or invalid export and confirm the build fails.
+3. Build and review the preview on a phone. Check all nine cards, cover photos and weekly galleries, videos, permanent links, and availability against the approved website listing. Test a deliberately unavailable or invalid export and confirm the build fails.
 4. After Adam approves the production release, repeat the reviewed configuration for production and publish through the site's normal release path. Verify the live litter and all puppy links. Approve any future automatic rebuild trigger separately. A build reads the latest export, so Barn's owner can review new media before the next authorized build.
 
 For local contract checks, run `npm run test:barn-litter-content`.

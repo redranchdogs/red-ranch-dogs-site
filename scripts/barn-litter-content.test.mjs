@@ -41,6 +41,7 @@ test("the approved Whitley fixture fills all nine existing pages and keeps their
   assert.equal(current.currentPhotoWeek, "Week 3");
   assert.deepEqual(current.puppySlugs, original.puppySlugs);
   assert.equal(current.puppySlugs.length, 9);
+  assert.equal(current.availableDisplayMode, original.availableDisplayMode);
   assert.deepEqual(current.weeklyUpdateGallery, original.weeklyUpdateGallery);
   assert.equal(current.weeklyUpdateStatus, original.weeklyUpdateStatus);
   assert.equal(current.videoPlaylistUrl, original.videoPlaylistUrl);
@@ -51,6 +52,9 @@ test("the approved Whitley fixture fills all nine existing pages and keeps their
     }
     assert.deepEqual(profile.weeklyPhotos, previous.weeklyPhotos.map(({ week, photos }) => ({ week, photos })));
   }
+  const photos = publication[0].puppies.flatMap((puppy) => puppy.weeklyPhotos.flatMap((group) => group.photos));
+  assert.equal(photos.length, 27);
+  assert.equal(photos.filter((photo) => photo.endsWith("-v2.jpg")).length, 12);
   assert.equal(puppies.find((puppy) => puppy.slug === "hook"), websitePuppies.find((puppy) => puppy.slug === "hook"));
 });
 
@@ -73,11 +77,12 @@ test("new Barn photos and identities flow into the existing template without pri
   assert.equal(projectedPuppy.mainPhoto, nextCover);
   assert.deepEqual(projectedPuppy.weeklyPhotos.map(({ week }) => week), ["Week 4", "Week 3"]);
   assert.equal(projectedPuppy.youtube_video_url, "");
-  assert.equal(projectedPuppy.status, "Availability to be confirmed");
+  assert.equal(projectedPuppy.status, "Available");
   assert.equal(projectedPuppy.price, "$3,200");
   assert.equal(projectedLitter.currentPhotoWeek, "Week 4");
   assert.deepEqual(projectedLitter.weeklyUpdateGallery, [nextCover]);
   assert.equal(projectedLitter.litterAvailabilityConfirmed, false);
+  assert.equal(projectedLitter.availableDisplayMode, "current-litters");
 });
 
 for (const [label, change, expected] of [
