@@ -7572,6 +7572,11 @@ summary {
   object-fit: cover;
 }
 
+/* These portraits are tall. The default center crop hides the top of the head in the 16:9 poster. */
+.video-facade-button img[src*="/2026-12-02-week-5/"] {
+  object-position: center 28%;
+}
+
 .video-facade iframe {
   min-height: clamp(220px, 48vw, 480px);
   border: 0;
