@@ -142,10 +142,11 @@ async function runBrowserContract() {
         contentType: "application/json",
         body: JSON.stringify({
           ok: true,
-          submissionId: "TEST-SUBMISSION-ID",
+          submissionId: payload.submissionId,
           formType: "application",
           leadType: "Puppy Application",
           routingBucket: "application",
+          crmDelivered: true,
           message: "Thank you. We received your submission."
         })
       });

@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-02T19:30:00.000Z",
+  "litters": [
+    {
+      "slug": "whitley-waylon-november-2026",
+      "approvedForWebsite": true,
+      "youtubePlaylistId": "PLfH5vhTV8dXw",
+      "puppies": [
+        {
+          "slug": "whitley-ellis",
+          "approvedForWebsite": true,
+          "name": "Ellis",
+          "collar": "Gray",
+          "sex": "female",
+          "weeks": [
+            {
+              "week": 3,
+              "photos": [
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-ellis-week-3-img-0006.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-ellis-week-3-img-0001.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-ellis-week-3-img-0005.jpg"
+              ]
+            }
+          ],
+          "youtubeVideoId": "jOXvh39CvA4"
+        },
+        {
+          "slug": "whitley-sutton",
+          "approvedForWebsite": true,
+          "name": "Sutton",
+          "collar": "Maroon",
+          "sex": "female",
+          "weeks": [
+            {
+              "week": 3,
+              "photos": [
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-sutton-week-3-img-0020-v2.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-sutton-week-3-img-0019-v2.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-sutton-week-3-img-0021-v2.jpg"
+              ]
+            }
+          ],
+          "youtubeVideoId": "rUDCo1LysGA"
+        },
+        {
+          "slug": "whitley-mercer",
+          "approvedForWebsite": true,
+          "name": "Mercer",
+          "collar": "Mint",
+          "sex": "male",
+          "weeks": [
+            {
+              "week": 3,
+              "photos": [
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-mercer-week-3-img-0030.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-mercer-week-3-img-0031.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-mercer-week-3-img-0033.jpg"
+              ]
+            }
+          ],
+          "youtubeVideoId": "mz3Tls49-gw"
+        },
+        {
+          "slug": "whitley-lennox",
+          "approvedForWebsite": true,
+          "name": "Lennox",
+          "collar": "Orange",
+          "sex": "male",
+          "weeks": [
+            {
+              "week": 3,
+              "photos": [
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-lennox-week-3-img-0038.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-lennox-week-3-img-0036.jpg"
+              ]
+            }
+          ],
+          "youtubeVideoId": "fCWjPlJwoPk"
+        },
+        {
+          "slug": "whitley-liberty",
+          "approvedForWebsite": true,
+          "name": "Liberty",
+          "collar": "Pink",
+          "sex": "female",
+          "weeks": [
+            {
+              "week": 3,
+              "photos": [
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-liberty-week-3-img-0043-v2.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-liberty-week-3-img-0052-v2.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-liberty-week-3-img-0053-v2.jpg"
+              ]
+            }
+          ],
+          "youtubeVideoId": "q1ZXFMwXEb0"
+        },
+        {
+          "slug": "whitley-macy",
+          "approvedForWebsite": true,
+          "name": "Macy",
+          "collar": "Red",
+          "sex": "female",
+          "weeks": [
+            {
+              "week": 3,
+              "photos": [
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-macy-week-3-img-0071.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-macy-week-3-img-0072.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-macy-week-3-img-0074.jpg"
+              ]
+            }
+          ],
+          "youtubeVideoId": "1EicTmpOQNc"
+        },
+        {
+          "slug": "whitley-astoria",
+          "approvedForWebsite": true,
+          "name": "Astoria",
+          "collar": "Yellow",
+          "sex": "female",
+          "weeks": [
+            {
+              "week": 3,
+              "photos": [
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-astoria-week-3-img-0083.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-astoria-week-3-img-0082.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-astoria-week-3-img-0087.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-astoria-week-3-img-0079.jpg"
+              ]
+            }
+          ],
+          "youtubeVideoId": "NH2Gu5vnhzg"
+        },
+        {
+          "slug": "whitley-crosby",
+          "approvedForWebsite": true,
+          "name": "Crosby",
+          "collar": "Black",
+          "sex": "male",
+          "weeks": [
+            {
+              "week": 3,
+              "photos": [
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-crosby-week-3-img-9983-v2.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-crosby-week-3-img-9984-v2.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-crosby-week-3-img-9982-v2.jpg"
+              ]
+            }
+          ],
+          "youtubeVideoId": "Y75hKGumRjE"
+        },
+        {
+          "slug": "whitley-astor",
+          "approvedForWebsite": true,
+          "name": "Astor",
+          "collar": "Blue",
+          "sex": "male",
+          "weeks": [
+            {
+              "week": 3,
+              "photos": [
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-astor-week-3-img-9992-v2.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-astor-week-3-img-9993-v2.jpg",
+                "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-astor-week-3-img-9991-v2.jpg"
+              ]
+            }
+          ],
+          "youtubeVideoId": "2KcE3tMjWhs"
+        }
+      ]
+    }
+  ]
+}

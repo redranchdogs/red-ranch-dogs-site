@@ -1,4 +1,4 @@
-import { listsAvailablePuppies, litterCardAvailability } from "../src/litterCardAvailability.js";
+import { hasLitterAvailabilityWithoutProfiles, listsAvailablePuppies, litterCardAvailability } from "../src/litterCardAvailability.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -89,7 +89,8 @@ const birdiePuppies = puppies.filter((puppy) => puppy.litterSlug === "birdie-way
 const birdieAvailableLabel = `${birdiePuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
 const daisyPuppies = puppies.filter((puppy) => puppy.litterSlug === "daisy-waylon-october-2026");
 const daisyAvailableLabel = `${daisyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
-const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === "whitley-waylon-november-2026");
+const whitleySlug = "whitley-waylon-november-2026";
+const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === whitleySlug);
 const whitleyAvailableLabel = `${whitleyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
 const litters = readJson("src/data/litters.json").filter(isPublicRecord);
 const publicParents = readJson("src/data/parents.json").filter(isPublicRecord);
@@ -100,6 +101,11 @@ const availablePuppies = puppies.filter((puppy) => normalize(puppy.status) === "
 const featuredAvailablePuppies = availablePuppies.filter((puppy) => litterBySlug.get(puppy.litterSlug)?.featuredAvailable === true);
 const litterCardLabel = (slug) => litterCardAvailability(litterBySlug.get(slug), puppies.filter((puppy) => puppy.litterSlug === slug)).label;
 const listedAvailablePuppies = availablePuppies.filter((puppy) => listsAvailablePuppies(litterBySlug.get(puppy.litterSlug)));
+const availableLittersWithoutProfiles = litters.filter((litter) => hasLitterAvailabilityWithoutProfiles(litter, puppies.filter((puppy) => puppy.litterSlug === litter.slug)));
+const hasAvailableListings = listedAvailablePuppies.length > 0 || availableLittersWithoutProfiles.length > 0;
+const overviewAvailableCount = availableLittersWithoutProfiles.every((litter) => litter.litterAvailablePuppyCount)
+  ? listedAvailablePuppies.length + availableLittersWithoutProfiles.reduce((count, litter) => count + litter.litterAvailablePuppyCount, 0)
+  : "Available";
 const defaultListedBreed = ["goldendoodle-puppies", "cavapoo-puppies", "bernedoodle-puppies"].find((slug) => listedAvailablePuppies.some((puppy) => puppy.breedSlug === slug));
 const defaultListedPuppies = listedAvailablePuppies.filter((puppy) => puppy.breedSlug === defaultListedBreed);
 const openGuardianNames = puppies
@@ -129,16 +135,24 @@ const routeExpectations = [
     { fixture: "home-both", label: "Current Litters", href: "/puppies/current-litters", showUpcoming: true }
   ].map((state) => ({ route: `/?fixture=${state.fixture}`, requiredSelectors: ["main"], homeLitterCheck: state })),
   {
+    route: "/puppies",
+    requiredText: hasAvailableListings ? ["puppies are available now", "browse available puppies and see go-home timing by litter"] : ["explore our upcoming litters"],
+    requiredSelectors: [".puppy-overview-availability-card"],
+    overviewAvailableCount
+  },
+  {
     route: "/puppies/available",
-    requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
-    requiredSelectors: listedAvailablePuppies.length ? [".puppy-finder-route-nav", ".available-puppy-browser", ".available-puppy-card"] : [".puppy-finder-route-nav", ".available-empty-hub", ".available-empty-path-card"],
-    finderNavCheck: { mode: "available", history: !listedAvailablePuppies.length },
-    previewCaptionCheck: !listedAvailablePuppies.length
+    requiredText: hasAvailableListings
+      ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles", ...availableLittersWithoutProfiles.filter((litter) => litter.breedSlug === "goldendoodle-puppies").map((litter) => litterCardLabel(litter.slug))]
+      : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
+    requiredSelectors: hasAvailableListings ? [".puppy-finder-route-nav", ".available-puppy-browser"] : [".puppy-finder-route-nav", ".available-empty-hub", ".available-empty-path-card"],
+    finderNavCheck: { mode: "available", history: !hasAvailableListings },
+    previewCaptionCheck: !hasAvailableListings
   },
   {
     route: "/puppies/available?breed=bernedoodle-puppies",
     requiredText: ["find your puppy", "choose a breed", "no bernedoodle puppies are listed as available right now"],
-    forbiddenText: ["hugo poe", "bram", "salem"],
+    forbiddenText: ["hugo poe", "bram", "salem", "whitley + waylon"],
     requiredSelectors: [".puppy-finder-route-nav", ".available-puppy-browser", ".litter-browser-empty"],
     finderNavCheck: { mode: "available", selectedBreed: "bernedoodle-puppies" }
   },
@@ -159,7 +173,7 @@ const routeExpectations = [
   {
     route: "/puppies/current-litters?breed=goldendoodle-puppies",
     expectedLitterOrder: ["Birdie + Waylon", "Daisy + Waylon", "Whitley + Waylon"],
-    requiredText: ["current litters", "birdie + waylon", "daisy + waylon", "whitley + waylon", "december 12-14, 2026", "december 17-19, 2026", "december 30, 2026 - january 1, 2027", litterCardLabel("birdie-waylon-final-2026")],
+    requiredText: ["current litters", "birdie + waylon", "daisy + waylon", "whitley + waylon", "december 12-14, 2026", "december 17-19, 2026", "december 30, 2026 - january 1, 2027", litterCardLabel("birdie-waylon-final-2026"), litterCardLabel(whitleySlug)],
     forbiddenText: ["winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo"],
     requiredSelectors: [".litter-browser", ".litter-browser-card"],
     litterBrowserCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" },
@@ -211,6 +225,12 @@ const routeExpectations = [
     litterDetailCheck: { expectedStatus: "Pregnancy confirmed", expectedPuppies: 0, expectedDescriptor: "F1B Micro Cavapoos", expectedSize: "8–10 lb", testParentBack: true, expectedAboutText: ["Maisie’s pregnancy is confirmed", "Go-home timing will depend on when the puppies arrive"] }
   },
   {
+    route: "/litters/sylvee-rooster-2026",
+    requiredText: ["sylvee + rooster", "estimated birth", "estimated go-home", "timing to be announced", "join the waitlist"],
+    requiredSelectors: [".litter-detail-hero", ".litter-about-disclosure", ".litter-primary-cta-section"],
+    litterDetailCheck: { expectedStatus: "Planning", expectedPuppies: 0, expectedAboutText: ["Sylvee has been bred to Rooster", "Breeding completed"] }
+  },
+  {
     route: "/parents/maisie",
     requiredText: ["maisie", "f1 cavapoo", "silky", "maisie + wyatt"],
     requiredSelectors: ["main"]
@@ -230,10 +250,10 @@ const routeExpectations = [
     litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 7, archive: true, allowArchivedPuppies: true, expectedDescriptor: "Petite Mini Goldendoodles", expectedSize: "~20 lbs", testParentBack: true }
   },
   {
-    route: "/litters/whitley-waylon-november-2026",
+    route: `/litters/${whitleySlug}`,
     requiredText: ["whitley + waylon", "multigen mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "25-30 lbs", "apply for a puppy", "week 3", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
     forbiddenText: ["pregnancy confirmed", "estimated birth", "fully reserved", "to be announced", "availability pending", "~25 lbs"],
-    requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
+    requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", `.litter-primary-cta-section a[href="/apply?litter=${whitleySlug}"]`],
     litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 9, expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "25-30 lbs", testParentBack: true, expectedAboutText: ["57.6% Poodle", "42.4% Golden Retriever", "Individual puppies can inherit different proportions", "listed with our current litters", "estimated adult weight of 25-30 pounds"] }
   },
   {
@@ -306,11 +326,13 @@ const routeExpectations = [
   }),
   ...whitleyPuppies.map((puppy) => {
     const available = normalize(puppy.status) === "available";
+    const inquiry = `.puppy-profile-inquiry[href="/contact?interest=${encodeURIComponent(puppy.slug)}#puppy-inquiry"]`;
     return {
       route: `/puppies/${puppy.slug}`,
       requiredText: [puppy.name, "whitley + waylon", puppy.status, "week 3", profileActionLabel(puppy)],
       forbiddenText: ["availability to be confirmed", "reserve this puppy", ...(!available ? [`apply for ${puppy.name}`] : [])],
-      requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
+      requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section", ...(available ? [inquiry] : [])],
+      forbiddenSelectors: available ? [] : [inquiry]
     };
   }),
   ...daisyPuppies.map((puppy) => {
@@ -556,6 +578,9 @@ async function auditRoute(context, config, viewportName) {
   try {
     const response = await page.goto(`${baseUrl}${config.route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
     await page.locator("main").waitFor({ state: "visible", timeout: 10000 });
+    if (config.route === guidePath || config.route.startsWith(`${guidePath}/`)) {
+      await page.locator("main h1").waitFor({ state: "visible", timeout: 10000 });
+    }
     const status = response?.status() || 0;
     if (status >= 400 || status === 0) failures.push(`HTTP status ${status || "unknown"}`);
 
@@ -572,6 +597,11 @@ async function auditRoute(context, config, viewportName) {
     }
     for (const selector of config.forbiddenSelectors || []) {
       if (await page.locator(selector).count()) failures.push(`Unexpected selector: ${selector}`);
+    }
+
+    if (config.overviewAvailableCount !== undefined) {
+      const count = await page.locator(".listing-status-strip article span").first().innerText();
+      if (count !== String(config.overviewAvailableCount)) failures.push(`Unexpected availability total: ${count}.`);
     }
 
     if (config.applicationInterestCheck) {
