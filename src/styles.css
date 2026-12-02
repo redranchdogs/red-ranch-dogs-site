@@ -7573,7 +7573,8 @@ summary {
 }
 
 /* These portraits are tall. The default center crop hides the top of the head in the 16:9 poster. */
-.video-facade-button img[src*="/2026-12-02-week-5/"] {
+.video-facade-button img[src*="/2026-12-02-week-5/"],
+.video-facade-button img[src*="/2026-12-02-week-3/"] {
   object-position: center 28%;
 }
 
