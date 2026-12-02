@@ -960,7 +960,8 @@
       "/images/puppies/2026-11-10/birdie/meg-week-2-img-8720.webp",
       "/images/puppies/2026-11-10/birdie/meg-week-2-img-8721.webp"
     ],
-    "publicListingStage": "puppy-profiles-live"
+    "publicListingStage": "puppy-profiles-live",
+    "videoPlaylistUrl": "https://www.youtube.com/playlist?list=PLX0PiAVsjskM"
   },
   {
     "slug": "maisie-wyatt-2026",
@@ -1083,7 +1084,8 @@
       "/images/puppies/2026-11-10/daisy/max-week-2-img-8755.webp"
     ],
     "publicListingStage": "puppy-profiles-live",
-    "availableDisplayMode": "current-litters"
+    "availableDisplayMode": "current-litters",
+    "videoPlaylistUrl": "https://www.youtube.com/playlist?list=PLTOiaL1TRXYY"
   },
   {
     "slug": "whitley-waylon-november-2026",
@@ -1133,6 +1135,7 @@
     "weeklyUpdateStatus": "Puppies arrived November 8, 2026. Individual puppy profiles and updates will follow.",
     "weeklyUpdateGallery": [],
     "theme": "New Year's Litter",
-    "litterPriceConfirmed": true
+    "litterPriceConfirmed": true,
+    "videoPlaylistUrl": "https://www.youtube.com/playlist?list=PLfH5vhTV8dXw"
   }
 ]
