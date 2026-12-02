@@ -98,9 +98,15 @@ try {
       for (const value of [puppy.litter || puppy.litterName || "Litter to be announced", puppy.goHomeDate || puppy.goHome || "Go-home timing to be announced", puppy.birthDate || puppy.born, puppy.collarColor].filter(Boolean)) assert(facts.includes(value), `${puppy.slug}: preserve ${value}`);
       assert.equal(await card.locator(".puppy-profile-price").count(), puppy.price ? 1 : 0);
       if (puppy.price) assert((await card.locator(".puppy-profile-price").innerText()).includes(puppy.price));
-      const hasInquiry = isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026";
+      const hasInquiry = isAvailable && litters.some((litter) => litter.slug === puppy.litterSlug && litter.status === "Current Litter");
       assert.equal(await card.locator(".puppy-profile-inquiry").count(), hasInquiry ? 1 : 0);
-      if (hasInquiry) assert.equal(await card.locator(".puppy-profile-inquiry").getAttribute("href"), `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry`);
+      if (hasInquiry) {
+        const interest = encodeURIComponent(puppy.slug);
+        const href = puppy.litterSlug === "beatrix-enzo-planned-2026"
+          ? `/litters/${puppy.litterSlug}?interest=${interest}#beatrix-inquiry`
+          : `/contact?interest=${interest}#puppy-inquiry`;
+        assert.equal(await card.locator(".puppy-profile-inquiry").getAttribute("href"), href);
+      }
       const expectedLitter = expectedLitterHref(puppy);
       const litterLink = card.getByRole("link", { name: "View Litter", exact: true });
       assert.equal(await litterLink.count(), expectedLitter ? 1 : 0);

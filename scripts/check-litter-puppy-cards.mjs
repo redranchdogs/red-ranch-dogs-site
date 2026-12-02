@@ -82,9 +82,15 @@ async function checkCard(page, puppy, width, screenshot = false) {
   const route = puppy.slug ? `/puppies/${puppy.slug}` : puppy.litterHref;
   assert.equal(await card.locator(".litter-puppy-primary").getAttribute("href"), route);
   assert.equal((await card.locator(".litter-puppy-primary").innerText()).toLowerCase(), `view ${puppy.name}`.toLowerCase());
-  const inquiry = String(puppy.status).trim().toLowerCase() === "available" && puppy.litterSlug === "beatrix-enzo-planned-2026";
+  const inquiry = tone === "available";
   assert.equal(await card.locator(".litter-puppy-inquiry").count(), inquiry ? 1 : 0);
-  if (inquiry) assert.equal(await card.locator(".litter-puppy-inquiry").getAttribute("href"), `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry`);
+  if (inquiry) {
+    const interest = encodeURIComponent(puppy.slug);
+    const href = puppy.litterSlug === "beatrix-enzo-planned-2026"
+      ? `/litters/${puppy.litterSlug}?interest=${interest}#beatrix-inquiry`
+      : `/contact?interest=${interest}#puppy-inquiry`;
+    assert.equal(await card.locator(".litter-puppy-inquiry").getAttribute("href"), href);
+  }
   const video = [puppy.youtube_video_url, puppy.youtubeVideoUrl, puppy.videoUrl, puppy.youtube_short_url, puppy.youtubeShortUrl, puppy.youtube_playlist_url, puppy.youtubePlaylistUrl].find(Boolean);
   let safeVideo = "";
   try { const url = new URL(video); if (["youtube.com", "youtube-nocookie.com", "youtu.be"].includes(url.hostname.replace(/^www\./, ""))) safeVideo = url.href; } catch { /* Missing or invalid source URL. */ }
