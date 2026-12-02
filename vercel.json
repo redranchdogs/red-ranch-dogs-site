@@ -23,6 +23,41 @@
       "permanent": true
     },
     {
+      "source": "/home-maple",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/doodle-generations",
+      "destination": "/puppies/doodle-generations",
+      "permanent": true
+    },
+    {
+      "source": "/previous-litters",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies-1",
+      "destination": "/puppies",
+      "permanent": true
+    },
+    {
+      "source": "/parents-1",
+      "destination": "/parents",
+      "permanent": true
+    },
+    {
+      "source": "/application-1",
+      "destination": "/process",
+      "permanent": true
+    },
+    {
+      "source": "/studservices",
+      "destination": "/stud-services",
+      "permanent": true
+    },
+    {
       "source": "/available-puppies",
       "destination": "/puppies/available",
       "permanent": true
@@ -401,6 +436,1041 @@
       "source": "/services-6",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/about/index.html",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/about/meet-the-team/index.html",
+      "destination": "/about/meet-the-team",
+      "permanent": true
+    },
+    {
+      "source": "/about/our-family/index.html",
+      "destination": "/about/our-family",
+      "permanent": true
+    },
+    {
+      "source": "/about/reviews/index.html",
+      "destination": "/about/reviews",
+      "permanent": true
+    },
+    {
+      "source": "/apply/index.html",
+      "destination": "/apply",
+      "permanent": true
+    },
+    {
+      "source": "/beatrix-knox/index.html",
+      "destination": "/beatrix-knox",
+      "permanent": true
+    },
+    {
+      "source": "/birdie-leo/index.html",
+      "destination": "/birdie-leo",
+      "permanent": true
+    },
+    {
+      "source": "/birdie-waylon-jennings/index.html",
+      "destination": "/birdie-waylon-jennings",
+      "permanent": true
+    },
+    {
+      "source": "/birdie-waylon-spring-2026/index.html",
+      "destination": "/birdie-waylon-spring-2026",
+      "permanent": true
+    },
+    {
+      "source": "/contact/index.html",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/faye-bodhe/index.html",
+      "destination": "/faye-bodhe",
+      "permanent": true
+    },
+    {
+      "source": "/faye-bodhe-2/index.html",
+      "destination": "/faye-bodhe-2",
+      "permanent": true
+    },
+    {
+      "source": "/faye-sundance-may-2026/index.html",
+      "destination": "/faye-sundance-may-2026",
+      "permanent": true
+    },
+    {
+      "source": "/georgia-waylon-may-2026/index.html",
+      "destination": "/georgia-waylon-may-2026",
+      "permanent": true
+    },
+    {
+      "source": "/ginny-butch-spring-2026/index.html",
+      "destination": "/ginny-butch-spring-2026",
+      "permanent": true
+    },
+    {
+      "source": "/guardian-program/index.html",
+      "destination": "/guardian-program",
+      "permanent": true
+    },
+    {
+      "source": "/guardian-program/application/index.html",
+      "destination": "/guardian-program/application",
+      "permanent": true
+    },
+    {
+      "source": "/guardian-program/current-guardian-opportunities/index.html",
+      "destination": "/guardian-program/current-guardian-opportunities",
+      "permanent": true
+    },
+    {
+      "source": "/guardian-program/faq/index.html",
+      "destination": "/guardian-program/faq",
+      "permanent": true
+    },
+    {
+      "source": "/honey-bram/index.html",
+      "destination": "/honey-bram",
+      "permanent": true
+    },
+    {
+      "source": "/honey-waylon/index.html",
+      "destination": "/honey-waylon",
+      "permanent": true
+    },
+    {
+      "source": "/june-waylon/index.html",
+      "destination": "/june-waylon",
+      "permanent": true
+    },
+    {
+      "source": "/kylie-ranger-late-summer-2026/index.html",
+      "destination": "/kylie-ranger-late-summer-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/beatrix-enzo-planned-2026/index.html",
+      "destination": "/litters/beatrix-enzo-planned-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/beatrix-enzo-planned-2026/past-puppies/index.html",
+      "destination": "/litters/beatrix-enzo-planned-2026/past-puppies",
+      "permanent": true
+    },
+    {
+      "source": "/litters/birdie-waylon-final-2026/index.html",
+      "destination": "/litters/birdie-waylon-final-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/daisy-waylon-october-2026/index.html",
+      "destination": "/litters/daisy-waylon-october-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/evie-waylon-october-2026/index.html",
+      "destination": "/litters/evie-waylon-october-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/georgia-waylon-may-2026/index.html",
+      "destination": "/litters/georgia-waylon-may-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/kylie-ranger-late-summer-2026/index.html",
+      "destination": "/litters/kylie-ranger-late-summer-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/lulu-bram-fall-2026/index.html",
+      "destination": "/litters/lulu-bram-fall-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/maisie-wyatt-2026/index.html",
+      "destination": "/litters/maisie-wyatt-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/reece-wyatt-summer-2026/index.html",
+      "destination": "/litters/reece-wyatt-summer-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/reece-wyatt-summer-2026/past-puppies/index.html",
+      "destination": "/litters/reece-wyatt-summer-2026/past-puppies",
+      "permanent": true
+    },
+    {
+      "source": "/litters/sylvee-rooster-2026/index.html",
+      "destination": "/litters/sylvee-rooster-2026",
+      "permanent": true
+    },
+    {
+      "source": "/litters/whitley-waylon-november-2026/index.html",
+      "destination": "/litters/whitley-waylon-november-2026",
+      "permanent": true
+    },
+    {
+      "source": "/parents/index.html",
+      "destination": "/parents",
+      "permanent": true
+    },
+    {
+      "source": "/parents/beatrix/index.html",
+      "destination": "/parents/beatrix",
+      "permanent": true
+    },
+    {
+      "source": "/parents/beau/index.html",
+      "destination": "/parents/beau",
+      "permanent": true
+    },
+    {
+      "source": "/parents/bernedoodle-parents/index.html",
+      "destination": "/parents/bernedoodle-parents",
+      "permanent": true
+    },
+    {
+      "source": "/parents/birdie/index.html",
+      "destination": "/parents/birdie",
+      "permanent": true
+    },
+    {
+      "source": "/parents/bodhe/index.html",
+      "destination": "/parents/bodhe",
+      "permanent": true
+    },
+    {
+      "source": "/parents/butch-cassidy/index.html",
+      "destination": "/parents/butch-cassidy",
+      "permanent": true
+    },
+    {
+      "source": "/parents/cavapoo-parents/index.html",
+      "destination": "/parents/cavapoo-parents",
+      "permanent": true
+    },
+    {
+      "source": "/parents/daisy/index.html",
+      "destination": "/parents/daisy",
+      "permanent": true
+    },
+    {
+      "source": "/parents/enzo/index.html",
+      "destination": "/parents/enzo",
+      "permanent": true
+    },
+    {
+      "source": "/parents/evie-nicks/index.html",
+      "destination": "/parents/evie-nicks",
+      "permanent": true
+    },
+    {
+      "source": "/parents/faye/index.html",
+      "destination": "/parents/faye",
+      "permanent": true
+    },
+    {
+      "source": "/parents/garth-brooks/index.html",
+      "destination": "/parents/garth-brooks",
+      "permanent": true
+    },
+    {
+      "source": "/parents/georgia/index.html",
+      "destination": "/parents/georgia",
+      "permanent": true
+    },
+    {
+      "source": "/parents/ginny/index.html",
+      "destination": "/parents/ginny",
+      "permanent": true
+    },
+    {
+      "source": "/parents/goldendoodle-parents/index.html",
+      "destination": "/parents/goldendoodle-parents",
+      "permanent": true
+    },
+    {
+      "source": "/parents/hank-williams/index.html",
+      "destination": "/parents/hank-williams",
+      "permanent": true
+    },
+    {
+      "source": "/parents/honey/index.html",
+      "destination": "/parents/honey",
+      "permanent": true
+    },
+    {
+      "source": "/parents/johnny-cash/index.html",
+      "destination": "/parents/johnny-cash",
+      "permanent": true
+    },
+    {
+      "source": "/parents/june/index.html",
+      "destination": "/parents/june",
+      "permanent": true
+    },
+    {
+      "source": "/parents/knox/index.html",
+      "destination": "/parents/knox",
+      "permanent": true
+    },
+    {
+      "source": "/parents/kylie/index.html",
+      "destination": "/parents/kylie",
+      "permanent": true
+    },
+    {
+      "source": "/parents/lulu/index.html",
+      "destination": "/parents/lulu",
+      "permanent": true
+    },
+    {
+      "source": "/parents/maisie/index.html",
+      "destination": "/parents/maisie",
+      "permanent": true
+    },
+    {
+      "source": "/parents/mamas/index.html",
+      "destination": "/parents/mamas",
+      "permanent": true
+    },
+    {
+      "source": "/parents/penny/index.html",
+      "destination": "/parents/penny",
+      "permanent": true
+    },
+    {
+      "source": "/parents/phoebe/index.html",
+      "destination": "/parents/phoebe",
+      "permanent": true
+    },
+    {
+      "source": "/parents/reece/index.html",
+      "destination": "/parents/reece",
+      "permanent": true
+    },
+    {
+      "source": "/parents/robert-redford/index.html",
+      "destination": "/parents/robert-redford",
+      "permanent": true
+    },
+    {
+      "source": "/parents/rooster/index.html",
+      "destination": "/parents/rooster",
+      "permanent": true
+    },
+    {
+      "source": "/parents/studs/index.html",
+      "destination": "/parents/studs",
+      "permanent": true
+    },
+    {
+      "source": "/parents/sundance/index.html",
+      "destination": "/parents/sundance",
+      "permanent": true
+    },
+    {
+      "source": "/parents/sylvee/index.html",
+      "destination": "/parents/sylvee",
+      "permanent": true
+    },
+    {
+      "source": "/parents/tex/index.html",
+      "destination": "/parents/tex",
+      "permanent": true
+    },
+    {
+      "source": "/parents/tilly/index.html",
+      "destination": "/parents/tilly",
+      "permanent": true
+    },
+    {
+      "source": "/parents/waylon-jennings/index.html",
+      "destination": "/parents/waylon-jennings",
+      "permanent": true
+    },
+    {
+      "source": "/parents/whitley/index.html",
+      "destination": "/parents/whitley",
+      "permanent": true
+    },
+    {
+      "source": "/parents/winnie/index.html",
+      "destination": "/parents/winnie",
+      "permanent": true
+    },
+    {
+      "source": "/parents/wyatt-earp/index.html",
+      "destination": "/parents/wyatt-earp",
+      "permanent": true
+    },
+    {
+      "source": "/penny-wyatt-spring-2026/index.html",
+      "destination": "/penny-wyatt-spring-2026",
+      "permanent": true
+    },
+    {
+      "source": "/phoebe-fynn/index.html",
+      "destination": "/phoebe-fynn",
+      "permanent": true
+    },
+    {
+      "source": "/phoebe-fynn-2/index.html",
+      "destination": "/phoebe-fynn-2",
+      "permanent": true
+    },
+    {
+      "source": "/phoebe-waylon/index.html",
+      "destination": "/phoebe-waylon",
+      "permanent": true
+    },
+    {
+      "source": "/previous-litters-bernedoodles/index.html",
+      "destination": "/previous-litters-bernedoodles",
+      "permanent": true
+    },
+    {
+      "source": "/previous-litters-cavapoos/index.html",
+      "destination": "/previous-litters-cavapoos",
+      "permanent": true
+    },
+    {
+      "source": "/previous-litters-goldendoodles/index.html",
+      "destination": "/previous-litters-goldendoodles",
+      "permanent": true
+    },
+    {
+      "source": "/privacy/index.html",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/process/index.html",
+      "destination": "/process",
+      "permanent": true
+    },
+    {
+      "source": "/process/application-and-waitlist/index.html",
+      "destination": "/process/application-and-waitlist",
+      "permanent": true
+    },
+    {
+      "source": "/process/faq/index.html",
+      "destination": "/process/faq",
+      "permanent": true
+    },
+    {
+      "source": "/process/how-it-works/index.html",
+      "destination": "/process/how-it-works",
+      "permanent": true
+    },
+    {
+      "source": "/process/pickup-and-delivery/index.html",
+      "destination": "/process/pickup-and-delivery",
+      "permanent": true
+    },
+    {
+      "source": "/process/pricing/index.html",
+      "destination": "/process/pricing",
+      "permanent": true
+    },
+    {
+      "source": "/process/waitlist/index.html",
+      "destination": "/process/waitlist",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/index.html",
+      "destination": "/puppies",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/agatha/index.html",
+      "destination": "/puppies/agatha",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/arizona/index.html",
+      "destination": "/puppies/arizona",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/atticus/index.html",
+      "destination": "/puppies/atticus",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/austen/index.html",
+      "destination": "/puppies/austen",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/available/index.html",
+      "destination": "/puppies/available",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/axel/index.html",
+      "destination": "/puppies/axel",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/bass/index.html",
+      "destination": "/puppies/bass",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/bernedoodle-puppies/index.html",
+      "destination": "/puppies/bernedoodle-puppies",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-amy/index.html",
+      "destination": "/puppies/birdie-amy",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-beth/index.html",
+      "destination": "/puppies/birdie-beth",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-fredrich/index.html",
+      "destination": "/puppies/birdie-fredrich",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-jo/index.html",
+      "destination": "/puppies/birdie-jo",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-laurie/index.html",
+      "destination": "/puppies/birdie-laurie",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-marmee/index.html",
+      "destination": "/puppies/birdie-marmee",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-meg/index.html",
+      "destination": "/puppies/birdie-meg",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/bobber/index.html",
+      "destination": "/puppies/bobber",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/bram/index.html",
+      "destination": "/puppies/bram",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/bronte/index.html",
+      "destination": "/puppies/bronte",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/camper/index.html",
+      "destination": "/puppies/camper",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/cannon/index.html",
+      "destination": "/puppies/cannon",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/cavapoo-puppies/index.html",
+      "destination": "/puppies/cavapoo-puppies",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/coat-traits/index.html",
+      "destination": "/puppies/coat-traits",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/columbo/index.html",
+      "destination": "/puppies/columbo",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/current-litters/index.html",
+      "destination": "/puppies/current-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/daisy-betty-lou/index.html",
+      "destination": "/puppies/daisy-betty-lou",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/daisy-cindy-lou/index.html",
+      "destination": "/puppies/daisy-cindy-lou",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/daisy-donna-lou/index.html",
+      "destination": "/puppies/daisy-donna-lou",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/daisy-grinch/index.html",
+      "destination": "/puppies/daisy-grinch",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/daisy-martha-may/index.html",
+      "destination": "/puppies/daisy-martha-may",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/daisy-max/index.html",
+      "destination": "/puppies/daisy-max",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/dakota/index.html",
+      "destination": "/puppies/dakota",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/darcy/index.html",
+      "destination": "/puppies/darcy",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/dickens/index.html",
+      "destination": "/puppies/dickens",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/diesel/index.html",
+      "destination": "/puppies/diesel",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/doodle-generations/index.html",
+      "destination": "/puppies/doodle-generations",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/dottie/index.html",
+      "destination": "/puppies/dottie",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/edith/index.html",
+      "destination": "/puppies/edith",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/evie-orange-collar-boy/index.html",
+      "destination": "/puppies/evie-orange-collar-boy",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/fifa/index.html",
+      "destination": "/puppies/fifa",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/firecracker/index.html",
+      "destination": "/puppies/firecracker",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/floatie/index.html",
+      "destination": "/puppies/floatie",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/glory/index.html",
+      "destination": "/puppies/glory",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/goalie/index.html",
+      "destination": "/puppies/goalie",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/goldendoodle-puppies/index.html",
+      "destination": "/puppies/goldendoodle-puppies",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/hook/index.html",
+      "destination": "/puppies/hook",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/hugo-poe/index.html",
+      "destination": "/puppies/hugo-poe",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/indie/index.html",
+      "destination": "/puppies/indie",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/jet/index.html",
+      "destination": "/puppies/jet",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/jubilee/index.html",
+      "destination": "/puppies/jubilee",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/louisa/index.html",
+      "destination": "/puppies/louisa",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/major/index.html",
+      "destination": "/puppies/major",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/marco/index.html",
+      "destination": "/puppies/marco",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/marine/index.html",
+      "destination": "/puppies/marine",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/meadow/index.html",
+      "destination": "/puppies/meadow",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/merryweather/index.html",
+      "destination": "/puppies/merryweather",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/minnow/index.html",
+      "destination": "/puppies/minnow",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/moriarty/index.html",
+      "destination": "/puppies/moriarty",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/nancy/index.html",
+      "destination": "/puppies/nancy",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/navy/index.html",
+      "destination": "/puppies/navy",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/noodle/index.html",
+      "destination": "/puppies/noodle",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/october/index.html",
+      "destination": "/puppies/october",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/ophelia-shadow/index.html",
+      "destination": "/puppies/ophelia-shadow",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/penn/index.html",
+      "destination": "/puppies/penn",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/pilot/index.html",
+      "destination": "/puppies/pilot",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/pitch/index.html",
+      "destination": "/puppies/pitch",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/posy/index.html",
+      "destination": "/puppies/posy",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/previous-litters/index.html",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/ranger/index.html",
+      "destination": "/puppies/ranger",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/raven/index.html",
+      "destination": "/puppies/raven",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/ref/index.html",
+      "destination": "/puppies/ref",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/ridge/index.html",
+      "destination": "/puppies/ridge",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/rocket/index.html",
+      "destination": "/puppies/rocket",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/sage/index.html",
+      "destination": "/puppies/sage",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/salem/index.html",
+      "destination": "/puppies/salem",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/samba/index.html",
+      "destination": "/puppies/samba",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/sedona/index.html",
+      "destination": "/puppies/sedona",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/sherlock/index.html",
+      "destination": "/puppies/sherlock",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/skipper/index.html",
+      "destination": "/puppies/skipper",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/striker/index.html",
+      "destination": "/puppies/striker",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/sun-kissed/index.html",
+      "destination": "/puppies/sun-kissed",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/tackle/index.html",
+      "destination": "/puppies/tackle",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/trek/index.html",
+      "destination": "/puppies/trek",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/trooper/index.html",
+      "destination": "/puppies/trooper",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/twain/index.html",
+      "destination": "/puppies/twain",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/upcoming-litters/index.html",
+      "destination": "/puppies/upcoming-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/valor/index.html",
+      "destination": "/puppies/valor",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/victory/index.html",
+      "destination": "/puppies/victory",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/vista/index.html",
+      "destination": "/puppies/vista",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/watson/index.html",
+      "destination": "/puppies/watson",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/wells/index.html",
+      "destination": "/puppies/wells",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/what-comes-with-your-puppy/index.html",
+      "destination": "/puppies/what-comes-with-your-puppy",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/whitley-astor/index.html",
+      "destination": "/puppies/whitley-astor",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/whitley-astoria/index.html",
+      "destination": "/puppies/whitley-astoria",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/whitley-crosby/index.html",
+      "destination": "/puppies/whitley-crosby",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/whitley-ellis/index.html",
+      "destination": "/puppies/whitley-ellis",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/whitley-lennox/index.html",
+      "destination": "/puppies/whitley-lennox",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/whitley-liberty/index.html",
+      "destination": "/puppies/whitley-liberty",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/whitley-macy/index.html",
+      "destination": "/puppies/whitley-macy",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/whitley-mercer/index.html",
+      "destination": "/puppies/whitley-mercer",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/whitley-sutton/index.html",
+      "destination": "/puppies/whitley-sutton",
+      "permanent": true
+    },
+    {
+      "source": "/puppy-guide/index.html",
+      "destination": "/puppy-guide",
+      "permanent": true
+    },
+    {
+      "source": "/puppy-guide/first-ride-home/index.html",
+      "destination": "/puppy-guide/first-ride-home",
+      "permanent": true
+    },
+    {
+      "source": "/puppy-guide/goldendoodle-cavapoo-or-bernedoodle/index.html",
+      "destination": "/puppy-guide/goldendoodle-cavapoo-or-bernedoodle",
+      "permanent": true
+    },
+    {
+      "source": "/puppy-guide/micro-and-mini-doodle-size-estimates/index.html",
+      "destination": "/puppy-guide/micro-and-mini-doodle-size-estimates",
+      "permanent": true
+    },
+    {
+      "source": "/puppy-guide/new-puppy-checklist/index.html",
+      "destination": "/puppy-guide/new-puppy-checklist",
+      "permanent": true
+    },
+    {
+      "source": "/puppy-guide/what-happens-after-you-apply-for-a-puppy/index.html",
+      "destination": "/puppy-guide/what-happens-after-you-apply-for-a-puppy",
+      "permanent": true
+    },
+    {
+      "source": "/puppy-guide/what-to-ask-on-a-puppy-video-call/index.html",
+      "destination": "/puppy-guide/what-to-ask-on-a-puppy-video-call",
+      "permanent": true
+    },
+    {
+      "source": "/reece-wyatt-summer-2026/index.html",
+      "destination": "/reece-wyatt-summer-2026",
+      "permanent": true
+    },
+    {
+      "source": "/stop-the-marking/index.html",
+      "destination": "/stop-the-marking",
+      "permanent": true
+    },
+    {
+      "source": "/stud-services/index.html",
+      "destination": "/stud-services",
+      "permanent": true
+    },
+    {
+      "source": "/stud-services/our-studs/index.html",
+      "destination": "/stud-services/our-studs",
+      "permanent": true
+    },
+    {
+      "source": "/stud-services/reproductive-education/index.html",
+      "destination": "/stud-services/reproductive-education",
+      "permanent": true
+    },
+    {
+      "source": "/stud-services/reproductive-services/index.html",
+      "destination": "/stud-services/reproductive-services",
+      "permanent": true
+    },
+    {
+      "source": "/tilly-redford/index.html",
+      "destination": "/tilly-redford",
+      "permanent": true
+    },
+    {
+      "source": "/whitley-waylon-april-2026/index.html",
+      "destination": "/whitley-waylon-april-2026",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -413,8 +1483,833 @@
       "destination": "/api/$1"
     },
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/404",
+      "destination": "/404.html",
+      "statusCode": 404
+    },
+    {
+      "source": "/about",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/about/meet-the-team",
+      "destination": "/about/meet-the-team/index.html"
+    },
+    {
+      "source": "/about/our-family",
+      "destination": "/about/our-family/index.html"
+    },
+    {
+      "source": "/about/reviews",
+      "destination": "/about/reviews/index.html"
+    },
+    {
+      "source": "/apply",
+      "destination": "/apply/index.html"
+    },
+    {
+      "source": "/beatrix-knox",
+      "destination": "/beatrix-knox/index.html"
+    },
+    {
+      "source": "/birdie-leo",
+      "destination": "/birdie-leo/index.html"
+    },
+    {
+      "source": "/birdie-waylon-jennings",
+      "destination": "/birdie-waylon-jennings/index.html"
+    },
+    {
+      "source": "/birdie-waylon-spring-2026",
+      "destination": "/birdie-waylon-spring-2026/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact/index.html"
+    },
+    {
+      "source": "/faye-bodhe",
+      "destination": "/faye-bodhe/index.html"
+    },
+    {
+      "source": "/faye-bodhe-2",
+      "destination": "/faye-bodhe-2/index.html"
+    },
+    {
+      "source": "/faye-sundance-may-2026",
+      "destination": "/faye-sundance-may-2026/index.html"
+    },
+    {
+      "source": "/georgia-waylon-may-2026",
+      "destination": "/georgia-waylon-may-2026/index.html"
+    },
+    {
+      "source": "/ginny-butch-spring-2026",
+      "destination": "/ginny-butch-spring-2026/index.html"
+    },
+    {
+      "source": "/guardian-program",
+      "destination": "/guardian-program/index.html"
+    },
+    {
+      "source": "/guardian-program/application",
+      "destination": "/guardian-program/application/index.html"
+    },
+    {
+      "source": "/guardian-program/current-guardian-opportunities",
+      "destination": "/guardian-program/current-guardian-opportunities/index.html"
+    },
+    {
+      "source": "/guardian-program/faq",
+      "destination": "/guardian-program/faq/index.html"
+    },
+    {
+      "source": "/honey-bram",
+      "destination": "/honey-bram/index.html"
+    },
+    {
+      "source": "/honey-waylon",
+      "destination": "/honey-waylon/index.html"
+    },
+    {
+      "source": "/june-waylon",
+      "destination": "/june-waylon/index.html"
+    },
+    {
+      "source": "/kylie-ranger-late-summer-2026",
+      "destination": "/kylie-ranger-late-summer-2026/index.html"
+    },
+    {
+      "source": "/litters/beatrix-enzo-planned-2026",
+      "destination": "/litters/beatrix-enzo-planned-2026/index.html"
+    },
+    {
+      "source": "/litters/beatrix-enzo-planned-2026/past-puppies",
+      "destination": "/litters/beatrix-enzo-planned-2026/past-puppies/index.html"
+    },
+    {
+      "source": "/litters/birdie-waylon-final-2026",
+      "destination": "/litters/birdie-waylon-final-2026/index.html"
+    },
+    {
+      "source": "/litters/daisy-waylon-october-2026",
+      "destination": "/litters/daisy-waylon-october-2026/index.html"
+    },
+    {
+      "source": "/litters/evie-waylon-october-2026",
+      "destination": "/litters/evie-waylon-october-2026/index.html"
+    },
+    {
+      "source": "/litters/georgia-waylon-may-2026",
+      "destination": "/litters/georgia-waylon-may-2026/index.html"
+    },
+    {
+      "source": "/litters/kylie-ranger-late-summer-2026",
+      "destination": "/litters/kylie-ranger-late-summer-2026/index.html"
+    },
+    {
+      "source": "/litters/lulu-bram-fall-2026",
+      "destination": "/litters/lulu-bram-fall-2026/index.html"
+    },
+    {
+      "source": "/litters/maisie-wyatt-2026",
+      "destination": "/litters/maisie-wyatt-2026/index.html"
+    },
+    {
+      "source": "/litters/reece-wyatt-summer-2026",
+      "destination": "/litters/reece-wyatt-summer-2026/index.html"
+    },
+    {
+      "source": "/litters/reece-wyatt-summer-2026/past-puppies",
+      "destination": "/litters/reece-wyatt-summer-2026/past-puppies/index.html"
+    },
+    {
+      "source": "/litters/sylvee-rooster-2026",
+      "destination": "/litters/sylvee-rooster-2026/index.html"
+    },
+    {
+      "source": "/litters/whitley-waylon-november-2026",
+      "destination": "/litters/whitley-waylon-november-2026/index.html"
+    },
+    {
+      "source": "/parents",
+      "destination": "/parents/index.html"
+    },
+    {
+      "source": "/parents/beatrix",
+      "destination": "/parents/beatrix/index.html"
+    },
+    {
+      "source": "/parents/beau",
+      "destination": "/parents/beau/index.html"
+    },
+    {
+      "source": "/parents/bernedoodle-parents",
+      "destination": "/parents/bernedoodle-parents/index.html"
+    },
+    {
+      "source": "/parents/birdie",
+      "destination": "/parents/birdie/index.html"
+    },
+    {
+      "source": "/parents/bodhe",
+      "destination": "/parents/bodhe/index.html"
+    },
+    {
+      "source": "/parents/butch-cassidy",
+      "destination": "/parents/butch-cassidy/index.html"
+    },
+    {
+      "source": "/parents/cavapoo-parents",
+      "destination": "/parents/cavapoo-parents/index.html"
+    },
+    {
+      "source": "/parents/daisy",
+      "destination": "/parents/daisy/index.html"
+    },
+    {
+      "source": "/parents/enzo",
+      "destination": "/parents/enzo/index.html"
+    },
+    {
+      "source": "/parents/evie-nicks",
+      "destination": "/parents/evie-nicks/index.html"
+    },
+    {
+      "source": "/parents/faye",
+      "destination": "/parents/faye/index.html"
+    },
+    {
+      "source": "/parents/garth-brooks",
+      "destination": "/parents/garth-brooks/index.html"
+    },
+    {
+      "source": "/parents/georgia",
+      "destination": "/parents/georgia/index.html"
+    },
+    {
+      "source": "/parents/ginny",
+      "destination": "/parents/ginny/index.html"
+    },
+    {
+      "source": "/parents/goldendoodle-parents",
+      "destination": "/parents/goldendoodle-parents/index.html"
+    },
+    {
+      "source": "/parents/hank-williams",
+      "destination": "/parents/hank-williams/index.html"
+    },
+    {
+      "source": "/parents/honey",
+      "destination": "/parents/honey/index.html"
+    },
+    {
+      "source": "/parents/johnny-cash",
+      "destination": "/parents/johnny-cash/index.html"
+    },
+    {
+      "source": "/parents/june",
+      "destination": "/parents/june/index.html"
+    },
+    {
+      "source": "/parents/knox",
+      "destination": "/parents/knox/index.html"
+    },
+    {
+      "source": "/parents/kylie",
+      "destination": "/parents/kylie/index.html"
+    },
+    {
+      "source": "/parents/lulu",
+      "destination": "/parents/lulu/index.html"
+    },
+    {
+      "source": "/parents/maisie",
+      "destination": "/parents/maisie/index.html"
+    },
+    {
+      "source": "/parents/mamas",
+      "destination": "/parents/mamas/index.html"
+    },
+    {
+      "source": "/parents/penny",
+      "destination": "/parents/penny/index.html"
+    },
+    {
+      "source": "/parents/phoebe",
+      "destination": "/parents/phoebe/index.html"
+    },
+    {
+      "source": "/parents/reece",
+      "destination": "/parents/reece/index.html"
+    },
+    {
+      "source": "/parents/robert-redford",
+      "destination": "/parents/robert-redford/index.html"
+    },
+    {
+      "source": "/parents/rooster",
+      "destination": "/parents/rooster/index.html"
+    },
+    {
+      "source": "/parents/studs",
+      "destination": "/parents/studs/index.html"
+    },
+    {
+      "source": "/parents/sundance",
+      "destination": "/parents/sundance/index.html"
+    },
+    {
+      "source": "/parents/sylvee",
+      "destination": "/parents/sylvee/index.html"
+    },
+    {
+      "source": "/parents/tex",
+      "destination": "/parents/tex/index.html"
+    },
+    {
+      "source": "/parents/tilly",
+      "destination": "/parents/tilly/index.html"
+    },
+    {
+      "source": "/parents/waylon-jennings",
+      "destination": "/parents/waylon-jennings/index.html"
+    },
+    {
+      "source": "/parents/whitley",
+      "destination": "/parents/whitley/index.html"
+    },
+    {
+      "source": "/parents/winnie",
+      "destination": "/parents/winnie/index.html"
+    },
+    {
+      "source": "/parents/wyatt-earp",
+      "destination": "/parents/wyatt-earp/index.html"
+    },
+    {
+      "source": "/penny-wyatt-spring-2026",
+      "destination": "/penny-wyatt-spring-2026/index.html"
+    },
+    {
+      "source": "/phoebe-fynn",
+      "destination": "/phoebe-fynn/index.html"
+    },
+    {
+      "source": "/phoebe-fynn-2",
+      "destination": "/phoebe-fynn-2/index.html"
+    },
+    {
+      "source": "/phoebe-waylon",
+      "destination": "/phoebe-waylon/index.html"
+    },
+    {
+      "source": "/previous-litters-bernedoodles",
+      "destination": "/previous-litters-bernedoodles/index.html"
+    },
+    {
+      "source": "/previous-litters-cavapoos",
+      "destination": "/previous-litters-cavapoos/index.html"
+    },
+    {
+      "source": "/previous-litters-goldendoodles",
+      "destination": "/previous-litters-goldendoodles/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy/index.html"
+    },
+    {
+      "source": "/process",
+      "destination": "/process/index.html"
+    },
+    {
+      "source": "/process/application-and-waitlist",
+      "destination": "/process/application-and-waitlist/index.html"
+    },
+    {
+      "source": "/process/faq",
+      "destination": "/process/faq/index.html"
+    },
+    {
+      "source": "/process/how-it-works",
+      "destination": "/process/how-it-works/index.html"
+    },
+    {
+      "source": "/process/pickup-and-delivery",
+      "destination": "/process/pickup-and-delivery/index.html"
+    },
+    {
+      "source": "/process/pricing",
+      "destination": "/process/pricing/index.html"
+    },
+    {
+      "source": "/process/waitlist",
+      "destination": "/process/waitlist/index.html"
+    },
+    {
+      "source": "/puppies",
+      "destination": "/puppies/index.html"
+    },
+    {
+      "source": "/puppies/agatha",
+      "destination": "/puppies/agatha/index.html"
+    },
+    {
+      "source": "/puppies/arizona",
+      "destination": "/puppies/arizona/index.html"
+    },
+    {
+      "source": "/puppies/atticus",
+      "destination": "/puppies/atticus/index.html"
+    },
+    {
+      "source": "/puppies/austen",
+      "destination": "/puppies/austen/index.html"
+    },
+    {
+      "source": "/puppies/available",
+      "destination": "/puppies/available/index.html"
+    },
+    {
+      "source": "/puppies/axel",
+      "destination": "/puppies/axel/index.html"
+    },
+    {
+      "source": "/puppies/bass",
+      "destination": "/puppies/bass/index.html"
+    },
+    {
+      "source": "/puppies/bernedoodle-puppies",
+      "destination": "/puppies/bernedoodle-puppies/index.html"
+    },
+    {
+      "source": "/puppies/birdie-amy",
+      "destination": "/puppies/birdie-amy/index.html"
+    },
+    {
+      "source": "/puppies/birdie-beth",
+      "destination": "/puppies/birdie-beth/index.html"
+    },
+    {
+      "source": "/puppies/birdie-fredrich",
+      "destination": "/puppies/birdie-fredrich/index.html"
+    },
+    {
+      "source": "/puppies/birdie-jo",
+      "destination": "/puppies/birdie-jo/index.html"
+    },
+    {
+      "source": "/puppies/birdie-laurie",
+      "destination": "/puppies/birdie-laurie/index.html"
+    },
+    {
+      "source": "/puppies/birdie-marmee",
+      "destination": "/puppies/birdie-marmee/index.html"
+    },
+    {
+      "source": "/puppies/birdie-meg",
+      "destination": "/puppies/birdie-meg/index.html"
+    },
+    {
+      "source": "/puppies/bobber",
+      "destination": "/puppies/bobber/index.html"
+    },
+    {
+      "source": "/puppies/bram",
+      "destination": "/puppies/bram/index.html"
+    },
+    {
+      "source": "/puppies/bronte",
+      "destination": "/puppies/bronte/index.html"
+    },
+    {
+      "source": "/puppies/camper",
+      "destination": "/puppies/camper/index.html"
+    },
+    {
+      "source": "/puppies/cannon",
+      "destination": "/puppies/cannon/index.html"
+    },
+    {
+      "source": "/puppies/cavapoo-puppies",
+      "destination": "/puppies/cavapoo-puppies/index.html"
+    },
+    {
+      "source": "/puppies/coat-traits",
+      "destination": "/puppies/coat-traits/index.html"
+    },
+    {
+      "source": "/puppies/columbo",
+      "destination": "/puppies/columbo/index.html"
+    },
+    {
+      "source": "/puppies/current-litters",
+      "destination": "/puppies/current-litters/index.html"
+    },
+    {
+      "source": "/puppies/daisy-betty-lou",
+      "destination": "/puppies/daisy-betty-lou/index.html"
+    },
+    {
+      "source": "/puppies/daisy-cindy-lou",
+      "destination": "/puppies/daisy-cindy-lou/index.html"
+    },
+    {
+      "source": "/puppies/daisy-donna-lou",
+      "destination": "/puppies/daisy-donna-lou/index.html"
+    },
+    {
+      "source": "/puppies/daisy-grinch",
+      "destination": "/puppies/daisy-grinch/index.html"
+    },
+    {
+      "source": "/puppies/daisy-martha-may",
+      "destination": "/puppies/daisy-martha-may/index.html"
+    },
+    {
+      "source": "/puppies/daisy-max",
+      "destination": "/puppies/daisy-max/index.html"
+    },
+    {
+      "source": "/puppies/dakota",
+      "destination": "/puppies/dakota/index.html"
+    },
+    {
+      "source": "/puppies/darcy",
+      "destination": "/puppies/darcy/index.html"
+    },
+    {
+      "source": "/puppies/dickens",
+      "destination": "/puppies/dickens/index.html"
+    },
+    {
+      "source": "/puppies/diesel",
+      "destination": "/puppies/diesel/index.html"
+    },
+    {
+      "source": "/puppies/doodle-generations",
+      "destination": "/puppies/doodle-generations/index.html"
+    },
+    {
+      "source": "/puppies/dottie",
+      "destination": "/puppies/dottie/index.html"
+    },
+    {
+      "source": "/puppies/edith",
+      "destination": "/puppies/edith/index.html"
+    },
+    {
+      "source": "/puppies/evie-orange-collar-boy",
+      "destination": "/puppies/evie-orange-collar-boy/index.html"
+    },
+    {
+      "source": "/puppies/fifa",
+      "destination": "/puppies/fifa/index.html"
+    },
+    {
+      "source": "/puppies/firecracker",
+      "destination": "/puppies/firecracker/index.html"
+    },
+    {
+      "source": "/puppies/floatie",
+      "destination": "/puppies/floatie/index.html"
+    },
+    {
+      "source": "/puppies/glory",
+      "destination": "/puppies/glory/index.html"
+    },
+    {
+      "source": "/puppies/goalie",
+      "destination": "/puppies/goalie/index.html"
+    },
+    {
+      "source": "/puppies/goldendoodle-puppies",
+      "destination": "/puppies/goldendoodle-puppies/index.html"
+    },
+    {
+      "source": "/puppies/hook",
+      "destination": "/puppies/hook/index.html"
+    },
+    {
+      "source": "/puppies/hugo-poe",
+      "destination": "/puppies/hugo-poe/index.html"
+    },
+    {
+      "source": "/puppies/indie",
+      "destination": "/puppies/indie/index.html"
+    },
+    {
+      "source": "/puppies/jet",
+      "destination": "/puppies/jet/index.html"
+    },
+    {
+      "source": "/puppies/jubilee",
+      "destination": "/puppies/jubilee/index.html"
+    },
+    {
+      "source": "/puppies/louisa",
+      "destination": "/puppies/louisa/index.html"
+    },
+    {
+      "source": "/puppies/major",
+      "destination": "/puppies/major/index.html"
+    },
+    {
+      "source": "/puppies/marco",
+      "destination": "/puppies/marco/index.html"
+    },
+    {
+      "source": "/puppies/marine",
+      "destination": "/puppies/marine/index.html"
+    },
+    {
+      "source": "/puppies/meadow",
+      "destination": "/puppies/meadow/index.html"
+    },
+    {
+      "source": "/puppies/merryweather",
+      "destination": "/puppies/merryweather/index.html"
+    },
+    {
+      "source": "/puppies/minnow",
+      "destination": "/puppies/minnow/index.html"
+    },
+    {
+      "source": "/puppies/moriarty",
+      "destination": "/puppies/moriarty/index.html"
+    },
+    {
+      "source": "/puppies/nancy",
+      "destination": "/puppies/nancy/index.html"
+    },
+    {
+      "source": "/puppies/navy",
+      "destination": "/puppies/navy/index.html"
+    },
+    {
+      "source": "/puppies/noodle",
+      "destination": "/puppies/noodle/index.html"
+    },
+    {
+      "source": "/puppies/october",
+      "destination": "/puppies/october/index.html"
+    },
+    {
+      "source": "/puppies/ophelia-shadow",
+      "destination": "/puppies/ophelia-shadow/index.html"
+    },
+    {
+      "source": "/puppies/penn",
+      "destination": "/puppies/penn/index.html"
+    },
+    {
+      "source": "/puppies/pilot",
+      "destination": "/puppies/pilot/index.html"
+    },
+    {
+      "source": "/puppies/pitch",
+      "destination": "/puppies/pitch/index.html"
+    },
+    {
+      "source": "/puppies/posy",
+      "destination": "/puppies/posy/index.html"
+    },
+    {
+      "source": "/puppies/previous-litters",
+      "destination": "/puppies/previous-litters/index.html"
+    },
+    {
+      "source": "/puppies/ranger",
+      "destination": "/puppies/ranger/index.html"
+    },
+    {
+      "source": "/puppies/raven",
+      "destination": "/puppies/raven/index.html"
+    },
+    {
+      "source": "/puppies/ref",
+      "destination": "/puppies/ref/index.html"
+    },
+    {
+      "source": "/puppies/ridge",
+      "destination": "/puppies/ridge/index.html"
+    },
+    {
+      "source": "/puppies/rocket",
+      "destination": "/puppies/rocket/index.html"
+    },
+    {
+      "source": "/puppies/sage",
+      "destination": "/puppies/sage/index.html"
+    },
+    {
+      "source": "/puppies/salem",
+      "destination": "/puppies/salem/index.html"
+    },
+    {
+      "source": "/puppies/samba",
+      "destination": "/puppies/samba/index.html"
+    },
+    {
+      "source": "/puppies/sedona",
+      "destination": "/puppies/sedona/index.html"
+    },
+    {
+      "source": "/puppies/sherlock",
+      "destination": "/puppies/sherlock/index.html"
+    },
+    {
+      "source": "/puppies/skipper",
+      "destination": "/puppies/skipper/index.html"
+    },
+    {
+      "source": "/puppies/striker",
+      "destination": "/puppies/striker/index.html"
+    },
+    {
+      "source": "/puppies/sun-kissed",
+      "destination": "/puppies/sun-kissed/index.html"
+    },
+    {
+      "source": "/puppies/tackle",
+      "destination": "/puppies/tackle/index.html"
+    },
+    {
+      "source": "/puppies/trek",
+      "destination": "/puppies/trek/index.html"
+    },
+    {
+      "source": "/puppies/trooper",
+      "destination": "/puppies/trooper/index.html"
+    },
+    {
+      "source": "/puppies/twain",
+      "destination": "/puppies/twain/index.html"
+    },
+    {
+      "source": "/puppies/upcoming-litters",
+      "destination": "/puppies/upcoming-litters/index.html"
+    },
+    {
+      "source": "/puppies/valor",
+      "destination": "/puppies/valor/index.html"
+    },
+    {
+      "source": "/puppies/victory",
+      "destination": "/puppies/victory/index.html"
+    },
+    {
+      "source": "/puppies/vista",
+      "destination": "/puppies/vista/index.html"
+    },
+    {
+      "source": "/puppies/watson",
+      "destination": "/puppies/watson/index.html"
+    },
+    {
+      "source": "/puppies/wells",
+      "destination": "/puppies/wells/index.html"
+    },
+    {
+      "source": "/puppies/what-comes-with-your-puppy",
+      "destination": "/puppies/what-comes-with-your-puppy/index.html"
+    },
+    {
+      "source": "/puppies/whitley-astor",
+      "destination": "/puppies/whitley-astor/index.html"
+    },
+    {
+      "source": "/puppies/whitley-astoria",
+      "destination": "/puppies/whitley-astoria/index.html"
+    },
+    {
+      "source": "/puppies/whitley-crosby",
+      "destination": "/puppies/whitley-crosby/index.html"
+    },
+    {
+      "source": "/puppies/whitley-ellis",
+      "destination": "/puppies/whitley-ellis/index.html"
+    },
+    {
+      "source": "/puppies/whitley-lennox",
+      "destination": "/puppies/whitley-lennox/index.html"
+    },
+    {
+      "source": "/puppies/whitley-liberty",
+      "destination": "/puppies/whitley-liberty/index.html"
+    },
+    {
+      "source": "/puppies/whitley-macy",
+      "destination": "/puppies/whitley-macy/index.html"
+    },
+    {
+      "source": "/puppies/whitley-mercer",
+      "destination": "/puppies/whitley-mercer/index.html"
+    },
+    {
+      "source": "/puppies/whitley-sutton",
+      "destination": "/puppies/whitley-sutton/index.html"
+    },
+    {
+      "source": "/puppy-guide",
+      "destination": "/puppy-guide/index.html"
+    },
+    {
+      "source": "/puppy-guide/first-ride-home",
+      "destination": "/puppy-guide/first-ride-home/index.html"
+    },
+    {
+      "source": "/puppy-guide/goldendoodle-cavapoo-or-bernedoodle",
+      "destination": "/puppy-guide/goldendoodle-cavapoo-or-bernedoodle/index.html"
+    },
+    {
+      "source": "/puppy-guide/micro-and-mini-doodle-size-estimates",
+      "destination": "/puppy-guide/micro-and-mini-doodle-size-estimates/index.html"
+    },
+    {
+      "source": "/puppy-guide/new-puppy-checklist",
+      "destination": "/puppy-guide/new-puppy-checklist/index.html"
+    },
+    {
+      "source": "/puppy-guide/what-happens-after-you-apply-for-a-puppy",
+      "destination": "/puppy-guide/what-happens-after-you-apply-for-a-puppy/index.html"
+    },
+    {
+      "source": "/puppy-guide/what-to-ask-on-a-puppy-video-call",
+      "destination": "/puppy-guide/what-to-ask-on-a-puppy-video-call/index.html"
+    },
+    {
+      "source": "/reece-wyatt-summer-2026",
+      "destination": "/reece-wyatt-summer-2026/index.html"
+    },
+    {
+      "source": "/stop-the-marking",
+      "destination": "/stop-the-marking/index.html"
+    },
+    {
+      "source": "/stud-services",
+      "destination": "/stud-services/index.html"
+    },
+    {
+      "source": "/stud-services/our-studs",
+      "destination": "/stud-services/our-studs/index.html"
+    },
+    {
+      "source": "/stud-services/reproductive-education",
+      "destination": "/stud-services/reproductive-education/index.html"
+    },
+    {
+      "source": "/stud-services/reproductive-services",
+      "destination": "/stud-services/reproductive-services/index.html"
+    },
+    {
+      "source": "/tilly-redford",
+      "destination": "/tilly-redford/index.html"
+    },
+    {
+      "source": "/whitley-waylon-april-2026",
+      "destination": "/whitley-waylon-april-2026/index.html"
     }
   ],
   "headers": [
@@ -497,5 +2392,6 @@
         }
       ]
     }
-  ]
+  ],
+  "trailingSlash": false
 }

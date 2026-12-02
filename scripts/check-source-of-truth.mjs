@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isRouteDocumentRedirect } from "./public-route-data.mjs";
 
 const root = process.cwd();
 const blockers = [];
@@ -141,7 +142,7 @@ const isHostCanonicalRedirect = (redirect = {}) => {
 };
 const vercelRedirectMap = new Map(
   (vercel.redirects || [])
-    .filter((redirect) => !isHostCanonicalRedirect(redirect))
+    .filter((redirect) => !isHostCanonicalRedirect(redirect) && !isRouteDocumentRedirect(redirect))
     .map((redirect) => [redirect.source, redirect.destination])
 );
 
@@ -244,6 +245,11 @@ litters.filter(isPublicRecord).forEach((litter) => {
 
   if (litter.litterAvailabilityConfirmed && (!bornAwaitingProfiles || !statusText.includes("current"))) {
     blockers.push(`${litterSlug} has an invalid litter-level availability confirmation.`);
+  }
+
+  if ("litterAvailablePuppyCount" in litter && (litter.litterAvailabilityConfirmed !== true ||
+    !Number.isInteger(litter.litterAvailablePuppyCount) || litter.litterAvailablePuppyCount < 1)) {
+    blockers.push(`${litterSlug} must have confirmed litter-level availability and a positive whole puppy count.`);
   }
 
   if (availableCount === 0 && textIncludesAvailabilityClaim(availabilityText) && !(bornAwaitingProfiles && statusText.includes("current") && litter.litterAvailabilityConfirmed === true)) {

@@ -7,6 +7,7 @@ export async function submitFormPayload(payload, request = fetch) {
   const result = await response.json().catch(() => null);
   if (response.ok) {
     if (!result || typeof result !== "object") throw new Error("Invalid response.");
+    if (result.crmDelivered !== true) throw new Error("CRM delivery was not confirmed. Please contact us before resubmitting.");
     return result.message || "";
   }
   throw new Error(result?.message || (response.status === 429

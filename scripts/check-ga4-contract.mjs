@@ -146,6 +146,7 @@ async function runBrowserContract() {
           formType: "application",
           leadType: "Puppy Application",
           routingBucket: "application",
+          crmDelivered: true,
           message: "Thank you. We received your submission."
         })
       });

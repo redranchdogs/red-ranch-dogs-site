@@ -58,10 +58,27 @@ function assert(condition, message) {
   }
 }
 
+function confirmedCrmReceipt(body, status = "imported") {
+  const payload = JSON.parse(body);
+  return {
+    ok: true,
+    status: status === "duplicate" ? 200 : 201,
+    json: async () => ({ ok: true, result: {
+      status,
+      submissionId: payload.submissionId,
+      eventId: payload.eventId,
+      familyId: "family_test",
+      leadId: "lead_test"
+    } })
+  };
+}
+
 const basePayload = {
   currentUrl: "https://red-ranch-dogs-site.vercel.app/codex-form-handler-test",
   email: "test@example.com",
   firstGclid: "first-test-gclid",
+  firstFbclid: "first-test-fbclid",
+  firstCapturedAt: "2026-11-01T12:00:00.000Z",
   firstGbraid: "first-test-gbraid",
   firstLandingPage: "https://red-ranch-dogs-site.vercel.app/?utm_source=google&utm_medium=cpc&utm_campaign=tx_doodle_search&gclid=first-test-gclid",
   firstReferrer: "https://www.google.com/",
@@ -72,9 +89,12 @@ const basePayload = {
   firstUtmTerm: "doodle puppies texas",
   firstWbraid: "first-test-wbraid",
   gclid: "last-test-gclid",
+  fbclid: "last-test-fbclid",
   gbraid: "last-test-gbraid",
   landingPage: "https://red-ranch-dogs-site.vercel.app/?utm_source=codex&utm_medium=handler&utm_campaign=forms",
   lastGclid: "last-test-gclid",
+  lastFbclid: "last-test-fbclid",
+  lastCapturedAt: "2026-11-03T12:00:00.000Z",
   lastGbraid: "last-test-gbraid",
   lastLandingPage: "https://red-ranch-dogs-site.vercel.app/apply?utm_source=google&utm_medium=cpc&utm_campaign=tx_doodle_search&gclid=last-test-gclid",
   lastReferrer: "https://www.redranchdogs.com/puppies/current-litters",
@@ -153,7 +173,7 @@ const validPayloads = [
 
 for (const payload of validPayloads) {
   const result = await post(payload);
-  assert(result.statusCode === 200, `${payload.formType} should pass validation, received ${result.statusCode}`);
+  assert(result.statusCode === 502, `${payload.formType} should report unconfirmed CRM delivery, received ${result.statusCode}`);
   assert(result.body.submissionId === payload.submissionId, `${payload.formType} response should return submission ID`);
   assert(result.body.formType === payload.formType, `${payload.formType} response should return form type`);
   assert(result.body.leadType, `${payload.formType} response should return lead type`);
@@ -171,7 +191,7 @@ const puppyInquiry = await post({
   specificInterest: "Atticus - Beatrix + Enzo",
   timing: "Yes, November 19-21 works"
 });
-assert(puppyInquiry.statusCode === 200, "puppy inquiry should pass validation");
+assert(puppyInquiry.statusCode === 502, "puppy inquiry should report unconfirmed CRM delivery");
 assert(puppyInquiry.body.leadType === "Puppy Buyer Inquiry", "puppy inquiry should have distinct CRM lead type");
 
 process.env.VERCEL_ENV = "production";
@@ -268,7 +288,7 @@ const richApplication = await post({
   specificInterest: "Birdie + Waylon",
   timing: "Ready now"
 });
-assert(richApplication.statusCode === 200, "configured production application should submit successfully");
+assert(richApplication.statusCode === 502, "Sheet backup must not mask unconfirmed CRM delivery");
 assert(webhookRequests.length === 1, "configured sheet logging should send one webhook request");
 assert(webhookRequests[0].method === "POST", "sheet webhook should use POST");
 assert(webhookRequests[0].headers["Content-Type"] === "application/json", "sheet webhook should send JSON");
@@ -352,7 +372,7 @@ const emailOnlyApplication = await post({
   processAgreement: "Understands process, pricing, deposit policy, and spay/neuter agreement",
   signature: "Codex Form Test"
 });
-assert(emailOnlyApplication.statusCode === 200, "email-only configured application should submit successfully");
+assert(emailOnlyApplication.statusCode === 502, "email backup must not mask unconfirmed CRM delivery");
 assert(emailRequests.length === 1, "email-only path should send one email request");
 assert(
   emailRequests[0].headers["Idempotency-Key"] === emailOnlyApplication.body.submissionId,
@@ -382,7 +402,7 @@ globalThis.fetch = async (url, options = {}) => {
     signal: options.signal,
     url: String(url)
   });
-  return { ok: true, status: 200 };
+  return String(url) === crmWebsiteEventUrl ? confirmedCrmReceipt(options.body) : { ok: true, status: 200 };
 };
 
 const directIntakeApplication = await post({
@@ -409,6 +429,8 @@ assert(
 );
 const directApplicationPayload = JSON.parse(crmRequest.body);
 assert(directApplicationPayload.formType === "application", "CRM intake should receive the normalized application payload");
+assert(directApplicationPayload.firstFbclid === "first-test-fbclid", "CRM intake should receive the first Meta click ID");
+assert(directApplicationPayload.lastCapturedAt === "2026-11-03T12:00:00.000Z", "CRM intake should receive the last touch timestamp");
 assert(
   directApplicationPayload.name === "=Dangerous CRM Name",
   "Sheet escaping must not alter the original CRM payload"
@@ -444,6 +466,33 @@ assert(
   "application and Puppy Alert should each retain one existing email-notification request"
 );
 
+for (const form of validPayloads.filter((entry) => !["application", "newsletter"].includes(entry.formType))) {
+  const result = await post({ ...form, submissionId: `codex-crm-${form.formType}-${Date.now()}` });
+  assert(result.statusCode === 200 && result.body.crmDelivered === true, `${form.formType} needs a matching CRM receipt`);
+  const request = directIntakeRequests.at(-2);
+  assert(request.url === crmWebsiteEventUrl, `${form.formType} should use the signed CRM event endpoint`);
+  assert(JSON.parse(request.body).formType === form.formType, `${form.formType} must retain its real form type`);
+}
+const buyerCrm = await post({
+  ...basePayload,
+  submissionId: `codex-crm-buyer-${Date.now()}`,
+  formType: "contact",
+  inquiryType: "Available puppy",
+  puppySlug: "test-puppy"
+});
+assert(buyerCrm.statusCode === 200 && buyerCrm.body.leadType === "Puppy Buyer Inquiry", "buyer inquiry should be a CRM lead with its own type");
+
+globalThis.fetch = async (url) => String(url) === crmWebsiteEventUrl
+  ? { ok: true, status: 200, json: async () => ({ ok: true, result: { status: "imported" } }) }
+  : { ok: true, status: 200 };
+const incompleteReceipt = await post({
+  ...basePayload,
+  submissionId: `codex-crm-incomplete-${Date.now()}`,
+  formType: "contact",
+  inquiryType: "General question"
+});
+assert(incompleteReceipt.statusCode === 502 && incompleteReceipt.body.crmDelivered === false, "a 200 without matching CRM IDs must show delivery failure");
+
 const transientCrmRequests = [];
 const transientNotificationRequests = [];
 globalThis.fetch = async (url, options = {}) => {
@@ -456,7 +505,7 @@ globalThis.fetch = async (url, options = {}) => {
     });
     return transientCrmRequests.length === 1
       ? { ok: false, status: 503 }
-      : { ok: true, status: 201 };
+      : confirmedCrmReceipt(options.body);
   }
   transientNotificationRequests.push(requestUrl);
   return { ok: true, status: 200 };
@@ -522,8 +571,8 @@ const crmFailureEmailSuccess = await post({
   signature: "Codex Form Test"
 });
 assert(
-  crmFailureEmailSuccess.statusCode === 200,
-  "CRM intake failure must not reject an application delivered through existing email"
+  crmFailureEmailSuccess.statusCode === 502,
+  "CRM intake failure must remain visible even when email backup succeeds"
 );
 assert(failedCrmRequests.length === 2, "persistent transient CRM failure should stop after one retry");
 assert(
@@ -575,7 +624,7 @@ const bridgeNewsletter = await post({
   formTitle: "Puppy Alert Email",
   preferredBreed: "Goldendoodle, Cavapoo"
 });
-assert(bridgeNewsletter.statusCode === 200, "bridge configured newsletter should submit successfully");
+assert(bridgeNewsletter.statusCode === 502, "bridge backup must not mask unconfirmed CRM delivery");
 assert(
   bridgeRequests.map((request) => request.body.action).join(",") === "appendWebsiteSubmission",
   "bridge logging should use one atomic Website Leads and Lead Queue action"
@@ -626,6 +675,39 @@ assert(websiteLeadValue("First Landing Page").includes("utm_source=google"), "br
 assert(atomicRequest.body.leadQueueHeaders.includes("Next Action"), "lead queue header row should include workflow columns");
 assert(atomicRequest.body.leadQueueSheetName === "Lead Queue", "lead queue append should use the queue sheet");
 assert(atomicRequest.body.leadQueueRow[9] === "Puppy Alert Signup", "lead queue row should include lead type");
+assert(atomicRequest.body.leadQueueRow[0] === "Needs CRM review", "failed CRM delivery should create an admin-visible queue flag");
+assert(atomicRequest.body.leadQueueRow[17].includes("CRM delivery unconfirmed"), "queue notes should carry an explicit CRM failure record");
+
+const bridgeFetch = globalThis.fetch;
+process.env.CRM_INTAKE_URL = crmWebsiteEventUrl;
+process.env.CRM_INTAKE_PRIVATE_KEY = crmIntakeTestKeys.privateKey.export({ type: "pkcs8", format: "der" }).toString("base64");
+let unsupportedCrmCalls = 0;
+let unsupportedQueueRow;
+globalThis.fetch = async (url, options = {}) => {
+  if (String(url) === crmWebsiteEventUrl) {
+    unsupportedCrmCalls += 1;
+    return { ok: false, status: 400 };
+  }
+  const body = JSON.parse(options.body || "{}");
+  if (body.action === "appendWebsiteSubmission") {
+    unsupportedQueueRow = body.leadQueueRow;
+    return { ok: true, text: async () => JSON.stringify({ ok: true, duplicate: false }) };
+  }
+  return { ok: true, status: 200 };
+};
+const unsupportedContact = await post({
+  ...basePayload,
+  submissionId: `codex-crm-unsupported-${Date.now()}`,
+  formType: "contact",
+  inquiryType: "Available puppy",
+  puppySlug: "test-puppy"
+});
+assert(unsupportedContact.statusCode === 502 && unsupportedContact.body.backupDelivered === true, "CRM 400 should show a backed-up but unconfirmed inquiry");
+assert(unsupportedCrmCalls === 1, "unsupported CRM form type should not be retried blindly");
+assert(unsupportedQueueRow[0] === "Needs CRM review", "the admin queue must flag a CRM-rejected inquiry");
+globalThis.fetch = bridgeFetch;
+delete process.env.CRM_INTAKE_URL;
+delete process.env.CRM_INTAKE_PRIVATE_KEY;
 assert(atomicRequest.body.leadQueueRow[15].includes("Codex Form Test"), "lead queue row should include lead summary");
 assert(
   bridgeRequests.filter((request) => String(request.url) === "https://api.resend.com/emails").length === 0,
@@ -640,7 +722,7 @@ const formulaSubmission = await post({
   name: "=Dangerous Sheet Name",
   submissionId: `codex-formula-${Date.now()}`
 });
-assert(formulaSubmission.statusCode === 200, "formula-like contact input should remain a valid form submission");
+assert(formulaSubmission.statusCode === 502, "formula-like contact input should retain the CRM failure state");
 const formulaRequest = bridgeRequests.at(-1).body;
 const formulaNameIndex = formulaRequest.submissionHeaders.indexOf("Name");
 const formulaMessageIndex = formulaRequest.submissionHeaders.indexOf("Message");
@@ -688,7 +770,7 @@ const bridgeNotificationFallback = await post({
   inquiryType: "Bridge notification fallback",
   submissionId: `codex-notification-fallback-${Date.now()}`
 });
-assert(bridgeNotificationFallback.statusCode === 200, "Sheet success should survive a bridge notification failure");
+assert(bridgeNotificationFallback.statusCode === 502, "Sheet success should not mask unconfirmed CRM delivery");
 const notificationResend = notificationFallbackRequests.find(
   (request) => request.url === "https://api.resend.com/emails"
 );
@@ -715,7 +797,7 @@ globalThis.fetch = async (url, options = {}) => {
   }
 
   duplicateSideEffects.push(requestUrl);
-  return { ok: true, status: 200 };
+  return requestUrl === crmWebsiteEventUrl ? confirmedCrmReceipt(options.body, "duplicate") : { ok: true, status: 200 };
 };
 const exactDuplicate = await post({
   ...basePayload,
@@ -764,7 +846,7 @@ const conflictingSubmission = await post({
   submissionId: `codex-conflict-${Date.now()}`
 });
 assert(conflictingSubmission.statusCode === 400, "same ID with different material data should return 400");
-assert(conflictRequests.length === 1, "submission ID conflict should not fall through to webhook, CRM, or Resend");
+assert(conflictRequests.length === 2, "submission ID conflict should not fall through to webhook or Resend");
 delete process.env.CRM_INTAKE_URL;
 delete process.env.CRM_INTAKE_PRIVATE_KEY;
 
@@ -834,7 +916,7 @@ const bridgePreferred = await post({
   formType: "contact",
   inquiryType: "Bridge preferred route test"
 });
-assert(bridgePreferred.statusCode === 200, "bridge should remain the primary route when webhook is also configured");
+assert(bridgePreferred.statusCode === 502, "bridge backup should retain unconfirmed CRM state");
 assert(bridgeOnlyWebhookCalls === 0, "legacy webhook should not run after a successful bridge write");
 
 process.env.FORM_WEBHOOK_URL = "https://example.test/red-ranch-dogs-form-webhook";
@@ -885,8 +967,9 @@ process.env.RESEND_API_KEY = "test-resend-key";
 process.env.FORM_TO_EMAIL = "team@example.test";
 process.env.FORM_FROM_EMAIL = "Red Ranch Dogs <forms@example.test>";
 const legacyDuplicateRequests = [];
-globalThis.fetch = async (url) => {
+globalThis.fetch = async (url, options = {}) => {
   legacyDuplicateRequests.push(String(url));
+  if (String(url) === crmWebsiteEventUrl) return confirmedCrmReceipt(options.body, "duplicate");
   return {
     ok: true,
     text: async () => JSON.stringify({ ok: true, duplicate: true })
@@ -982,8 +1065,8 @@ const sheetFailureEmailSuccess = await post({
   message: "Email can still receive this submission."
 });
 assert(
-  sheetFailureEmailSuccess.statusCode === 200,
-  "email delivery should prevent duplicate-resubmission error when sheet delivery fails"
+  sheetFailureEmailSuccess.statusCode === 502,
+  "email backup must not mask unconfirmed CRM delivery"
 );
 assert(
   sheetFailureResendRequests.filter((url) => url === "https://api.resend.com/emails").length === 1,
