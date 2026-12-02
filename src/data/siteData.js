@@ -654,8 +654,8 @@ export const studCatalog = [
   {
     breed: "Bernedoodles",
     dogs: [
-      ["Garth Brooks", "Multigen Mini Bernedoodle", "30 lbs", "Ee kyky atat Bb SS -/- FF, 7:3 Red Intensity, 32% Bernese Mountain Dog", "/garth-brooks"],
-      ["Hank Williams", "F1 Mini Bernedoodle", "42 lbs", "EE kyky atat Bb SS +/-, 6:4 Red Intensity", "/hank-williams"],
+      ["Garth Brooks", "Multigen Mini Bernedoodle", "30 lbs", "Ee kyky atat Bb SS -/- FF, 7:3 Red Intensity, 32% Bernese Mountain Dog, merle carrier (M*m)", "/garth-brooks"],
+      ["Hank Williams", "F1 Mini Bernedoodle", "42 lbs", "EE kyky atat Bb SS +/-, 6:4 Red Intensity, merle carrier (M*m)", "/hank-williams"],
       ["Beau", "F1 Mini Bernedoodle", "43 lbs", "Ee kyky atat Bb Ssp +/-, 6:4 Red Intensity", "/beau"]
     ]
   },
@@ -674,7 +674,7 @@ export const studCatalog = [
     dogs: [
       ["Robert Redford", "AKC Registered Moyen Poodle", "20 lbs", "ee kyky atat Bb Ssp +/+ FF, 9:1 Red Intensity", "/robert-redford"],
       ["Johnny Cash", "AKC Registered Toy Poodle", "6 lbs", "Ee kyky ayat Bb Ssp +/+ FF, 5:5 Red Intensity", "/johnn-cash"],
-      ["Wyatt Earp", "AKC Toy Poodle", "4 lbs", "ee KBky atat BB SSp FF, 7:3 Red Intensity", "/wyatt"]
+      ["Wyatt Earp", "AKC Toy Poodle", "4 lbs", "ee KBky atat BB Ssp FF, 7:3 Red Intensity", "/wyatt"]
     ]
   },
   {
@@ -690,7 +690,7 @@ export const studDetails = {
     group: "Bernedoodles",
     type: "Multigen Mini Bernedoodle",
     weight: "30 lbs",
-    genetics: "Ee kyky atat Bb SS -/- FF, 7:3 Red Intensity, 32% Bernese Mountain Dog",
+    genetics: "Ee kyky atat Bb SS -/- FF, 7:3 Red Intensity, 32% Bernese Mountain Dog, merle carrier (M*m)",
     image: "/images/studs/garth-brooks-red-ranch-dogs.webp",
     fee: "$2000",
     testing: ["Embark Testing", "UC Davis Results"],
@@ -702,7 +702,7 @@ export const studDetails = {
     group: "Bernedoodles",
     type: "F1 Mini Bernedoodle",
     weight: "42 lbs",
-    genetics: "EE kyky atat Bb SS +/-, 6:4 Red Intensity",
+    genetics: "EE kyky atat Bb SS +/-, 6:4 Red Intensity, merle carrier (M*m)",
     image: "/images/studs/hank-williams-red-ranch-dogs.webp",
     fee: "$1500",
     testing: ["Embark Testing", "UC Davis Results"],
@@ -823,7 +823,7 @@ export const studDetails = {
     group: "Poodles",
     type: "AKC Toy Poodle",
     weight: "4 lbs",
-    genetics: "ee KBky atat BB SSp FF, 7:3 Red Intensity",
+    genetics: "ee KBky atat BB Ssp FF, 7:3 Red Intensity",
     image: "/images/studs/wyatt-earp-red-ranch-dogs.webp",
     fee: "$1500",
     testing: ["Embark Testing", "Health Testing"],
