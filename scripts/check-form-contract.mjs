@@ -3,6 +3,7 @@ import path from "node:path";
 
 const rootDir = process.cwd();
 const appPath = path.join(rootDir, "src/App.jsx");
+const attributionPath = path.join(rootDir, "src/attribution.js");
 const formSubmissionPath = path.join(rootDir, "src/formSubmission.js");
 const apiPath = path.join(rootDir, "api/forms.js");
 const appsScriptPath = path.join(rootDir, "scripts/google-apps-script.js");
@@ -10,6 +11,7 @@ const testPath = path.join(rootDir, "scripts/test-form-api-handler.mjs");
 const packagePath = path.join(rootDir, "package.json");
 
 const appSource = fs.readFileSync(appPath, "utf8");
+const attributionSource = fs.readFileSync(attributionPath, "utf8");
 const formSubmissionSource = fs.readFileSync(formSubmissionPath, "utf8");
 const apiSource = fs.readFileSync(apiPath, "utf8");
 const appsScriptSource = fs.readFileSync(appsScriptPath, "utf8");
@@ -125,28 +127,35 @@ apiFormTypes.forEach((formType) => {
 });
 
 const frontendTrackingMarkers = [
-  'utm_source: "utmSource"',
-  'utm_medium: "utmMedium"',
-  'utm_campaign: "utmCampaign"',
-  'utm_content: "utmContent"',
-  'utm_term: "utmTerm"',
-  'gclid: "gclid"',
-  'gbraid: "gbraid"',
-  'wbraid: "wbraid"',
+  'utm_source: "UtmSource"',
+  'utm_medium: "UtmMedium"',
+  'utm_campaign: "UtmCampaign"',
+  'utm_content: "UtmContent"',
+  'utm_term: "UtmTerm"',
+  'fbclid: "Fbclid"',
+  'gclid: "Gclid"',
+  'gbraid: "Gbraid"',
+  'wbraid: "Wbraid"',
+  'const lifetimeMs = 90 * 24 * 60 * 60 * 1000'
+];
+frontendTrackingMarkers.forEach((marker) => {
+  addBlocker(attributionSource.includes(marker), `src/attribution.js is missing frontend attribution marker: ${marker}`);
+});
+
+[
   "collectTrackingPayload()",
   "captureCurrentAttribution()",
-  '<input type="hidden" name="source" value="red-ranch-dogs-site" />'
-];
-
-frontendTrackingMarkers.forEach((marker) => {
+  '<input type="hidden" name="source" value="red-ranch-dogs-site" />',
+  'attributionPayloadKeys.map((key)'
+].forEach((marker) => {
   addBlocker(appSource.includes(marker), `src/App.jsx is missing frontend form marker: ${marker}`);
 });
 
 [
   'import { submitFormPayload } from "./formSubmission.js"',
-  "pendingSubmissionId.current ||= crypto.randomUUID()",
-  "await submitFormPayload(payload)",
-  'pendingSubmissionId.current = ""'
+  "submissionId: crypto.randomUUID()",
+  "await submitFormPayload(attemptPayload)",
+  "pendingSubmission.current = null"
 ].forEach((marker) => {
   addBlocker(appSource.includes(marker), `src/App.jsx is missing secure submission marker: ${marker}`);
 });

@@ -100,7 +100,7 @@ const submitted = await submitFormPayload(
     return {
       ok: true,
       status: 200,
-      json: async () => ({ ok: true })
+      json: async () => ({ ok: true, crmDelivered: true, submissionId: retainedClientId })
     };
   }
 );
@@ -110,12 +110,26 @@ assert(
 );
 assert(submitted === "", "Submission helper should accept a parsed JSON success response.");
 
+const missingCrmReceipt = await mockSubmissionError({
+  ok: true,
+  status: 200,
+  json: async () => ({ message: "Thank you. We received your submission." })
+});
+assert(missingCrmReceipt.message.includes("CRM delivery was not confirmed"), "A soft HTTP 200 without CRM confirmation must not show success.");
+
+const wrongReceipt = await mockSubmissionError({
+  ok: true,
+  status: 200,
+  json: async () => ({ crmDelivered: true, submissionId: "different-submission-id" })
+});
+assert(wrongReceipt.message.includes("CRM delivery was not confirmed"), "A receipt for a different submission must not show success.");
+
 const root = process.cwd();
 const appSource = fs.readFileSync(path.join(root, "src", "App.jsx"), "utf8");
-const idAssignment = appSource.indexOf("pendingSubmissionId.current ||= crypto.randomUUID()");
+const idAssignment = appSource.indexOf("submissionId: crypto.randomUUID()");
 const requestDispatch = appSource.indexOf("submitFormPayload(", idAssignment);
 assert(
-  appSource.includes('pendingSubmissionId.current = ""') &&
+  appSource.includes("pendingSubmission.current = null") &&
     idAssignment !== -1 && requestDispatch > idAssignment,
   "LeadForm should retain retry identity before the request and clear it on reset."
 );
