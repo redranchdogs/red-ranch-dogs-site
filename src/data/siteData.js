@@ -114,7 +114,7 @@ export const breeds = [
     image: "/images/home/red-ranch-dogs-goldendoodle-home-card.jpg",
     imageAlt: "Goldendoodle puppy from Red Ranch Dogs",
     imagePosition: "50% 34%",
-    copy: "A friendly, intelligent Golden Retriever and Poodle mix known for low-shedding coats, family-friendly temperaments, and teddy-bear looks."
+    copy: "A friendly, intelligent Golden Retriever and Poodle mix known for family-friendly temperaments and teddy-bear looks. Coat expectations vary; shedding and allergy response vary by dog."
   },
   {
     name: "Cavapoos",
@@ -130,7 +130,7 @@ export const breeds = [
     image: "/images/home/red-ranch-dogs-bernedoodle-home-card.jpg",
     imageAlt: "Bernedoodle puppy from Red Ranch Dogs",
     imagePosition: "50% 42%",
-    copy: "A loyal Bernese Mountain Dog and Poodle mix with affectionate personalities, calm confidence, and beautiful low-shedding coats."
+    copy: "A loyal Bernese Mountain Dog and Poodle mix with affectionate personalities and calm confidence. Coat expectations vary; shedding and allergy response vary by dog."
   }
 ];
 
@@ -843,29 +843,6 @@ export const studDetails = {
     notes: []
   }
 };
-
-export const priceGroups = [
-  ["Goldendoodle Prices", ["Micro (15 lbs and under): $4,500", "Petite Mini (15-25 lbs): $3,200-$3,800", "Mini (25-40 lbs): $2,800"]],
-  ["Bernedoodle Prices", ["Micro (15-25 lbs): $4,500", "Mini (25-50 lbs): $3,500-$4,500"]],
-  ["Cavapoo Prices", ["Micro (15 lbs and under): $4,500", "Petite Mini (15-20 lbs): $3,800", "Mini (20-40 lbs): $2,800"]],
-  ["Poodle Prices", ["Toy Poodle (~5 lbs): $4,500"]]
-];
-
-export const faqs = [
-  ["Where are you located?", "We are located in Salado, Texas, conveniently between Austin and Waco."],
-  ["What are your prices?", "Our puppies are priced between $2,800 and $4,500, depending on breed, size, and individual traits."],
-  ["What comes with my puppy?", "A 2-year genetic health guarantee, microchip, health records, current food sample, training treats, Puppy Pal toy, and transition support."],
-  ["Which payment options do you accept?", "Zelle is the preferred payment method. No puppy is reserved without payment, and all puppy payments are considered non-refundable retainers."],
-  ["How do I reserve a puppy?", "Start with the puppy application. Once submitted, we contact you to confirm placement and guide next steps."],
-  ["What is your waitlist process?", "A $500 non-refundable deposit secures your spot on the breed-specific waitlist you choose and applies toward the final puppy total."],
-  ["Do you perform genetic health testing?", "Yes. Parent dogs are genetically health-tested, with additional testing when needed for accuracy and peace of mind."],
-  ["Do you offer a health guarantee?", "Yes. Every puppy comes with a 2-year health guarantee covering life-threatening congenital or hereditary defects, with a licensed vet visit required within 3 business days of going home."],
-  ["Do you remove dew claws or dock tails?", "No. Puppies keep their dew claws and tails intact."],
-  ["Can I choose my own puppy?", "Yes. Puppy selection is based on waitlist order and happens through photos, videos, personality notes, and video calls rather than early in-person visits."],
-  ["Do you allow visitors to meet puppies?", "No early puppy visits are allowed for health and safety before vaccinations. We provide frequent photo/video updates and can schedule video calls."],
-  ["Which generations of Doodles do you breed?", "We breed F1, F1b, and Multigen Doodles."],
-  ["Are Doodles hypoallergenic?", "No dog is entirely hypoallergenic, but many Doodles are low-shedding. For moderate to severe allergies, F1b or Multigen Doodles are often recommended."]
-];
 
 export const reviews = [
   {

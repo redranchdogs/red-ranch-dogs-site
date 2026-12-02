@@ -289,6 +289,29 @@ publicGuardianOpportunities.forEach((puppy) => {
   }
 });
 
+if (/export const faqs\s*=|export const priceGroups\s*=/.test(read("src/data/siteData.js"))) {
+  blockers.push("src/data/siteData.js still exports fallback faqs or priceGroups. Public FAQ and pricing copy must come only from src/data/faqs.json and src/data/pricing.json.");
+}
+
+if (/faqProfiles\.length\s*\?|pricingProfiles\.length\s*\?/.test(app)) {
+  blockers.push("src/App.jsx still chooses between structured FAQ or pricing data and a second fallback source.");
+}
+
+const stalePolicyPatterns = [
+  [/all puppy payments are considered non-refundable/i, "all-payments-non-refundable fallback"],
+  [/vet visit required within 3 business days/i, "required first vet visit fallback"],
+  [/Toy Poodle \(~5 lbs\): \$4,500/, "retired Toy Poodle $4,500 price"]
+];
+
+["src/App.jsx", "src/data/siteData.js", "src/data/faqs.json", "src/data/pricing.json", "public/llms.txt", "public/llms-full.txt"].forEach((filePath) => {
+  const contents = read(filePath);
+  stalePolicyPatterns.forEach(([pattern, label]) => {
+    if (pattern.test(contents)) {
+      blockers.push(`${filePath} still contains the ${label}.`);
+    }
+  });
+});
+
 if (blockers.length) {
   console.error("Source-of-truth guardrails failed:");
   blockers.forEach((blocker) => console.error(`- ${blocker}`));

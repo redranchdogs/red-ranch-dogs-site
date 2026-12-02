@@ -38,7 +38,6 @@ import {
   breeds as homepageBreeds,
   damDetails,
   damGroups,
-  faqs,
   familyStory,
   guardianProgram,
   images,
@@ -47,7 +46,6 @@ import {
   parentDogs,
   previousLitterArchiveGroups,
   previousLitterDetails as previousLitterData,
-  priceGroups,
   puppyIncludedSections,
   reproductiveSections,
   reviews,
@@ -299,7 +297,7 @@ const architectureSeo = {
   },
   "/puppies/coat-traits": {
     title: "Coat Traits | Red Ranch Dogs",
-    description: "Learn about Red Ranch Dogs doodle coat colors, markings, textures, and lower-shedding trait planning."
+    description: "Learn about Red Ranch Dogs doodle coat colors, markings, textures, and shedding trait planning."
   },
   "/puppies/doodle-generations": {
     title: "Doodle Generations Explained | Red Ranch Dogs",
@@ -937,7 +935,7 @@ function faqRecordsForPath(path) {
   }
 
   if (path === "/process/faq" || path === "/faq") {
-    return (faqProfiles.length ? faqProfiles : faqs).map(normalizeFaqRecord);
+    return faqProfiles.map(normalizeFaqRecord);
   }
 
   const breed = breedProfiles.find((item) => item.route === path);
@@ -2097,9 +2095,9 @@ function WhyRedRanch() {
 function WaitlistSteps() {
   const steps = [
     ["01", "Apply or Ask", "Start with an application, or reach out if you see an available puppy you love."],
-    ["02", "Join the Right Waitlist", "A $500 non-refundable deposit reserves your spot on a breed-specific waitlist and applies toward your puppy."],
-    ["03", "Pick or Pass", "When a litter is born, families are contacted in deposit order. Choose a puppy or pass and keep your spot."],
-    ["04", "Choose Your Puppy", "Puppy picks are guided with photos, videos, personality notes, and video chats so you can feel confident."]
+    ["02", "Join the Right Waitlist", "A $500 non-refundable deposit reserves your spot on a breed-specific waitlist and applies toward your puppy. There is no expiry on your waitlist spot."],
+    ["03", "Pick or Pass", "Waitlist families are contacted in order of deposit placed when a litter is about 2 weeks old. If you pass on a litter, you keep your place on your breed waitlist for the next opportunity."],
+    ["04", "Choose Your Puppy", "Puppy picks happen at about 3 to 4 weeks, in waitlist order, by photos, video and video calls. We do not host in-person visits before puppies are vaccinated."]
   ];
 
   return (
@@ -3547,15 +3545,15 @@ const processOverviewStats = [
 ];
 
 const streamlinedWaitlistSteps = [
-  ["Deposit", "A $500 non-refundable deposit reserves your place on that breed's waitlist and applies toward your puppy. Goldendoodles, Cavapoos, and Bernedoodles each have a separate waitlist."],
-  ["Updates", "When a litter is born or planned, waitlist families are contacted in order of deposit placed."],
-  ["Pick or pass", "You can move forward with a litter or pass and remain on your breed waitlist for a future opportunity. Puppy picks follow waitlist order using photos, videos, personality notes, and video calls."]
+  ["Deposit", "A $500 non-refundable deposit reserves your place on that breed's waitlist and applies toward your puppy. Goldendoodles, Cavapoos, and Bernedoodles each have a separate waitlist. There is no expiry on your waitlist spot."],
+  ["Updates", "Waitlist families are contacted in order of deposit placed when a litter is about 2 weeks old."],
+  ["Pick or pass", "Puppy picks happen at about 3 to 4 weeks, in waitlist order, by photos, video and video calls. We do not host in-person visits before puppies are vaccinated. If you pass on a litter, you keep your place on your breed waitlist for the next opportunity."]
 ];
 
 const pricingStats = [
   { value: "$500", label: "non-refundable deposit" },
   { value: "Zelle", label: "preferred payment method" },
-  { value: "Before", label: "final payment due before pickup" },
+  { value: "1 week", label: "final balance due before pickup, confirmed in writing" },
   { value: "Separate", label: "travel costs if needed" }
 ];
 
@@ -3568,7 +3566,7 @@ const faqStats = [
 
 const pricingTimingCards = [
   ["Deposit", "A $500 non-refundable deposit joins the selected breed waitlist or reserves an available puppy. It applies toward the final puppy price. For a $3,200 puppy, a $500 deposit leaves $2,700 to pay before any optional travel costs."],
-  ["Final Payment", "We confirm your final balance and due date in writing before pickup. Zelle is currently preferred."],
+  ["Final Payment", "Final balance due 1 week before pickup, confirmed in writing. Zelle is currently preferred."],
   ["Transportation", "Pickup, delivery, or flight nanny plans are coordinated by litter and family. Travel costs are separate from puppy pricing."]
 ];
 
@@ -3596,7 +3594,7 @@ const goHomeDayGuidanceCards = [
   },
   {
     title: "Payment and records",
-    copy: "Final payment timing, records, pickup time, and any travel details are confirmed before go-home so each family knows what is due.",
+    copy: "The final balance is due 1 week before pickup, confirmed in writing, along with records, pickup time, and any travel details.",
     icon: CheckCircle2
   }
 ];
@@ -3667,7 +3665,7 @@ const includedWithPuppy = [
 const waitlistPolicies = [
   ["One row equals one spot", "Each public position represents one waitlist deposit. If a family has two spots, they appear twice."],
   ["Breed-specific lists", "Goldendoodles, Cavapoos, and Bernedoodles each have their own waitlist."],
-  ["Pick or pass", "Families can pass on a litter and remain on their breed waitlist for a future opportunity."],
+  ["Pick or pass", "If you pass on a litter, you keep your place on your breed waitlist for the next opportunity. Puppy picks happen at about 3 to 4 weeks, in waitlist order, by photos, video and video calls. We do not host in-person visits before puppies are vaccinated. There is no expiry on your waitlist spot."],
   ["Privacy first", "The public list uses first name and last initial only."]
 ];
 
@@ -5830,7 +5828,7 @@ function PricingPage() {
     <ProcessPageTemplate
       eyebrow="Pricing"
       title="Puppy Prices & Deposits"
-      copy="Clear pricing helps families understand what affects cost, what is included, and when payments are due."
+      copy="Clear pricing helps families understand what affects cost, what is included, and when payments are due. Quotes for a specific puppy or litter are confirmed in writing and can differ from the guide."
       stats={pricingStats}
       cta={{
         title: "Next: understand the waitlist",
@@ -5841,7 +5839,7 @@ function PricingPage() {
         secondaryLabel: "Apply for a Puppy"
       }}
     >
-      <PricingSection items={pricingProfiles.length ? pricingProfiles : priceGroups} />
+      <PricingSection items={pricingProfiles} />
       <CompactTextCardGrid
         columns="four"
         className="pricing-factor-grid"
@@ -5884,7 +5882,7 @@ function FaqPage() {
         secondaryLabel: "Contact Us"
       }}
     >
-      <FAQSection items={faqProfiles.length ? faqProfiles : faqs} grouped />
+      <FAQSection items={faqProfiles} grouped />
     </ProcessPageTemplate>
   );
 }
@@ -6244,9 +6242,9 @@ function DamDetailPage({ dam }) {
 function ApplicationProcessPage() {
   const steps = [
     ["Apply", "Tell us which breed you are interested in, your size range, gender preference, and timing."],
-    ["Join the right list", "A $500 non-refundable deposit secures your place on that breed's waitlist and applies toward your puppy."],
-    ["Get updates", "We notify the matching breed waitlist when litters are planned or born and share updates as puppies grow."],
-    ["Pick or pass", "You can move forward with a litter or pass and remain on that breed's waitlist for a future opportunity."],
+    ["Join the right list", "A $500 non-refundable deposit secures your place on that breed's waitlist and applies toward your puppy. There is no expiry on your waitlist spot."],
+    ["Get updates", "Waitlist families are contacted in order of deposit placed when a litter is about 2 weeks old."],
+    ["Pick or pass", "Puppy picks happen at about 3 to 4 weeks, in waitlist order, by photos, video and video calls. We do not host in-person visits before puppies are vaccinated. If you pass on a litter, you keep your place on your breed waitlist for the next opportunity."],
     ["Go home", "Puppies go home at 7-8 weeks old with vet records, vaccines, and starter guidance."]
   ];
 
@@ -6418,7 +6416,7 @@ function WaitlistPage() {
       }}
     >
       <section className="waitlist-board">
-        <SectionHeader eyebrow="Current Positions" title="Breed waitlists" copy="Families are contacted in order of deposit placed. When a family chooses a puppy, their public waitlist spot is removed." />
+        <SectionHeader eyebrow="Current Positions" title="Breed waitlists" copy="Waitlist families are contacted in order of deposit placed when a litter is about 2 weeks old. When a family chooses a puppy, their public waitlist spot is removed. There is no expiry on your waitlist spot." />
         {status === "loading" && <p role="status">Loading current waitlist…</p>}
         {status === "error" && (
           <div className="note-panel">
@@ -6481,7 +6479,7 @@ function JoinWaitlistPage() {
       />
       <section className="content-section narrow process-faq-preview">
         <SectionHeader eyebrow="FAQ Preview" title="Common questions" />
-        <FAQSection items={(faqProfiles.length ? faqProfiles : faqs).filter((item) => Array.isArray(item) || item.category === "Getting on the waitlist" || item.category === "Puppy selection")} />
+        <FAQSection items={faqProfiles.filter((item) => item.category === "Getting on the waitlist" || item.category === "Puppy selection")} />
       </section>
     </ProcessPageTemplate>
   );
@@ -6748,15 +6746,15 @@ const doodleGenerationCards = [
     label: "F1B",
     title: "Backcross generation",
     formula: "F1 doodle + Poodle",
-    copy: "F1B pairings add more Poodle influence and are often chosen when a family is prioritizing lower shedding. They can also trend curlier depending on the parents.",
-    signals: ["Often lower-shedding", "More Poodle influence", "Can be curlier"]
+    copy: "F1B pairings add more Poodle influence. They can shed less, but no dog is fully hypoallergenic, and coats can also trend curlier depending on the parents.",
+    signals: ["Shedding still varies", "More Poodle influence", "Can be curlier"]
   },
   {
     label: "F1BB",
     title: "Second backcross",
     formula: "F1B doodle + Poodle",
     copy: "F1BB pairings add even more Poodle influence. They may be helpful for some coat goals, but generation alone still does not guarantee a perfect allergy or shedding outcome.",
-    signals: ["Strong Poodle influence", "Often very low-shed focused", "May feel less retriever-like"]
+    signals: ["Strong Poodle influence", "No shedding guarantee", "May feel less retriever-like"]
   },
   {
     label: "Multigen",
@@ -6792,11 +6790,11 @@ const doodleGenerationAnswerCards = [
 const doodleGenerationFaqs = [
   {
     question: "Is F1B always better?",
-    answer: "No. F1B can be a good fit for lower-shedding goals, but it is not automatically better for every family. Parent traits and the actual pairing matter."
+    answer: "No. F1B can be a good fit for some coat goals, but it is not automatically better for every family. F1b and multigen pairings can shed less, but no dog is fully hypoallergenic. Parent traits and the actual pairing matter."
   },
   {
     question: "Are multigen doodles hypoallergenic?",
-    answer: "No dog is fully hypoallergenic. Multigen planning can support lower-shedding goals, but allergies are personal and results can vary by family and puppy."
+    answer: "No dog is fully hypoallergenic. Multigen planning can support coat goals, but shedding and allergy response vary by dog."
   },
   {
     question: "Why not only breed early generations?",
@@ -6965,8 +6963,8 @@ function CoatTraitsPage() {
             {coatTextureTraits.map((trait) => <CoatTraitCard trait={trait} kind="texture" key={trait.name} />)}
           </div>
           <details className="coat-guide-genetics">
-            <summary>What about low-shedding genetics?</summary>
-            <p>Shedding is separate from curl. A “TT” shedding result can point toward lighter shedding, but furnishings and other genes matter too. No coat is guaranteed non-shedding or hypoallergenic.</p>
+            <summary>What about shedding genetics?</summary>
+            <p>Shedding is separate from curl. A “TT” shedding result can point toward lighter shedding, but furnishings and other genes matter too. Coat expectations vary; shedding and allergy response vary by dog. No coat is guaranteed non-shedding or hypoallergenic.</p>
           </details>
         </section>
         <section className="coat-guide-section" aria-labelledby="coat-color-title">
