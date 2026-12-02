@@ -1,10 +1,10 @@
 # SEO Metadata Report
 
-Generated: 12/2/2026, 11:31:55 AM Central
+Generated: 12/2/2026, 12:53:33 PM Central
 
 Status: **PASS**
 
-Sitemap routes checked: 199
+Sitemap routes checked: 208
 Routes with blockers: 0
 Routes with warnings: 2
 
@@ -155,6 +155,15 @@ Routes with warnings: 2
 | /puppies/daisy-donna-lou | 200 | Donna Lou | Goldendoodle Puppy | Red Ranch Dogs | 72 | Donna Lou | 1 | https://www.redranchdogs.com/puppies/daisy-donna-lou |
 | /puppies/daisy-grinch | 200 | Grinch | Goldendoodle Puppy | Red Ranch Dogs | 67 | Grinch | 1 | https://www.redranchdogs.com/puppies/daisy-grinch |
 | /puppies/daisy-betty-lou | 200 | Betty Lou | Goldendoodle Puppy | Red Ranch Dogs | 72 | Betty Lou | 1 | https://www.redranchdogs.com/puppies/daisy-betty-lou |
+| /puppies/whitley-ellis | 200 | Ellis | Multigen Mini Goldendoodle Puppy | Red Ranch Dogs | 84 | Ellis | 1 | https://www.redranchdogs.com/puppies/whitley-ellis |
+| /puppies/whitley-sutton | 200 | Sutton | Multigen Mini Goldendoodle Puppy | Red Ranch Dogs | 85 | Sutton | 1 | https://www.redranchdogs.com/puppies/whitley-sutton |
+| /puppies/whitley-mercer | 200 | Mercer | Multigen Mini Goldendoodle Puppy | Red Ranch Dogs | 83 | Mercer | 1 | https://www.redranchdogs.com/puppies/whitley-mercer |
+| /puppies/whitley-lennox | 200 | Lennox | Multigen Mini Goldendoodle Puppy | Red Ranch Dogs | 83 | Lennox | 1 | https://www.redranchdogs.com/puppies/whitley-lennox |
+| /puppies/whitley-liberty | 200 | Liberty | Multigen Mini Goldendoodle Puppy | Red Ranch Dogs | 86 | Liberty | 1 | https://www.redranchdogs.com/puppies/whitley-liberty |
+| /puppies/whitley-macy | 200 | Macy | Multigen Mini Goldendoodle Puppy | Red Ranch Dogs | 83 | Macy | 1 | https://www.redranchdogs.com/puppies/whitley-macy |
+| /puppies/whitley-astoria | 200 | Astoria | Multigen Mini Goldendoodle Puppy | Red Ranch Dogs | 86 | Astoria | 1 | https://www.redranchdogs.com/puppies/whitley-astoria |
+| /puppies/whitley-crosby | 200 | Crosby | Multigen Mini Goldendoodle Puppy | Red Ranch Dogs | 83 | Crosby | 1 | https://www.redranchdogs.com/puppies/whitley-crosby |
+| /puppies/whitley-astor | 200 | Astor | Multigen Mini Goldendoodle Puppy | Red Ranch Dogs | 82 | Astor | 1 | https://www.redranchdogs.com/puppies/whitley-astor |
 | /litters/georgia-waylon-may-2026 | 200 | Georgia + Waylon | Multigen Mini Goldendoodle Litter | Red Ranch Dogs | 99 | Georgia + Waylon | 1 | https://www.redranchdogs.com/litters/georgia-waylon-may-2026 |
 | /litters/beatrix-enzo-planned-2026 | 200 | Beatrix + Enzo | F1B-Style Goldendoodle Litter | Red Ranch Dogs | 81 | Beatrix + Enzo | 1 | https://www.redranchdogs.com/litters/beatrix-enzo-planned-2026 |
 | /litters/lulu-bram-fall-2026 | 200 | Lulu + Bram | Multigen Micro Goldendoodle Litter | Red Ranch Dogs | 49 | Lulu + Bram | 1 | https://www.redranchdogs.com/litters/lulu-bram-fall-2026 |
