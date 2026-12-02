@@ -153,9 +153,9 @@ frontendTrackingMarkers.forEach((marker) => {
 
 [
   'import { submitFormPayload } from "./formSubmission.js"',
-  "pendingSubmissionId.current ||= crypto.randomUUID()",
-  "await submitFormPayload(payload)",
-  'pendingSubmissionId.current = ""'
+  "submissionId: crypto.randomUUID()",
+  "await submitFormPayload(attemptPayload)",
+  "pendingSubmission.current = null"
 ].forEach((marker) => {
   addBlocker(appSource.includes(marker), `src/App.jsx is missing secure submission marker: ${marker}`);
 });

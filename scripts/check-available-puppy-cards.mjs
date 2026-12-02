@@ -108,6 +108,15 @@ async function checkCard(page, puppy, width) {
   assert.equal(await primary.getAttribute("href"), `/apply?interest=${encodeURIComponent(puppy.slug)}`);
   assert.equal(await primary.evaluate((el) => window.getComputedStyle(el).backgroundColor), "rgb(148, 31, 23)");
   assert.equal(await card.getByRole("link", { name: "View Litter", exact: true }).getAttribute("href"), puppy.litterSlug ? `/litters/${puppy.litterSlug}` : puppy.litterHref);
+  const inquiry = card.getByRole("link", { name: `Ask about ${puppy.name}`, exact: true });
+  if (litters.some((litter) => litter.slug === puppy.litterSlug && litter.status === "Current Litter")) {
+    const interest = encodeURIComponent(puppy.slug);
+    assert.equal(await inquiry.getAttribute("href"), puppy.litterSlug === "beatrix-enzo-planned-2026"
+      ? `/litters/${puppy.litterSlug}?interest=${interest}#beatrix-inquiry`
+      : `/contact?interest=${interest}#puppy-inquiry`);
+  } else {
+    assert.equal(await inquiry.count(), 0);
+  }
   const video = [puppy.youtube_video_url, puppy.youtubeVideoUrl, puppy.videoUrl, puppy.youtube_short_url, puppy.youtubeShortUrl, puppy.youtube_playlist_url, puppy.youtubePlaylistUrl].find(Boolean);
   let safeVideo = "";
   try { const url = new URL(video); if (["youtube.com", "youtube-nocookie.com", "youtu.be"].includes(url.hostname.replace(/^www\./, ""))) safeVideo = url.href; } catch { /* No valid source video. */ }
@@ -182,17 +191,27 @@ try {
         Object.assign(litter, { name: "Fixture pairing", goHomeDate: "", goHome: "" });
       } else {
         fixture.filter((p) => String(p.status).trim().toLowerCase() === "available").forEach((p) => { p.status = "Availability to be confirmed"; });
-        if (scenario === "none-available") {
-          for (const litter of fixtureLitters) {
-            delete litter.litterAvailabilityConfirmed;
-            delete litter.litterAvailablePuppyCount;
-          }
+        for (const litter of fixtureLitters) {
+          delete litter.litterAvailabilityConfirmed;
+          delete litter.litterAvailablePuppyCount;
+        }
+        if (scenario === "litter-only") {
+          const seed = fixtureLitters.find((litter) => litter.slug === fixturePuppy.litterSlug);
+          fixtureLitters.push({
+            ...seed,
+            slug: "available-litter-fixture",
+            name: "Litter availability fixture",
+            status: "Current Litter",
+            birthConfirmed: true,
+            litterAvailabilityConfirmed: true,
+            litterAvailablePuppyCount: 2
+          });
         }
       }
       for (const width of [320, 768]) {
         const page = await newPage(width);
         await page.route(`${base}/src/data/puppies.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixture)};` }));
-        if (scenario === "one-available" || scenario === "none-available") {
+        if (scenario !== "long-and-missing") {
           await page.route(`${base}/src/data/litters.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixtureLitters.filter(isPublic))};` }));
         }
         await page.goto(`${base}/puppies/available?breed=${fixturePuppy.breedSlug}`);

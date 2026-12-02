@@ -613,6 +613,7 @@ async function sendLeadEventToCrm(payload) {
     const controller = new AbortController();
     const timeoutId = globalThis.setTimeout(() => controller.abort(), 1800);
     let response;
+    let receipt;
 
     try {
       response = await fetch(endpoint, {
@@ -625,6 +626,7 @@ async function sendLeadEventToCrm(payload) {
         body,
         signal: controller.signal
       });
+      if (response.ok) receipt = await response.json().catch(() => null);
     } catch (error) {
       if (attempt < 2) {
         continue;
@@ -635,11 +637,11 @@ async function sendLeadEventToCrm(payload) {
     }
 
     if (response.ok) {
-      const receipt = await response.json().catch(() => null);
       const result = receipt?.result;
       if (receipt?.ok !== true || !["imported", "retried", "duplicate"].includes(result?.status) ||
           result?.submissionId !== payload.submissionId || result?.eventId !== payload.submissionId ||
-          !result?.familyId || !result?.leadId) {
+          typeof result?.familyId !== "string" || !result.familyId.trim() ||
+          typeof result?.leadId !== "string" || !result.leadId.trim()) {
         throw new Error("CRM intake returned an unconfirmed receipt.");
       }
       return { status: result.status };
@@ -885,36 +887,13 @@ export default async function handler(request, response) {
       });
     }
 
-    if (emailDelivered || sheetDelivered || crmDelivered) {
-      return response.status(200).json({
-        message: "Thank you. We received your submission.",
-        formType: payload.formType,
-        leadType: payload.leadType,
-        routingBucket: payload.routingBucket,
-        submissionId: payload.submissionId,
-        crmDelivered: true
-      });
-    }
-
-    if (emailDelivery.status === "rejected" || sheetDelivery.status === "rejected") {
-      return response.status(502).json({
-        message: "Unable to submit right now. Please call or text us, and we can help."
-      });
-    }
-
-    if (emailResult.skipped && sheetResult.skipped && process.env.VERCEL_ENV === "production") {
-      return response.status(500).json({ message: "Form delivery is not configured yet." });
-    }
-
     return response.status(200).json({
-      message:
-        emailResult.skipped && sheetResult.skipped
-          ? "Preview submission received. Configure production form credentials before launch."
-          : "Thank you. We received your submission.",
+      message: "Thank you. We received your submission.",
       formType: payload.formType,
       leadType: payload.leadType,
       routingBucket: payload.routingBucket,
-      submissionId: payload.submissionId
+      submissionId: payload.submissionId,
+      crmDelivered: true
     });
   } catch (error) {
     console.error("Unexpected form delivery failure.", {

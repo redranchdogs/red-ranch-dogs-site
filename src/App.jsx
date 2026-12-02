@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
-import { doodleGenerationFaqs, faqSchemaForPath, localBusinessSchema, puppyProductSchema } from "./structuredData.js";
+import { doodleGenerationFaqs, faqSchemaForPath, localBusinessSchema, organizationSchema, puppyProductSchema, websiteSchema } from "./structuredData.js";
 import { canonicalUrl, siteOrigin } from "./siteUrls.js";
 import { brandLogoWebp, homeHeroImage } from "./siteImages.js";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
@@ -264,7 +264,6 @@ const notFoundSeo = {
   description: "Find the right Red Ranch Dogs page for current litters, upcoming litters, puppy applications, process details, and contact information."
 };
 const defaultSocialImage = `${siteOrigin}/images/seed/red-ranch-dogs-link-preview.png`;
-const socialProfiles = [brand.instagram, brand.googleReviews].filter(Boolean);
 const localGeo = {
   region: "US-TX",
   placeName: brand.location || "Salado, Texas"
@@ -1083,14 +1082,7 @@ function structuredDataFor(path) {
   const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
   const graph = [
     {
-      "@type": "Organization",
-      "@id": `${siteOrigin}/#organization`,
-      name: "Red Ranch Dogs",
-      url: `${siteOrigin}/`,
-      description: "A family-run doodle breeding program in Salado, Texas specializing in Goldendoodles, Cavapoos, and Bernedoodles.",
-      logo: `${siteOrigin}/images/seed/red-ranch-dogs-2026-logo-wide.png`,
-      sameAs: socialProfiles,
-      slogan: brand.tagline,
+      ...organizationSchema(),
       founder: [
         {
           "@type": "Person",
@@ -1105,31 +1097,10 @@ function structuredDataFor(path) {
           url: `${siteOrigin}/about/meet-the-team`
         }
       ],
-      employee: teamProfiles.map(teamPersonSchema),
-      foundingLocation: {
-        "@type": "Place",
-        name: "Salado, Texas"
-      },
-      contactPoint: [
-        {
-          "@type": "ContactPoint",
-          telephone: `+1${brand.phone.replace(/\D/g, "")}`,
-          email: brand.email,
-          contactType: "customer service",
-          areaServed: "US"
-        }
-      ]
+      employee: teamProfiles.map(teamPersonSchema)
     },
     localBusinessSchema(),
-    {
-      "@type": "WebSite",
-      "@id": `${siteOrigin}/#website`,
-      name: "Red Ranch Dogs",
-      url: `${siteOrigin}/`,
-      publisher: {
-        "@id": `${siteOrigin}/#organization`
-      }
-    },
+    websiteSchema(),
     {
       "@type": "WebPage",
       "@id": `${canonical}#webpage`,
@@ -2425,6 +2396,11 @@ function PuppyCard({ puppy, variant = "default" }) {
   const showAvailabilityNote = puppy.availabilityNote && !isLitterVariant && !isWaitlistMatchingPuppy(puppy);
   const videoHref = puppyVideoUrl(puppy);
   const videoLabel = puppyVideoLabel(puppy);
+  const inquiryHref = isAvailable && isCurrentLitter(litterProfileBySlug.get(puppy.litterSlug))
+    ? puppy.litterSlug === "beatrix-enzo-planned-2026"
+      ? `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry`
+      : `/contact?interest=${encodeURIComponent(puppy.slug)}#puppy-inquiry`
+    : "";
   if (isDetailVariant) {
     return <PuppyDetailCard
       puppy={puppy} breed={breed} gender={gender} status={status}
@@ -2433,7 +2409,7 @@ function PuppyCard({ puppy, variant = "default" }) {
       puppyNote={showPuppyNote ? puppyNote : ""}
       availabilityNote={showAvailabilityNote ? puppy.availabilityNote : ""}
       {...puppyProfileAction(puppy)} showAvailableLink={isReservedPuppy(puppy)}
-      inquiryHref={isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026" ? `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry` : ""}
+      inquiryHref={inquiryHref}
       litterRoute={litterRoute} videoHref={videoHref} videoLabel={videoLabel} Link={Link}
     />;
   }
@@ -2447,7 +2423,7 @@ function PuppyCard({ puppy, variant = "default" }) {
     litterName={litterName} litterRoute={isAvailableVariant ? litterRoute : ""}
     puppyNote={showPuppyNote ? puppyNote : ""}
     availabilityNote={showAvailabilityNote ? puppy.availabilityNote : ""}
-    inquiryHref={isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026" ? `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry` : ""}
+    inquiryHref={inquiryHref}
     videoHref={videoHref} videoLabel={videoLabel} Link={Link}
   />;
 }
@@ -4010,7 +3986,7 @@ function LitterPage({ litter }) {
   const hasParentPairing = mama?.mainPhoto && stud?.mainPhoto;
   const hasAboutSection = litter.aboutThisLitter?.length || litter.geneticMakeup?.length || litter.aboutHighlights?.length;
   const aboutParagraphs = litter.aboutThisLitter || [];
-  const currentWeek =
+  const currentWeek = litter.currentPhotoWeek ||
     puppies.flatMap((puppy) => puppy.weeklyPhotos?.map((update) => update.week) || [])[0] ||
     litter.weeklyUpdateStatus?.match(/Week\s+\d+/i)?.[0];
   const statusLabel = litterAvailabilityLabel(litter, puppies);
@@ -4228,7 +4204,7 @@ function LitterPage({ litter }) {
             <section className="content-section beatrix-inquiry-section" id="beatrix-inquiry">
               <p className="eyebrow">Start with a question</p>
               <h2>Ask about a Beatrix puppy</h2>
-              <p>Mini Goldendoodles · 25–35 lbs expected adult weight · $2,800 · Planned go-home November 19–21, 2026 · Salado, Texas</p>
+              <p>{litterDescriptor} · {displaySize} expected adult weight · {goHomeLabel} {displayGoHomeDate} · Salado, Texas</p>
               <LeadForm key={litter.slug} formType="contact" title="Quick puppy inquiry" buyerInquiry={{ litter, puppies: availablePuppies.slice() }} />
               <Link href={`/apply?litter=${encodeURIComponent(litter.slug)}`} className="inline-link">Ready for the full application? Apply for this litter</Link>
             </section>
@@ -5794,6 +5770,16 @@ function FaqPage() {
 }
 
 function ContactPage() {
+  const [interest, setInterest] = useState(() => applicationQueryValue("interest"));
+  useEffect(() => {
+    const onInterestChange = () => setInterest(applicationQueryValue("interest"));
+    window.addEventListener("popstate", onInterestChange);
+    return () => window.removeEventListener("popstate", onInterestChange);
+  }, []);
+  const puppy = availablePuppyBySlug(interest);
+  const litter = litterProfileBySlug.get(puppy?.litterSlug);
+  const buyerInquiry = isCurrentLitter(litter) ? { litter, puppies: [puppy] } : null;
+
   return (
     <Layout>
       <PageHero
@@ -5819,7 +5805,14 @@ function ContactPage() {
           <p>{brand.email}</p>
           <a className="button small" href={`mailto:${brand.email}`}>Email</a>
         </article>
-        <LeadForm formType="contact" title="Send a Message" compact />
+        <LeadForm
+          key={buyerInquiry ? puppy.slug : "general-contact"}
+          id={buyerInquiry ? "puppy-inquiry" : undefined}
+          formType="contact"
+          title={buyerInquiry ? `Ask about ${puppy.name}` : "Send a Message"}
+          buyerInquiry={buyerInquiry}
+          compact={!buyerInquiry}
+        />
       </section>
     </Layout>
   );
@@ -6183,11 +6176,13 @@ function applicationQueryValue(key) {
   return cleanTrackingValue(new window.URLSearchParams(window.location.search).get(key));
 }
 
-function applicationPuppyFromUrl() {
-  const interest = applicationQueryValue("interest");
-  if (!interest) return null;
+function availablePuppyBySlug(slug) {
+  if (!slug) return null;
+  return publicPuppyProfiles.find((item) => item.slug === slug && isAvailablePuppy(item)) || null;
+}
 
-  return publicPuppyProfiles.find((item) => item.slug === interest && isAvailablePuppy(item)) || null;
+function applicationPuppyFromUrl() {
+  return availablePuppyBySlug(applicationQueryValue("interest"));
 }
 
 function applicationLitterFromUrl() {
@@ -7298,10 +7293,11 @@ function ContactFields({ buyerInquiry = null }) {
     return () => window.removeEventListener("popstate", onInterestChange);
   }, [isBuyerInquiry]);
   const selectedPuppy = buyerInquiry?.puppies.some((puppy) => puppy.slug === requestedPuppy) ? requestedPuppy : "";
+  const preferredBreed = applicationBreedInterest(buyerInquiry?.litter.breedSlug, buyerInquiry?.litter.breed);
   if (buyerInquiry) return (
     <div className="field-grid">
       <input type="hidden" name="inquiryType" value="Available puppy" />
-      <input type="hidden" name="preferredBreed" value="Goldendoodle" />
+      <input type="hidden" name="preferredBreed" value={preferredBreed} />
       <input type="hidden" name="breedSlug" value={buyerInquiry.litter.breedSlug} />
       <input type="hidden" name="litterSlug" value={buyerInquiry.litter.slug} />
       <label>Name<input name="name" required autoComplete="name" /></label>
@@ -7311,13 +7307,6 @@ function ContactFields({ buyerInquiry = null }) {
         <select key={requestedPuppy} name="puppySlug" defaultValue={selectedPuppy} aria-label="Puppy of interest">
           <option value="">The litter in general</option>
           {buyerInquiry.puppies.map((puppy) => <option value={puppy.slug} key={puppy.slug}>{puppy.name}</option>)}
-        </select>
-      </label>
-      <label>Does November 19–21 go-home timing work?
-        <select name="timing" required defaultValue="" aria-label="Go-home timing fit">
-          <option value="" disabled>Choose one</option>
-          <option value="Yes, November 19-21 works">Yes</option>
-          <option value="I need to discuss timing">I need to discuss timing</option>
         </select>
       </label>
       <label className="full">What would you like to know?<textarea name="message" rows="3" required placeholder="A short question is fine." /></label>
@@ -7642,15 +7631,14 @@ function GuardianFields() {
   );
 }
 
-function LeadForm({ formType, title, compact = false, newsletterOnly = false, guardianFields = false, applicationInterest = null, buyerInquiry = null }) {
+function LeadForm({ id, formType, title, compact = false, newsletterOnly = false, guardianFields = false, applicationInterest = null, buyerInquiry = null }) {
   const { location, navigator, crypto } = globalThis;
   const [status, setStatus] = useState("");
   const [statusType, setStatusType] = useState("");
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const pendingSubmissionId = useRef("");
-  const pendingSubmittedAt = useRef("");
+  const pendingSubmission = useRef(null);
   const submissionInFlight = useRef(false);
   const statusRef = useRef(null);
   const focusStatus = useRef(false);
@@ -7709,11 +7697,6 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     setInvalidField("");
     const successMessage = formSuccessMessages[formType];
     updateStatus("", "");
-    const tracking = collectTrackingPayload();
-    for (const key of attributionPayloadKeys) {
-      const field = formElement.elements.namedItem(key);
-      if (field) field.value = tracking[key] || "";
-    }
     const form = new FormData(formElement);
     if (form.get("companyWebsite")?.trim()) {
       formElement.reset();
@@ -7748,23 +7731,32 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
 
     submissionInFlight.current = true;
     setBusy(true);
-    payload.formType = formType;
-    payload.formTitle = title;
-    payload.page = location.pathname;
-    payload.currentUrl = location.href;
-    payload.referrer = document.referrer;
-    payload.userAgent = navigator.userAgent;
-    payload.submittedAt = pendingSubmittedAt.current ||= new Date().toISOString();
-    try {
-      Object.assign(payload, collectTrackingPayload());
-    } catch {
-      // Tracking should never block a family from sending a form.
+
+    const fingerprint = JSON.stringify(payload);
+    if (pendingSubmission.current?.fingerprint !== fingerprint) {
+      const firstAttempt = {
+        ...payload,
+        formType,
+        formTitle: title,
+        page: location.pathname,
+        currentUrl: location.href,
+        referrer: document.referrer,
+        userAgent: navigator.userAgent,
+        submittedAt: new Date().toISOString(),
+        submissionId: crypto.randomUUID()
+      };
+      try {
+        Object.assign(firstAttempt, collectTrackingPayload());
+      } catch {
+        // Tracking should never block a family from sending a form.
+      }
+      pendingSubmission.current = { fingerprint, payload: firstAttempt };
     }
 
-    payload.submissionId = pendingSubmissionId.current ||= crypto.randomUUID();
+    const attemptPayload = pendingSubmission.current.payload;
     try {
-      const serverMessage = await submitFormPayload(payload);
-      eventContext.submissionId = payload.submissionId;
+      const serverMessage = await submitFormPayload(attemptPayload);
+      eventContext.submissionId = attemptPayload.submissionId;
       trackSiteEvent("form_submit_success", eventContext);
       if (buyerInquiry) trackSiteEvent("puppy_buyer_inquiry_success", eventContext);
       if (formType === "application") {
@@ -7791,14 +7783,11 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
 
   return (
     <form
+      id={id}
       className={`lead-form ${compact ? "compact" : ""}`}
       data-form-type={formType}
       ref={formRef}
       onChange={(event) => {
-        if (statusType === "error" && event.target.name !== "companyWebsite") {
-          pendingSubmissionId.current = "";
-          pendingSubmittedAt.current = "";
-        }
         if (event.target.name === invalidField) {
           setInvalidField("");
           updateStatus("", "");
@@ -7807,8 +7796,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       aria-busy={busy}
       onFocusCapture={onFormFocusCapture}
       onReset={() => {
-        pendingSubmissionId.current = "";
-        pendingSubmittedAt.current = "";
+        pendingSubmission.current = null;
       }}
       onSubmit={onSubmit}
     >

@@ -92,7 +92,7 @@ try {
       contentType: "application/json",
       body: JSON.stringify({
         message: "Thank you. We received your submission.",
-        submissionId: "LOCAL-JOURNEY-TEST",
+        submissionId: submissions.at(-1).submissionId,
         formType: "application",
         leadType: "Puppy Application",
         crmDelivered: true

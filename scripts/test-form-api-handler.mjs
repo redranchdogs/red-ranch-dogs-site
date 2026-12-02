@@ -825,6 +825,7 @@ globalThis.fetch = async (url, options = {}) => {
   const body = JSON.parse(options.body || "{}");
   conflictRequests.push(requestUrl);
 
+  if (requestUrl === crmWebsiteEventUrl) return { ok: false, status: 409 };
   if (requestUrl.includes("red-ranch-bridge") && body.action === "appendWebsiteSubmission") {
     return {
       ok: true,

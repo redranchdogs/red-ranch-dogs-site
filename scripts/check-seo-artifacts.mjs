@@ -25,7 +25,12 @@ for (const route of canonicalRoutes) {
   assert.doesNotMatch(html, /<meta name="robots" content="noindex/i);
 }
 
-const business = getGraph(readDocument("/")).find((node) => node["@type"] === "LocalBusiness");
+const homeGraph = getGraph(readDocument("/"));
+const business = homeGraph.find((node) => node["@type"] === "LocalBusiness");
+const organization = homeGraph.find((node) => node["@type"] === "Organization");
+const website = homeGraph.find((node) => node["@type"] === "WebSite");
+assert.equal(business.parentOrganization["@id"], organization["@id"]);
+assert.equal(website.publisher["@id"], organization["@id"]);
 assert.ok(business.telephone && business.hasMap && business.address.addressLocality === "Salado");
 assert.ok(!Object.hasOwn(business.address, "streetAddress"), "Home address is omitted");
 
@@ -80,4 +85,8 @@ const heroPreloads = [...readDocument("/").matchAll(/<link rel="preload" as="ima
 assert.equal(heroPreloads.length, 2);
 assert.ok(heroPreloads.every((match) => existsSync(join("dist", match[1]))), "Hero preloads resolve to built assets");
 assert.doesNotMatch(readDocument("/puppies/available"), /rel="preload" as="image"/);
+const fontPreloads = [...readDocument("/").matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin/g)];
+assert.equal(fontPreloads.length, 2, "Headline and body fonts are preloaded");
+assert.ok(fontPreloads.every((match) => existsSync(join("dist", match[1]))), "Font preloads resolve to built assets");
+assert.doesNotMatch(readDocument("/"), /fonts\.(googleapis|gstatic)\.com/);
 console.log(`SEO artifacts passed for ${canonicalRoutes.length} canonical URLs, ${offers} individual puppy offers, and the 404 page.`);

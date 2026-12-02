@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { URL } from "node:url";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
+import { applyBarnLitterContent, publicWebsitePuppy, readBuildBarnLitterContent } from "./barn-litter-content.mjs";
 export { canonicalUrl as routeUrl, siteOrigin } from "../src/siteUrls.js";
 
 function readData(name) {
@@ -13,8 +14,11 @@ function isPublic(record) {
 }
 
 export const breedProfiles = readData("breeds").filter(isPublic);
-export const puppies = readData("puppies").filter(isPublic);
-export const litters = readData("litters").filter(isPublic);
+export const { litters, puppies } = applyBarnLitterContent(
+  readData("litters").filter(isPublic),
+  readData("puppies").filter(isPublic).map(publicWebsitePuppy),
+  readBuildBarnLitterContent()
+);
 export const parents = readData("parents").filter(isPublic);
 
 // Match the archive pages' publication rules in siteData.js.

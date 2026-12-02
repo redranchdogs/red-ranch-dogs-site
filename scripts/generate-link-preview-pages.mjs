@@ -1,7 +1,7 @@
 import { guidePath, guideMeta, guideArticles, articlePath, articleForPath, guideSchema } from "../src/data/puppyGuide.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { homeHeroImage } from "../src/siteImages.js";
-import { faqSchemaForPath, localBusinessSchema, puppyProductSchema } from "../src/structuredData.js";
+import { faqSchemaForPath, localBusinessSchema, organizationSchema, puppyProductSchema, websiteSchema } from "../src/structuredData.js";
 import { breedProfiles as breeds, canonicalRoutes, litters, parents, puppies, routeDocument, routeUrl, siteOrigin } from "./public-route-data.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -199,7 +199,9 @@ function applyMeta(html, route) {
   output = upsertTag(output, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapeAttribute(image)}" />`);
   output = upsertTag(output, /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image:alt" content="${escapeAttribute(imageAlt)}" />`);
   const graph = [
+    organizationSchema(),
     localBusinessSchema(),
+    websiteSchema(),
     faqSchemaForPath(route, faqProfiles, breeds),
     product,
     route === guidePath || article ? guideSchema(article, siteOrigin) : null

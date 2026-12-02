@@ -23,6 +23,37 @@ const primaryServiceAreas = [
   "Texas"
 ];
 
+export function organizationSchema() {
+  return {
+    "@type": "Organization",
+    "@id": `${siteOrigin}/#organization`,
+    name: "Red Ranch Dogs",
+    url: `${siteOrigin}/`,
+    description: "A family-run doodle breeding program in Salado, Texas specializing in Goldendoodles, Cavapoos, and Bernedoodles.",
+    logo: `${siteOrigin}/images/seed/red-ranch-dogs-2026-logo-wide.png`,
+    sameAs: socialProfiles,
+    slogan: brand.tagline,
+    foundingLocation: { "@type": "Place", name: "Salado, Texas" },
+    contactPoint: [{
+      "@type": "ContactPoint",
+      telephone: `+1${brand.phone.replace(/\D/g, "")}`,
+      email: brand.email,
+      contactType: "customer service",
+      areaServed: "US"
+    }]
+  };
+}
+
+export function websiteSchema() {
+  return {
+    "@type": "WebSite",
+    "@id": `${siteOrigin}/#website`,
+    name: "Red Ranch Dogs",
+    url: `${siteOrigin}/`,
+    publisher: { "@id": `${siteOrigin}/#organization` }
+  };
+}
+
 export function localBusinessSchema() {
   return {
     "@type": "LocalBusiness",
