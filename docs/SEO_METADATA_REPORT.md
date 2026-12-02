@@ -1,10 +1,10 @@
 # SEO Metadata Report
 
-Generated: 11/15/2026, 8:44:37 PM Central
+Generated: 12/2/2026, 11:31:55 AM Central
 
 Status: **PASS**
 
-Sitemap routes checked: 195
+Sitemap routes checked: 199
 Routes with blockers: 0
 Routes with warnings: 2
 
@@ -68,6 +68,9 @@ Routes with warnings: 2
 | /puppy-guide/goldendoodle-cavapoo-or-bernedoodle | 200 | Goldendoodle, Cavapoo or Bernedoodle? | Red Ranch Dogs | 136 | Goldendoodle, Cavapoo or Bernedoodle? | 1 | https://www.redranchdogs.com/puppy-guide/goldendoodle-cavapoo-or-bernedoodle |
 | /puppy-guide/micro-and-mini-doodle-size-estimates | 200 | Micro & mini: a guide to size estimates | Red Ranch Dogs | 137 | Micro & mini: a guide to size estimates | 1 | https://www.redranchdogs.com/puppy-guide/micro-and-mini-doodle-size-estimates |
 | /puppy-guide/new-puppy-checklist | 200 | Your new-puppy checklist | Red Ranch Dogs | 143 | Your new-puppy checklist | 1 | https://www.redranchdogs.com/puppy-guide/new-puppy-checklist |
+| /puppy-guide/what-to-ask-on-a-puppy-video-call | 200 | What to ask on a puppy video call | Red Ranch Dogs | 124 | What to ask on a puppy video call | 1 | https://www.redranchdogs.com/puppy-guide/what-to-ask-on-a-puppy-video-call |
+| /puppy-guide/what-happens-after-you-apply-for-a-puppy | 200 | What happens after you apply for a puppy? | Red Ranch Dogs | 140 | What happens after you apply for a puppy? | 1 | https://www.redranchdogs.com/puppy-guide/what-happens-after-you-apply-for-a-puppy |
+| /puppy-guide/first-ride-home | 200 | Your puppy’s first ride home: a pickup-day plan | Red Ranch Dogs | 145 | Your puppy’s first ride home: a pickup-day plan | 1 | https://www.redranchdogs.com/puppy-guide/first-ride-home |
 | /puppies/goldendoodle-puppies | 200 | Goldendoodle Puppies in Texas | Red Ranch Dogs | 129 | Goldendoodle Puppies | 1 | https://www.redranchdogs.com/puppies/goldendoodle-puppies |
 | /puppies/cavapoo-puppies | 200 | Cavapoo Puppies in Texas | Red Ranch Dogs | 124 | Cavapoo Puppies | 1 | https://www.redranchdogs.com/puppies/cavapoo-puppies |
 | /puppies/bernedoodle-puppies | 200 | Bernedoodle Puppies in Texas | Red Ranch Dogs | 128 | Bernedoodle Puppies | 1 | https://www.redranchdogs.com/puppies/bernedoodle-puppies |
@@ -154,13 +157,13 @@ Routes with warnings: 2
 | /puppies/daisy-betty-lou | 200 | Betty Lou | Goldendoodle Puppy | Red Ranch Dogs | 72 | Betty Lou | 1 | https://www.redranchdogs.com/puppies/daisy-betty-lou |
 | /litters/georgia-waylon-may-2026 | 200 | Georgia + Waylon | Multigen Mini Goldendoodle Litter | Red Ranch Dogs | 99 | Georgia + Waylon | 1 | https://www.redranchdogs.com/litters/georgia-waylon-may-2026 |
 | /litters/beatrix-enzo-planned-2026 | 200 | Beatrix + Enzo | F1B-Style Goldendoodle Litter | Red Ranch Dogs | 81 | Beatrix + Enzo | 1 | https://www.redranchdogs.com/litters/beatrix-enzo-planned-2026 |
-| /litters/lulu-bram-fall-2026 | 200 | Lulu + Bram | Multigen Micro Goldendoodle Litter | Red Ranch Dogs | 65 | Lulu + Bram | 1 | https://www.redranchdogs.com/litters/lulu-bram-fall-2026 |
+| /litters/lulu-bram-fall-2026 | 200 | Lulu + Bram | Multigen Micro Goldendoodle Litter | Red Ranch Dogs | 49 | Lulu + Bram | 1 | https://www.redranchdogs.com/litters/lulu-bram-fall-2026 |
 | /litters/reece-wyatt-summer-2026 | 200 | Reece + Wyatt | F1B Micro Cavapoo Litter | Red Ranch Dogs | 71 | Reece + Wyatt | 1 | https://www.redranchdogs.com/litters/reece-wyatt-summer-2026 |
-| /litters/kylie-ranger-late-summer-2026 | 200 | Kylie + Ranger | Multigen Micro Bernedoodle Litter | Red Ranch Dogs | 73 | Kylie + Ranger | 1 | https://www.redranchdogs.com/litters/kylie-ranger-late-summer-2026 |
-| /litters/evie-waylon-october-2026 | 200 | Evie + Waylon | Petite Mini Goldendoodle Litter | Red Ranch Dogs | 45 | Evie + Waylon | 1 | https://www.redranchdogs.com/litters/evie-waylon-october-2026 |
+| /litters/kylie-ranger-late-summer-2026 | 200 | Kylie + Ranger | Multigen Micro Bernedoodle Litter | Red Ranch Dogs | 52 | Kylie + Ranger | 1 | https://www.redranchdogs.com/litters/kylie-ranger-late-summer-2026 |
+| /litters/evie-waylon-october-2026 | 200 | Evie + Waylon | Petite Mini Goldendoodle Litter | Red Ranch Dogs | 60 | Evie + Waylon | 1 | https://www.redranchdogs.com/litters/evie-waylon-october-2026 |
 | /litters/sylvee-rooster-2026 | 200 | Sylvee + Rooster | Bernedoodle Litter | Red Ranch Dogs | 116 | Sylvee + Rooster | 1 | https://www.redranchdogs.com/litters/sylvee-rooster-2026 |
 | /litters/birdie-waylon-final-2026 | 200 | Birdie + Waylon | Goldendoodle Litter | Red Ranch Dogs | 91 | Birdie + Waylon | 1 | https://www.redranchdogs.com/litters/birdie-waylon-final-2026 |
-| /litters/maisie-wyatt-2026 | 200 | Maisie + Wyatt | F1B Micro Cavapoo Litter | Red Ranch Dogs | 90 | Maisie + Wyatt | 1 | https://www.redranchdogs.com/litters/maisie-wyatt-2026 |
+| /litters/maisie-wyatt-2026 | 200 | Maisie + Wyatt | F1B Micro Cavapoo Litter | Red Ranch Dogs | 88 | Maisie + Wyatt | 1 | https://www.redranchdogs.com/litters/maisie-wyatt-2026 |
 | /litters/daisy-waylon-october-2026 | 200 | Daisy + Waylon | Goldendoodle Litter | Red Ranch Dogs | 93 | Daisy + Waylon | 1 | https://www.redranchdogs.com/litters/daisy-waylon-october-2026 |
 | /litters/whitley-waylon-november-2026 | 200 | Whitley + Waylon | Multigen Mini Goldendoodle Litter | Red Ranch Dogs | 127 | Whitley + Waylon | 1 | https://www.redranchdogs.com/litters/whitley-waylon-november-2026 |
 | /litters/beatrix-enzo-planned-2026/past-puppies | 200 | Past Puppies From Beatrix + Enzo | Red Ranch Dogs | 101 | See Their Previous Puppies | 1 | https://www.redranchdogs.com/litters/beatrix-enzo-planned-2026/past-puppies |
@@ -217,3 +220,4 @@ Routes with warnings: 2
 | /tilly-redford | 200 | Tilly + Redford | Previous Litter | Red Ranch Dogs | 90 | Tilly + Redford | 1 | https://www.redranchdogs.com/tilly-redford |
 | /faye-bodhe | 200 | Faye + Bodhe | Previous Litter | Red Ranch Dogs | 76 | Faye + Bodhe | 1 | https://www.redranchdogs.com/faye-bodhe |
 | /faye-bodhe-2 | 200 | Faye + Bodhe 2 | Previous Litter | Red Ranch Dogs | 83 | Faye + Bodhe 2 | 1 | https://www.redranchdogs.com/faye-bodhe-2 |
+| /kylie-ranger-late-summer-2026 | 200 | Kylie + Ranger 2026 | Previous Litter | Red Ranch Dogs | 98 | Kylie + Ranger 2026 | 1 | https://www.redranchdogs.com/kylie-ranger-late-summer-2026 |
