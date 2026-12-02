@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "codex/site-growth": false
+      "codex/site-growth": false,
+      "codex/release-integration-20261202-website": false
     }
   },
   "redirects": [
