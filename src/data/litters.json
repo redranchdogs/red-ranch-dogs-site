@@ -1106,7 +1106,7 @@
     "visibility": "public",
     "status": "Current Litter",
     "birthConfirmed": true,
-    "publicListingStage": "awaiting-puppy-profiles",
+    "publicListingStage": "puppy-profiles-live",
     "featuredAvailable": false,
     "litterNumber": "",
     "mamaSlug": "whitley",
@@ -1123,14 +1123,14 @@
     "expectedCoatTraits": "Individual coats and markings will be shared as the puppies grow",
     "priceRange": "$3,200",
     "availabilitySummary": "Meet Whitley and Waylon’s New Year's Litter, born November 8, 2026, with estimated go-home December 30, 2026 - January 1, 2027.",
-    "availabilityNote": "Puppies are available. Contact us about this litter while individual puppy profiles are being prepared.",
-    "litterAvailabilityConfirmed": true,
+    "availabilityNote": "Availability to be confirmed. Contact us about this litter.",
+    "litterAvailabilityConfirmed": false,
     "aboutTitle": "New Year's Litter",
     "aboutThisLitter": [
       "Whitley is a super-sweet Goldendoodle mama with a gentle, affectionate personality. Her soft red coat and warm expression are easy to love, but her sweetness is what makes her so special. She and Waylon Jennings welcomed their puppies on November 8, 2026.",
       "Whitley is an F1 Goldendoodle weighing about 34 pounds. Waylon is our 19-pound Multigen Mini Goldendoodle stud, known for his sweet, confident nature. Their parent photos and individual profiles are here so you can get to know both dogs behind this pairing.",
       "Based on both parents’ verified Embark breed results, this pairing’s projected average is 57.6% Poodle and 42.4% Golden Retriever. Whitley’s result is 47.6% Poodle and 52.4% Golden Retriever; Waylon’s is 67.6% Poodle and 32.4% Golden Retriever. These percentages describe the expected average for the pairing, not a DNA result for each puppy. Individual puppies can inherit different proportions.",
-      "The puppies’ estimated go-home window is December 30, 2026 - January 1, 2027, depending on their readiness. This litter is listed with our current litters while individual puppy profiles are being prepared. The puppies are priced at $3,200, with an estimated adult weight of 25-30 pounds. Puppies are available, and individual puppy profiles will be shared as they are prepared."
+      "The puppies’ estimated go-home window is December 30, 2026 - January 1, 2027, depending on their readiness. This litter is listed with our current litters. The puppies are priced at $3,200, with an estimated adult weight of 25-30 pounds."
     ],
     "geneticMakeup": [
       "Projected pairing average: 57.6% Poodle",
@@ -1143,10 +1143,30 @@
       "Estimated go-home December 30, 2026 - January 1, 2027",
       "Both parent Embark profiles available"
     ],
-    "puppySlugs": [],
+    "puppySlugs": [
+      "whitley-ellis",
+      "whitley-sutton",
+      "whitley-mercer",
+      "whitley-lennox",
+      "whitley-liberty",
+      "whitley-macy",
+      "whitley-astoria",
+      "whitley-crosby",
+      "whitley-astor"
+    ],
     "photoFolderHint": "",
-    "weeklyUpdateStatus": "Puppies arrived November 8, 2026. Individual puppy profiles and updates will follow.",
-    "weeklyUpdateGallery": [],
+    "weeklyUpdateStatus": "Meet Ellis, Sutton, Mercer, Lennox, Liberty, Macy, Astoria, Crosby, and Astor. Week 3 photos are here.",
+    "weeklyUpdateGallery": [
+      "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-ellis-week-3-img-0006.jpg",
+      "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-sutton-week-3-img-0020.jpg",
+      "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-mercer-week-3-img-0030.jpg",
+      "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-lennox-week-3-img-0038.jpg",
+      "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-liberty-week-3-img-0043.jpg",
+      "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-macy-week-3-img-0071.jpg",
+      "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-astoria-week-3-img-0083.jpg",
+      "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-crosby-week-3-img-9983.jpg",
+      "/images/puppies/2026-12-02-week-3/whitley-waylon/whitley-astor-week-3-img-9992.jpg"
+    ],
     "theme": "New Year's Litter",
     "litterPriceConfirmed": true,
     "videoPlaylistUrl": "https://www.youtube.com/playlist?list=PLfH5vhTV8dXw"

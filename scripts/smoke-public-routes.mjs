@@ -229,10 +229,10 @@ const routeExpectations = [
   },
   {
     route: "/litters/whitley-waylon-november-2026",
-    requiredText: ["whitley + waylon", "multigen mini goldendoodles", "puppies available", "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "25-30 lbs", "apply for a puppy"],
+    requiredText: ["whitley + waylon", "multigen mini goldendoodles", "puppies born", "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "25-30 lbs", "apply for a puppy", "week 3", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
     forbiddenText: ["pregnancy confirmed", "estimated birth", "fully reserved", "to be announced", "~25 lbs"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    litterDetailCheck: { expectedStatus: "Puppies available", expectedPuppies: 0, expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "25-30 lbs", testParentBack: true, expectedAboutText: ["57.6% Poodle", "42.4% Golden Retriever", "Individual puppies can inherit different proportions", "listed with our current litters", "estimated adult weight of 25-30 pounds"] }
+    litterDetailCheck: { expectedStatus: "Puppies born", expectedPuppies: 9, expectedGalleryImages: 9, expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "25-30 lbs", testParentBack: true, expectedAboutText: ["57.6% Poodle", "42.4% Golden Retriever", "Individual puppies can inherit different proportions", "listed with our current litters", "estimated adult weight of 25-30 pounds"] }
   },
   {
     route: "/litters/daisy-waylon-october-2026",
@@ -302,6 +302,12 @@ const routeExpectations = [
       requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group"]
     };
   }),
+  ...puppies.filter((puppy) => puppy.litterSlug === "whitley-waylon-november-2026").map((puppy) => ({
+    route: `/puppies/${puppy.slug}`,
+    requiredText: [puppy.name, "whitley + waylon", puppy.status, "week 3", profileActionLabel(puppy)],
+    forbiddenText: ["reserve this puppy", `apply for ${puppy.name}`],
+    requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
+  })),
   ...daisyPuppies.map((puppy) => {
     const available = normalize(puppy.status) === "available";
     return {
