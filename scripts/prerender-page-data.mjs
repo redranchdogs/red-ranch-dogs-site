@@ -2,42 +2,35 @@ import { readFileSync } from "node:fs";
 import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
 import { publicPuppyLitterHref } from "../src/publicProfileLinks.js";
 import { articleForPath, articlePath, guideArticles, guidePath } from "../src/data/puppyGuide.js";
+import { brand, localBusinessDetails, pickupAreaSummary } from "../src/data/brand.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 
-const siteOrigin = "https://www.redranchdogs.com";
-const siteUrl = `${siteOrigin}/`;
+const siteUrl = brand.website;
+const siteOrigin = new globalThis.URL(siteUrl).origin;
 const organizationId = `${siteUrl}#organization`;
 const businessId = `${siteUrl}#local-business`;
 const defaultDescription = "Country-raised Goldendoodle, Cavapoo, and Bernedoodle puppies from Red Ranch Dogs in Salado, Texas.";
 const homeHeroPhoto = "/images/home/red-ranch-dogs-goldendoodle-puppy-hero-1365.jpeg";
 
-// Public brand details from src/data/siteData.js, as linked by the site footer and contact page.
 const organization = {
   "@type": "Organization",
   "@id": organizationId,
   name: "Red Ranch Dogs LLC",
   url: siteUrl,
-  logo: `${siteOrigin}/images/seed/red-ranch-dogs-2026-logo-wide.png`,
-  sameAs: ["https://www.instagram.com/redranchdogs/"],
-  telephone: "+15123091077",
-  email: "support@redranchdogs.com"
+  logo: `${siteOrigin}${brand.logo}`,
+  sameAs: [brand.instagram],
+  telephone: localBusinessDetails.telephone,
+  email: brand.email
 };
 
 const localBusiness = {
   "@type": "LocalBusiness",
   "@id": businessId,
-  name: organization.name,
-  url: organization.url,
+  ...localBusinessDetails,
   logo: organization.logo,
   image: `${siteOrigin}${homeHeroPhoto}`,
   sameAs: organization.sameAs,
-  telephone: organization.telephone,
-  email: organization.email,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Salado",
-    addressRegion: "TX"
-  }
+  email: organization.email
 };
 
 const publicVisibility = (record) => !["hidden", "private"].includes(String(record.visibility ?? "public").trim().toLowerCase());
@@ -60,8 +53,9 @@ const galleryByPath = new Map(litters.filter((litter) => litter.pastPuppyGallery
 
 const displayedPageCopy = {
   "/": ["Goldendoodle, Cavapoo & Bernedoodle Puppies", "Lovingly raised in Central Texas."],
-  "/contact": ["Contact Us", "Questions are always welcome. Call, text, email, or send a quick message and we will point you toward the right next step."],
+  "/contact": ["Contact Us", `${brand.name} in ${brand.location}. Call or text ${brand.phone}.`],
   "/process": ["From application to go-home day", "Follow the five parts of the Red Ranch Dogs puppy journey, with the details you need at each step."],
+  "/process/pickup-and-delivery": ["Pickup & Delivery", pickupAreaSummary],
   "/process/pricing": ["Puppy Pricing", "Every puppy goes home with the essentials families need for a clear transition."],
   "/process/faq": ["Puppy FAQ", "Clear answers about the waitlist, puppy selection, pickup, coat traits, health, and transition home."]
 };

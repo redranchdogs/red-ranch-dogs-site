@@ -13862,9 +13862,11 @@ summary {
 .litter-puppy-status.is-reserved { background: var(--status-reserved); }
 .litter-puppy-status.is-neutral { color: var(--status-neutral-ink); background: var(--status-neutral); letter-spacing: 0.04em; }
 .litter-puppy-portrait { flex-shrink: 0; min-width: 0; margin: 0; background: var(--cream); }
-.litter-puppy-portrait img {
-  /* Reserve portrait space while lazy-loading; the real ratio wins on load. */
+.litter-puppy-portrait img:not([width]) {
+  /* Reserve portrait space for photos whose intrinsic size is unavailable. */
   aspect-ratio: auto 2 / 3;
+}
+.litter-puppy-portrait img {
   display: block;
   width: 100%;
   height: auto;

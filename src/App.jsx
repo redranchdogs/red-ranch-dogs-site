@@ -6,10 +6,11 @@ import PuppyStatusBar from "./PuppyStatusBar.jsx";
 import { publicPuppyLitterHref, publicParentProfileHref } from "./publicProfileLinks.js";
 import { PuppyGuideHome, PuppyGuideArticle } from "./PuppyGuide.jsx";
 import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyGuide.js";
+import { brand, localBusinessDetails, pickupAreaSummary } from "./data/brand.js";
 import { hasActiveGallery } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
 import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
-import { listsAvailablePuppies, litterCardAvailability, litterCardPrice } from "./litterCardAvailability.js";
+import { listsAvailablePuppies, litterCardAvailability, litterCardPhoto, litterCardPrice } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
 import { trackGa4Event, trackGa4PageView } from "./ga4.js";
 import { submitFormPayload } from "./formSubmission.js";
@@ -34,7 +35,6 @@ import {
   Star
 } from "lucide-react";
 import {
-  brand,
   breeds as homepageBreeds,
   damDetails,
   damGroups,
@@ -243,23 +243,6 @@ function Link({ href, children, className, onClick, ...props }) {
 }
 
 const siteOrigin = "https://www.redranchdogs.com";
-const primaryServiceAreas = [
-  "Salado",
-  "Austin",
-  "San Antonio",
-  "Dallas",
-  "Fort Worth",
-  "Houston",
-  "Dallas-Fort Worth",
-  "Waco",
-  "Temple",
-  "Belton",
-  "Georgetown",
-  "Round Rock",
-  "Killeen",
-  "Central Texas",
-  "Texas"
-];
 const notFoundSeo = {
   title: "Page Moved | Red Ranch Dogs",
   description: "Find the right Red Ranch Dogs page for current litters, upcoming litters, puppy applications, process details, and contact information."
@@ -1196,9 +1179,7 @@ function structuredDataFor(path, canonical, meta, socialImage) {
     {
       "@type": "LocalBusiness",
       "@id": `${siteOrigin}/#local-business`,
-      name: "Red Ranch Dogs LLC",
-      url: `${siteOrigin}/`,
-      telephone: `+1${brand.phone.replace(/\D/g, "")}`,
+      ...localBusinessDetails,
       email: brand.email,
       description: "Red Ranch Dogs is a family-run puppy program in Salado, Texas raising Goldendoodles, Cavapoos, and Bernedoodles.",
       image: socialImage,
@@ -1206,19 +1187,9 @@ function structuredDataFor(path, canonical, meta, socialImage) {
       sameAs: socialProfiles,
       hasMap: brand.googleReviews,
       address: {
-        "@type": "PostalAddress",
-        addressLocality: "Salado",
-        addressRegion: "TX",
+        ...localBusinessDetails.address,
         addressCountry: "US"
       },
-      areaServed: primaryServiceAreas.map((area) => ({
-        "@type": "Place",
-        name: area
-      })),
-      serviceArea: primaryServiceAreas.map((area) => ({
-        "@type": "Place",
-        name: area
-      })),
       knowsAbout: ["Goldendoodles", "Cavapoos", "Bernedoodles", "Poodle genetics", "Doodle generations", "Doodle puppy waitlists", "Doodle coat traits"],
       contactPoint: [
         {
@@ -1226,7 +1197,6 @@ function structuredDataFor(path, canonical, meta, socialImage) {
           telephone: `+1${brand.phone.replace(/\D/g, "")}`,
           email: brand.email,
           contactType: "customer service",
-          areaServed: "US",
           availableLanguage: "English"
         }
       ],
@@ -2522,7 +2492,7 @@ function puppyProfileAction(puppy) {
   return { primaryHref: "/apply", primaryLabel: "Join Waitlist" };
 }
 
-function PuppyCard({ puppy, variant = "default" }) {
+function PuppyCard({ puppy, variant = "default", photoLoading }) {
   const breed = puppy.breed || "Breed to be announced";
   const gender = puppy.gender || puppy.sex || "To be announced";
   const status = puppy.status || "Status to be announced";
@@ -2558,6 +2528,7 @@ function PuppyCard({ puppy, variant = "default" }) {
   }
   return <PuppyListingCard
     puppy={puppy} breed={breed} gender={gender} photo={photo}
+    photoLoading={photoLoading}
     goHome={goHome} weight={weight} price={price} variant={variant}
     birthDate={variant === "default" ? birthDate : ""}
     primaryHref={isAvailableVariant ? (isAvailable ? puppyApplyHref(puppy) : "/apply") : route}
@@ -3567,7 +3538,7 @@ const pricingTimingCards = [
 ];
 
 const pickupDeliveryCards = [
-  ["Local pickup", "Most families pick up in Salado or Central Texas. We confirm timing, records, and what to bring before go-home."],
+  ["Local pickup", `${pickupAreaSummary} We confirm timing, records, and what to bring before go-home.`],
   ["Travel options", "When travel is needed, we can help coordinate options. Flight nanny or delivery costs are separate from puppy pricing."],
   ["Preparation", "Families receive timing, records, supply notes, and transition guidance before pickup so go-home feels clear."]
 ];
@@ -5024,6 +4995,7 @@ function AvailablePuppyBrowser({ puppies }) {
       puppies
     };
   });
+  const firstPuppyWithPhoto = litterGroups.flatMap((group) => group.puppies).find((puppy) => puppy.mainPhoto || puppy.image);
 
   useEffect(() => {
     const syncSelection = () => setSelectedBreedSlug(litterBrowserSlugFromUrl());
@@ -5077,7 +5049,14 @@ function AvailablePuppyBrowser({ puppies }) {
               <section aria-labelledby={id} className="available-litter-group" key={id}>
                 <h2 id={id} tabIndex={-1}>{name}</h2>
                 <div className="available-puppy-card-list">
-                  {groupPuppies.map((puppy) => <PuppyCard puppy={puppy} variant="available" key={puppy.slug || puppy.name} />)}
+                  {groupPuppies.map((puppy) => (
+                    <PuppyCard
+                      key={puppy.slug || puppy.name}
+                      puppy={puppy}
+                      variant="available"
+                      photoLoading={puppy === firstPuppyWithPhoto ? "eager" : "lazy"}
+                    />
+                  ))}
                 </div>
               </section>
             ))}
@@ -5112,7 +5091,7 @@ function AvailablePuppyEmptyHub() {
       <div className="available-empty-paths">
         <article className="available-empty-path-card">
           <figure>
-            {historicalPuppy?.mainPhoto ? <img src={historicalPuppy.mainPhoto} alt="Red Ranch Goldendoodle puppy" loading="eager" style={{ "--preview-position": availableEmptyPuppyFocalPoints[historicalPuppy.slug] }} /> : <ImagePlaceholder label="Red Ranch puppy" />}
+            {historicalPuppy?.mainPhoto ? <img src={historicalPuppy.mainPhoto} alt="Red Ranch Goldendoodle puppy" {...historicalPuppy.listingPhotoSize} loading="eager" style={{ "--preview-position": availableEmptyPuppyFocalPoints[historicalPuppy.slug] }} /> : <ImagePlaceholder label="Red Ranch puppy" />}
           </figure>
           <div>
             <h3>Current Litters</h3>
@@ -5122,8 +5101,8 @@ function AvailablePuppyEmptyHub() {
         </article>
         <article className="available-empty-path-card">
           <figure className="available-empty-pairing">
-            {mama?.mainPhoto && <img src={mama.mainPhoto} alt={`${mama.name}, mama for ${upcomingPairing.name}`} loading="eager" style={{ "--preview-position": litterBrowserParentFocalPoints[mama.slug] }} />}
-            {stud?.mainPhoto && <img src={stud.mainPhoto} alt={`${stud.name}, stud for ${upcomingPairing.name}`} loading="eager" style={{ "--preview-position": litterBrowserParentFocalPoints[stud.slug] }} />}
+            {mama?.mainPhoto && <img src={mama.mainPhoto} alt={`${mama.name}, mama for ${upcomingPairing.name}`} {...mama.listingPhotoSize} loading={historicalPuppy?.mainPhoto ? "lazy" : "eager"} style={{ "--preview-position": litterBrowserParentFocalPoints[mama.slug] }} />}
+            {stud?.mainPhoto && <img src={stud.mainPhoto} alt={`${stud.name}, stud for ${upcomingPairing.name}`} {...stud.listingPhotoSize} loading={historicalPuppy?.mainPhoto || mama?.mainPhoto ? "lazy" : "eager"} style={{ "--preview-position": litterBrowserParentFocalPoints[stud.slug] }} />}
             <figcaption>{upcomingPairing?.name || "Upcoming pairing"}</figcaption>
           </figure>
           <div>
@@ -5187,12 +5166,9 @@ function litterBrowserHref(mode, breedSlug) {
   return `/puppies/${mode === "current" ? "current-litters" : "upcoming-litters"}?breed=${encodeURIComponent(breedSlug)}`;
 }
 
-function LitterBrowseCard({ availabilityOverride = "", litter }) {
+function LitterBrowseCard({ availabilityOverride = "", litter, mama, stud, image, photoLoading }) {
   const route = `/litters/${litter.slug}`;
-  const mama = parentProfiles.find((parent) => parent.slug === litter.mamaSlug);
-  const stud = parentProfiles.find((parent) => parent.slug === litter.studSlug);
   const isMaisieWyatt = litter.slug === "maisie-wyatt-2026";
-  const image = litter.parentPairingImage || litter.image || litter.weeklyUpdateGallery?.[0];
   const litterPuppies = puppiesForLitter(litter);
   const availability = availabilityOverride === "Reserved"
     ? { label: "Fully reserved", tone: "reserved" }
@@ -5208,11 +5184,11 @@ function LitterBrowseCard({ availabilityOverride = "", litter }) {
       <LitterAvailabilityBanner availability={availability} />
       {mama?.mainPhoto && stud?.mainPhoto ? (
         <figure className="litter-browser-pairing" aria-label={`${litter.name} parent pairing`}>
-          <div className={isMaisieWyatt && mama.slug === "maisie" ? "maisie-litter-portrait-crop" : undefined}><img src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%" }} /><figcaption>{mama.name}</figcaption></div>
-          <div><img src={stud.mainPhoto} alt={`${stud.name}, stud for ${litter.name}`} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[stud.slug] || "50% 35%" }} /><figcaption>{stud.name}</figcaption></div>
+          <div className={isMaisieWyatt && mama.slug === "maisie" ? "maisie-litter-portrait-crop" : undefined}><img src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} {...mama.listingPhotoSize} loading={photoLoading} style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%" }} /><figcaption>{mama.name}</figcaption></div>
+          <div><img src={stud.mainPhoto} alt={`${stud.name}, stud for ${litter.name}`} {...stud.listingPhotoSize} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[stud.slug] || "50% 35%" }} /><figcaption>{stud.name}</figcaption></div>
         </figure>
       ) : image ? (
-        <img className="litter-browser-image" src={image} alt={`${litter.name} parent pairing`} loading="lazy" />
+        <img className="litter-browser-image" src={image} alt={`${litter.name} parent pairing`} {...litter.listingPhotoSize} loading={photoLoading} />
       ) : (
         <ImagePlaceholder label="Litter photo" />
       )}
@@ -5276,7 +5252,13 @@ function LitterBrowser({ mode }) {
   const [selectedBreedSlug, setSelectedBreedSlug] = useState(() => litterBrowserSlugFromUrl());
   const tabRefs = useRef([]);
   const selectedBreed = litterBrowserBreeds.find((breed) => breed.slug === selectedBreedSlug) || litterBrowserBreeds[0];
-  const selectedLitters = litters.filter((litter) => litter.breedSlug === selectedBreed.slug);
+  const selectedLitters = litters.filter((litter) => litter.breedSlug === selectedBreed.slug).map((litter) => ({
+    litter,
+    mama: parentProfiles.find((parent) => parent.slug === litter.mamaSlug),
+    stud: parentProfiles.find((parent) => parent.slug === litter.studSlug),
+    image: litterCardPhoto(litter)
+  }));
+  const firstLitterWithPhoto = mode === "current" && selectedLitters.find(({ mama, stud, image }) => (mama?.mainPhoto && stud?.mainPhoto) || image);
   const allCurrentEmpty = mode === "current" && currentLitterProfiles.length === 0;
   const developmentFixture = import.meta.env.DEV
     ? new window.URLSearchParams(window.location.search).get("fixture")
@@ -5332,11 +5314,12 @@ function LitterBrowser({ mode }) {
           <div className="litter-browser-load-state is-error" role="alert">We could not load {selectedBreed.breedName} litters right now.</div>
         ) : selectedLitters.length ? (
           <div className="litter-browser-list">
-            {selectedLitters.map((litter) => (
+            {selectedLitters.map((card) => (
               <LitterBrowseCard
                 availabilityOverride={developmentFixture === "all-matched" ? "Reserved" : ""}
-                key={litter.slug}
-                litter={litter}
+                key={card.litter.slug}
+                {...card}
+                photoLoading={card === firstLitterWithPhoto ? "eager" : "lazy"}
               />
             ))}
           </div>
@@ -8147,7 +8130,7 @@ function Footer() {
       <PuppyAlertSignup />
       <div className="footer-main">
         <div className="footer-brand">
-          <img src={brand.logo} alt="Red Ranch Dogs" />
+          <img src={brand.logo} alt={brand.name} />
         </div>
         <nav className="footer-links" aria-label="Footer navigation">
           <div className="footer-link-row">
@@ -8173,8 +8156,8 @@ function Footer() {
         </nav>
       </div>
       <div className="footer-bottom">
-        <span>© {year} Red Ranch Dogs.</span>
-        <span>Family-run in Salado, Texas.</span>
+        <span>© {year} {brand.name}.</span>
+        <span>Family-run in {brand.location}.</span>
       </div>
     </footer>
   );
