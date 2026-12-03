@@ -896,8 +896,6 @@ function absoluteUrl(pathOrUrl) {
 function socialImageFor(path) {
   const article = articleForPath(path);
   if (article) return absoluteUrl(article.image);
-  const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
-  if (puppy?.mainPhoto) return absoluteUrl(puppy.mainPhoto);
   const galleryLitter = litterForPastPuppyGalleryPath(path);
   if (galleryLitter?.pastPuppyGallery?.images?.[0]) {
     return absoluteUrl(galleryLitter.pastPuppyGallery.images[0]);
@@ -916,8 +914,6 @@ function socialImageAltFor(path, image) {
   const article = articleForPath(path);
   if (article) return article.imageAlt;
   if (image === defaultSocialImage) return "Red Ranch Dogs logo on a clean white background";
-  const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
-  if (puppy) return `${puppy.name}, a ${puppy.breed ? `${puppy.breed} ` : ""}puppy at Red Ranch Dogs`;
 
   const galleryLitter = litterForPastPuppyGalleryPath(path);
   if (galleryLitter?.name) return `Past puppies from ${galleryLitter.name} at Red Ranch Dogs`;
