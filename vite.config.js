@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import retiredLitterMedia, { retiredLitterMediaPath } from "./api/retired-litter-media.js";
 
 // Apply the existing publication control before litter records reach the browser.
@@ -39,6 +40,25 @@ function retiredMediaRoute() {
   return { name: "retired-litter-media", configureServer: configure, configurePreviewServer: configure };
 }
 
+// Match directory index delivery for the canonical extensionless URLs in local preview.
+function prerenderedPreviewRoutes() {
+  return {
+    name: "prerendered-preview-routes",
+    configurePreviewServer(server) {
+      const output = resolve(server.config.root, server.config.build.outDir);
+      server.middlewares.use((request, _response, next) => {
+        const url = request.url || "";
+        const pathname = url.split("?", 1)[0];
+        if (["GET", "HEAD"].includes(request.method) && /^\/(?:[a-z0-9-]+\/)*[a-z0-9-]+$/.test(pathname) &&
+          existsSync(join(output, pathname, "index.html"))) {
+          request.url = `${pathname}/index.html${url.slice(pathname.length)}`;
+        }
+        next();
+      });
+    }
+  };
+}
+
 // Expose the built viewer URL so retries can bypass a browser-cached import failure.
 function galleryChunkUrl() {
   const publicId = "virtual:gallery-chunk-url";
@@ -58,7 +78,7 @@ function galleryChunkUrl() {
 }
 
 export default defineConfig({
-  plugins: [publicLitterData(), retiredMediaRoute(), galleryChunkUrl()],
+  plugins: [publicLitterData(), retiredMediaRoute(), prerenderedPreviewRoutes(), galleryChunkUrl()],
   build: {
     rolldownOptions: {
       output: {
