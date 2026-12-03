@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-import { ChevronDown } from "lucide-react";
 
 // Native details owns disclosure semantics; animation never owns its final state.
 export default function FAQItem({ question, answer, initiallyOpen = false }) {
@@ -35,10 +35,8 @@ export default function FAQItem({ question, answer, initiallyOpen = false }) {
 
   return (
     <details className="faq-item" ref={detailsRef} open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary onClick={(event) => {
-        event.preventDefault();
+      <summary onClick={() => {
         previousHeight.current = detailsRef.current.getBoundingClientRect().height;
-        setOpen((current) => !current);
       }}>
         <span>{question}</span><ChevronDown size={18} aria-hidden="true" />
       </summary>

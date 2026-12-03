@@ -59,7 +59,7 @@
 .guide-contents nav a { color: var(--premium-muted); font-size: 13px; line-height: 1.6; padding: 10px 0; text-decoration: none; }
 .guide-contents nav a:hover { color: var(--brand-red); text-decoration: underline; }
 .guide-all-link { color: var(--brand-red); font-size: 12px; }
-.guide-article-photo { display: block; width: 100%; max-height: 410px; object-fit: cover; object-position: 50% 32%; border-radius: 8px; }
+.guide-article-photo { display: block; width: 100%; height: auto; max-height: 410px; object-fit: cover; object-position: 50% 32%; border-radius: 8px; }
 .guide-article-body > section { margin: 42px 0; scroll-margin-top: 110px; }
 .guide-article-body h2 { font-size: 36px; line-height: 1.15; margin: 0 0 20px; }
 .guide-article-body p, .guide-article-body li { font-size: 15px; line-height: 1.9; color: var(--premium-muted); }

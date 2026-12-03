@@ -1,5 +1,5 @@
 // Intrinsic dimensions of verified public lead portraits, keyed by the served image path.
-// A new photo without an entry uses the profile image CSS and its natural dimensions.
+// The profile CSS reserves an uncropped fallback frame for new photos.
 export const puppyPortraitDimensions = {
   "/images/puppies/2026-11-10/beatrix/twain-week-6-img-8818.webp": { width: 720, height: 1080 },
   "/images/puppies/2026-11-25-weekly-portraits/evie-nicks/agatha-week-6-img-9461.jpg": { width: 1120, height: 1400 },

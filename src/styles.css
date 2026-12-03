@@ -481,14 +481,12 @@ body.menu-locked {
 }
 
 .reveal-section {
-  opacity: 0;
-  transform: translateY(18px);
   transition: opacity 520ms ease, transform 520ms var(--ease-premium);
 }
 
-.reveal-section.visible {
-  opacity: 1;
-  transform: translateY(0);
+.reveal-section.reveal-pending {
+  opacity: 0;
+  transform: translateY(18px);
 }
 
 .premium-section-intro {
@@ -1025,6 +1023,10 @@ body.menu-locked {
 .final-cta-panel h2,
 .final-cta-panel p:not(.premium-kicker) {
   color: var(--warm-paper);
+}
+
+.final-cta-panel .premium-kicker {
+  color: var(--soft-tan);
 }
 
 .final-cta-panel .button.secondary {
@@ -1957,7 +1959,7 @@ body.menu-locked .sticky-mobile-cta.visible {
     transition-duration: 0.001ms !important;
   }
 
-  .reveal-section {
+  .reveal-section.reveal-pending {
     opacity: 1;
     transform: none;
   }
@@ -13262,13 +13264,17 @@ summary {
 }
 
 /* Small, interruptible feedback for the existing buyer journey. */
+.faq-item {
+  padding-block: 10px;
+}
+
 .faq-item summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   list-style: none;
-  min-height: 28px;
+  min-height: 44px;
 }
 .faq-item summary::-webkit-details-marker { display: none; }
 .faq-item summary svg { flex: 0 0 auto; transition: transform 180ms ease-out; }
@@ -13653,6 +13659,10 @@ summary {
   height: auto;
   max-height: 680px;
   object-fit: contain;
+}
+
+.puppy-profile-photo img:not([width]) {
+  aspect-ratio: 3 / 4;
 }
 
 .puppy-profile-photo-placeholder {

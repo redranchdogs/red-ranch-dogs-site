@@ -15,6 +15,8 @@ export const guideArticles = [
     intro: "The best place to start is your everyday life, not a favorite photo. Think about the time, space and care you can offer, then get to know the individual puppy and the parents behind the litter.",
     image: "/images/home/red-ranch-dogs-goldendoodle-home-card.jpg",
     imageAlt: "A Goldendoodle puppy from Red Ranch Dogs",
+    imageWidth: 1200,
+    imageHeight: 900,
     readTime: "5 min read",
     sections: [
       { id: "start-with-your-routine", title: "Start with your everyday routine", paragraphs: ["Who will be home during the day? Where will your puppy rest? How will you make room for toilet breaks, training, exercise and grooming? All three mixes need companionship and consistent care. A smaller puppy is not automatically a lower-maintenance puppy.", "Write down your non-negotiables, including any housing weight limit, travel plans and grooming budget. Then separate those needs from preferences such as color or a particular coat appearance."] },
@@ -41,6 +43,8 @@ export const guideArticles = [
     intro: "It is natural to picture the grown-up dog when you meet a tiny puppy. An adult-size estimate helps you plan, but it cannot tell you exactly what the scale will say a year or two from now.",
     image: "/images/home/red-ranch-dogs-cavapoo-home-card.jpg",
     imageAlt: "A Cavapoo puppy from Red Ranch Dogs",
+    imageWidth: 1200,
+    imageHeight: 900,
     readTime: "4 min read",
     sections: [
       { id: "ask-about-the-range", title: "Ask for the range behind the label", paragraphs: ["When you see words such as micro or mini, ask what they mean for that specific litter. Do not assume one breeder’s labels or weight ranges match another’s, or that the same label means the same thing across different mixes.", "Use the estimated adult-weight range on the relevant puppy or litter page as the starting point for a conversation. Those pages are where we keep current litter details. This guide does not create a new size category or replace a puppy’s individual estimate."], links: [{ label: "See current litter details", href: "/puppies/current-litters" }] },
@@ -61,6 +65,8 @@ export const guideArticles = [
     intro: "You do not need every puppy product on the shelf. Start with a safe home, a clear care plan and a few well-chosen essentials, then give your puppy time to settle in.",
     image: "/images/home/red-ranch-dogs-bernedoodle-home-card.jpg",
     imageAlt: "A Bernedoodle puppy from Red Ranch Dogs",
+    imageWidth: 1200,
+    imageHeight: 900,
     readTime: "5 min read",
     sections: [
       { id: "before-pickup", title: "Before pickup day", checklist: true, items: ["Choose a veterinarian and arrange the initial visit. Confirm any timing requirements in your puppy agreement.", "Save the number and location of an emergency veterinary clinic.", "Confirm pickup or delivery details and plan a safe ride home.", "Ask for the current food, feeding routine and puppy-care instructions so the first days can stay familiar.", "Know which health, vaccination, deworming and microchip records you will receive.", "Puppy-proof cords, medicines, cleaners, small objects, unsafe plants and escape routes."], links: [{ label: "Review pickup & delivery", href: "/process/pickup-and-delivery" }, { label: "See what comes with your puppy", href: "/puppies/what-comes-with-your-puppy" }] },
@@ -86,6 +92,8 @@ export const guideArticles = [
     intro: "A cute picture starts the conversation. On a video call, you get to see an ordinary moment and talk about how that puppy might fit into your home. Keep a little space in your notes for what you saw and any questions you want to come back to.",
     image: "/images/home/red-ranch-dogs-home-lifestyle-puppies.jpg",
     imageAlt: "Four curly-coated puppies held side by side at Red Ranch Dogs",
+    imageWidth: 1600,
+    imageHeight: 1066,
     readTime: "3 min read",
     sections: [
       {
@@ -155,6 +163,8 @@ export const guideArticles = [
     intro: "An application starts a conversation with our team. It doesn't reserve a puppy or commit you to a deposit. Before you make a decision, we’ll help you check whether the puppy, the timing and the pickup plan are right for your family.",
     image: "/images/home/red-ranch-dogs-goldendoodle-puppy-hero-900.jpeg",
     imageAlt: "A brown puppy with white paws and a striped bow held in someone’s hands",
+    imageWidth: 900,
+    imageHeight: 1350,
     readTime: "2 min read",
     showHealthNote: false,
     sections: [
@@ -221,6 +231,8 @@ export const guideArticles = [
     intro: "Pickup day is the day you finally get to bring that little pup home. Before you head out, take a few minutes to set up the car and talk through the drive. You’ll have more room to enjoy the handoff when you already know where the puppy and the travel bag will go.",
     image: "/images/home/red-ranch-dogs-mobile-testimony-banner.jpg",
     imageAlt: "A person holding a black-and-white puppy indoors",
+    imageWidth: 1600,
+    imageHeight: 783,
     readTime: "3 min read",
     sections: [
       {

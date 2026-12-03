@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import sharp from "sharp";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 
 const sitemap = fs.readFileSync("public/sitemap.xml", "utf8");
@@ -33,6 +34,9 @@ for (const article of guideArticles) {
   assert.ok(html.includes('property="og:type" content="article"'));
   assert.ok(html.includes(`property="og:image" content="https://www.redranchdogs.com${article.image}"`));
   assert.ok(fs.existsSync(`public${article.image}`), `Existing photo for ${article.slug}`);
+  const photo = html.match(/<img class="guide-article-photo" [^>]+>/)[0];
+  const { autoOrient } = await sharp(`public${article.image}`).metadata();
+  assert.ok(photo.includes(`width="${autoOrient.width}" height="${autoOrient.height}"`), `Intrinsic photo dimensions for ${article.slug}`);
   assert.ok(article.sources.length > 0, `${article.slug} cites sources`);
   assert.equal(new Set(article.sections.map((section) => section.id)).size, article.sections.length, "Unique section anchors");
   for (const section of article.sections) {
