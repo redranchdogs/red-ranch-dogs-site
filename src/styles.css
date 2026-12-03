@@ -995,6 +995,7 @@ body.menu-locked {
 }
 
 .final-cta-panel {
+  --premium-muted: var(--warm-paper);
   display: grid;
   gap: 22px;
   padding: 18px;

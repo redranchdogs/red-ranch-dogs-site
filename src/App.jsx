@@ -2160,7 +2160,7 @@ function HomeTestimonials() {
           <div className="testimonial-card-list">
             {reviews.slice(0, 3).map((review) => (
               <article className="premium-testimonial-card" key={review.name}>
-                <div className="testimonial-stars" aria-label="Five-star Google review">
+                <div className="testimonial-stars" role="img" aria-label="Five-star Google review">
                   {[1, 2, 3, 4, 5].map((star) => <Star size={14} fill="currentColor" key={star} />)}
                 </div>
                 <p>&quot;{review.quote}&quot;</p>
