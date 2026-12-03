@@ -1,20 +1,5 @@
 import previousLitters from "./previousLitters.json";
-const cdn = "https://images.squarespace-cdn.com/content/v1/5f62b20fcd7dbb04e4f4f5a6";
 const seed = "/images/seed";
-
-export const brand = {
-  name: "Red Ranch Dogs",
-  tagline: "Country Raised Doodles",
-  phone: "512-309-1077",
-  sms: "sms:+15123091077",
-  email: "support@redranchdogs.com",
-  paymentEmail: "adam@redranchdogs.com",
-  instagram: "https://www.instagram.com/redranchdogs/",
-  googleReviews: "https://www.google.com/maps/search/?api=1&query=Red%20Ranch%20Dogs&query_place_id=ChIJ70JDw_7GNIURHsrR6cWBqXQ",
-  location: "Salado, Texas",
-  logo: `${seed}/red-ranch-dogs-2026-logo-wide.png`,
-  favicon: `${cdn}/18651cef-f4eb-4430-9ab3-2826e9d3b2fc/favicon.ico?format=100w`
-};
 
 export const images = {
   hero: `${seed}/hero-puppy.webp`,

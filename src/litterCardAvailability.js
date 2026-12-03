@@ -5,6 +5,10 @@ export function listsAvailablePuppies(litter) {
     (litter?.availableDisplayMode === "current-litters" && normalize(litter.status) === "current litter");
 }
 
+export function litterCardPhoto(litter) {
+  return litter.parentPairingImage || litter.image || litter.weeklyUpdateGallery?.[0];
+}
+
 // Presentation only. Source puppy statuses and the detail-page status rules stay unchanged.
 export function litterCardAvailability(litter, puppies = [], fallbackLabel = "") {
   const status = normalize(litter?.status);

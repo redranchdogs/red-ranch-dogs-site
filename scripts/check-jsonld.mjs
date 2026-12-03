@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { URL } from "node:url";
+import { brand, pickupAreas } from "../src/data/brand.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 
 const siteOrigin = "https://www.redranchdogs.com";
@@ -9,7 +10,7 @@ const schemaContext = "https://schema.org";
 const forbiddenPrice = /[$€£]\s*\d|\b(?:price|offers|priceCurrency|priceRange|hasOfferCatalog|OfferCatalog)\b/i;
 const supportedNodes = new Set(["Organization", "LocalBusiness", "WebPage", "ItemList", "VideoObject", "BreadcrumbList"]);
 const supportingTypes = new Set([...supportedNodes, "ListItem", "PostalAddress"]);
-const forbiddenSchemaFields = /^(?:availability|availabilityStatus|matchedFamilyDisplay|streetAddress|openingHours|openingHoursSpecification|aggregateRating|review)$/i;
+const forbiddenSchemaFields = /^(?:availability|availabilityStatus|matchedFamilyDisplay|streetAddress|openingHours|openingHoursSpecification|aggregateRating|ratingValue|ratingCount|review|reviewRating|reviewCount)$/i;
 const collarId = /(?:collar[-_ ]*(?:id|reference)|id[-_ ]*collar)/i;
 const read = (file) => fs.readFileSync(file, "utf8");
 const readData = (name) => JSON.parse(read(`src/data/${name}.json`));
@@ -109,10 +110,25 @@ function checkPage(html, nodes, route) {
     assert.ok(hasText(item.name), `${route}: missing breadcrumb name`);
   }
   assert.equal(breadcrumb.itemListElement.at(-1).item, fullUrl(route), `${route}: breadcrumb must end at the current page`);
-  if (["/", "/contact", "/process"].includes(route)) {
-    const business = find("LocalBusiness");
-    assert.equal(business?.address?.addressLocality, "Salado", `${route}: missing public business city`);
-    assert.match(business.address.addressRegion, /^(?:TX|Texas)$/, `${route}: missing public business state`);
+  const businesses = nodes.filter((node) => node["@type"] === "LocalBusiness");
+  const expectsBusiness = ["/", "/contact", "/process"].includes(route) || route.startsWith("/process/");
+  assert.equal(businesses.length, Number(expectsBusiness), `${route}: unexpected LocalBusiness node count`);
+  if (expectsBusiness) {
+    const [business] = businesses;
+    assert.equal(business.name, brand.name, `${route}: LocalBusiness name differs from site brand`);
+    assert.equal(business.url, brand.website, `${route}: LocalBusiness URL differs from site brand`);
+    assert.equal(business.telephone, `+1${brand.phone.replace(/\D/g, "")}`, `${route}: LocalBusiness phone differs from Contact`);
+    assert.equal(business.address?.addressLocality, brand.location.split(", ")[0], `${route}: LocalBusiness city differs from site brand`);
+    assert.equal(business.address?.addressRegion, brand.regionCode, `${route}: LocalBusiness state differs from site brand`);
+    assert.deepEqual(business.areaServed, pickupAreas, `${route}: LocalBusiness area differs from Pickup & Delivery`);
+  }
+  if (route === "/contact") {
+    for (const value of [brand.name, brand.location, brand.phone]) {
+      assert.ok(root.includes(escapeText(value)), `${route}: missing visible brand value ${value}`);
+    }
+  }
+  if (route === "/process/pickup-and-delivery") {
+    assert.ok(root.includes(escapeText(pickupAreas.join(" or "))), `${route}: missing visible pickup areas`);
   }
   return find;
 }

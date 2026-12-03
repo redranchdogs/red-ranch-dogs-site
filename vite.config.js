@@ -1,7 +1,49 @@
 import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
 import { readFileSync } from "node:fs";
+import sharp from "sharp";
 import retiredLitterMedia, { retiredLitterMediaPath } from "./api/retired-litter-media.js";
+import { resolveImageUrl } from "./src/imageVersions.js";
+import { litterCardPhoto } from "./src/litterCardAvailability.js";
+
+// Read photo headers in Vite so the listing pages can reserve each image's actual space.
+function listingPhotoSizes() {
+  const dataFile = (name) => fileURLToPath(new URL(`./src/data/${name}.json`, import.meta.url));
+  const imageRoot = new URL("./public/images/", import.meta.url);
+  const sources = new Map([
+    [dataFile("puppies"), (record) => record.mainPhoto || record.image],
+    [dataFile("litters"), litterCardPhoto],
+    [dataFile("parents"), (record) => record.mainPhoto]
+  ]);
+
+  return {
+    name: "listing-photo-sizes",
+    enforce: "pre",
+    async transform(code, id) {
+      const photoFor = sources.get(id.split("?")[0]);
+      if (!photoFor) return;
+
+      const records = await Promise.all(JSON.parse(code).map(async (record) => {
+        if (["hidden", "private"].includes(String(record.visibility || "public").trim().toLowerCase())) return record;
+        const photo = resolveImageUrl(photoFor(record));
+        if (typeof photo !== "string" || !photo.startsWith("/images/")) return record;
+        const image = new URL(photo.slice("/images/".length), imageRoot);
+        if (!image.href.startsWith(imageRoot.href)) return record;
+
+        const file = fileURLToPath(image);
+        this.addWatchFile(file);
+        try {
+          const { autoOrient: { width, height } } = await sharp(file).metadata();
+          return { ...record, listingPhotoSize: { width, height } };
+        } catch {
+          // The existing image fallback still handles assets with no readable size.
+          return record;
+        }
+      }));
+      return { code: JSON.stringify(records), map: null };
+    }
+  };
+}
 
 // Apply the existing publication control before litter records reach the browser.
 function publicLitterData() {
@@ -58,7 +100,7 @@ function galleryChunkUrl() {
 }
 
 export default defineConfig({
-  plugins: [publicLitterData(), retiredMediaRoute(), galleryChunkUrl()],
+  plugins: [publicLitterData(), listingPhotoSizes(), retiredMediaRoute(), galleryChunkUrl()],
   build: {
     rolldownOptions: {
       output: {
