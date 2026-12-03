@@ -169,7 +169,7 @@ function upsertTag(html, selectorRegex, replacement, insertBefore = "</head>") {
 }
 
 function applyMeta(html, route) {
-  const { title, name, description, bodyDescription, jsonLd, links } = getPageContent(route, metaFor(route));
+  const { title, name, description, bodyDescription, notes = [], jsonLd, links } = getPageContent(route, metaFor(route));
   const canonical = routeUrl(route);
   const escapedTitle = escapeAttribute(title);
   const escapedDescription = escapeAttribute(description);
@@ -201,7 +201,7 @@ function applyMeta(html, route) {
 
   const body = route === guidePath || article
     ? renderGuide(article)
-    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${renderLinks(links)}</main>`;
+    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${notes.map((note) => `<p>${escapeText(note)}</p>`).join("")}${renderLinks(links)}</main>`;
   return output.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
 }
 
