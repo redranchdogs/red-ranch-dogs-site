@@ -1,4 +1,5 @@
 import previousLitters from "./previousLitters.json";
+import { isPublicPreviousLitter, publicPreviousLitterGroups } from "./previousLitterGroups.js";
 const cdn = "https://images.squarespace-cdn.com/content/v1/5f62b20fcd7dbb04e4f4f5a6";
 const seed = "/images/seed";
 
@@ -311,30 +312,7 @@ export const upcomingLitters = {
     "Upcoming pairings are planned around genetics, color traits, breed percentage, timing, and stud availability. Pairings may change if a better option is needed or a planned stud is unavailable."
 };
 
-const publicPreviousLitterGroups = [
-  {
-    group: "Goldendoodles",
-    name: "Previous Litters Goldendoodles",
-    href: "/previous-litters-goldendoodles",
-    copy: "Mini, petite mini, and micro Goldendoodle litter history."
-  },
-  {
-    group: "Bernedoodles",
-    name: "Previous Litters Bernedoodles",
-    href: "/previous-litters-bernedoodles",
-    copy: "Browse previous Red Ranch Dogs Bernedoodle pairings with parent dogs, puppy photo examples, coat notes, and size history."
-  },
-  {
-    group: "Cavapoos",
-    name: "Previous Litters Cavapoos",
-    href: "/previous-litters-cavapoos",
-    copy: "Browse previous Red Ranch Dogs Cavapoo pairings with parent dogs, puppy photo examples, coat notes, and size history."
-  }
-];
-
-const publicPreviousLitters = previousLitters.filter((litter) =>
-  litter.visibility === "public" && publicPreviousLitterGroups.some((group) => group.group === litter.group)
-);
+const publicPreviousLitters = previousLitters.filter(isPublicPreviousLitter);
 
 export const previousLitterGroups = publicPreviousLitterGroups.map((group) => {
   const featuredLitter = publicPreviousLitters.find((litter) => litter.group === group.group);

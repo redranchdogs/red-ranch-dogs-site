@@ -1,4 +1,8 @@
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
+import { isPublicPreviousLitter, publicPreviousLitterGroups } from "../src/data/previousLitterGroups.js";
+import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
+import { isPublicRecord, isSlug } from "../src/publicProfileLinks.js";
+import { compareUpcomingLitters, litterCalendarTime } from "../src/upcomingLitterOrder.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -9,25 +13,20 @@ function readJson(filePath) {
   return JSON.parse(fs.readFileSync(path.join(root, filePath), "utf8"));
 }
 
-function isPublic(record = {}) {
-  const visibility = String(record.visibility || "public").trim().toLowerCase();
-  return visibility !== "hidden" && visibility !== "private";
-}
-
-function normalizePath(route) {
-  if (!route || route === "/") return "/";
-  return `/${String(route).replace(/^\/+|\/+$/g, "")}`;
-}
-
-function uniqueRoutes(routes) {
+function checkedRoutes(routes) {
+  const publicPath = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
   const seen = new Set();
-  return routes
-    .map(normalizePath)
-    .filter((route) => {
-      if (seen.has(route)) return false;
-      seen.add(route);
-      return true;
-    });
+  for (const route of routes) {
+    if (typeof route !== "string" || !publicPath.test(route)) throw new Error(`Invalid public crawl route: ${route}`);
+    if (seen.has(route)) throw new Error(`Duplicate public crawl route: ${route}`);
+    seen.add(route);
+  }
+  return routes;
+}
+
+function profileRoute(section, record) {
+  if (!isSlug(record.slug)) throw new Error(`Invalid public ${section} profile slug: ${record.slug}`);
+  return `/${section}/${record.slug}`;
 }
 
 function routeUrl(route) {
@@ -39,11 +38,11 @@ function sectionList(items, render) {
   return items.map(render).join("\n");
 }
 
-const breedProfiles = readJson("src/data/breeds.json").filter(isPublic);
-const puppies = readJson("src/data/puppies.json").filter(isPublic);
-const litters = readJson("src/data/litters.json").filter(isPublic);
-const parents = readJson("src/data/parents.json").filter(isPublic);
-const previousLitters = readJson("src/data/previousLitters.json").filter(isPublic);
+const breedProfiles = readJson("src/data/breeds.json").filter(isPublicRecord);
+const puppies = readJson("src/data/puppies.json").filter(isPublicRecord);
+const litters = readJson("src/data/litters.json").filter(isPublicRecord);
+const parents = readJson("src/data/parents.json").filter(isPublicRecord);
+const previousLitters = readJson("src/data/previousLitters.json").filter(isPublicPreviousLitter);
 const faqs = readJson("src/data/faqs.json").filter((faq) => faq.question && faq.answer);
 
 const staticRoutes = [
@@ -83,23 +82,21 @@ const staticRoutes = [
   "/contact",
   "/privacy",
   "/apply",
-  "/previous-litters-goldendoodles",
-  "/previous-litters-bernedoodles",
-  "/previous-litters-cavapoos",
+  ...publicPreviousLitterGroups.map((group) => group.href),
   "/stop-the-marking",
 ];
 
-const routes = uniqueRoutes([
+const routes = checkedRoutes([
   ...staticRoutes,
   guidePath,
   ...guideArticles.map(articlePath),
   ...breedProfiles.map((breed) => breed.route),
-  ...puppies.map((puppy) => `/puppies/${puppy.slug}`),
-  ...litters.map((litter) => `/litters/${litter.slug}`),
+  ...puppies.map((puppy) => profileRoute("puppies", puppy)),
+  ...litters.map((litter) => profileRoute("litters", litter)),
   ...litters
     .filter((litter) => litter.pastPuppyGallery?.images?.length)
     .map((litter) => `/litters/${litter.slug}/past-puppies`),
-  ...parents.map((parent) => `/parents/${parent.slug}`),
+  ...parents.map((parent) => profileRoute("parents", parent)),
   ...previousLitters.map((litter) => litter.href),
 ]);
 
@@ -111,12 +108,15 @@ const sitemap = [
   "",
 ].join("\n");
 
-const currentLitters = litters.filter((litter) => String(litter.status || "").toLowerCase().includes("current"));
-const upcomingLitters = litters.filter((litter) => {
-  const status = String(litter.status || "").toLowerCase();
-  return status.includes("planned") || status.includes("upcoming");
-});
-const availablePuppies = puppies.filter((puppy) => String(puppy.status || "").toLowerCase() === "available");
+const status = (record) => String(record.status || "").trim().toLowerCase();
+const timingToBeAnnounced = "Timing to be announced";
+const goHome = (record) => record.goHomeDate || record.goHome || timingToBeAnnounced;
+const currentLitters = litters
+  .filter((litter) => status(litter) === "current litter")
+  .sort((first, second) => litterCalendarTime(goHome(first)) - litterCalendarTime(goHome(second)));
+const upcomingLitters = litters.filter((litter) => /^(planned|upcoming) litter$/.test(status(litter))).sort(compareUpcomingLitters);
+const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
+const availablePuppies = puppies.filter((puppy) => status(puppy) === "available" && listsAvailablePuppies(litterBySlug.get(puppy.litterSlug)));
 
 const llms = `# Red Ranch Dogs
 
@@ -205,7 +205,7 @@ ${guideArticles.map((article) => `- [${article.title}](${siteOrigin}${articlePat
 ${sectionList(
   currentLitters,
   (litter) =>
-    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate}. Go-home: ${litter.goHomeDate}. ${litter.availabilityNote || litter.availabilitySummary || ""}`
+    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate || timingToBeAnnounced}. Go-home: ${goHome(litter)}. ${litter.availabilityNote || litter.availabilitySummary || ""}`
 )}
 
 ## Available Puppies
@@ -213,7 +213,7 @@ ${sectionList(
 ${sectionList(
   availablePuppies,
   (puppy) =>
-    `- ${puppy.name}: ${routeUrl(`/puppies/${puppy.slug}`)}. ${puppy.gender} ${puppy.breed}. Litter: ${puppy.litter}. Go-home: ${puppy.goHomeDate}.`
+    `- ${puppy.name}: ${routeUrl(`/puppies/${puppy.slug}`)}. ${puppy.gender} ${puppy.breed}. Litter: ${puppy.litter}. Go-home: ${goHome(puppy)}.`
 )}
 
 ## Upcoming Litters
@@ -221,7 +221,7 @@ ${sectionList(
 ${sectionList(
   upcomingLitters,
   (litter) =>
-    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Timing: ${litter.expectedTiming || litter.birthDate}.`
+    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Timing: ${litter.expectedTiming || litter.birthDate || timingToBeAnnounced}.`
 )}
 
 ## Parent Dogs
