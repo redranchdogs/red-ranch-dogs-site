@@ -52,16 +52,19 @@ async function waitForPreview() {
 
 async function launchBrowser() {
   try {
-    return await chromium.launch({ channel: "chrome", headless: true });
+    return await chromium.launch({ headless: true, timeout: 10000 });
   } catch {
-    return chromium.launch({ headless: true });
+    return chromium.launch({ channel: "chrome", headless: true, timeout: 10000 });
   }
 }
 
 async function auditRoute(page, route) {
-  const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 20000 });
+  const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
   const status = response?.status() || 0;
   const rawHtml = response?.ok() ? await response.text() : "";
+  if (response?.ok()) {
+    await page.locator("footer .lead-form-fields:enabled").first().waitFor({ state: "attached", timeout: 10000 });
+  }
 
   const metadata = await page.evaluate(() => {
     const meta = (selector) => document.querySelector(selector)?.getAttribute("content")?.trim() || "";
@@ -166,7 +169,9 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await context.route("**/*", (route) => {
     const request = route.request();
-    const localRead = new URL(request.url()).origin === baseUrl && ["GET", "HEAD"].includes(request.method());
+    const url = new URL(request.url());
+    const localRead = url.origin === baseUrl && !url.pathname.startsWith("/api/") &&
+      ["GET", "HEAD"].includes(request.method()) && !["image", "font", "media"].includes(request.resourceType());
     return localRead ? route.continue() : route.abort();
   });
   const page = await context.newPage();
