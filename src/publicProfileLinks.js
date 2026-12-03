@@ -4,7 +4,7 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function isPublicRecord(record) {
+export function isPublicRecord(record) {
   if (!isRecord(record)) return false;
   // Existing public profiles may omit visibility. Explicit non-public values fail closed.
   const visibility = record.visibility;
@@ -13,7 +13,7 @@ function isPublicRecord(record) {
   );
 }
 
-function isSlug(value) {
+export function isSlug(value) {
   return typeof value === "string" && publicSlug.test(value);
 }
 
