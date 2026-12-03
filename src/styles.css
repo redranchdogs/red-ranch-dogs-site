@@ -1021,12 +1021,8 @@ body.menu-locked {
 
 .final-cta-panel .image-placeholder span,
 .final-cta-panel h2,
-.final-cta-panel p:not(.premium-kicker) {
+.final-cta-panel p {
   color: var(--warm-paper);
-}
-
-.final-cta-panel .premium-kicker {
-  color: var(--soft-tan);
 }
 
 .final-cta-panel .button.secondary {
@@ -2776,9 +2772,7 @@ h3 {
   color: var(--brand-red);
 }
 
-.form-shell .lead-form-fields > .button.primary,
-.contact-page-grid .lead-form-fields > .button.primary,
-.stud-inquiry-shell .lead-form-fields > .button.primary {
+:is(.form-shell, .contact-page-grid, .stud-inquiry-shell) .lead-form-fields > .button.primary {
   justify-self: start;
   min-width: min(280px, 100%);
 }
@@ -5751,9 +5745,7 @@ summary {
     grid-template-columns: 1fr;
   }
 
-  .form-shell .lead-form-fields > .button.primary,
-  .contact-page-grid .lead-form-fields > .button.primary,
-  .stud-inquiry-shell .lead-form-fields > .button.primary {
+  :is(.form-shell, .contact-page-grid, .stud-inquiry-shell) .lead-form-fields > .button.primary {
     width: 100%;
   }
 
