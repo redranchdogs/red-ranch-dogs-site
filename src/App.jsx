@@ -740,7 +740,7 @@ function upsertMeta(selector, createTag, attributes) {
 }
 
 const jsonLdSelector = 'script[data-schema="red-ranch-dogs-schema"]';
-const initialJsonLd = document.head.querySelector(jsonLdSelector);
+const initialJsonLd = typeof document === "undefined" ? null : document.head.querySelector(jsonLdSelector);
 const prerenderedJsonLd = initialJsonLd?.dataset.canonical
   ? {
     canonical: initialJsonLd.dataset.canonical,

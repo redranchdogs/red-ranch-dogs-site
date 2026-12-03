@@ -76,10 +76,12 @@ try {
   const routes = ["/puppies/columbo", "/puppies/merryweather", "/puppies/posy", "/puppies/evie-orange-collar-boy", "/litters/birdie-waylon-final-2026", "/litters/daisy-waylon-october-2026", "/parents/waylon-jennings", "/parents/studs", "/georgia-waylon-may-2026", "/whitley-waylon-april-2026", "/birdie-waylon-spring-2026", "/birdie-waylon-jennings"];
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
+    // The prerendered fallback has a main element before React renders the image galleries.
+    const mounted = page.locator(".premium-header");
     const found = new Set();
     for (const route of routes) {
       await page.goto(`${base}${route}`);
-      await page.locator("main").waitFor();
+      await mounted.waitFor();
       const sources = await page.locator("img").evaluateAll((images) => images.map((image) => image.getAttribute("src")));
       for (const [source, alias] of entries) {
         assert(!sources.includes(source), `Stale canonical image rendered on ${route}`);
@@ -89,11 +91,13 @@ try {
     // The historical collage is a preserved fallback; archive pages prefer separate parent portraits.
     assert.equal(found.size, new Set(entries.filter(([source]) => source !== collageFallback).map(([, alias]) => alias)).size, `Every approved alias must render at ${width}px.`);
     await page.goto(`${base}/birdie-waylon-jennings`);
+    await mounted.waitFor();
     assert(await page.locator(`img[src="${imageVersions["/images/studs/waylon-jennings-red-ranch-dogs.webp"]}"]`).count(), "Historical pairing must show the new individual Waylon portrait.");
     await page.goto(`${base}/parents/waylon-jennings`);
+    await mounted.waitFor();
     assert.equal(await page.locator(".parent-gallery-section img").count(), 1, "Waylon gallery must not duplicate the replacement portrait.");
     await page.goto(`${base}/puppies/twain`);
-    await page.locator("main").waitFor();
+    await mounted.waitFor();
     assert(await page.locator(`img[src="${unchanged}"]`).count(), "Twain's unchanged primary image must render.");
     await page.close();
   }

@@ -300,7 +300,6 @@ export function getPageContent(route, metadata) {
     title: content.title || metadata.title,
     description,
     bodyDescription: content.bodyDescription || description,
-    image: images[0],
     links,
     jsonLd: {
       "@context": "https://schema.org",

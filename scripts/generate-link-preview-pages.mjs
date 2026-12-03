@@ -169,14 +169,14 @@ function upsertTag(html, selectorRegex, replacement, insertBefore = "</head>") {
 }
 
 function applyMeta(html, route) {
-  const { title, name, description, bodyDescription, image: pageImage, jsonLd, links } = getPageContent(route, metaFor(route));
+  const { title, name, description, bodyDescription, jsonLd, links } = getPageContent(route, metaFor(route));
   const canonical = routeUrl(route);
   const escapedTitle = escapeAttribute(title);
   const escapedDescription = escapeAttribute(description);
   const escapedCanonical = escapeAttribute(canonical);
   const article = articleForPath(route);
-  const image = article ? `${siteOrigin}${resolveImageUrl(article.image)}` : pageImage || logoImage;
-  const imageAlt = article?.imageAlt || (pageImage ? `${name} at Red Ranch Dogs` : logoAlt);
+  const image = article ? `${siteOrigin}${resolveImageUrl(article.image)}` : logoImage;
+  const imageAlt = article?.imageAlt || logoAlt;
   const escapedImage = escapeAttribute(image);
 
   let output = html;
