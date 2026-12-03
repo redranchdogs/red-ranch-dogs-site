@@ -1,0 +1,33 @@
+# Disabled example. GitHub recognizes workflow files ending in .yml or .yaml.
+# Enabling requires a separate owner decision, an approved runner with an
+# authenticated Codex CLI, a workflow filename, and a change to the job guard.
+name: Codex review example
+
+'on':
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+concurrency:
+  group: codex-pull-request-review
+  queue: max
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the pull request merge commit
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Review the diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          codex exec --sandbox read-only --ephemeral \
+            "Review the Git diff from $BASE_SHA to HEAD. Use the applicable AGENTS.md Code Review Rules. Report actionable findings with file and line references. Leave formatting to CI. Keep sensitive data out of the output."

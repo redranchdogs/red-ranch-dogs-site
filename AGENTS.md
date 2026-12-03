@@ -1,5 +1,22 @@
 # Red Ranch Dogs Website Agent Instructions
 
+## Draft PR conventions
+
+- Open every PR as a DRAFT. Add the `ai` label and note in the PR body if the label must be created. Agents never merge or deploy.
+- Run the repo's build, test, and lint commands, or the closest existing checks, before pushing. Record checks you skip and why.
+- Keep PRs small. Write a short report with the changes, checks, and any open decisions.
+- Keep secrets, `.env` files, and customer contact data out of commits and output. Use no em dashes in committed text or reports.
+- Use this file for repo-wide rules. For a sub-app with its own `AGENTS.md`, the closest file takes precedence within that scope.
+- For a long job, copy [FEATURES.json](templates/FEATURES.json) and [PROGRESS.md](templates/PROGRESS.md) into private task notes. Update both after each step and read them before resuming.
+
+## Code Review Rules
+
+- Preserve the `submissionId` handoff and fallback behavior in `api/forms.js` and `scripts/website-bridge-apps-script.js`. Use `npm run check:form-contract` and `npm run test:forms` with local fixtures. Keep live submissions, Sheet writes, and email sends behind Adam's approval.
+- Preserve the explicit public field projection and active, visible row filter in `api/waitlist.js`. Use synthetic rows for review and keep private family notes, contact details, and payment data out of public JSON and responses.
+- Keep hidden and private profiles out of public routes and crawler files. Use `npm run check:source` and `npm run verify:routes` locally when changing route, redirect, or visibility rules.
+
+Leave formatting and style to existing CI.
+
 This is the public Red Ranch Dogs website project.
 
 Use the shared Red Ranch ecosystem and agent operating model:
@@ -14,6 +31,8 @@ Use the shared Red Ranch ecosystem and agent operating model:
 - `/Users/adamdietlein/.codex/skills/red-ranch-ecosystem/SKILL.md`
 
 ## Approval Friction
+
+The release instructions in this section and Commit Hygiene apply to Adam and authorized human maintainers.
 
 Do not ask for repeated approval during normal local website development once Adam has asked for the task. Safe local file reads, code edits, local tests/builds, and preview checks can proceed to a natural checkpoint.
 

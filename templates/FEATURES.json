@@ -1,0 +1,14 @@
+{
+  "goal": "",
+  "base": "",
+  "worktree": "",
+  "branch": "",
+  "steps": [
+    {
+      "name": "",
+      "acceptance": "",
+      "status": "pending",
+      "evidence": ""
+    }
+  ]
+}
