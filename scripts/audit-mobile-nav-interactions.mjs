@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import { URL } from "node:url";
 import { chromium } from "playwright";
 
 const root = process.cwd();
