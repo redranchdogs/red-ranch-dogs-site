@@ -43,7 +43,7 @@ const routeGoals = [
     evidence: [
       '<LeadForm formType="application" title="Application details"',
       'You can apply without choosing a specific litter.',
-      'An application does not hold a puppy.',
+      'Applying does not reserve a puppy or create a waitlist position.',
     ],
   },
   {

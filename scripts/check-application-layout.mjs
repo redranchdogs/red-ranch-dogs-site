@@ -13,6 +13,9 @@ const puppies = JSON.parse(fs.readFileSync("src/data/puppies.json", "utf8"));
 const puppy = puppies.find((item) => item.slug === "twain");
 assert.equal(puppy.status, "Reserved", "The real Twain record must remain reserved.");
 const fixture = { ...puppy, slug: "layout-fixture", name: "Layout Fixture", status: "Available" };
+const litters = JSON.parse(fs.readFileSync("src/data/litters.json", "utf8")).map((litter) =>
+  litter.slug === fixture.litterSlug ? { ...litter, status: "Current Litter" } : litter
+);
 let browser;
 
 try {
@@ -28,7 +31,12 @@ try {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${base}/apply?interest=twain`);
     await page.locator("h1").waitFor();
-    assert.equal(await page.locator(".application-reserve-hero").count(), 0, "A reserved puppy must not receive an available-puppy application hero.");
+    assert.equal(await page.locator(".application-puppy-price").count(), 0, "A reserved puppy must not receive an available-puppy application hero.");
+    await page.route("**/src/data/litters.json*", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/javascript",
+      body: `export default ${JSON.stringify(litters)};`
+    }));
     await page.route("**/src/data/puppies.json*", (route) => route.fulfill({
       status: 200,
       contentType: "application/javascript",
@@ -40,7 +48,7 @@ try {
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `Overflow at ${width}px, ${query}`);
       const links = await page.locator(".application-interest-links a").evaluateAll((items) => items.map((item) => ({ height: item.getBoundingClientRect().height, width: item.clientWidth, scrollWidth: item.scrollWidth })));
-      assert(links.every((link) => link.height >= 44 && link.scrollWidth <= link.width + 1), `Link target or clipping at ${width}px, ${query}`);
+      assert(links.every((link) => link.height >= 48 && link.scrollWidth <= link.width + 1), `Link target or clipping at ${width}px, ${query}`);
       if (query === "interest=layout-fixture") {
         assert.equal(await page.locator("h1").innerText(), "Apply for Layout Fixture");
         assert.equal(await page.locator(".application-puppy-price strong").innerText(), fixture.price);

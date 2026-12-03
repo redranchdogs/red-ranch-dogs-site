@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
+import { applicationIntroCopy, litterNextStep } from "../src/litterNextStep.js";
 import { publicPuppyLitterHref } from "../src/publicProfileLinks.js";
 import { articleForPath, articlePath, guideArticles, guidePath } from "../src/data/puppyGuide.js";
 import { brand, localBusinessDetails, pickupAreaSummary } from "../src/data/brand.js";
@@ -57,7 +58,8 @@ const displayedPageCopy = {
   "/process": ["From application to go-home day", "Follow the five parts of the Red Ranch Dogs puppy journey, with the details you need at each step."],
   "/process/pickup-and-delivery": ["Pickup & Delivery", pickupAreaSummary],
   "/process/pricing": ["Puppy Pricing", "Every puppy goes home with the essentials families need for a clear transition."],
-  "/process/faq": ["Puppy FAQ", "Clear answers about the waitlist, puppy selection, pickup, coat traits, health, and transition home."]
+  "/process/faq": ["Puppy FAQ", "Clear answers about the waitlist, puppy selection, pickup, coat traits, health, and transition home."],
+  "/apply": ["Puppy Application", applicationIntroCopy]
 };
 
 const sectionLabels = {
@@ -160,10 +162,12 @@ function detailContent(route, metadata) {
   const litter = litterByPath.get(route);
   if (litter) {
     const section = litterSection(litter);
-    const links = puppyEntries(puppiesFromLitter(litter));
+    const litterPuppies = puppiesFromLitter(litter);
+    const links = puppyEntries(litterPuppies);
     return {
       name: litter.name,
       description: cleanPublicText(litter.aboutThisLitter?.[0]) || cleanPublicText(litter.availabilitySummary),
+      notes: [litterNextStep(litter, litterPuppies).copy],
       images: realPhotoUrls([
         ...(litter.weeklyUpdateGallery || []), litter.image, litter.parentPairingImage,
         parentByPath.get(`/parents/${litter.mamaSlug}`)?.mainPhoto,
@@ -248,7 +252,7 @@ function genericContent(route, metadata) {
 
 export function getPageContent(route, metadata) {
   const content = detailContent(route, metadata) || genericContent(route, metadata);
-  const { name, images, parents, links, puppy, list } = content;
+  const { name, images, parents, links, puppy, list, notes = [] } = content;
   const description = content.description || cleanPublicText(metadata.description) || defaultDescription;
   const canonical = absoluteUrl(route);
   const home = entry("/", "Home");
@@ -294,6 +298,7 @@ export function getPageContent(route, metadata) {
     title: content.title || metadata.title,
     description,
     bodyDescription: content.bodyDescription || description,
+    notes,
     links,
     jsonLd: {
       "@context": "https://schema.org",
