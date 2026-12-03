@@ -8,6 +8,14 @@ const topics = [
   { title: "Care & Training", copy: "Kind routines and small steps for your first days together.", icon: Heart, href: `${articlePath(guideArticles[2])}#care-and-training` }
 ];
 
+const relatedResources = [
+  { label: "Coat traits & colors", href: "/puppies/coat-traits" },
+  { label: "Doodle generations", href: "/puppies/doodle-generations" },
+  { label: "Frequently asked questions", href: "/process/faq" },
+  { label: "Guardian Family Program", href: "/guardian-program" },
+  { label: "Stop Indoor Marking", href: "/stop-the-marking" }
+];
+
 function GuideCard({ article, Link }) {
   return <article className="guide-card">
     <Link href={articlePath(article)} className="guide-card-image" tabIndex={-1} aria-hidden="true"><img src={article.image} alt="" loading="lazy" width="640" height="480" /></Link>
@@ -19,11 +27,11 @@ export function PuppyGuideHome({ Link }) {
   return <div className="puppy-guide">
     <section className="guide-hero">
       <div className="guide-hero-copy"><span className="guide-kicker"><BookOpen size={16} /> The Red Ranch Dogs Puppy Guide</span><h1>A good start.<br /><span>A life together.</span></h1><p className="guide-intro">Welcome to the Puppy Guide. Practical answers for choosing your puppy, getting ready for home and finding your rhythm together.</p><a className="button primary" href="#start-reading">Explore the guides <ArrowRight size={17} /></a><p className="guide-signoff">From our family in Salado, Texas, to yours.</p></div>
-      <div className="guide-hero-photo"><img src="/images/home/red-ranch-dogs-goldendoodle-home-card.jpg" alt="A Goldendoodle puppy from Red Ranch Dogs" width="720" height="800" /><span className="guide-photo-note">Small beginnings. Big love.</span></div>
+      <div className="guide-hero-photo"><img src="/images/home/red-ranch-dogs-goldendoodle-home-card.jpg" alt="A Goldendoodle puppy from Red Ranch Dogs" width="1200" height="900" /><span className="guide-photo-note">Small beginnings. Big love.</span></div>
     </section>
     <section className="guide-topics" aria-label="Explore puppy guide topics">{topics.map(({ title, copy, icon: Icon, href }, index) => <Link href={href} className="guide-topic" key={title}><span className="guide-topic-number">0{index + 1}</span><Icon size={24} strokeWidth={1.5} /><h2>{title}</h2><p>{copy}</p><ArrowRight size={18} /></Link>)}</section>
     <section className="guide-reading" id="start-reading"><div className="guide-section-heading"><div><span className="guide-kicker">A little knowledge, a lot of love</span><h2>Start here</h2></div></div><div className="guide-card-grid">{guideArticles.map((article) => <GuideCard key={article.slug} article={article} Link={Link} />)}</div></section>
-    <section className="guide-more"><div><span className="guide-kicker">Keep exploring</span><h2>More answers from Red Ranch</h2><p>Get to know our dogs and the details behind bringing a puppy home.</p></div><div className="guide-more-links">{[{ label: "Coat traits & colors", href: "/puppies/coat-traits" }, { label: "Doodle generations", href: "/puppies/doodle-generations" }, { label: "Frequently asked questions", href: "/process/faq" }, { label: "Guardian Family Program", href: "/guardian-program" }].map((link) => <Link key={link.href} href={link.href}>{link.label}<ArrowRight size={16} /></Link>)}</div></section>
+    <section className="guide-more"><div><span className="guide-kicker">Keep exploring</span><h2>More answers from Red Ranch</h2><p>Get to know our dogs and the details behind bringing a puppy home.</p></div><div className="guide-more-links">{relatedResources.map((link) => <Link key={link.href} href={link.href}>{link.label}<ArrowRight size={16} /></Link>)}</div></section>
     <GuideCTA Link={Link} />
   </div>;
 }

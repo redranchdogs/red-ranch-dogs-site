@@ -27,7 +27,6 @@ Red Ranch Dogs is a family-run doodle puppy program in Salado, Texas. The public
 - https://www.redranchdogs.com/process/faq
 - https://www.redranchdogs.com/process/pickup-and-delivery
 - https://www.redranchdogs.com/stud-services
-- https://www.redranchdogs.com/stud-services/our-studs
 - https://www.redranchdogs.com/stud-services/reproductive-services
 - https://www.redranchdogs.com/stud-services/reproductive-education
 - https://www.redranchdogs.com/guardian-program
@@ -41,7 +40,6 @@ Red Ranch Dogs is a family-run doodle puppy program in Salado, Texas. The public
 - https://www.redranchdogs.com/contact
 - https://www.redranchdogs.com/privacy
 - https://www.redranchdogs.com/apply
-- https://www.redranchdogs.com/previous-litters
 - https://www.redranchdogs.com/previous-litters-goldendoodles
 - https://www.redranchdogs.com/previous-litters-bernedoodles
 - https://www.redranchdogs.com/previous-litters-cavapoos

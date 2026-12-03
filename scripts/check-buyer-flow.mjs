@@ -97,11 +97,15 @@ const requiredBuyerRoutes = [
   "/process/waitlist",
   "/process/faq",
   "/process/pickup-and-delivery",
-  "/stud-services/our-studs",
+  "/stud-services",
   "/guardian-program/application",
   "/contact"
 ];
-const disallowedPublicRoutes = ["/stud-services/shipping-and-collection-info"];
+const excludedSitemapRoutes = [
+  "/previous-litters",
+  "/stud-services/our-studs",
+  "/stud-services/shipping-and-collection-info"
+];
 const expectedApiFormTypes = ["application", "contact", "guardian", "newsletter", "stud", "waitlist"];
 const expectedRenderedFormTypes = ["application", "contact", "guardian", "newsletter", "stud"];
 const requiredSeoMarkers = [
@@ -119,9 +123,9 @@ requiredBuyerRoutes.forEach((route) => {
   }
 });
 
-disallowedPublicRoutes.forEach((route) => {
+excludedSitemapRoutes.forEach((route) => {
   if (routes.includes(route)) {
-    blockers.push(`Removed page is still public in the sitemap: ${route}`);
+    blockers.push(`Non-canonical URL is still in the sitemap: ${route}`);
   }
 });
 
@@ -281,11 +285,11 @@ requiredSeoMarkers.forEach((marker) => {
 });
 
 [
-  "SearchAction",
+  "Organization",
   "LocalBusiness",
   "FAQPage",
   "ItemList",
-  "employee: teamProfiles.map(teamPersonSchema)",
+  "BreadcrumbList",
   "brand.googleReviews",
   "Salado"
 ].forEach((marker) => {

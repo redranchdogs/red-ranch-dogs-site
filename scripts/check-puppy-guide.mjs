@@ -22,13 +22,14 @@ for (const route of [guidePath, ...guideArticles.map(articlePath)]) {
   const html = fs.readFileSync(`dist${route}/index.html`, "utf8");
   assert.ok(html.includes(`<link rel="canonical" href="https://www.redranchdogs.com${route}"`), `${route} has canonical`);
   assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1, `${route} has one build-time H1`);
-  const schema = JSON.parse(html.match(/id="puppy-guide-static-schema">([^<]+)<\/script>/)[1]);
-  assert.equal(schema.mainEntityOfPage, `https://www.redranchdogs.com${route}`);
+  const schema = JSON.parse(html.match(/data-schema="red-ranch-dogs-schema">([^<]+)<\/script>/)[1]);
+  const articleSchema = schema["@graph"].find((node) => node.mainEntityOfPage === `https://www.redranchdogs.com${route}`);
+  assert.ok(articleSchema, `${route} describes the guide in the page graph`);
 }
 for (const article of guideArticles) {
   const route = articlePath(article);
   const html = fs.readFileSync(`dist${route}/index.html`, "utf8");
-  const articleText = html.split("<article>")[1].split("</article>")[0].replace(/<[^>]+>/g, "");
+  const articleText = html.match(/<article class="guide-article-body">([\s\S]*?)<\/article>/)[1].replace(/<[^>]+>/g, "");
   assert.ok(html.includes('property="og:type" content="article"'));
   assert.ok(html.includes(`property="og:image" content="https://www.redranchdogs.com${article.image}"`));
   assert.ok(fs.existsSync(`public${article.image}`), `Existing photo for ${article.slug}`);
@@ -39,7 +40,8 @@ for (const article of guideArticles) {
     for (const paragraph of [...(section.paragraphs || []), ...(section.items || [])]) {
       const parts = Array.isArray(paragraph) ? paragraph : [paragraph];
       const text = parts.map((part) => typeof part === "string" ? part : part.strong || part.label).join("");
-      const escapedText = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      const escapedText = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
       assert.ok(articleText.includes(escapedText), "Full article available without JavaScript");
       for (const part of parts) {
         if (typeof part === "string") continue;

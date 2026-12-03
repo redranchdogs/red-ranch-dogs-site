@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 import { ChevronDown } from "lucide-react";
 
 // Native details owns disclosure semantics; animation never owns its final state.
@@ -18,7 +20,7 @@ export default function FAQItem({ question, answer, initiallyOpen = false }) {
     };
   }, []);
 
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     const details = detailsRef.current;
     animationRef.current?.cancel();
     if (previousHeight.current === null) return;

@@ -1,5 +1,6 @@
 import { ArrowRight, CirclePlay } from "lucide-react";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
+import { puppyPortraitDimensions } from "./puppyPortraitDimensions.js";
 
 // Presentation only: availability, destinations, notes, and photos are resolved
 // by PuppyCard so the profile keeps the same source-of-truth and buyer flow.
@@ -14,7 +15,12 @@ export default function PuppyDetailCard({
       <figure className="puppy-profile-photo">
         <PuppyStatusBar status={status} />
         {photo ? (
-          <img src={photo} alt={`${puppy.name} - ${breed}`} />
+          <img
+            src={photo}
+            alt={`${puppy.name} - ${breed}`}
+            {...puppyPortraitDimensions[photo]}
+            {...{ fetchpriority: "high" }}
+          />
         ) : (
           <div className="puppy-profile-photo-placeholder" role="img" aria-label={`${puppy.name} puppy photo coming soon`}>
             Photo coming soon

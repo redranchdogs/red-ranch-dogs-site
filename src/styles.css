@@ -1198,6 +1198,7 @@ body.menu-locked {
 .premium-footer .footer-brand img {
   width: 124px;
   max-width: 124px;
+  height: auto;
   margin: 0 auto;
 }
 
@@ -3743,7 +3744,7 @@ textarea {
   gap: 4px;
 }
 
-.puppy-weekly-photo-heading h2 {
+.puppy-weekly-photo-heading h3 {
   font-size: clamp(1.9rem, 3vw, 2.7rem);
 }
 
@@ -11950,6 +11951,7 @@ summary {
 .team-collage-banner {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 57 / 25;
   object-fit: cover;
   object-position: center;
@@ -13015,6 +13017,7 @@ summary {
 .litter-parent-portrait img {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 2 / 3;
   object-fit: contain;
   object-position: center;
