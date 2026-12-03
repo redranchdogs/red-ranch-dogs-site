@@ -3,12 +3,12 @@ import FAQItem from "./FAQItem.jsx";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
 import PuppyListingCard from "./PuppyListingCard.jsx";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
-import { publicPuppyLitterHref, publicParentProfileHref } from "./publicProfileLinks.js";
+import { isPublicRecord, publicPuppyLitterHref, publicParentProfileHref } from "./publicProfileLinks.js";
 import { PuppyGuideHome, PuppyGuideArticle } from "./PuppyGuide.jsx";
 import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyGuide.js";
 import { hasActiveGallery } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
-import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
+import { compareUpcomingLitters, litterCalendarTime } from "./upcomingLitterOrder.js";
 import { listsAvailablePuppies, litterCardAvailability, litterCardPrice } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
 import { trackGa4Event, trackGa4PageView } from "./ga4.js";
@@ -1026,7 +1026,7 @@ function itemListSchemaForPath(path) {
     getImage = (item) => item.weeklyUpdateGallery?.[0];
   } else if (path === "/parents" || path === "/parents/mamas" || path === "/parents/studs") {
     name = path === "/parents/studs" ? "Red Ranch Dogs studs" : path === "/parents/mamas" ? "Red Ranch Dogs mamas" : "Red Ranch Dogs parent dogs";
-    records = publicParentProfiles.filter((item) => {
+    records = directoryParentProfiles.filter((item) => {
       if (path === "/parents/mamas") return item.role === "mama";
       if (path === "/parents/studs") return item.role === "stud";
       return true;
@@ -1036,7 +1036,7 @@ function itemListSchemaForPath(path) {
   } else if (path.endsWith("-parents")) {
     const breedSlug = path.replace("/parents/", "").replace("-parents", "-puppies");
     name = `${breadcrumbLabels[path.split("/").pop()] || "Red Ranch Dogs parents"}`;
-    records = publicParentProfiles.filter((item) => item.breedSlug === breedSlug);
+    records = directoryParentProfiles.filter((item) => item.breedSlug === breedSlug);
     getUrl = (item) => `${siteOrigin}/parents/${item.slug}`;
     getImage = (item) => item.mainPhoto;
   } else {
@@ -3430,13 +3430,10 @@ function ParentRecordsCard({ parent }) {
 
 const normalizedStatus = (value = "") => String(value).trim().toLowerCase();
 
-function publicRecords(records = []) {
-  return records.filter((record) => !["hidden", "private"].includes(normalizedStatus(record?.visibility || "public")));
-}
-
-const publicPuppyProfiles = resolveImageReferences(publicRecords(puppyProfiles));
-const publicLitterProfiles = resolveImageReferences(publicRecords(litterProfiles));
-const publicParentProfiles = publicRecords(parentProfiles);
+const publicPuppyProfiles = resolveImageReferences(puppyProfiles.filter(isPublicRecord));
+const publicLitterProfiles = resolveImageReferences(litterProfiles.filter(isPublicRecord));
+const publicParentProfiles = parentProfiles.filter(isPublicRecord);
+const directoryParentProfiles = publicParentProfiles.filter((parent) => !["retired", "deceased"].includes(normalizedStatus(parent.status)));
 const puppyData = publicPuppyProfiles;
 const litterProfileBySlug = new Map(publicLitterProfiles.map((litter) => [litter.slug, litter]));
 const isCurrentLitter = (litter) => normalizedStatus(litter?.status).includes("current");
@@ -3446,45 +3443,10 @@ const isPlannedLitter = (litter) => {
   return status.includes("planned") || status.includes("upcoming");
 };
 
-function sortableLitterDate(value = "") {
-  const text = String(value).trim();
-  const rangeMatch = text.match(/^([A-Za-z]+)\s+(\d{1,2})(?:-\d{1,2})?,\s*(\d{4})$/);
-  const monthMatch = text.match(/^([A-Za-z]+)\s+(\d{4})$/);
-  const monthInTextMatch = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/i);
-  const seasonMatch = text.match(/\b(early summer|late summer|spring|summer|fall|autumn|winter)\s+(\d{4})\b/i);
-
-  if (rangeMatch) {
-    return Date.parse(`${rangeMatch[1]} ${rangeMatch[2]}, ${rangeMatch[3]}`);
-  }
-
-  if (monthMatch) {
-    return Date.parse(`${monthMatch[1]} 1, ${monthMatch[2]}`);
-  }
-
-  if (monthInTextMatch) {
-    return Date.parse(`${monthInTextMatch[1]} 1, ${monthInTextMatch[2]}`);
-  }
-
-  if (seasonMatch) {
-    const seasonStartMonth = {
-      winter: "January",
-      spring: "March",
-      "early summer": "June",
-      summer: "July",
-      "late summer": "August",
-      fall: "September",
-      autumn: "September"
-    };
-    return Date.parse(`${seasonStartMonth[seasonMatch[1].toLowerCase()]} 1, ${seasonMatch[2]}`);
-  }
-
-  const parsed = Date.parse(text);
-  return Number.isNaN(parsed) ? Number.POSITIVE_INFINITY : parsed;
-}
-
+const litterDateSortValue = (litter) => litterCalendarTime(litter?.goHomeDate || litter?.goHome || litter?.birthDate);
 const currentLitterProfiles = publicLitterProfiles
   .filter(isCurrentLitter)
-  .sort((first, second) => sortableLitterDate(first.goHomeDate || first.goHome) - sortableLitterDate(second.goHomeDate || second.goHome));
+  .sort((first, second) => litterDateSortValue(first) - litterDateSortValue(second));
 const plannedLitterProfiles = publicLitterProfiles
   .filter(isPlannedLitter)
   .sort(compareUpcomingLitters);
@@ -3531,7 +3493,6 @@ const statusMatches = (puppy, status) => normalizedStatus(puppy?.status) === nor
 const isAvailablePuppy = (puppy) => statusMatches(puppy, "available");
 const isReservedPuppy = (puppy) => ["reserved", "matched"].includes(normalizedStatus(puppy?.status));
 const isWaitlistMatchingPuppy = (puppy) => statusMatches(puppy, "waitlist matching");
-const litterDateSortValue = (litter) => sortableLitterDate(litter?.goHomeDate || litter?.goHome || litter?.birthDate || "");
 const noAvailabilityTitle = "Explore our upcoming litters";
 const listedAvailablePuppies = () => puppyData
   .filter((puppy) => isAvailablePuppy(puppy) && listsAvailablePuppies(litterProfileBySlug.get(puppy.litterSlug)))
@@ -3887,7 +3848,7 @@ function breedPriorityGuideFor(breed) {
 function BreedPageTemplate({ breed }) {
   const availableBreedPuppies = listedAvailablePuppies().filter((puppy) => puppy.breedSlug === breed.slug);
   const litters = publicLitterProfiles.filter((litter) => litter.breedSlug === breed.slug);
-  const parents = publicParentProfiles.filter((parent) => parent.breedSlug === breed.slug);
+  const parents = directoryParentProfiles.filter((parent) => parent.breedSlug === breed.slug);
   const breedImage = breedProgramImageFor(breed);
   const traitChips = breedProgramTraits[breed.slug] || ["Family-ready", "Thoughtfully paired", "Raised with care"];
   const sizeGuide = breedProgramSizeGuideFor(breed);
@@ -4733,7 +4694,7 @@ function OverviewPathGrid({ links }) {
 }
 
 function ParentsDirectoryPage({ role }) {
-  const filteredParents = publicParentProfiles.filter((parent) => {
+  const filteredParents = directoryParentProfiles.filter((parent) => {
     const roleMatch = role ? parent.role === role : true;
     return roleMatch;
   });
@@ -4757,7 +4718,7 @@ function ParentsDirectoryPage({ role }) {
 
 function BreedParentDirectoryPage({ breedSlug }) {
   const breed = breedProfiles.find((item) => item.slug === breedSlug);
-  const filteredParents = publicParentProfiles.filter((parent) => parent.breedSlug === breedSlug);
+  const filteredParents = directoryParentProfiles.filter((parent) => parent.breedSlug === breedSlug);
 
   return (
     <Layout>

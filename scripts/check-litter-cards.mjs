@@ -3,9 +3,13 @@ import fs from "node:fs";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
-import { litterCardAvailability, litterCardPrice } from "../src/litterCardAvailability.js";
+import { listsAvailablePuppies, litterCardAvailability, litterCardPrice } from "../src/litterCardAvailability.js";
 
 const current = { status: "Current Litter", birthConfirmed: true };
+assert.equal(listsAvailablePuppies({ ...current, featuredAvailable: true }), true);
+assert.equal(listsAvailablePuppies({ ...current, availableDisplayMode: "current-litters" }), true);
+assert.equal(listsAvailablePuppies({ status: "Previous Litter", featuredAvailable: true }), false);
+assert.equal(listsAvailablePuppies(undefined), false);
 const puppiesWith = (...statuses) => statuses.map((status) => ({ status }));
 const cases = [
   [current, [], "", "Availability pending", "neutral"],

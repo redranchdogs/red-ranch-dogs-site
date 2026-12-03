@@ -1,8 +1,8 @@
 const normalize = (value) => String(value || "").trim().toLowerCase();
 
 export function listsAvailablePuppies(litter) {
-  return litter?.featuredAvailable === true ||
-    (litter?.availableDisplayMode === "current-litters" && normalize(litter.status) === "current litter");
+  return normalize(litter?.status) === "current litter" &&
+    (litter.featuredAvailable === true || litter.availableDisplayMode === "current-litters");
 }
 
 // Presentation only. Source puppy statuses and the detail-page status rules stay unchanged.

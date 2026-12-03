@@ -5,15 +5,15 @@ import { setTimeout as delay } from "node:timers/promises";
 import { URL } from "node:url";
 import { chromium } from "playwright";
 import { resolveImageUrl } from "../src/imageVersions.js";
+import { isPublicRecord } from "../src/publicProfileLinks.js";
+import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
 
 const sourceFiles = ["src/data/puppies.json", "src/data/litters.json"];
 const before = sourceFiles.map((file) => fs.readFileSync(file));
 const allPuppies = JSON.parse(before[0]);
-const isPublic = (record) => !["private", "hidden"].includes(String(record.visibility || "public").trim().toLowerCase());
-const litters = JSON.parse(before[1]).filter(isPublic);
-const listedLitterSlugs = new Set(litters.filter((litter) => litter.featuredAvailable === true ||
-  (litter.status === "Current Litter" && litter.availableDisplayMode === "current-litters")).map((litter) => litter.slug));
-const puppies = allPuppies.filter((puppy) => isPublic(puppy) && String(puppy.status).trim().toLowerCase() === "available" && listedLitterSlugs.has(puppy.litterSlug));
+const litters = JSON.parse(before[1]).filter(isPublicRecord);
+const listedLitterSlugs = new Set(litters.filter(listsAvailablePuppies).map((litter) => litter.slug));
+const puppies = allPuppies.filter((puppy) => isPublicRecord(puppy) && String(puppy.status).trim().toLowerCase() === "available" && listedLitterSlugs.has(puppy.litterSlug));
 const port = Number(process.env.AVAILABLE_PUPPY_PORT || 5344);
 const base = process.env.AVAILABLE_PUPPY_BASE_URL || `http://127.0.0.1:${port}`;
 const server = process.env.AVAILABLE_PUPPY_BASE_URL ? null : spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { stdio: "ignore" });
