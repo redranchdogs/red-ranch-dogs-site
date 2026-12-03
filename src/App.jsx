@@ -644,12 +644,12 @@ function pageCopyFor(path) {
   if (path.startsWith("/puppies/")) {
     const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
     if (puppy) {
-      const details = [puppy.gender, puppy.breed].filter(Boolean).join(" ");
-      const title = `${puppy.name} | ${puppy.breed} Puppy`;
+      const details = [puppy.gender?.toLowerCase(), puppy.breed, "puppy"].filter(Boolean).join(" ");
+      const title = `${puppy.name} | ${puppy.breed ? `${puppy.breed} Puppy` : "Puppy Profile"}`;
       const brandedTitle = `${title} | Red Ranch Dogs`;
       return {
         title: brandedTitle.length <= 60 ? brandedTitle : title,
-        description: `Meet ${puppy.name}, a ${details} puppy from the ${puppy.litter} litter. See photos and litter details from Red Ranch Dogs in Texas.`
+        description: `Meet ${puppy.name}, a ${details} from the ${puppy.litter} litter. See photos and litter details from Red Ranch Dogs in Texas.`
       };
     }
   }
@@ -658,7 +658,7 @@ function pageCopyFor(path) {
     if (galleryLitter) {
       return {
         title: `Past Puppies From ${galleryLitter.name} | Red Ranch Dogs`,
-        description: `See recent photos of puppies from a previous ${galleryLitter.name} litter as they approach their adult look.`
+        description: `See photos of puppies from a previous ${galleryLitter.name} litter as they approach their adult look.`
       };
     }
 
@@ -861,9 +861,8 @@ function breadcrumbDataFor(path) {
     const isLast = index === segments.length - 1;
     if (partialPath === "/litters") {
       const litter = publicLitterProfiles.find((item) => item.slug === segments[1]);
-      const status = String(litter?.status || "").toLowerCase();
-      const listing = status.includes("current") ? "current-litters"
-        : /planned|upcoming/.test(status) ? "upcoming-litters" : "previous-litters";
+      const listing = isCurrentLitter(litter) ? "current-litters"
+        : isPlannedLitter(litter) ? "upcoming-litters" : "previous-litters";
       items.push({
         "@type": "ListItem",
         position: items.length + 1,
@@ -896,7 +895,9 @@ function absoluteUrl(pathOrUrl) {
 
 function socialImageFor(path) {
   const article = articleForPath(path);
-  if (article) return `${siteOrigin}${article.image}`;
+  if (article) return absoluteUrl(article.image);
+  const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
+  if (puppy?.mainPhoto) return absoluteUrl(puppy.mainPhoto);
   const galleryLitter = litterForPastPuppyGalleryPath(path);
   if (galleryLitter?.pastPuppyGallery?.images?.[0]) {
     return absoluteUrl(galleryLitter.pastPuppyGallery.images[0]);
@@ -915,6 +916,8 @@ function socialImageAltFor(path, image) {
   const article = articleForPath(path);
   if (article) return article.imageAlt;
   if (image === defaultSocialImage) return "Red Ranch Dogs logo on a clean white background";
+  const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
+  if (puppy) return `${puppy.name}, a ${puppy.breed ? `${puppy.breed} ` : ""}puppy at Red Ranch Dogs`;
 
   const galleryLitter = litterForPastPuppyGalleryPath(path);
   if (galleryLitter?.name) return `Past puppies from ${galleryLitter.name} at Red Ranch Dogs`;
@@ -1013,15 +1016,12 @@ function itemListSchemaForPath(path) {
     getImage = (item) => item.mainPhoto;
   } else if (path === "/puppies/current-litters") {
     name = "Current Red Ranch Dogs litters";
-    records = publicLitterProfiles.filter((item) => String(item.status || "").toLowerCase().includes("current"));
+    records = currentLitterProfiles;
     getUrl = (item) => `${siteOrigin}/litters/${item.slug}`;
     getImage = (item) => item.weeklyUpdateGallery?.[0];
   } else if (path === "/puppies/upcoming-litters") {
     name = "Upcoming Red Ranch Dogs litters";
-    records = publicLitterProfiles.filter((item) => {
-      const status = String(item.status || "").toLowerCase();
-      return status.includes("planned") || status.includes("upcoming");
-    });
+    records = plannedLitterProfiles;
     getUrl = (item) => `${siteOrigin}/litters/${item.slug}`;
     getImage = (item) => item.weeklyUpdateGallery?.[0];
   } else if (path === "/parents" || path === "/parents/mamas" || path === "/parents/studs") {
@@ -1043,11 +1043,12 @@ function itemListSchemaForPath(path) {
     const breed = breedProfiles.find((item) => item.route === path);
     if (breed) {
       name = `${breed.pluralName} at Red Ranch Dogs`;
+      const currentBreedLitters = currentLitterProfiles.filter((item) => item.breedSlug === breed.slug);
       records = [
-        ...publicPuppyProfiles.filter((item) => item.breedSlug === breed.slug && item.status === "Available"),
-        ...publicLitterProfiles.filter((item) => item.breedSlug === breed.slug && String(item.status || "").toLowerCase().includes("current"))
+        ...listedAvailablePuppies().filter((item) => item.breedSlug === breed.slug),
+        ...currentBreedLitters
       ];
-      getUrl = (item) => item.litterNumber !== undefined ? `${siteOrigin}/litters/${item.slug}` : `${siteOrigin}/puppies/${item.slug}`;
+      getUrl = (item) => `${siteOrigin}/${currentBreedLitters.includes(item) ? "litters" : "puppies"}/${item.slug}`;
       getImage = (item) => item.mainPhoto || item.weeklyUpdateGallery?.[0];
     }
   }
@@ -1058,7 +1059,7 @@ function itemListSchemaForPath(path) {
     "@type": "ItemList",
     "@id": `${canonical}#item-list`,
     name,
-    itemListElement: records.map((item, index) => listItemForRecord(item, index, getUrl(item), getImage(item))).map((item) => JSON.parse(JSON.stringify(item)))
+    itemListElement: records.map((item, index) => listItemForRecord(item, index, getUrl(item), getImage(item)))
   };
 }
 
@@ -1657,17 +1658,18 @@ function PageHero({ eyebrow, title, copy, image = null, imageAlt, imageDimension
 }
 
 function FadeInSection({ as: Element = "section", className = "", children, ...props }) {
-  const [visible, setVisible] = useState(false);
+  const [pendingReveal, setPendingReveal] = useState(false);
   const [node, setNode] = useState(null);
 
   useEffect(() => {
-    if (!node) return undefined;
-    const fallback = window.setTimeout(() => setVisible(true), 900);
+    if (!node || !window.IntersectionObserver || node.getBoundingClientRect().top < window.innerHeight) return undefined;
+    setPendingReveal(true);
+    const fallback = window.setTimeout(() => setPendingReveal(false), 900);
     const observer = new window.IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           window.clearTimeout(fallback);
-          setVisible(true);
+          setPendingReveal(false);
           observer.disconnect();
         }
       },
@@ -1681,7 +1683,7 @@ function FadeInSection({ as: Element = "section", className = "", children, ...p
   }, [node]);
 
   return (
-    <Element ref={setNode} className={`${className} reveal-section ${visible ? "visible" : ""}`} {...props}>
+    <Element ref={setNode} className={`${className} reveal-section${pendingReveal ? " reveal-pending" : ""}`} {...props}>
       {children}
     </Element>
   );
@@ -3883,8 +3885,7 @@ function breedPriorityGuideFor(breed) {
 }
 
 function BreedPageTemplate({ breed }) {
-  const puppies = puppyData.filter((puppy) => puppy.breedSlug === breed.slug);
-  const availableBreedPuppies = puppies.filter(isAvailablePuppy);
+  const availableBreedPuppies = listedAvailablePuppies().filter((puppy) => puppy.breedSlug === breed.slug);
   const litters = publicLitterProfiles.filter((litter) => litter.breedSlug === breed.slug);
   const parents = publicParentProfiles.filter((parent) => parent.breedSlug === breed.slug);
   const breedImage = breedProgramImageFor(breed);
