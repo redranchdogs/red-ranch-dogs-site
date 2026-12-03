@@ -49,6 +49,8 @@ function browserRoute(mode, breed) {
     : mode === "current" && sameBreedUpcoming
     ? [`/puppies/upcoming-litters?breed=${breed.slug}`]
     : ["/process/application-and-waitlist"];
+  const currentFallbackHref = mode === "upcoming" && currentLitters.some((litter) => litter.breedSlug === breed.slug)
+    ? `/puppies/current-litters?breed=${breed.slug}` : null;
 
   return {
     route: `/puppies/${mode === "current" ? "current-litters" : "upcoming-litters"}?breed=${breed.slug}`,
@@ -61,7 +63,7 @@ function browserRoute(mode, breed) {
       `#litter-panel-${mode}`,
       records.length ? ".litter-browser-list .litter-browser-card" : ".litter-browser-empty",
     ],
-    browser: { mode, breed, records, emptyHrefs, allCurrentEmpty },
+    browser: { mode, breed, records, emptyHrefs, currentFallbackHref, allCurrentEmpty },
   };
 }
 
@@ -144,9 +146,9 @@ async function stopDevServer(server) {
 
 async function launchBrowser() {
   try {
-    return await chromium.launch({ channel: "chrome", headless: true });
+    return await chromium.launch({ headless: true, timeout: 10000 });
   } catch {
-    return chromium.launch({ headless: true });
+    return chromium.launch({ channel: "chrome", headless: true, timeout: 10000 });
   }
 }
 
@@ -243,7 +245,7 @@ async function auditRoute(page, routeConfig) {
   if (consoleErrors.length) warnings.push(`Console errors: ${consoleErrors.slice(0, 3).join("; ")}`);
 
   if (routeConfig.browser) {
-    const { mode, breed, records, emptyHrefs, allCurrentEmpty } = routeConfig.browser;
+    const { mode, breed, records, emptyHrefs, currentFallbackHref, allCurrentEmpty } = routeConfig.browser;
     const panel = page.locator(`#litter-panel-${mode}`);
     const selectedTab = page.locator(`#litter-tab-${mode}-${breed.slug}`);
     const cardLinks = await panel.locator(".litter-browser-card-action").evaluateAll((links) =>
@@ -260,13 +262,18 @@ async function auditRoute(page, routeConfig) {
     if (!records.length) {
       const actionSelector = allCurrentEmpty ? ".litter-browser-empty-link" : ".litter-browser-next-link";
       const action = panel.locator(actionSelector);
-      const actionCount = await action.count();
-      if (actionCount !== 1 || await visibleCount(page, `#litter-panel-${mode} ${actionSelector}`) !== 1) {
-        blockers.push(`Expected one visible empty-state action ${actionSelector}; found ${actionCount}.`);
+      const actionHrefs = await action.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      const expectedCount = currentFallbackHref ? 2 : 1;
+      const visibleActions = await visibleCount(page, `#litter-panel-${mode} ${actionSelector}`);
+      if (actionHrefs.length !== expectedCount || visibleActions !== expectedCount) {
+        blockers.push(`Expected ${expectedCount} visible empty-state actions; found ${visibleActions}.`);
       }
-      const actionHref = actionCount === 1 ? await action.getAttribute("href") : null;
+      const [actionHref, fallbackHref] = actionHrefs;
       if (!emptyHrefs.includes(actionHref)) {
         blockers.push(`Empty-state destination ${actionHref || "missing"} is not an applicable public route: ${emptyHrefs.join(", ")}.`);
+      }
+      if (currentFallbackHref && fallbackHref !== currentFallbackHref) {
+        blockers.push(`Expected a same-breed current litter link to ${currentFallbackHref}.`);
       }
     }
 
@@ -312,6 +319,13 @@ try {
     hasTouch: true,
   });
 
+  context.setDefaultTimeout(10000);
+  await context.route("**/*", (intercept) => {
+    const request = intercept.request();
+    const url = new URL(request.url());
+    const localRead = url.origin === baseUrl && ["GET", "HEAD"].includes(request.method()) && !url.pathname.startsWith("/api/");
+    return localRead ? intercept.continue() : intercept.abort();
+  });
   for (const route of routes) {
     const page = await context.newPage();
     results.push(await auditRoute(page, route));

@@ -65,9 +65,9 @@ async function stopDevServer(server) {
 
 async function launchBrowser() {
   try {
-    return await chromium.launch({ channel: "chrome", headless: true });
+    return await chromium.launch({ headless: true, timeout: 10000 });
   } catch {
-    return chromium.launch({ headless: true });
+    return chromium.launch({ channel: "chrome", headless: true, timeout: 10000 });
   }
 }
 
@@ -166,6 +166,13 @@ try {
     hasTouch: true,
   });
 
+  context.setDefaultTimeout(10000);
+  await context.route("**/*", (intercept) => {
+    const request = intercept.request();
+    const url = new URL(request.url());
+    const localRead = url.origin === baseUrl && ["GET", "HEAD"].includes(request.method()) && !url.pathname.startsWith("/api/");
+    return localRead ? intercept.continue() : intercept.abort();
+  });
   for (const route of routes) {
     const page = await context.newPage();
     results.push(await auditRoute(page, route));
