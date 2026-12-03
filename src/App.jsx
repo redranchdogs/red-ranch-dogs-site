@@ -739,15 +739,34 @@ function upsertMeta(selector, createTag, attributes) {
   Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
 }
 
-function upsertJsonLd(id, data) {
-  let element = document.head.querySelector(`script[data-schema="${id}"]`);
+const jsonLdSelector = 'script[data-schema="red-ranch-dogs-schema"]';
+const initialJsonLd = typeof document === "undefined" ? null : document.head.querySelector(jsonLdSelector);
+const prerenderedJsonLd = initialJsonLd?.dataset.canonical
+  ? {
+    canonical: initialJsonLd.dataset.canonical,
+    text: initialJsonLd.textContent,
+    description: document.head.querySelector('meta[name="description"]')?.content
+  }
+  : null;
+
+function applyJsonLd(path, canonical, meta, socialImage) {
+  let element = document.head.querySelector(jsonLdSelector);
+  // Keep the richer build-time graph on a direct visit to its canonical route.
+  if (element?.dataset.canonical === canonical) return;
+
   if (!element) {
     element = document.createElement("script");
     element.type = "application/ld+json";
-    element.dataset.schema = id;
+    element.dataset.schema = "red-ranch-dogs-schema";
     document.head.appendChild(element);
   }
-  element.textContent = JSON.stringify(data);
+  if (prerenderedJsonLd?.canonical === canonical) {
+    element.dataset.canonical = canonical;
+    element.textContent = prerenderedJsonLd.text;
+  } else {
+    element.removeAttribute("data-canonical");
+    element.textContent = JSON.stringify(structuredDataFor(path, canonical, meta, socialImage));
+  }
 }
 
 const breadcrumbLabels = {
@@ -950,8 +969,14 @@ function faqRecordsForPath(path) {
   return [];
 }
 
+function containsPriceText(value) {
+  return /\$\s*\d|\b(?:price[sd]?|pricing|priceCurrency|priceRange|offers|aggregateOffer)\b/i.test(value || "");
+}
+
 function faqSchemaForPath(path) {
-  const records = faqRecordsForPath(path).filter((item) => item.question && item.answer);
+  const records = faqRecordsForPath(path).filter(({ question, answer }) =>
+    question && answer && !containsPriceText(question) && !containsPriceText(answer)
+  );
   if (!records.length) return null;
 
   const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
@@ -970,6 +995,8 @@ function faqSchemaForPath(path) {
 }
 
 function listItemForRecord(item, index, url, image) {
+  const description = [item.description, item.availabilitySummary, item.availabilityNote, item.breed]
+    .find((value) => value && !containsPriceText(value));
   return {
     "@type": "ListItem",
     position: index + 1,
@@ -977,7 +1004,7 @@ function listItemForRecord(item, index, url, image) {
     item: {
       "@type": "Thing",
       name: item.name,
-      description: item.description || item.availabilitySummary || item.availabilityNote || item.breed,
+      description,
       image: image ? absoluteUrl(image) : undefined,
       url
     }
@@ -1126,15 +1153,12 @@ function pageSpecificSchemaForPath(path) {
   return null;
 }
 
-function structuredDataFor(path) {
-  const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
-  const meta = seoFor(path);
-  const socialImage = socialImageFor(path);
+function structuredDataFor(path, canonical, meta, socialImage) {
   const graph = [
     {
       "@type": "Organization",
       "@id": `${siteOrigin}/#organization`,
-      name: "Red Ranch Dogs",
+      name: "Red Ranch Dogs LLC",
       url: `${siteOrigin}/`,
       description: "A family-run doodle breeding program in Salado, Texas specializing in Goldendoodles, Cavapoos, and Bernedoodles.",
       logo: `${siteOrigin}/images/seed/red-ranch-dogs-2026-logo-wide.png`,
@@ -1172,13 +1196,12 @@ function structuredDataFor(path) {
     {
       "@type": "LocalBusiness",
       "@id": `${siteOrigin}/#local-business`,
-      name: "Red Ranch Dogs",
+      name: "Red Ranch Dogs LLC",
       url: `${siteOrigin}/`,
       telephone: `+1${brand.phone.replace(/\D/g, "")}`,
       email: brand.email,
       description: "Red Ranch Dogs is a family-run puppy program in Salado, Texas raising Goldendoodles, Cavapoos, and Bernedoodles.",
       image: socialImage,
-      priceRange: "$$$",
       slogan: brand.tagline,
       sameAs: socialProfiles,
       hasMap: brand.googleReviews,
@@ -1207,40 +1230,6 @@ function structuredDataFor(path) {
           availableLanguage: "English"
         }
       ],
-      hasOfferCatalog: {
-        "@type": "OfferCatalog",
-        name: "Red Ranch Dogs programs",
-        itemListElement: [
-          {
-            "@type": "Offer",
-            itemOffered: {
-              "@type": "Service",
-              name: "Goldendoodle puppies and waitlist"
-            }
-          },
-          {
-            "@type": "Offer",
-            itemOffered: {
-              "@type": "Service",
-              name: "Cavapoo puppies and waitlist"
-            }
-          },
-          {
-            "@type": "Offer",
-            itemOffered: {
-              "@type": "Service",
-              name: "Bernedoodle puppies and waitlist"
-            }
-          },
-          {
-            "@type": "Offer",
-            itemOffered: {
-              "@type": "Service",
-              name: "Stud services for breeders"
-            }
-          }
-        ]
-      },
       parentOrganization: {
         "@id": `${siteOrigin}/#organization`
       }
@@ -1296,10 +1285,15 @@ function structuredDataFor(path) {
 }
 
 function applySeo(path) {
-  // Replace build-time guide schema with the client route graph on navigation.
-  document.getElementById("puppy-guide-static-schema")?.remove();
-  const meta = seoFor(path);
   const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
+  const routeMeta = seoFor(path);
+  const prerenderedDescription = prerenderedJsonLd?.canonical === canonical ? prerenderedJsonLd.description : null;
+  const meta = {
+    title: routeMeta.title,
+    description: containsPriceText(routeMeta.description)
+      ? prerenderedDescription || staticSeo["/"].description
+      : routeMeta.description
+  };
   const socialImage = socialImageFor(path);
   const socialImageAlt = socialImageAltFor(path, meta);
   const robots = isKnownPublicPath(path) ? "index, follow" : "noindex, follow";
@@ -1325,7 +1319,7 @@ function applySeo(path) {
   upsertMeta('meta[name="twitter:description"]', "meta", { name: "twitter:description", content: meta.description });
   upsertMeta('meta[name="twitter:image"]', "meta", { name: "twitter:image", content: socialImage });
   upsertMeta('meta[name="twitter:image:alt"]', "meta", { name: "twitter:image:alt", content: socialImageAlt });
-  upsertJsonLd("red-ranch-dogs-schema", structuredDataFor(path));
+  applyJsonLd(path, canonical, meta, socialImage);
 }
 
 const primaryNav = [

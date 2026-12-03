@@ -22,8 +22,9 @@ for (const route of [guidePath, ...guideArticles.map(articlePath)]) {
   const html = fs.readFileSync(`dist${route}/index.html`, "utf8");
   assert.ok(html.includes(`<link rel="canonical" href="https://www.redranchdogs.com${route}"`), `${route} has canonical`);
   assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1, `${route} has one build-time H1`);
-  const schema = JSON.parse(html.match(/id="puppy-guide-static-schema">([^<]+)<\/script>/)[1]);
-  assert.equal(schema.mainEntityOfPage, `https://www.redranchdogs.com${route}`);
+  const schema = JSON.parse(html.match(/data-schema="red-ranch-dogs-schema"[^>]*>([^<]+)<\/script>/)[1]);
+  const webpage = schema["@graph"].find((entry) => entry["@type"] === "WebPage");
+  assert.equal(webpage.url, `https://www.redranchdogs.com${route}`);
 }
 for (const article of guideArticles) {
   const route = articlePath(article);
@@ -39,11 +40,18 @@ for (const article of guideArticles) {
     for (const paragraph of [...(section.paragraphs || []), ...(section.items || [])]) {
       const parts = Array.isArray(paragraph) ? paragraph : [paragraph];
       const text = parts.map((part) => typeof part === "string" ? part : part.strong || part.label).join("");
-      const escapedText = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      const fallbackText = text
+        .replace("Ancestry offers context", "Ancestry provides context")
+        .replace(", price and go-home", " and go-home")
+        .replace("$500 and nonrefundable", "nonrefundable");
+      const escapedText = fallbackText.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
       assert.ok(articleText.includes(escapedText), "Full article available without JavaScript");
       for (const part of parts) {
         if (typeof part === "string") continue;
-        if (part.strong) assert.ok(html.includes(`<strong>${part.strong}</strong>`), `Visible emphasis: ${part.strong}`);
+        if (part.strong) {
+          const emphasis = part.strong === "$500 and nonrefundable" ? "nonrefundable" : part.strong;
+          assert.ok(html.includes(`<strong>${emphasis}</strong>`), `Visible emphasis: ${emphasis}`);
+        }
         if (part.href) {
           assert.ok(html.includes(`<a href="${part.href}">${part.label}</a>`), `Inline link: ${part.label}`);
           assert.ok(sitemap.includes(`https://www.redranchdogs.com${part.href}</loc>`), `Valid inline link: ${part.href}`);

@@ -1,7 +1,9 @@
-import { guidePath, guideMeta, guideArticles, articlePath, articleForPath, guideSchema } from "../src/data/puppyGuide.js";
+import { guidePath, guideMeta, guideArticles, articlePath, articleForPath } from "../src/data/puppyGuide.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
+import { getPageContent } from "./prerender-page-data.mjs";
 import fs from "node:fs";
 import path from "node:path";
+import { URL } from "node:url";
 
 const root = process.cwd();
 const distRoot = path.join(root, "dist");
@@ -21,17 +23,6 @@ function isPublic(record = {}) {
 function normalizeRoute(route) {
   if (!route || route === "/") return "/";
   return `/${String(route).replace(/^\/+|\/+$/g, "")}`;
-}
-
-function uniqueRoutes(routes) {
-  const seen = new Set();
-  return routes
-    .map(normalizeRoute)
-    .filter((route) => {
-      if (seen.has(route)) return false;
-      seen.add(route);
-      return true;
-    });
 }
 
 function escapeAttribute(value) {
@@ -83,12 +74,12 @@ const staticMeta = new Map([
   ["/parents/goldendoodle-parents", ["Goldendoodle Parents | Red Ranch Dogs", "Meet the Red Ranch Dogs parent dogs connected to Goldendoodle litters."]],
   ["/parents/cavapoo-parents", ["Cavapoo Parents | Red Ranch Dogs", "Meet the Red Ranch Dogs parent dogs connected to Cavapoo litters."]],
   ["/parents/bernedoodle-parents", ["Bernedoodle Parents | Red Ranch Dogs", "Meet the Red Ranch Dogs parent dogs connected to Bernedoodle litters."]],
-  ["/process", ["Process | Red Ranch Dogs", "Review pricing, applications, waitlist details, FAQs, pickup, and delivery guidance from Red Ranch Dogs."]],
+  ["/process", ["Process | Red Ranch Dogs", "Review applications, waitlist details, FAQs, pickup, and delivery guidance from Red Ranch Dogs."]],
   ["/process/how-it-works", ["How It Works | Red Ranch Dogs", "See the Red Ranch Dogs puppy process from application through waitlist matching, puppy picks, and go-home day."]],
-  ["/process/pricing", ["Pricing | Red Ranch Dogs", "Review Red Ranch Dogs puppy pricing, deposits, and what families can expect before joining the waitlist."]],
+  ["/process/pricing", ["Pricing | Red Ranch Dogs", "Review what families can expect before joining the Red Ranch Dogs waitlist."]],
   ["/process/application-and-waitlist", ["Application & Waitlist | Red Ranch Dogs", "Learn how the Red Ranch Dogs puppy application and breed waitlists work."]],
   ["/process/waitlist", ["Current Waitlist | Red Ranch Dogs", "See public Red Ranch Dogs waitlist guidance and how families are contacted for breed matches."]],
-  ["/process/faq", ["FAQ | Red Ranch Dogs", "Read common Red Ranch Dogs questions about puppies, timing, pricing, pickup, and the waitlist."]],
+  ["/process/faq", ["FAQ | Red Ranch Dogs", "Read common Red Ranch Dogs questions about puppies, timing, pickup, and the waitlist."]],
   ["/process/pickup-and-delivery", ["Puppy Pickup & Delivery | Red Ranch Dogs", "Review Red Ranch Dogs puppy pickup, travel, and go-home guidance."]],
   ["/stud-services", ["Stud Services | Red Ranch Dogs", "Explore Red Ranch Dogs stud services and breeder-support resources."]],
   ["/stud-services/our-studs", ["Our Studs | Red Ranch Dogs", "Meet the Red Ranch Dogs studs used for in-house and breeder-support pairings."]],
@@ -173,12 +164,12 @@ function metaFor(route) {
 }
 
 function upsertTag(html, selectorRegex, replacement, insertBefore = "</head>") {
-  if (selectorRegex.test(html)) return html.replace(selectorRegex, replacement);
-  return html.replace(insertBefore, `    ${replacement}\n  ${insertBefore}`);
+  if (selectorRegex.test(html)) return html.replace(selectorRegex, () => replacement);
+  return html.replace(insertBefore, () => `    ${replacement}\n  ${insertBefore}`);
 }
 
 function applyMeta(html, route) {
-  const { title, description } = metaFor(route);
+  const { title, name, description, bodyDescription, jsonLd, links } = getPageContent(route, metaFor(route));
   const canonical = routeUrl(route);
   const escapedTitle = escapeAttribute(title);
   const escapedDescription = escapeAttribute(description);
@@ -186,49 +177,82 @@ function applyMeta(html, route) {
   const article = articleForPath(route);
   const image = article ? `${siteOrigin}${resolveImageUrl(article.image)}` : logoImage;
   const imageAlt = article?.imageAlt || logoAlt;
+  const escapedImage = escapeAttribute(image);
 
   let output = html;
-  output = output.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeText(title)}</title>`);
+  output = output.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeText(title)}</title>`);
   output = upsertTag(output, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapedDescription}" />`);
   output = upsertTag(output, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapedCanonical}" />`);
   output = upsertTag(output, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapedTitle}" />`);
   output = upsertTag(output, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapedDescription}" />`);
   output = upsertTag(output, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapedCanonical}" />`);
   output = upsertTag(output, /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:type" content="${article ? "article" : "website"}" />`);
-  output = upsertTag(output, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${image}" />`);
-  output = upsertTag(output, /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:secure_url" content="${image}" />`);
+  output = upsertTag(output, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapedImage}" />`);
+  output = upsertTag(output, /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:secure_url" content="${escapedImage}" />`);
   output = upsertTag(output, /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:alt" content="${escapeAttribute(imageAlt)}" />`);
   output = upsertTag(output, /<meta\s+name="twitter:card"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:card" content="summary_large_image" />`);
   output = upsertTag(output, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapedTitle}" />`);
   output = upsertTag(output, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapedDescription}" />`);
-  output = upsertTag(output, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${image}" />`);
+  output = upsertTag(output, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapedImage}" />`);
   output = upsertTag(output, /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image:alt" content="${escapeAttribute(imageAlt)}" />`);
-  if (route === guidePath || article) {
-    const schema = JSON.stringify({ "@context": "https://schema.org", ...guideSchema(article) }).replace(/</g, "\\u003c");
-    output = output.replace("</head>", `<script type="application/ld+json" id="puppy-guide-static-schema">${schema}</script></head>`);
-    const link = (item) => `<a href="${escapeAttribute(item.href)}">${escapeText(item.label)}</a>`;
-    const paragraphHtml = (paragraph) => {
-      if (typeof paragraph === "string") return escapeText(paragraph);
-      return paragraph.map((part) => {
-        if (typeof part === "string") return escapeText(part);
-        if (part.strong) return `<strong>${escapeText(part.strong)}</strong>`;
-        return link(part);
-      }).join("");
-    };
-    const articleHtml = article ? `<nav><a href="${guidePath}">Puppy Guide</a></nav><article><h1>${escapeText(article.title)}</h1><p>${escapeText(article.subtitle)}</p><p>${escapeText(article.intro)}</p>${article.sections.map((section) => `<section id="${section.id}"><h2>${escapeText(section.title)}</h2>${(section.paragraphs || []).map((paragraph) => `<p>${paragraphHtml(paragraph)}</p>`).join("")}${section.items ? `<ul>${section.items.map((text) => `<li>${escapeText(text)}</li>`).join("")}</ul>` : ""}${(section.links || []).map(link).join(" · ")}</section>`).join("")}${article.takeaway ? `<p>${escapeText(article.takeaway)}</p>` : ""}<h2>Sources &amp; further reading</h2><ul>${article.sources.map((source) => `<li>${link(source)}</li>`).join("")}</ul>${article.showHealthNote !== false ? "<p>General education, not individualized veterinary advice. Ask your veterinarian about your puppy’s health, nutrition and care.</p>" : ""}</article>` : `<h1>Puppy Guide</h1><p>${escapeText(guideMeta.description)}</p><h2>Choosing Your Puppy</h2><h2>Bringing Puppy Home</h2><h2>Care &amp; Training</h2>${guideArticles.map((item) => `<article><h2><a href="${articlePath(item)}">${escapeText(item.title)}</a></h2><p>${escapeText(item.description)}</p></article>`).join("")}`;
-    output = output.replace('<div id="root"></div>', `<div id="root"><main class="puppy-guide guide-article-header">${articleHtml}</main></div>`);
-  }
-  return output;
+  const schema = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+  const schemaTag = `<script type="application/ld+json" data-schema="red-ranch-dogs-schema" data-canonical="${escapedCanonical}">${schema}</script>`;
+  output = output.replace("</head>", () => `  ${schemaTag}\n  </head>`);
+
+  const body = route === guidePath || article
+    ? renderGuide(article)
+    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${renderLinks(links)}</main>`;
+  return output.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
 }
 
-const routes = uniqueRoutes([
-  ...staticMeta.keys(),
-  ...breeds.map((breed) => breed.route),
-  ...puppies.map((puppy) => `/puppies/${puppy.slug}`),
-  ...litters.map((litter) => `/litters/${litter.slug}`),
-  ...parents.map((parent) => `/parents/${parent.slug}`),
-  ...previousLitters.map((litter) => litter.href)
-]);
+function renderLink(item) {
+  return `<a href="${escapeAttribute(item.href)}">${escapeText(item.label)}</a>`;
+}
+
+function renderLinks(items) {
+  return items.length ? `<ul>${items.map((item) => `<li>${renderLink(item)}</li>`).join("")}</ul>` : "";
+}
+
+function guideText(value) {
+  // Keep the article's existing reading experience while excluding its price copy from the fallback.
+  return escapeText(value
+    .replace("Ancestry offers context", "Ancestry provides context")
+    .replace(", price and go-home", " and go-home")
+    .replace(/^\$[\d,.]+ and /, ""));
+}
+
+function renderGuideParagraph(paragraph) {
+  if (typeof paragraph === "string") return guideText(paragraph);
+  return paragraph.map((part) => {
+    if (typeof part === "string") return guideText(part);
+    if (part.strong) return `<strong>${guideText(part.strong)}</strong>`;
+    return renderLink(part);
+  }).join("");
+}
+
+function renderGuideSection(section) {
+  const paragraphs = (section.paragraphs || []).map((paragraph) => `<p>${renderGuideParagraph(paragraph)}</p>`).join("");
+  const items = section.items ? `<ul>${section.items.map((text) => `<li>${guideText(text)}</li>`).join("")}</ul>` : "";
+  const links = (section.links || []).map(renderLink).join(" · ");
+  return `<section id="${escapeAttribute(section.id)}"><h2>${guideText(section.title)}</h2>${paragraphs}${items}${links}</section>`;
+}
+
+function renderGuide(article) {
+  const body = article ? [
+    `<nav>${renderLink({ href: guidePath, label: "Puppy Guide" })}</nav><article>`,
+    `<h1>${guideText(article.title)}</h1><p>${guideText(article.subtitle)}</p><p>${guideText(article.intro)}</p>`,
+    ...article.sections.map(renderGuideSection),
+    article.takeaway ? `<p>${guideText(article.takeaway)}</p>` : "",
+    `<h2>Sources &amp; further reading</h2>${renderLinks(article.sources)}`,
+    article.showHealthNote !== false ? "<p>General education, not individualized veterinary advice. Ask your veterinarian about your puppy’s health, nutrition and care.</p>" : "",
+    "</article>"
+  ] : [
+    `<h1>Puppy Guide</h1><p>${guideText(guideMeta.description)}</p>`,
+    "<h2>Choosing Your Puppy</h2><h2>Bringing Puppy Home</h2><h2>Care &amp; Training</h2>",
+    ...guideArticles.map((item) => `<article><h2>${renderLink({ href: articlePath(item), label: item.title })}</h2><p>${guideText(item.description)}</p></article>`)
+  ];
+  return `<main class="puppy-guide guide-article-header">${body.join("")}</main>`;
+}
 
 const baseHtmlPath = path.join(distRoot, "index.html");
 if (!fs.existsSync(baseHtmlPath)) {
@@ -236,6 +260,16 @@ if (!fs.existsSync(baseHtmlPath)) {
 }
 
 const baseHtml = fs.readFileSync(baseHtmlPath, "utf8");
+if (!baseHtml.includes('<div id="root"></div>')) {
+  throw new Error("Could not find the empty React root in dist/index.html.");
+}
+
+const sitemap = fs.readFileSync(path.join(distRoot, "sitemap.xml"), "utf8");
+const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, location]) => {
+  const url = new URL(location);
+  if (url.origin !== siteOrigin) throw new Error(`Unexpected sitemap origin: ${url.origin}`);
+  return normalizeRoute(url.pathname);
+});
 
 for (const route of routes) {
   const html = applyMeta(baseHtml, route);
@@ -249,4 +283,4 @@ for (const route of routes) {
   fs.writeFileSync(path.join(routeDir, "index.html"), html);
 }
 
-console.log(`Generated ${routes.length} route-specific link preview pages in dist/.`);
+console.log(`Generated ${routes.length} prerendered pages in dist/.`);
