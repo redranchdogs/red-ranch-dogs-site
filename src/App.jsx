@@ -5519,10 +5519,14 @@ function PreviousLitterBreedAccordionGroup({ archive, isOpen, litters, onToggle 
 
 function previousLitterCards(archive) {
   const group = archive.title.replace("Previous Litters ", "");
+  const archiveDateOrder = (litter) => {
+    const date = litterCalendarTime(litter.birthDate);
+    return Number.isFinite(date) ? -date : Infinity;
+  };
   const activeArchives = publicLitterProfiles
     .filter((litter) => isPreviousLitter(litter) && litter.archivePuppyProfiles &&
       litter.breedSlug === `${idSafe(group).replace(/s$/, "")}-puppies`)
-    .sort((first, second) => sortableLitterDate(second.birthDate) - sortableLitterDate(first.birthDate))
+    .sort((first, second) => archiveDateOrder(first) - archiveDateOrder(second))
     .map((litter) => {
       const puppies = puppiesForLitter(litter);
       return {
