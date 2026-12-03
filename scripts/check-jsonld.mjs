@@ -1,0 +1,207 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { URL } from "node:url";
+import { resolveImageUrl } from "../src/imageVersions.js";
+
+const siteOrigin = "https://www.redranchdogs.com";
+const schemaContext = "https://schema.org";
+const forbiddenPrice = /[$€£]\s*\d|\b(?:price|offers|priceCurrency|priceRange|hasOfferCatalog|OfferCatalog)\b/i;
+const supportedNodes = new Set(["Organization", "LocalBusiness", "WebPage", "ItemList", "VideoObject", "BreadcrumbList"]);
+const supportingTypes = new Set([...supportedNodes, "ListItem", "PostalAddress"]);
+const forbiddenSchemaFields = /^(?:availability|availabilityStatus|matchedFamilyDisplay|streetAddress|openingHours|openingHoursSpecification|aggregateRating|review)$/i;
+const collarId = /(?:collar[-_ ]*(?:id|reference)|id[-_ ]*collar)/i;
+const read = (file) => fs.readFileSync(file, "utf8");
+const readData = (name) => JSON.parse(read(`src/data/${name}.json`));
+const isPublic = (record) => !["private", "hidden"].includes(String(record.visibility || "public").trim().toLowerCase());
+const htmlPath = (route) => path.join("dist", route.slice(1), "index.html");
+const fullUrl = (route) => `${siteOrigin}${route}`;
+const hasText = (value) => typeof value === "string" && value.trim().length > 0;
+const escapeText = (value) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+function assertNoPrice(value, label) {
+  const text = value.replace(/&(?:dollar|#0*36|#x0*24);/gi, "$").replace(/&(?:nbsp|#0*160|#x0*a0);/gi, " ");
+  const match = text.match(forbiddenPrice);
+  assert.ok(!match, `${label}: contains forbidden price text (${match?.[0]})`);
+}
+
+function assertSafeSchema(value, label) {
+  if (typeof value === "string") assertNoPrice(value, label);
+  if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      assertNoPrice(key, label);
+      assert.doesNotMatch(key, forbiddenSchemaFields, `${label}: disallowed schema field`);
+      if (key === "@type") {
+        for (const type of [child].flat()) {
+          assert.ok(supportingTypes.has(type), `${label}: unsupported schema type ${type}`);
+        }
+      }
+      assertSafeSchema(child, label);
+    }
+  }
+}
+
+function attr(tag, name) {
+  return tag.match(new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`, "i"))?.[2];
+}
+
+function readSchema(html, label) {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+  return scripts.filter(([, attributes]) => attr(attributes, "type") === "application/ld+json")
+    .flatMap(([, , script], index) => {
+      const block = `${label} JSON-LD block ${index + 1}`;
+      let schema;
+      try {
+        schema = JSON.parse(script);
+      } catch (error) {
+        throw new Error(`${block}: invalid JSON (${error.message})`);
+      }
+      assert.equal(schema?.["@context"], schemaContext, `${block}: expected schema.org context`);
+      assertSafeSchema(schema, block);
+      const nodes = schema["@graph"] ?? [schema];
+      assert.ok(Array.isArray(nodes) && nodes.length > 0, `${block}: expected schema nodes`);
+      for (const node of nodes) {
+        assert.ok(supportedNodes.has(node?.["@type"]), `${block}: unsupported top-level schema type ${node?.["@type"]}`);
+      }
+      return nodes;
+    });
+}
+
+function readSitemap(file) {
+  const xml = read(file);
+  assertNoPrice(xml, file);
+  const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+  const routes = urls.map((url) => {
+    const { pathname } = new URL(url);
+    assert.equal(url, fullUrl(pathname), `${file}: expected canonical site URL`);
+    return pathname;
+  });
+  assert.equal(new Set(routes).size, routes.length, `${file}: duplicate sitemap URLs`);
+  assert.ok(routes.includes("/"), `${file}: homepage is missing`);
+  return new Set(routes);
+}
+
+function checkPage(html, nodes, route) {
+  const root = html.match(/<div\s+id=["']root["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] || "";
+  const heading = /<h1\b[^>]*>\s*[^\s<][\s\S]*?<\/h1\s*>/gi;
+  assert.equal([...html.matchAll(heading)].length, 1, `${route}: expected one nonempty H1`);
+  assert.match(root, heading, `${route}: expected fallback H1 inside #root`);
+  assert.match(root, /<p\b[^>]*>\s*[^\s<]/i, `${route}: expected fallback description inside #root`);
+
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] || "";
+  const [canonical, ...duplicates] = [...head.matchAll(/<link\b[^>]*>/gi)]
+    .filter(([tag]) => attr(tag, "rel") === "canonical");
+  assert.equal(duplicates.length, 0, `${route}: duplicate canonicals`);
+  assert.equal(attr(canonical?.[0] || "", "href"), fullUrl(route), `${route}: expected canonical URL`);
+  assert.match(head, /<title>\s*[^\s<][\s\S]*?<\/title>/i, `${route}: expected a title`);
+  assert.ok([...head.matchAll(/<meta\b[^>]*>/gi)].some(([tag]) => attr(tag, "name") === "description" && hasText(attr(tag, "content"))), `${route}: expected meta description`);
+
+  const find = (type) => nodes.find((node) => node["@type"] === type);
+  assert.ok(nodes.length > 0, `${route}: missing JSON-LD`);
+  const organization = nodes.find((node) => node["@type"] === "Organization" && node.name === "Red Ranch Dogs LLC");
+  assert.equal(organization?.url, fullUrl("/"), `${route}: missing shared Organization`);
+  assert.ok(organization.logo && organization.sameAs?.length > 0, `${route}: missing Organization logo or profiles`);
+  const breadcrumb = find("BreadcrumbList");
+  assert.ok(breadcrumb?.itemListElement?.length > 0, `${route}: missing BreadcrumbList`);
+  for (const [index, item] of breadcrumb.itemListElement.entries()) {
+    assert.equal(item["@type"], "ListItem", `${route}: expected breadcrumb ListItem`);
+    assert.equal(item.position, index + 1, `${route}: invalid breadcrumb position`);
+    assert.ok(hasText(item.name), `${route}: missing breadcrumb name`);
+  }
+  assert.equal(breadcrumb.itemListElement.at(-1).item, fullUrl(route), `${route}: breadcrumb must end at the current page`);
+  if (["/", "/contact", "/process"].includes(route)) {
+    const business = find("LocalBusiness");
+    assert.equal(business?.address?.addressLocality, "Salado", `${route}: missing public business city`);
+    assert.match(business.address.addressRegion, /^(?:TX|Texas)$/, `${route}: missing public business state`);
+  }
+  return find;
+}
+
+function expectedPuppyPhotos(puppy) {
+  return [...new Set([puppy.mainPhoto, ...(puppy.weeklyPhotos || []).flatMap((week) => week.photos || [])]
+    .filter((photo) => hasText(photo) && photo.startsWith("/images/") && !collarId.test(photo) && !/placeholder|coming-soon/i.test(photo))
+    .map((photo) => new URL(resolveImageUrl(photo), siteOrigin).href))];
+}
+
+function checkPhoto(photo, route) {
+  const { origin, pathname } = new URL(photo);
+  assert.equal(origin, siteOrigin, `${route}: expected a site photo URL`);
+  assert.ok(fs.existsSync(path.join("dist", pathname.slice(1))), `${route}: missing photo asset ${pathname}`);
+  assert.doesNotMatch(pathname, collarId, `${route}: collar-ID photo in schema`);
+}
+
+const routes = readSitemap("dist/sitemap.xml");
+assert.deepEqual(routes, readSitemap("public/sitemap.xml"), "Built and public sitemap coverage differs");
+const puppies = readData("puppies");
+const litters = readData("litters");
+const previousLitters = readData("previousLitters");
+const puppyRoutes = new Map(puppies.filter(isPublic).map((puppy) => [`/puppies/${puppy.slug}`, puppy]));
+const litterRoutes = new Map(litters.filter(isPublic).map((litter) => [`/litters/${litter.slug}`, litter]));
+const galleryRoutes = [...litterRoutes]
+  .filter(([, litter]) => litter.pastPuppyGallery?.images?.length)
+  .map(([route]) => `${route}/past-puppies`);
+
+for (const route of [...puppyRoutes.keys(), ...litterRoutes.keys(), ...galleryRoutes, ...previousLitters.filter(isPublic).map((litter) => litter.href)]) {
+  assert.ok(routes.has(route), `${route}: public detail page missing from sitemap`);
+}
+const privateRoutes = [
+  ...puppies.filter((record) => !isPublic(record)).map((puppy) => `/puppies/${puppy.slug}`),
+  ...litters.filter((record) => !isPublic(record)).map((litter) => `/litters/${litter.slug}`),
+  ...previousLitters.filter((record) => !isPublic(record)).map((litter) => litter.href),
+];
+for (const route of privateRoutes) {
+  assert.ok(!routes.has(route) && !fs.existsSync(htmlPath(route)), `${route}: nonpublic detail page published`);
+}
+
+const htmlFiles = fs.readdirSync("dist", { recursive: true }).filter((file) => file.endsWith(".html"));
+const pages = new Map(htmlFiles.map((file) => {
+  const location = path.join("dist", file);
+  const html = read(location);
+  assertNoPrice(html, location);
+  return [location, { html, nodes: readSchema(html, location) }];
+}));
+
+let videoCount = 0;
+for (const route of routes) {
+  const page = pages.get(htmlPath(route));
+  assert.ok(page, `${route}: prerendered HTML missing`);
+  const find = checkPage(page.html, page.nodes, route);
+  const puppy = puppyRoutes.get(route);
+  const litter = litterRoutes.get(route);
+  const record = puppy || litter;
+  if (!record) continue;
+
+  const webpage = find("WebPage");
+  assert.equal(webpage?.name, record.name, `${route}: expected public record name`);
+  assert.equal(webpage?.url, fullUrl(route), `${route}: expected WebPage URL`);
+  assert.ok(hasText(webpage.description), `${route}: expected WebPage description`);
+  assert.ok(page.html.includes(`<h1>${escapeText(record.name)}</h1>`), `${route}: expected record name in fallback H1`);
+  assert.ok(page.html.includes(`<p>${escapeText(webpage.description)}</p>`), `${route}: expected public description in fallback HTML`);
+  if (litter) {
+    assert.ok(hasText(webpage.image), `${route}: expected a litter photo`);
+    checkPhoto(webpage.image, route);
+    const expected = [...puppyRoutes].filter(([, item]) => item.litterSlug === litter.slug).map(([href]) => fullUrl(href));
+    const items = find("ItemList")?.itemListElement;
+    assert.ok(Array.isArray(items), `${route}: missing litter ItemList`);
+    assert.deepEqual(items.map((item) => item.url || item.item?.url || item.item).sort(), expected.sort(), `${route}: litter ItemList URLs differ from public puppies`);
+    continue;
+  }
+
+  const photos = expectedPuppyPhotos(puppy);
+  assert.deepEqual(webpage.image || [], photos, `${route}: expected main and weekly puppy photos`);
+  for (const photo of photos) checkPhoto(photo, route);
+  const sourceVideo = URL.canParse(puppy.youtube_video_url) && new URL(puppy.youtube_video_url);
+  const videoId = sourceVideo?.pathname === "/watch" ? sourceVideo.searchParams.get("v") : null;
+  const video = find("VideoObject");
+  assert.equal(Boolean(video), Boolean(videoId && photos.length), `${route}: expected VideoObject only for a YouTube watch video with a safe thumbnail`);
+  if (video) {
+    assert.equal(new URL(video.embedUrl).pathname, `/embed/${videoId}`, `${route}: wrong video embed URL`);
+    assert.equal(new URL(video.contentUrl).searchParams.get("v"), videoId, `${route}: wrong video content URL`);
+    assert.equal([video.thumbnailUrl].flat()[0], webpage.image[0], `${route}: expected first photo as video thumbnail`);
+    const knownDates = (puppy.weeklyPhotos || []).flatMap((week) => [week.uploadDate, week.upload_date, week.date]).filter(Boolean);
+    assert.ok(!video.uploadDate || knownDates.includes(video.uploadDate), `${route}: expected sourced video upload date`);
+    videoCount += 1;
+  }
+}
+
+console.log(`JSON-LD passed for ${routes.size} sitemap routes, including ${puppyRoutes.size} puppies, ${litterRoutes.size} litters, ${galleryRoutes.length} galleries and ${videoCount} puppy videos. Price scan passed for ${htmlFiles.length} HTML files and both sitemaps.`);
