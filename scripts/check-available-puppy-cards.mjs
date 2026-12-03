@@ -181,7 +181,7 @@ try {
         const page = await newPage(width);
         await page.route(`${base}/src/data/puppies.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixture)};` }));
         if (scenario === "one-available") {
-          await page.route(`${base}/src/data/litters.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixtureLitters.filter(isPublic))};` }));
+          await page.route(`${base}/src/data/litters.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixtureLitters.filter(isPublicRecord))};` }));
         }
         await page.goto(`${base}/puppies/available?breed=${fixturePuppy.breedSlug}`);
         await page.locator(".available-puppy-browser").waitFor();
