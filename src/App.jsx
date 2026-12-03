@@ -7964,6 +7964,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   const [status, setStatus] = useState("");
   const [statusType, setStatusType] = useState("");
   const [busy, setBusy] = useState(false);
+  const [canSubmit, setCanSubmit] = useState(false);
   const [started, setStarted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const pendingSubmissionId = useRef("");
@@ -7973,6 +7974,11 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   const statusId = useId();
   const formRef = useRef(null);
   const [invalidField, setInvalidField] = useState("");
+
+  // Static HTML has no submit handler. Enable the fields only after React attaches it.
+  useBrowserLayoutEffect(() => {
+    setCanSubmit(true);
+  }, []);
 
   useBrowserLayoutEffect(() => {
     if (status && focusStatus.current) {
@@ -8020,7 +8026,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
 
   async function onSubmit(event) {
     event.preventDefault();
-    if (submissionInFlight.current || submitted) return;
+    if (!canSubmit || submissionInFlight.current || submitted) return;
     const formElement = event.currentTarget;
     setInvalidField("");
     const successMessage = formSuccessMessages[formType];
@@ -8104,6 +8110,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     <form
       className={`lead-form ${compact ? "compact" : ""}`}
       data-form-type={formType}
+      method="post"
       ref={formRef}
       onChange={(event) => {
         if (event.target.name === invalidField) {
@@ -8117,76 +8124,78 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       onSubmit={onSubmit}
     >
       <h2>{title}</h2>
-      <input type="hidden" name="source" value="red-ranch-dogs-site" />
-      {applicationInterest?.breedSlug && <input type="hidden" name="breedSlug" value={applicationInterest.breedSlug} />}
-      {applicationInterest?.litterSlug && <input type="hidden" name="litterSlug" value={applicationInterest.litterSlug} />}
-      {applicationInterest?.puppySlug && <input type="hidden" name="puppySlug" value={applicationInterest.puppySlug} />}
-      <label className="form-honeypot" aria-hidden="true">
-        Company website
-        <input name="companyWebsite" tabIndex="-1" autoComplete="off" />
-      </label>
-      {!submitted && !newsletterOnly && applicationFields && <ApplicationFields applicationInterest={applicationInterest} />}
-      {!submitted && !newsletterOnly && contactFields && <ContactFields buyerInquiry={buyerInquiry} />}
-      {!submitted && !newsletterOnly && studInquiryFields && <StudInquiryFields />}
-      {!submitted && !newsletterOnly && guardianApplicationFields && <GuardianFields />}
-      {!submitted && !newsletterOnly && !applicationFields && !contactFields && !studInquiryFields && !guardianApplicationFields && (
-        <div className="field-grid">
-          <label>
-            Name
-            <input name="name" required autoComplete="name" />
-          </label>
-          <label>
-            Email
-            <input name="email" type="email" required autoComplete="email" />
-          </label>
-          <label>
-            Phone
-            <input name="phone" autoComplete="tel" inputMode="tel" />
-          </label>
-          <label>
-            Preferred breed
-            <select name="preferredBreed" defaultValue="" required aria-label="Preferred breed">
-              <option value="" disabled>Select one</option>
-              <option>Goldendoodle</option>
-              <option>Cavapoo</option>
-              <option>Bernedoodle</option>
-              <option>Not sure yet</option>
-            </select>
-          </label>
-          <label className="full">
-            Message
-            <textarea name="message" rows="4" placeholder="Tell us about your timing, size preference, and questions." />
-          </label>
-        </div>
-      )}
-      {!submitted && newsletterOnly && (
-        <label className="newsletter-email-field">
-          <span>Email Address</span>
-          <input name="email" type="email" required autoComplete="email" placeholder="Email Address" />
+      <fieldset className="lead-form-fields" disabled={!canSubmit}>
+        <input type="hidden" name="source" value="red-ranch-dogs-site" />
+        {applicationInterest?.breedSlug && <input type="hidden" name="breedSlug" value={applicationInterest.breedSlug} />}
+        {applicationInterest?.litterSlug && <input type="hidden" name="litterSlug" value={applicationInterest.litterSlug} />}
+        {applicationInterest?.puppySlug && <input type="hidden" name="puppySlug" value={applicationInterest.puppySlug} />}
+        <label className="form-honeypot" aria-hidden="true">
+          Company website
+          <input name="companyWebsite" tabIndex="-1" autoComplete="off" />
         </label>
-      )}
-      {!submitted && nextStepNote && (
-        <p className="form-next-step">
-          <CheckCircle2 size={18} aria-hidden="true" />
-          <span>{nextStepNote}</span>
-        </p>
-      )}
-      {!submitted && <button className="button primary" disabled={busy} type="submit">
-        {busy ? "Sending..." : submitLabel} <Send size={16} />
-      </button>}
-      {status && (
-        <div ref={statusRef} id={statusId} tabIndex={-1} className={`form-status ${statusType}`} role={statusType === "error" ? "alert" : "status"} aria-live="polite">
-          <p>{status}</p>
-          {statusType === "error" && !invalidField && <p>Your answers are still here. Please try again, or call or text us for help.</p>}
-        </div>
-      )}
-      {statusType === "success" && <FormSuccessPanel formType={formType} />}
+        {!submitted && !newsletterOnly && applicationFields && <ApplicationFields applicationInterest={applicationInterest} />}
+        {!submitted && !newsletterOnly && contactFields && <ContactFields buyerInquiry={buyerInquiry} />}
+        {!submitted && !newsletterOnly && studInquiryFields && <StudInquiryFields />}
+        {!submitted && !newsletterOnly && guardianApplicationFields && <GuardianFields />}
+        {!submitted && !newsletterOnly && !applicationFields && !contactFields && !studInquiryFields && !guardianApplicationFields && (
+          <div className="field-grid">
+            <label>
+              Name
+              <input name="name" required autoComplete="name" />
+            </label>
+            <label>
+              Email
+              <input name="email" type="email" required autoComplete="email" />
+            </label>
+            <label>
+              Phone
+              <input name="phone" autoComplete="tel" inputMode="tel" />
+            </label>
+            <label>
+              Preferred breed
+              <select name="preferredBreed" defaultValue="" required aria-label="Preferred breed">
+                <option value="" disabled>Select one</option>
+                <option>Goldendoodle</option>
+                <option>Cavapoo</option>
+                <option>Bernedoodle</option>
+                <option>Not sure yet</option>
+              </select>
+            </label>
+            <label className="full">
+              Message
+              <textarea name="message" rows="4" placeholder="Tell us about your timing, size preference, and questions." />
+            </label>
+          </div>
+        )}
+        {!submitted && newsletterOnly && (
+          <label className="newsletter-email-field">
+            <span>Email Address</span>
+            <input name="email" type="email" required autoComplete="email" placeholder="Email Address" />
+          </label>
+        )}
+        {!submitted && nextStepNote && (
+          <p className="form-next-step">
+            <CheckCircle2 size={18} aria-hidden="true" />
+            <span>{nextStepNote}</span>
+          </p>
+        )}
+        {!submitted && <button className="button primary" disabled={busy} type="submit">
+          {busy ? "Sending..." : canSubmit ? submitLabel : "Enable JavaScript to submit"} <Send size={16} />
+        </button>}
+        {status && (
+          <div ref={statusRef} id={statusId} tabIndex={-1} className={`form-status ${statusType}`} role={statusType === "error" ? "alert" : "status"} aria-live="polite">
+            <p>{status}</p>
+            {statusType === "error" && !invalidField && <p>Your answers are still here. Please try again, or call or text us for help.</p>}
+          </div>
+        )}
+        {statusType === "success" && <FormSuccessPanel formType={formType} />}
+      </fieldset>
     </form>
   );
 }
 
 function Footer() {
-  const year = new Date().getFullYear();
+  const year = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "America/Denver" }).format(new Date());
 
   return (
     <footer className="premium-footer">
@@ -8219,7 +8228,7 @@ function Footer() {
         </nav>
       </div>
       <div className="footer-bottom">
-        <span>© {year} Red Ranch Dogs.</span>
+        <span suppressHydrationWarning>{`© ${year} Red Ranch Dogs.`}</span>
         <span>Family-run in Salado, Texas.</span>
       </div>
     </footer>

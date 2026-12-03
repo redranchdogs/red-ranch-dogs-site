@@ -1412,9 +1412,12 @@ body.menu-locked .sticky-mobile-cta.visible {
 
   .footer-alert .lead-form {
     max-width: 680px;
+    margin-top: 16px;
+  }
+
+  .footer-alert .lead-form-fields {
     grid-template-columns: minmax(0, 1fr) 220px;
     align-items: stretch;
-    margin-top: 16px;
   }
 
   .footer-alert .lead-form label {
@@ -2732,6 +2735,15 @@ h3 {
   gap: 16px;
 }
 
+.lead-form-fields {
+  display: grid;
+  gap: inherit;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .form-honeypot {
   position: absolute;
   left: -10000px;
@@ -2764,9 +2776,9 @@ h3 {
   color: var(--brand-red);
 }
 
-.form-shell .lead-form > .button.primary,
-.contact-page-grid .lead-form > .button.primary,
-.stud-inquiry-shell .lead-form > .button.primary {
+.form-shell .lead-form-fields > .button.primary,
+.contact-page-grid .lead-form-fields > .button.primary,
+.stud-inquiry-shell .lead-form-fields > .button.primary {
   justify-self: start;
   min-width: min(280px, 100%);
 }
@@ -5739,9 +5751,9 @@ summary {
     grid-template-columns: 1fr;
   }
 
-  .form-shell .lead-form > .button.primary,
-  .contact-page-grid .lead-form > .button.primary,
-  .stud-inquiry-shell .lead-form > .button.primary {
+  .form-shell .lead-form-fields > .button.primary,
+  .contact-page-grid .lead-form-fields > .button.primary,
+  .stud-inquiry-shell .lead-form-fields > .button.primary {
     width: 100%;
   }
 
