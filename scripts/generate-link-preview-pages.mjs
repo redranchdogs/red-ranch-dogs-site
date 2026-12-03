@@ -10,11 +10,19 @@ const root = process.cwd();
 const dist = path.join(root, "dist");
 const template = fs.readFileSync(path.join(dist, "index.html"), "utf8");
 const sitemap = fs.readFileSync(path.join(root, "public/sitemap.xml"), "utf8");
-const sitemapRoutes = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => new URL(url).pathname);
-const routes = [...sitemapRoutes, "/previous-litters", "/stud-services/our-studs"];
+const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+const sitemapUrlsByPath = new Map(sitemapUrls.map((url) => [new URL(url).pathname, url]));
+if (!sitemapUrls.length || sitemapUrlsByPath.size !== sitemapUrls.length) {
+  throw new Error("Prerendering requires a non-empty sitemap with unique paths.");
+}
+const routes = [...new Set([...sitemapUrlsByPath.keys(), "/previous-litters", "/stud-services/our-studs"])];
 // The host also serves index.html for unresolved paths. Keep that body empty.
 // Forms and the live waitlist continue initializing only in the browser.
 const clientOnly = new Set(["/", "/apply", "/contact", "/guardian-program/application", "/process/waitlist"]);
+const rootPlaceholder = '<div id="root"></div>';
+if (!template.includes(rootPlaceholder) || !template.includes("</head>")) {
+  throw new Error("The built HTML is missing the prerender mount or head.");
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -64,6 +72,10 @@ try {
   for (const route of routes) {
     const meta = metadataForRoute(route);
     if (!meta.canonical || !meta.title || !meta.description) throw new Error(`Missing public metadata for ${route}`);
+    const sitemapUrl = sitemapUrlsByPath.get(route);
+    if (sitemapUrl && meta.canonical !== sitemapUrl) {
+      throw new Error(`Sitemap URL ${sitemapUrl} has a different canonical: ${meta.canonical}`);
+    }
     let html = baseHtml.replace("</head>", () => `  ${headFor(meta)}\n  </head>`);
     if (!clientOnly.has(route)) {
       const page = React.createElement(
@@ -73,7 +85,7 @@ try {
         React.createElement(Analytics)
       );
       const body = renderToString(page);
-      html = html.replace('<div id="root"></div>', () => `<div id="root" data-rendered-path="${escapeHtml(route)}">${body}</div>`);
+      html = html.replace(rootPlaceholder, () => `<div id="root" data-rendered-path="${escapeHtml(route)}">${body}</div>`);
     }
     const directory = path.join(dist, route);
     fs.mkdirSync(directory, { recursive: true });

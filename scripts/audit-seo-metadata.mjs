@@ -11,6 +11,7 @@ const port = Number(process.env.SEO_QA_PORT || 5199);
 const baseUrl = `http://127.0.0.1:${port}`;
 const blockers = [];
 const warnings = [];
+const clientOnlyRoutes = new Set(["/", "/apply", "/contact", "/guardian-program/application", "/process/waitlist"]);
 
 function normalizePathname(value) {
   if (!value) return "/";
@@ -60,6 +61,7 @@ async function launchBrowser() {
 async function auditRoute(page, route) {
   const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 20000 });
   const status = response?.status() || 0;
+  const rawHtml = response?.ok() ? await response.text() : "";
 
   const metadata = await page.evaluate(() => {
     const meta = (selector) => document.querySelector(selector)?.getAttribute("content")?.trim() || "";
@@ -74,6 +76,7 @@ async function auditRoute(page, route) {
     return {
       canonical,
       description: meta('meta[name="description"]'),
+      disabledFormCount: document.querySelectorAll(".lead-form-fields:disabled").length,
       h1s,
       jsonLdCount: jsonLd.length,
       ogDescription: meta('meta[property="og:description"]'),
@@ -93,6 +96,20 @@ async function auditRoute(page, route) {
   const routeWarnings = [];
 
   if (status >= 400 || status === 0) routeBlockers.push(`HTTP status ${status || "unknown"}`);
+  const staticCanonical = [...rawHtml.matchAll(/<link rel="canonical" href="([^"]+)"/g)];
+  if (staticCanonical.length !== 1 || staticCanonical[0][1] !== `https://www.redranchdogs.com${route}`) {
+    routeBlockers.push("The HTML response must contain exactly one self-referencing canonical URL");
+  }
+  if (!clientOnlyRoutes.has(route)) {
+    const headingCount = [...rawHtml.matchAll(/<h1[\s>]/g)].length;
+    if (headingCount !== 1) routeBlockers.push(`Expected one H1 before JavaScript, found ${headingCount}`);
+  }
+  for (const [, attributes, body] of rawHtml.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/g)) {
+    if (!attributes.includes('method="post"') || !body.includes('<fieldset class="lead-form-fields" disabled="">')) {
+      routeBlockers.push("A form can accept or submit user data before its JavaScript handler is available");
+    }
+  }
+  if (metadata.disabledFormCount) routeBlockers.push("A form remained disabled after JavaScript initialized");
   if (!metadata.title) routeBlockers.push("Missing document title");
   if (!metadata.description) routeBlockers.push("Missing meta description");
   if (metadata.description && (metadata.description.length < 45 || metadata.description.length > 170)) {
@@ -147,6 +164,11 @@ try {
   await waitForPreview();
   browser = await launchBrowser();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.route("**/*", (route) => {
+    const request = route.request();
+    const localRead = new URL(request.url()).origin === baseUrl && ["GET", "HEAD"].includes(request.method());
+    return localRead ? route.continue() : route.abort();
+  });
   const page = await context.newPage();
 
   for (const route of routes) {
