@@ -2,6 +2,8 @@ import { ArrowRight, CirclePlay } from "lucide-react";
 import { litterPuppyStatus } from "./litterPuppyStatus.js";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
 
+const availablePhotoSizes = "(max-width: 760px) calc(100vw - 24px), (max-width: 1076px) calc((100vw - 58px) / 2), 509px";
+
 // Presentation only. All photos, facts, destinations, and video validation
 // remain with the existing PuppyCard source-of-truth flow.
 export default function PuppyListingCard({
@@ -13,11 +15,16 @@ export default function PuppyListingCard({
   const showLitterFacts = variant !== "litter";
   const NameHeading = variant === "available" ? "h3" : "h2";
   const variantClass = variant === "available" ? "available-puppy-card" : variant === "litter" ? "litter-puppy-card" : "breed-puppy-card";
+  const webp = variant === "available" && puppy.listingPhotoWebp;
+  const { width, height } = puppy.listingPhotoSize || {};
+  // A resized source may round differently. Preserve the original framing before and after decode.
+  const photoRatio = webp ? { aspectRatio: `${width} / ${height}` } : undefined;
+  const portrait = photo && <img src={photo} alt={`${puppy.name} - ${breed}`} width={width} height={height} loading={photoLoading} style={photoRatio} />;
   return (
     <article className={`puppy-listing-card ${variantClass} litter-puppy-profile is-${tone}`}>
       <figure className="litter-puppy-portrait">
         <PuppyStatusBar status={puppy.status} />
-        {photo ? <img src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize} loading={photoLoading} /> : (
+        {webp ? <picture><source type="image/webp" srcSet={webp} sizes={availablePhotoSizes} />{portrait}</picture> : portrait || (
           <div className="litter-puppy-photo-placeholder" role="img" aria-label={`${puppy.name} puppy photo coming soon`}>Photo coming soon</div>
         )}
       </figure>

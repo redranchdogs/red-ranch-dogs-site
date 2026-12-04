@@ -1,26 +1,45 @@
 import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, statSync } from "node:fs";
 import sharp from "sharp";
 import retiredLitterMedia, { retiredLitterMediaPath } from "./api/retired-litter-media.js";
 import { resolveImageUrl } from "./src/imageVersions.js";
 import { litterCardPhoto } from "./src/litterCardAvailability.js";
 
+async function availabilityWebpVariants(file, width) {
+  const maxWidth = Math.min(width, 1024);
+  const widths = maxWidth > 512 ? [512, maxWidth] : [maxWidth];
+  const originalBytes = statSync(file).size;
+  const variants = await Promise.all(widths.map(async (candidateWidth) => ({
+    width: candidateWidth,
+    source: await sharp(file).autoOrient().resize(candidateWidth).webp({ quality: 80 }).toBuffer()
+  })));
+  // Publish candidates only when each saves bytes compared with the original.
+  return variants.every(({ source }) => source.length < originalBytes) ? variants : [];
+}
+
 // Read photo headers in Vite so the listing pages can reserve each image's actual space.
 function listingPhotoSizes() {
   const dataFile = (name) => fileURLToPath(new URL(`./src/data/${name}.json`, import.meta.url));
+  const puppyFile = dataFile("puppies");
   const imageRoot = new URL("./public/images/", import.meta.url);
   const sources = new Map([
-    [dataFile("puppies"), (record) => record.mainPhoto || record.image],
+    [puppyFile, (record) => record.mainPhoto || record.image],
     [dataFile("litters"), litterCardPhoto],
     [dataFile("parents"), (record) => record.mainPhoto]
   ]);
+  let building = false;
+  const emitted = new Set();
 
   return {
     name: "listing-photo-sizes",
     enforce: "pre",
+    configResolved(config) { building = config.command === "build"; },
+    buildStart() { emitted.clear(); },
     async transform(code, id) {
-      const photoFor = sources.get(id.split("?")[0]);
+      const dataPath = id.split("?")[0];
+      const photoFor = sources.get(dataPath);
       if (!photoFor) return;
 
       const records = await Promise.all(JSON.parse(code).map(async (record) => {
@@ -32,13 +51,26 @@ function listingPhotoSizes() {
 
         const file = fileURLToPath(image);
         this.addWatchFile(file);
-        try {
-          const { autoOrient: { width, height } } = await sharp(file).metadata();
-          return { ...record, listingPhotoSize: { width, height } };
-        } catch {
-          // The existing image fallback still handles assets with no readable size.
-          return record;
-        }
+        const metadata = await sharp(file).metadata().catch(() => null);
+        // The existing image fallback handles assets with no readable size.
+        if (!metadata?.autoOrient) return record;
+        const { format, pages, autoOrient: { width, height } } = metadata;
+        const sizedRecord = { ...record, listingPhotoSize: { width, height } };
+        if (!building || dataPath !== puppyFile || String(record.status).trim().toLowerCase() !== "available"
+          || !["jpeg", "png"].includes(format) || pages > 1) return sizedRecord;
+
+        const variants = await availabilityWebpVariants(file, width).catch(() => []);
+        if (!variants.length) return sizedRecord;
+        const listingPhotoWebp = variants.map(({ source, width }) => {
+          const hash = createHash("sha256").update(source).digest("hex").slice(0, 16);
+          const fileName = `assets/availability-${hash}.webp`;
+          if (!emitted.has(fileName)) {
+            this.emitFile({ type: "asset", fileName, source });
+            emitted.add(fileName);
+          }
+          return `/${fileName} ${width}w`;
+        }).join(", ");
+        return { ...sizedRecord, listingPhotoWebp };
       }));
       return { code: JSON.stringify(records), map: null };
     }
