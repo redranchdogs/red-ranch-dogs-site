@@ -1513,7 +1513,7 @@ function Header({ open, setOpen }) {
         <span />
       </button>
       <Link href="/" className="premium-logo-link" onClick={closeMenu}>
-        <img src={brand.logo} alt="Red Ranch Dogs" />
+        <img src={brand.logo} alt="Red Ranch Dogs" width={900} height={520} />
       </Link>
       <nav className="premium-desktop-nav" aria-label="Primary navigation">
         {primaryNav.map((item) => (
@@ -4996,6 +4996,8 @@ function AvailablePuppyBrowser({ puppies }) {
     };
   });
   const firstPuppyWithPhoto = litterGroups.flatMap((group) => group.puppies).find((puppy) => puppy.mainPhoto || puppy.image);
+  // The first two portraits can share the initial viewport in the desktop grid.
+  const firstRowSecondPuppy = window.matchMedia("(min-width: 761px)").matches ? litterGroups[0]?.puppies[1] : undefined;
 
   useEffect(() => {
     const syncSelection = () => setSelectedBreedSlug(litterBrowserSlugFromUrl());
@@ -5054,7 +5056,7 @@ function AvailablePuppyBrowser({ puppies }) {
                       key={puppy.slug || puppy.name}
                       puppy={puppy}
                       variant="available"
-                      photoLoading={puppy === firstPuppyWithPhoto ? "eager" : "lazy"}
+                      photoLoading={puppy === firstPuppyWithPhoto || puppy === firstRowSecondPuppy ? "eager" : "lazy"}
                     />
                   ))}
                 </div>

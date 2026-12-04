@@ -74,6 +74,9 @@ async function checkCard(page, puppy, width) {
   const image = puppy.mainPhoto || puppy.image;
   if (image) {
     const img = card.locator(".litter-puppy-portrait img");
+    for (const dimension of ["width", "height"]) {
+      assert.match(await img.getAttribute(dimension) || "", /^[1-9]\d*$/, `${puppy.slug}: reserve portrait ${dimension}`);
+    }
     await img.scrollIntoViewIfNeeded();
     await img.evaluate(async (el) => {
       el.loading = "eager";
@@ -95,7 +98,11 @@ async function checkCard(page, puppy, width) {
   const text = await card.innerText();
   for (const fact of [puppy.breed || "Breed to be announced", puppy.gender || puppy.sex || "To be announced", puppy.estimatedAdultWeight || puppy.size || "Estimate to be announced", puppy.litter || puppy.litterName || "Litter to be announced", puppy.goHomeDate || puppy.goHome || "Go-home timing to be announced", puppy.collarColor, puppy.price, puppy.availabilityNote].filter(Boolean)) assert(text.includes(fact), `${puppy.slug}: preserve ${fact}`);
   const note = puppy.personalityNote || puppy.description || "";
-  if (note && !/personality notes (will|are)/i.test(note)) assert(text.includes(note));
+  assert.deepEqual(await card.locator(".puppy-listing-notes p").allTextContents(), [
+    note && !/personality notes (will|are)/i.test(note) && note,
+    puppy.availabilityNote
+  ].filter(Boolean), `${puppy.slug}: preserve exact listing notes and claims`);
+  assert.deepEqual(await card.locator(".litter-puppy-price").allTextContents(), puppy.price ? [`Price: ${puppy.price}`] : [], `${puppy.slug}: preserve exact price`);
   const primary = card.locator(".litter-puppy-primary");
   assert.equal(await card.getByRole("heading", { level: 3 }).getByRole("link", { name: puppy.name, exact: true }).getAttribute("href"), `/puppies/${puppy.slug}`);
   assert.equal((await primary.innerText()).toLowerCase(), `apply for ${puppy.name}`.toLowerCase());
@@ -162,6 +169,7 @@ try {
       const fixtureLitters = JSON.parse(before[1]);
       if (scenario === "long-and-missing") {
         Object.assign(fixturePuppy, { name: "A puppy with a very long name for responsive layout", mainPhoto: "", image: "", collarColor: "A long descriptive collar color", goHomeDate: "Timing to be confirmed with the family after the next update", youtube_video_url: "https://example.com/not-approved" });
+        fixturePuppy.personalityNote = "Fixture only: preserve the health and genetic testing wording exactly.";
         for (const [slug, overrides] of [
           ["hidden-puppy", { visibility: "hidden" }],
           ["private-puppy", { visibility: "private" }],
