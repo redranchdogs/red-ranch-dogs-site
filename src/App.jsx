@@ -5155,6 +5155,11 @@ function AvailablePuppiesPage() {
   );
 }
 
+function firstLitterBrowserBreedSlug(litters) {
+  return litterBrowserBreeds.find((breed) => litters.some((litter) => litter.breedSlug === breed.slug))?.slug
+    || litterBrowserBreeds[0].slug;
+}
+
 function litterBrowserSlugFromUrl(defaultSlug = litterBrowserBreeds[0].slug) {
   const requested = new window.URLSearchParams(window.location.search).get("breed");
   return litterBrowserBreeds.some((breed) => breed.slug === requested)
@@ -5249,7 +5254,9 @@ function LitterBrowserEmptyState({ mode, breed, allCurrentEmpty = false }) {
 
 function LitterBrowser({ mode }) {
   const litters = mode === "current" ? currentLitterProfiles : plannedLitterProfiles;
-  const [selectedBreedSlug, setSelectedBreedSlug] = useState(() => litterBrowserSlugFromUrl());
+  // No breed query: upcoming opens on the first tab that has litters. Query params still win.
+  const defaultBreedSlug = mode === "upcoming" ? firstLitterBrowserBreedSlug(litters) : litterBrowserBreeds[0].slug;
+  const [selectedBreedSlug, setSelectedBreedSlug] = useState(() => litterBrowserSlugFromUrl(defaultBreedSlug));
   const tabRefs = useRef([]);
   const selectedBreed = litterBrowserBreeds.find((breed) => breed.slug === selectedBreedSlug) || litterBrowserBreeds[0];
   const selectedLitters = litters.filter((litter) => litter.breedSlug === selectedBreed.slug).map((litter) => ({
@@ -5265,10 +5272,10 @@ function LitterBrowser({ mode }) {
     : "";
 
   useEffect(() => {
-    const syncSelection = () => setSelectedBreedSlug(litterBrowserSlugFromUrl());
+    const syncSelection = () => setSelectedBreedSlug(litterBrowserSlugFromUrl(defaultBreedSlug));
     window.addEventListener("popstate", syncSelection);
     return () => window.removeEventListener("popstate", syncSelection);
-  }, []);
+  }, [defaultBreedSlug]);
 
   const selectBreed = (slug, { focus = false } = {}) => {
     if (slug === selectedBreedSlug) return;
