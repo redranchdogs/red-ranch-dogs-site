@@ -14,7 +14,7 @@
     "check:buyer-flow": "node scripts/check-buyer-flow.mjs",
     "check:upcoming-order": "node scripts/test-upcoming-litter-order.mjs",
     "check:form-contract": "node scripts/check-form-contract.mjs",
-    "check:ga4": "node scripts/check-ga4-contract.mjs",
+    "check:ga4": "node --test scripts/test-mobile-conversion.mjs && node scripts/check-ga4-contract.mjs",
     "check:application-journey": "node scripts/check-application-journey.mjs",
     "check:public-routes": "node scripts/smoke-public-routes.mjs",
     "check:jsonld": "node scripts/check-jsonld.mjs",

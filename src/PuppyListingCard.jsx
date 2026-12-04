@@ -17,7 +17,7 @@ export default function PuppyListingCard({
     <article className={`puppy-listing-card ${variantClass} litter-puppy-profile is-${tone}`}>
       <figure className="litter-puppy-portrait">
         <PuppyStatusBar status={puppy.status} />
-        {photo ? <img src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize} loading={photoLoading} /> : (
+        {photo ? <img src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize} loading={photoLoading} decoding={photoLoading === "eager" ? "auto" : "async"} {...(photoLoading === "eager" ? {} : { fetchpriority: "low" })} /> : (
           <div className="litter-puppy-photo-placeholder" role="img" aria-label={`${puppy.name} puppy photo coming soon`}>Photo coming soon</div>
         )}
       </figure>

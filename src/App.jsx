@@ -12,6 +12,8 @@ import { containTabFocus } from "./focus.js";
 import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
 import { listsAvailablePuppies, litterCardAvailability, litterCardPhoto, litterCardPrice } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
+import { availableListingSummary } from "./availableListingSummary.js";
+import { claimFormStart, resetFormStarts } from "./formStart.js";
 import { trackGa4Event, trackGa4PageView } from "./ga4.js";
 import { submitFormPayload } from "./formSubmission.js";
 import {
@@ -1582,13 +1584,14 @@ function Layout({ children }) {
   );
 }
 
-function PageHero({ eyebrow, title, copy, image = null, imageAlt, actions, className = "" }) {
+function PageHero({ eyebrow, title, copy, note, image = null, imageAlt, actions, className = "" }) {
   return (
     <section className={`page-hero ${image ? "with-image" : "text-only"} ${className}`.trim()}>
       <div className="hero-copy">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
         {copy && <p className="lead">{copy}</p>}
+        {note && <p className="lead">{note}</p>}
         {actions && <div className="actions">{actions}</div>}
       </div>
       {image && (
@@ -2211,6 +2214,42 @@ function StickyMobileCta({
     <div className={`sticky-mobile-cta ${visible ? "visible" : ""}`} inert={visible ? undefined : ""}>
       <StickyMobileCtaLink href={primaryHref} className="button primary">{primaryLabel}</StickyMobileCtaLink>
       <StickyMobileCtaLink href={secondaryHref} className="button secondary">{secondaryLabel}</StickyMobileCtaLink>
+    </div>
+  );
+}
+
+function StickyApplyBar({ href = "/apply", label = "Apply" }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const updateVisibility = () => {
+      const hero = document.querySelector(".page-hero");
+      const heroGone = hero ? hero.getBoundingClientRect().bottom < 8 : window.scrollY > 320;
+      const footer = document.querySelector(".premium-footer");
+      const footerEntered = footer ? footer.getBoundingClientRect().top < window.innerHeight - 4 : false;
+      const barZoneTop = window.innerHeight - 96;
+      const blocked = footerEntered || [...document.querySelectorAll("form, .image-gallery, .litter-gallery-section, .puppy-weekly-photo-section, .cookie-banner, [data-cookie-consent], .consent-banner")].some((node) => {
+        if (footer?.contains(node)) return false;
+        const rect = node.getBoundingClientRect();
+        return rect.bottom > barZoneTop && rect.top < window.innerHeight;
+      });
+      setVisible(heroGone && !blocked);
+    };
+
+    updateVisibility();
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    window.addEventListener("resize", updateVisibility);
+    window.addEventListener("pageshow", updateVisibility);
+    return () => {
+      window.removeEventListener("scroll", updateVisibility);
+      window.removeEventListener("resize", updateVisibility);
+      window.removeEventListener("pageshow", updateVisibility);
+    };
+  }, []);
+
+  return (
+    <div className={`sticky-mobile-cta ${visible ? "visible" : ""}`} inert={visible ? undefined : ""}>
+      <Link href={href} className="button primary">{label}</Link>
     </div>
   );
 }
@@ -3133,12 +3172,13 @@ function SmartEmptyState({ eyebrow = "Update", title, copy, steps = [], primaryH
   );
 }
 
-function BuyerPageTemplate({ eyebrow, title, copy, actions, image, children, cta, heroClassName = "compact-page-hero buyer-page-hero" }) {
+function BuyerPageTemplate({ eyebrow, title, copy, note, actions, image, children, cta, heroClassName = "compact-page-hero buyer-page-hero", showMobileApply = false }) {
   return (
     <Layout>
-      <PageHero eyebrow={eyebrow} title={title} copy={copy} image={image} actions={actions} className={heroClassName} />
+      <PageHero eyebrow={eyebrow} title={title} copy={copy} note={note} image={image} actions={actions} className={heroClassName} />
       {children}
       {cta && <CTASection {...cta} />}
+      {showMobileApply && <StickyApplyBar />}
     </Layout>
   );
 }
@@ -4990,6 +5030,7 @@ function AvailablePuppyBrowser({ puppies }) {
     const puppies = selectedPuppies.filter((puppy) => puppy.litterSlug === slug);
     return {
       id: `available-${slug}`,
+      slug,
       name: litter?.name || puppies[0].litter || "Puppies",
       goHome: litter?.goHomeDate || litter?.goHome,
       puppies
@@ -5037,12 +5078,15 @@ function AvailablePuppyBrowser({ puppies }) {
           <>
             <nav className="available-litter-jumps" aria-labelledby="available-litter-jump-title">
               <h2 id="available-litter-jump-title">Jump to a litter</h2>
-              {litterGroups.map(({ id, name, goHome, puppies: groupPuppies }) => (
-                <a href={`#${id}`} key={id}>
-                  <strong>{name}</strong>
-                  <span>{groupPuppies.length} available</span>
-                  {goHome && <small>Go home {goHome}</small>}
-                </a>
+              {litterGroups.map(({ id, slug, name, goHome, puppies: groupPuppies }) => (
+                <div key={id}>
+                  <a href={`#${id}`}>
+                    <strong>{name}</strong>
+                    <span>{groupPuppies.length} available</span>
+                    {goHome && <small>Go home {goHome}</small>}
+                  </a>
+                  <Link href={`/apply?litter=${encodeURIComponent(slug)}`} className="button primary">Apply</Link>
+                </div>
               ))}
             </nav>
             {litterGroups.map(({ id, name, puppies: groupPuppies }) => (
@@ -5120,6 +5164,8 @@ function AvailablePuppyEmptyHub() {
   );
 }
 
+const listingApplyAction = <Link href="/apply" className="button primary">Apply</Link>;
+
 function AvailablePuppiesPage() {
   const fixturePuppy = import.meta.env.DEV && new window.URLSearchParams(window.location.search).get("fixture") === "populated"
     ? publicPuppyProfiles.find((puppy) => puppy.name === "Ridge")
@@ -5132,13 +5178,17 @@ function AvailablePuppiesPage() {
     personalityNote: "Illustrative local fixture for layout verification only.",
     status: "Available"
   }] : listedAvailablePuppies();
+  const listingSummary = fixturePuppy ? "" : availableListingSummary(availableNow, litterProfileBySlug);
 
   return (
     <BuyerPageTemplate
       eyebrow="Available Puppies"
       title="Find Your Puppy"
       copy={availableNow.length ? "These puppies are looking for their families now. Browse puppies currently open for reservation." : "Start with current availability, growing litters, or upcoming pairings."}
+      note={listingSummary}
+      actions={availableNow.length ? listingApplyAction : null}
       heroClassName="compact-page-hero buyer-page-hero litter-browser-hero puppy-finder-hero"
+      showMobileApply={availableNow.length > 0}
     >
       <AvailablePuppyBrowser puppies={availableNow} />
       {availableNow.length > 0 && (
@@ -5340,7 +5390,7 @@ function LitterBrowser({ mode }) {
 
 function CurrentLittersPage() {
   return (
-    <BuyerPageTemplate eyebrow="Puppies" title="Current Litters" copy={currentLitterProfiles.length ? "See current litters by breed, including timing and availability." : "No current litters are posted at the moment. Explore upcoming pairings by breed."} heroClassName="compact-page-hero buyer-page-hero litter-browser-hero">
+    <BuyerPageTemplate eyebrow="Puppies" title="Current Litters" copy={currentLitterProfiles.length ? "See current litters by breed, including timing and availability." : "No current litters are posted at the moment. Explore upcoming pairings by breed."} actions={listingApplyAction} heroClassName="compact-page-hero buyer-page-hero litter-browser-hero" showMobileApply>
       <LitterBrowser mode="current" />
     </BuyerPageTemplate>
   );
@@ -5348,7 +5398,7 @@ function CurrentLittersPage() {
 
 function UpcomingLittersPage() {
   return (
-    <BuyerPageTemplate eyebrow="Puppies" title="Upcoming Litters" copy="See planned pairings and timing by breed." heroClassName="compact-page-hero buyer-page-hero litter-browser-hero">
+    <BuyerPageTemplate eyebrow="Puppies" title="Upcoming Litters" copy="See planned pairings and timing by breed." actions={listingApplyAction} heroClassName="compact-page-hero buyer-page-hero litter-browser-hero" showMobileApply>
       <LitterBrowser mode="upcoming" />
     </BuyerPageTemplate>
   );
@@ -6366,13 +6416,12 @@ function ApplicationPage() {
         <PageHero
           eyebrow="Application & Waitlist"
           title="Puppy Application"
-          copy="Tell us what you are looking for. You can apply without choosing a specific litter."
           className="application-page-hero"
         />
       )}
-      <section className="form-shell" id="application-form">
+      <section className="form-shell application-form-shell" id="application-form">
         <p>An application does not hold a puppy. We’ll confirm availability and go over the next steps with you before requesting a non-refundable $500 deposit.</p>
-        <LeadForm formType="application" title="Application details" applicationInterest={interest} />
+        <LeadForm compact formType="application" title="Application details" applicationInterest={interest} />
       </section>
     </Layout>
   );
@@ -7112,14 +7161,16 @@ function validateLeadPayload(formType, payload) {
     const missingLabels = missingFields.map(([, label]) => label);
     return {
       fieldName: missingFields[0][0],
-      message: `Please add ${formatList(missingLabels)} before submitting.`
+      message: `Please add ${formatList(missingLabels)} before submitting.`,
+      missingLabels
     };
   }
 
   if (payload.email && !isValidEmail(payload.email)) {
     return {
       fieldName: "email",
-      message: "Please enter a valid email address before submitting."
+      message: "Please enter a valid email address before submitting.",
+      missingLabels: ["a valid email address"]
     };
   }
 
@@ -7364,30 +7415,57 @@ function OptionalMark() {
   return <span className="optional-mark">Optional</span>;
 }
 
+function applicationOptionalStartsOpen(applicationInterest) {
+  if (!applicationInterest || applicationInterest.type === "breed") return false;
+  return Boolean(String(applicationInterest.label || "").trim());
+}
+
+function optionalFieldHasValue(field) {
+  if (!field?.name) return false;
+  if (field.type === "checkbox" || field.type === "radio") return field.checked;
+  return Boolean(String(field.value || "").trim());
+}
+
+function ApplicationOptionalDetails({ startOpen = false, children }) {
+  const [open, setOpen] = useState(startOpen);
+  const detailsRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const details = detailsRef.current;
+    if (!details) return;
+    const hasValue = [...details.querySelectorAll("input, select, textarea")].some(optionalFieldHasValue);
+    if (hasValue) setOpen(true);
+  }, []);
+
+  return (
+    <details
+      className="application-optional-details"
+      ref={detailsRef}
+      open={open}
+      onToggle={(event) => {
+        const nextOpen = event.currentTarget.open;
+        setOpen((current) => (current === nextOpen ? current : nextOpen));
+      }}
+    >
+      <summary>Add more details (optional)</summary>
+      <div
+        className="application-optional-fields"
+        onChange={(event) => {
+          if (optionalFieldHasValue(event.target)) setOpen(true);
+        }}
+      >
+        {children}
+      </div>
+    </details>
+  );
+}
+
 function ApplicationFields({ applicationInterest = null }) {
   const specificInterestDefault = applicationInterest?.label || "";
   const breedInterestDefault = [applicationInterest?.breed].filter(Boolean);
 
   return (
     <div className="application-form-sections">
-      <div className="application-form-note">
-        {applicationInterest ? (
-          <p className="application-interest-confirmation">
-            Starting with: <strong>{applicationInterest.type === "breed" ? applicationInterest.breed : specificInterestDefault}</strong>. You can edit this below.
-          </p>
-        ) : (
-          <>
-            <p>You do not need to choose a puppy or litter before applying.</p>
-            <div className="application-form-links" aria-label="Helpful application links">
-              <Link href="/process/pricing">Pricing</Link>
-              <Link href="/process/how-it-works">How it works</Link>
-              <Link href="/puppy-guide">Puppy Guide</Link>
-            <Link href="/process/faq">FAQ</Link>
-            </div>
-          </>
-        )}
-      </div>
-
       <section className="form-section">
         <div className="form-section-heading">
           <p className="eyebrow">Step 1</p>
@@ -7414,6 +7492,24 @@ function ApplicationFields({ applicationInterest = null }) {
         </div>
       </section>
 
+      <div className="application-form-note">
+        {applicationInterest ? (
+          <p className="application-interest-confirmation">
+            Starting with: <strong>{applicationInterest.type === "breed" ? applicationInterest.breed : specificInterestDefault}</strong>. You can edit this below.
+          </p>
+        ) : (
+          <>
+            <p>You do not need to choose a puppy or litter before applying.</p>
+            <div className="application-form-links" aria-label="Helpful application links">
+              <Link href="/process/pricing">Pricing</Link>
+              <Link href="/process/how-it-works">How it works</Link>
+              <Link href="/puppy-guide">Puppy Guide</Link>
+              <Link href="/process/faq">FAQ</Link>
+            </div>
+          </>
+        )}
+      </div>
+
       <section className="form-section">
         <div className="form-section-heading">
           <p className="eyebrow">Step 2</p>
@@ -7428,6 +7524,9 @@ function ApplicationFields({ applicationInterest = null }) {
             required
             defaultValues={breedInterestDefault}
           />
+        </div>
+        <ApplicationOptionalDetails startOpen={applicationOptionalStartsOpen(applicationInterest)}>
+          <div className="field-grid">
           <label>
             <span className="field-label">Gender preference <OptionalMark /></span>
             <select name="genderPreference" defaultValue="" aria-label="Gender preference">
@@ -7472,16 +7571,13 @@ function ApplicationFields({ applicationInterest = null }) {
               <span>I am also open to a similar puppy or future litter.</span>
             </label>
           )}
-        </div>
-      </section>
-
-      <section className="form-section">
-        <div className="form-section-heading">
-          <p className="eyebrow">Step 3</p>
-          <h3>Fit and Logistics</h3>
-          <p>These optional details help us recommend the clearest next step.</p>
-        </div>
-        <div className="field-grid">
+          </div>
+          <div className="form-section-heading">
+            <p className="eyebrow">Optional</p>
+            <h3>Fit and Logistics</h3>
+            <p>These optional details help us recommend the clearest next step.</p>
+          </div>
+          <div className="field-grid">
           <label>
             <span className="field-label">What best describes your home? <OptionalMark /></span>
             <select name="homeDescription" defaultValue="" aria-label="What best describes your home?">
@@ -7506,16 +7602,6 @@ function ApplicationFields({ applicationInterest = null }) {
               <option>Not sure yet</option>
             </select>
           </label>
-        </div>
-      </section>
-
-      <section className="form-section">
-        <div className="form-section-heading">
-          <p className="eyebrow">Step 4</p>
-          <h3>Review and Send</h3>
-          <p>Add an optional note, then confirm the required agreement and signature.</p>
-        </div>
-        <div className="field-grid">
           <label className="full">
             <span className="field-label">Anything else you want us to know? <OptionalMark /></span>
             <textarea name="message" rows="3" placeholder="Questions, personality preferences, timing notes, or anything helpful." />
@@ -7533,6 +7619,17 @@ function ApplicationFields({ applicationInterest = null }) {
               <option>Other</option>
             </select>
           </label>
+          </div>
+        </ApplicationOptionalDetails>
+      </section>
+
+      <section className="form-section">
+        <div className="form-section-heading">
+          <p className="eyebrow">Step 4</p>
+          <h3>Review and Send</h3>
+          <p>Confirm the required agreement and signature.</p>
+        </div>
+        <div className="field-grid">
           <label className="checkbox-line full">
             <input name="processAgreement" type="checkbox" value="Understands process, pricing, deposit policy, and spay/neuter agreement" required />
             <span>I understand the Red Ranch Dogs process, pricing, deposit policy, and spay/neuter agreement.</span>
@@ -7908,7 +8005,6 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   const [status, setStatus] = useState("");
   const [statusType, setStatusType] = useState("");
   const [busy, setBusy] = useState(false);
-  const [started, setStarted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const pendingSubmissionId = useRef("");
   const submissionInFlight = useRef(false);
@@ -7917,6 +8013,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   const statusId = useId();
   const formRef = useRef(null);
   const [invalidField, setInvalidField] = useState("");
+  const [missingSummary, setMissingSummary] = useState([]);
 
   useLayoutEffect(() => {
     if (status && focusStatus.current) {
@@ -7954,11 +8051,11 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   }
 
   function onFormFocusCapture() {
-    if (started) return;
-    setStarted(true);
+    const pagePath = compactPath(location.pathname);
+    if (!claimFormStart(formType, pagePath)) return;
     trackSiteEvent("form_start", {
       formType,
-      path: compactPath(location.pathname)
+      path: pagePath
     });
   }
 
@@ -7967,6 +8064,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     if (submissionInFlight.current || submitted) return;
     const formElement = event.currentTarget;
     setInvalidField("");
+    setMissingSummary([]);
     const successMessage = formSuccessMessages[formType];
     updateStatus("", "");
     const form = new FormData(formElement);
@@ -7994,6 +8092,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     const validationError = validateLeadPayload(formType, payload);
     if (validationError) {
       trackSiteEvent("form_validation_error", eventContext);
+      setMissingSummary(validationError.missingLabels || []);
       setInvalidField(validationError.fieldName);
       const field = formElement.elements[validationError.fieldName];
       (field?.length ? field[0] : field)?.focus?.();
@@ -8049,9 +8148,11 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       className={`lead-form ${compact ? "compact" : ""}`}
       data-form-type={formType}
       ref={formRef}
+      noValidate={applicationFields || undefined}
       onChange={(event) => {
         if (event.target.name === invalidField) {
           setInvalidField("");
+          setMissingSummary([]);
           updateStatus("", "");
         }
       }}
@@ -8114,6 +8215,14 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
           <CheckCircle2 size={18} aria-hidden="true" />
           <span>{nextStepNote}</span>
         </p>
+      )}
+      {!submitted && missingSummary.length > 0 && (
+        <div className="form-status error form-error-summary" role="alert">
+          <p>Please add:</p>
+          <ul>
+            {missingSummary.map((label) => <li key={label}>{label}</li>)}
+          </ul>
+        </div>
       )}
       {!submitted && <button className="button primary" disabled={busy} type="submit">
         {busy ? "Sending..." : submitLabel} <Send size={16} />
@@ -8309,6 +8418,7 @@ export default function App() {
   useEffect(() => {
     if (clientRedirects[path]) return;
     applySeo(path);
+    resetFormStarts();
     trackGa4PageView(path);
   }, [path]);
 

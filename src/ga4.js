@@ -1,3 +1,5 @@
+import { ga4PageLocation } from "./ga4Location.js";
+
 const GA_MEASUREMENT_ID = String(import.meta.env.VITE_GA_MEASUREMENT_ID || "").trim();
 const GA_DEBUG_MODE = String(import.meta.env.VITE_GA_DEBUG_MODE || "").trim().toLowerCase() === "true";
 
@@ -95,8 +97,11 @@ export function initGa4() {
 export function trackGa4PageView(path) {
   if (!initGa4()) return;
 
-  const pagePath = normalizedPath(path || window.location.pathname);
-  const pageLocation = `${window.location.origin}${pagePath}`;
+  const { page_path: pagePath, page_location: pageLocation } = ga4PageLocation({
+    origin: window.location.origin,
+    pathname: path || window.location.pathname,
+    search: window.location.search
+  });
   const pageTitle = document.title || "Red Ranch Dogs";
   const pageViewKey = `${pagePath}|${pageTitle}`;
 

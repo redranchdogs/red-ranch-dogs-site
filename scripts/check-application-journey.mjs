@@ -11,6 +11,52 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+const applicationDeliveryFields = [
+  "name",
+  "email",
+  "phone",
+  "preferredBreed",
+  "processAgreement",
+  "signature",
+  "formType",
+  "submissionId",
+  "utmSource",
+  "utmMedium",
+  "utmCampaign",
+  "utmContent",
+  "utmTerm",
+  "gclid",
+  "gbraid",
+  "wbraid",
+  "firstLandingPage",
+  "firstReferrer",
+  "firstUtmSource",
+  "firstUtmMedium",
+  "firstUtmCampaign",
+  "firstUtmContent",
+  "firstUtmTerm",
+  "firstGclid",
+  "firstGbraid",
+  "firstWbraid",
+  "lastLandingPage",
+  "lastReferrer",
+  "lastUtmSource",
+  "lastUtmMedium",
+  "lastUtmCampaign",
+  "lastUtmContent",
+  "lastUtmTerm",
+  "lastGclid",
+  "lastGbraid",
+  "lastWbraid"
+];
+
+function assertApplicationDeliveryFields(payload) {
+  applicationDeliveryFields.forEach((field) => {
+    assert(Object.hasOwn(payload, field), `Application payload is missing ${field}.`);
+  });
+  assert(payload.formType === "application", "Application formType must stay application.");
+}
+
 function startDevServer() {
   return spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
     env: {
@@ -106,12 +152,31 @@ try {
   assert((await page.locator(".application-reserve-hero").count()) === 0, "General Apply should use the general application introduction.");
 
   await fillRequiredApplication(generalForm);
+  const optionalDetails = generalForm.locator(".application-optional-details");
+  assert((await optionalDetails.getAttribute("open")) === null, "Optional application details start closed.");
+  await optionalDetails.locator("summary").click();
+  await generalForm.locator('select[name="genderPreference"]').selectOption("Female");
+  await generalForm.locator('textarea[name="message"]').fill("Local optional note");
+  await optionalDetails.locator("summary").click();
+  assert((await optionalDetails.getAttribute("open")) === null, "Optional details can be closed after a value is entered.");
+  const beforeInvalid = submissions.length;
+  await generalForm.locator('input[name="phone"]').fill("");
+  await generalForm.locator('button[type="submit"]').click();
+  await generalForm.locator(".form-error-summary").waitFor();
+  assert((await generalForm.locator(".form-error-summary").innerText()).includes("phone"), "The error summary should name the missing phone field.");
+  assert(submissions.length === beforeInvalid, "Validation must block an incomplete application before delivery.");
+  assert((await page.evaluate(() => document.activeElement?.name)) === "phone", "Validation should keep focus on the first missing field.");
+  await generalForm.locator('input[name="phone"]').fill("555-010-9090");
   await generalForm.locator('button[type="submit"]').click();
   await generalForm.locator(".form-status.error").waitFor();
   assert((await generalForm.locator('input[name="name"]').inputValue()) === "Local Journey Test", "Recoverable errors must preserve entered values.");
   assert(await generalForm.locator('button[type="submit"]').isEnabled(), "A failed submission must remain retryable.");
   assert((await generalForm.locator(".form-success-panel").count()) === 0, "A failed submission must not show confirmation.");
   assert((await buyerApplicationEvents(page)).length === 0, "A failed application must not emit a successful buyer conversion.");
+  assertApplicationDeliveryFields(submissions[0]);
+  assert(submissions[0].genderPreference === "Female", "A closed optional field must still be submitted.");
+  assert(submissions[0].message === "Local optional note", "Optional notes must stay in the application payload.");
+  assert(submissions[0].processAgreement === "Understands process, pricing, deposit policy, and spay/neuter agreement", "The agreement value must stay unchanged.");
 
   await page.goto(`${baseUrl}/apply?litter=georgia-waylon-may-2026`, { waitUntil: "networkidle" });
   assert((await page.locator(".application-reserve-hero h1").innerText()) === "Apply for a Similar Litter", "A previous litter must not be presented as currently open to apply for.");
