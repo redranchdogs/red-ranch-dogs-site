@@ -35,7 +35,11 @@ Reply to every review from **Read Reviews**. Thank the reviewer, acknowledge the
 
 ## Review link plan
 
-An approved profile manager should open the profile on a computer and choose **Read Reviews → Get more reviews**. Copy the direct review link. To save the profile's QR code, right-click it and choose **Save image as**. Keep `REVIEW_LINK_TODO` until Adam provides the link or an authorized manager copies it from the profile. Keep the QR in the internal handoff. [Google review link and QR help](https://support.google.com/business/answer/16816815)
+The direct Google review link is <https://g.page/r/CR7K0enFgal0EAg/review>. The QR code for that link is saved for the internal handoff as [google-review-qr.png](assets/google-review-qr.png) and [google-review-qr.svg](assets/google-review-qr.svg).
+
+![Google review QR code](assets/google-review-qr.png)
+
+An approved profile manager can confirm the link on a computer from **Read Reviews → Get more reviews**. [Google review link and QR help](https://support.google.com/business/answer/16816815)
 
 Ask every family for an optional, honest review and use the same invitation regardless of expected feedback. Never offer incentives. Put the direct link only into family emails drafted by Family Desk and follow its normal send approval. [Google review guidelines](https://support.google.com/business/answer/3474122)
 
