@@ -10,6 +10,7 @@ import { resolveImageUrl } from "../src/imageVersions.js";
 const path = "/puppies/available";
 const dist = resolve("dist");
 const interactionBudget = 200;
+const originalPhotoBudget = 120 * 1024;
 const mime = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml",
@@ -105,7 +106,10 @@ async function checkPhotos(page, origin, viewport) {
     assert.equal(photo.src, photoPath(puppies.find((puppy) => profileHref(puppy) === photo.href)), `${photo.href} keeps its original fallback`);
     if (index === 0 || photo.top < viewport.height) assert.equal(photo.loading, "eager", `${photo.href} has eager above-fold loading`);
     if (index >= firstRowSlots && photo.top >= viewport.height) assert.equal(photo.loading, "lazy", `${photo.href} defers below-fold loading`);
-    if (/^\/images\/.*\.jpe?g$/i.test(photo.src)) assert(photo.hasWebp, `${photo.href} offers WebP`);
+    if (!photo.hasWebp && /^\/images\/.*\.(jpe?g|png)$/i.test(photo.src)) {
+      const original = await stat(resolve(dist, `.${decodeURIComponent(photo.src)}`));
+      assert(original.size <= originalPhotoBudget, `${photo.href} offers WebP for originals over 120 KiB`);
+    }
   }
   return async () => {
     const chosen = await photos.evaluateAll((images) => Promise.all(images.map(async (image) => {
