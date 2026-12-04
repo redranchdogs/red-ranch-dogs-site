@@ -2907,7 +2907,7 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 8px 0;
   color: var(--brand-red);
   font-size: 0.88rem;
@@ -2989,12 +2989,20 @@ h3 {
   gap: 8px 14px;
 }
 
-.application-form-links a {
+.application-form-links a,
+.litter-next-step-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
   color: var(--brand-red);
+  text-underline-offset: 4px;
+}
+
+.application-form-links a {
+  min-width: 48px;
   font-size: 0.88rem;
   font-weight: 900;
   text-decoration: underline;
-  text-underline-offset: 4px;
   text-transform: uppercase;
 }
 
@@ -3013,10 +3021,6 @@ h3 {
   max-width: 680px;
 }
 
-.form-section-heading .eyebrow {
-  margin-bottom: 0;
-}
-
 .form-section-heading h3 {
   margin: 0;
   font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
@@ -3029,6 +3033,11 @@ h3 {
   margin: 0;
   color: var(--muted);
   line-height: 1.45;
+}
+
+.application-fit-details > summary {
+  min-height: 48px;
+  padding: 12px 0;
 }
 
 .choice-group {
@@ -3692,6 +3701,7 @@ textarea {
 
 .litter-puppy-list {
   gap: 22px;
+  scroll-margin-top: 96px;
 }
 
 .litter-puppy-list > .section-header {
@@ -13122,9 +13132,9 @@ summary {
 .litter-primary-cta-section {
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 6px;
   padding-top: 10px;
-  padding-bottom: 42px;
+  padding-bottom: 20px;
   text-align: center;
 }
 
@@ -13140,11 +13150,14 @@ summary {
   line-height: 1.4;
 }
 
-.litter-question-link {
-  color: var(--brand-red);
+.litter-next-step-link {
+  padding-inline: 12px;
   font-size: 0.9rem;
   font-weight: 800;
-  text-underline-offset: 4px;
+}
+
+.litter-detail-hero ~ .sticky-mobile-cta .button {
+  min-height: 48px;
 }
 
 @media (max-width: 640px) {
@@ -13243,18 +13256,8 @@ summary {
     height: 34px;
   }
 
-  .litter-primary-cta-section {
-    gap: 6px;
-    padding-top: 0;
-    padding-bottom: 26px;
-  }
-
   .litter-primary-cta-section p {
     font-size: 0.86rem;
-  }
-
-  .litter-question-link {
-    font-size: 0.82rem;
   }
 }
 

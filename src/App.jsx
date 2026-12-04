@@ -2184,14 +2184,16 @@ function StickyMobileCta({
   primaryHref,
   primaryLabel,
   secondaryHref = brand.sms,
-  secondaryLabel = "Text Us"
+  secondaryLabel = "Text Us",
+  inlineActionRef
 }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const updateVisibility = () => {
       const footer = document.querySelector(".premium-footer");
-      const pastIntro = window.scrollY > 420;
+      const inlineAction = inlineActionRef?.current;
+      const pastIntro = inlineAction ? inlineAction.getBoundingClientRect().bottom <= 0 : window.scrollY > 420;
       const nearFooter = footer ? footer.getBoundingClientRect().top < window.innerHeight + 80 : false;
       setVisible(pastIntro && !nearFooter);
     };
@@ -2205,7 +2207,7 @@ function StickyMobileCta({
       window.removeEventListener("resize", updateVisibility);
       window.removeEventListener("pageshow", updateVisibility);
     };
-  }, []);
+  }, [inlineActionRef]);
 
   return (
     <div className={`sticky-mobile-cta ${visible ? "visible" : ""}`} inert={visible ? undefined : ""}>
@@ -4085,14 +4087,14 @@ function LitterThemeCard({ theme }) {
 }
 
 function LitterPage({ litter }) {
+  const inlineActionRef = useRef(null);
   const isArchived = isPreviousLitter(litter);
   const isBeatrixOffer = !isArchived && litter.slug === "beatrix-enzo-planned-2026";
-  const puppies = puppyData.filter((puppy) => puppy.litterSlug === litter.slug);
+  const puppies = puppiesForLitter(litter);
   const mama = parentProfiles.find((parent) => parent.slug === litter.mamaSlug);
   const stud = parentProfiles.find((parent) => parent.slug === litter.studSlug);
   const availablePuppies = puppies.filter(isAvailablePuppy);
   const reservedPuppies = puppies.filter(isReservedPuppy);
-  const waitlistMatchingPuppies = puppies.filter(isWaitlistMatchingPuppy);
   const isFullyReservedLitter = puppies.length > 0 && reservedPuppies.length === puppies.length;
   const gallery = litter.weeklyUpdateGallery || [];
   const fallbackLitterImage = litter.parentPairingImage || litter.image || gallery[0];
@@ -4108,9 +4110,7 @@ function LitterPage({ litter }) {
   const pastLitterLabel = pastLitterHrefs.length > 1 ? "View Past Litters" : "View Past Litter";
   const pastPuppyGalleryHref = pastPuppyGalleryPath(litter);
   const breedProgram = breedProfiles.find((breed) => breed.slug === litter.breedSlug);
-  const waitlistName = breedProgram?.name || "breed";
   const isLongLitterName = litter.name.length > 18;
-  const isLitterWaitlistFull = /waitlist is full/i.test(litter.availabilityNote || "");
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
   const litterStatusLabel = isPlannedLitter(litter) && litter.birthConfirmed ? "Puppies born" : isPlannedLitter(litter) && litter.pregnancyConfirmed ? "Pregnancy confirmed" : statusLabel;
   const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
@@ -4131,54 +4131,40 @@ function LitterPage({ litter }) {
   const aboutPreview = isArchived ? `Pairing details for ${litter.name}.` : litter.litterNumber
     ? `${litter.litterNumber} of ${litter.mama} and ${litter.stud}.`
     : (litter.aboutTitle === litter.theme && litter.theme ? "" : litter.aboutTitle || litter.availabilitySummary) || `Pairing details for ${litter.name}.`;
-  const litterCta = isArchived
-    ? { copy: "This is a previous litter. Explore upcoming litters or apply for a future pairing.", primaryLabel: "Apply for a Future Litter" }
-    : availablePuppies.length
-    ? {
-        copy: "Apply now or ask about availability, timing, and whether this puppy is the right fit for your family.",
-        primaryLabel: "Apply for a Puppy"
-      }
-      : waitlistMatchingPuppies.length
-      ? {
-          copy: `Family selections proceed through the ${waitlistName} waitlist. Individual availability is confirmed after matching. Apply to join the waitlist or ask about this litter.`,
-          primaryLabel: "Join the Waitlist"
-        }
-      : isPlannedLitter(litter) && isLitterWaitlistFull
-        ? {
-            copy: `Apply for the ${waitlistName} waitlist to hear about future options and similar pairings.`,
-            primaryLabel: "Apply for a Future Litter"
-          }
-      : isPlannedLitter(litter)
-        ? {
-            copy: litter.birthConfirmed || litter.pregnancyConfirmed
-              ? "Picking opportunities depend on availability."
-              : "Join the waitlist and we will share timing, pregnancy confirmation, and availability updates as this pairing progresses.",
-            primaryLabel: "Join the Waitlist"
-          }
-      : isCurrentLitter(litter) && puppies.length === 0 && litter.litterAvailabilityConfirmed
-        ? {
-            copy: "Puppies are available. Individual profiles are being prepared; apply or ask us about this litter.",
-            primaryLabel: "Apply for a Puppy"
-          }
-      : isCurrentLitter(litter) && puppies.length === 0
-        ? {
-            copy: "Puppy profiles are being prepared. Apply for the waitlist or ask about current timing and future availability.",
-            primaryLabel: "Join the Waitlist"
-          }
-      : puppies.some((puppy) => statusMatches(puppy, "availability to be confirmed"))
-        ? {
-            copy: "Contact us for current puppy availability, matching details, and the next step for your family.",
-            primaryLabel: "Join the Waitlist"
-          }
-      : isFullyReservedLitter
-        ? {
-            copy: `${litter.name} is fully reserved. Apply for the ${waitlistName} waitlist and we will help you understand future timing, similar pairings, and the best next step for your family.`,
-            primaryLabel: "Apply for a Future Litter"
-          }
-      : {
-          copy: "This litter is currently reserved, but you can apply for a future pairing or ask about upcoming availability.",
-          primaryLabel: "Apply for a Puppy"
-        };
+  const applicationMode = litterApplicationMode(litter, puppies);
+  const litterApplicationHref = `/apply?litter=${encodeURIComponent(litter.slug)}`;
+  const puppyListId = isBeatrixOffer ? "beatrix-puppies" : "litter-puppies";
+  const browsePuppiesHref = applicationMode === "available" && availablePuppies.length > 0 ? `#${puppyListId}` : "";
+  let litterCta;
+  if (isArchived) {
+    litterCta = {
+      href: "/apply",
+      label: "Apply for a Future Litter",
+      copy: "This is a previous litter. You can apply for a future pairing."
+    };
+  } else if (applicationMode === "future") {
+    litterCta = {
+      href: breedProgram ? `/apply?breed=${encodeURIComponent(breedProgram.slug)}` : "/apply",
+      label: "Apply for a Future Litter",
+      copy: isFullyReservedLitter
+        ? "This litter is fully reserved. We can help you find a future pairing."
+        : "The waitlist for this pairing is full. Apply to hear about future pairings."
+    };
+  } else if (applicationMode === "available") {
+    litterCta = {
+      href: litterApplicationHref,
+      label: "Apply for a Puppy",
+      copy: browsePuppiesHref
+        ? "Tell us which puppy you’re interested in, or ask us to help you find a fit."
+        : "Puppies are available. Individual profiles are being prepared."
+    };
+  } else {
+    litterCta = {
+      href: litterApplicationHref,
+      label: "Apply for the Waitlist",
+      copy: "Apply to join the waitlist for this breed and tell us you’re interested in this pairing. Puppy selection depends on availability."
+    };
+  }
   const goHomeNote = isFullyReservedLitter
     ? {
         eyebrow: "Reserved Litter",
@@ -4197,10 +4183,12 @@ function LitterPage({ litter }) {
         items: []
       };
   const primaryAction = (
-    <section className="content-section litter-primary-cta-section">
-      <Link href={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`} className="button primary">{litterCta.primaryLabel}</Link>
+    <section className="content-section litter-primary-cta-section" ref={inlineActionRef}>
+      <Link href={litterCta.href} className="button primary">{litterCta.label}</Link>
       <p>{litterCta.copy}</p>
-      <Link href="/contact" className="litter-question-link">Ask a question</Link>
+      {browsePuppiesHref
+        ? <a href={browsePuppiesHref} className="litter-next-step-link">See puppies in this litter</a>
+        : <Link href="/contact" className="litter-next-step-link">Ask a question</Link>}
     </section>
   );
 
@@ -4237,6 +4225,7 @@ function LitterPage({ litter }) {
           )}
         </article>
       </section>
+      {primaryAction}
       {hasAboutSection && (
         <section className="content-section litter-about-section">
           <details className="group-panel litter-about-disclosure">
@@ -4294,7 +4283,6 @@ function LitterPage({ litter }) {
           </details>
         </section>
       )}
-      {isPlannedLitter(litter) && primaryAction}
       {(isPlannedLitter(litter) || (isCurrentLitter(litter) && litter.publicListingStage === "awaiting-puppy-profiles")) && litter.birthConfirmed && litter.weeklyUpdateStatus?.startsWith("Named puppies:") && (
         <section className="content-section narrow">
           <SectionHeader eyebrow="Puppies" title="Meet the puppies" />
@@ -4309,7 +4297,7 @@ function LitterPage({ litter }) {
       )}
       {!isPlannedLitter(litter) && (
         <>
-          {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : undefined}>
+          {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={puppyListId} tabIndex={-1}>
             <SectionHeader eyebrow={currentWeek || "Puppies"} title="Puppies from this litter" copy={isArchived ? "Meet the puppies from this litter and explore their photos." : "Weekly photos and compact puppy details are updated here as the litter grows."} />
             {puppies.length ? puppies.map((puppy) => <PuppyCard puppy={puppy} variant="litter" key={puppy.slug || puppy.name} />) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
           </section>}
@@ -4319,7 +4307,7 @@ function LitterPage({ litter }) {
               <h2>Ask about a Beatrix puppy</h2>
               <p>Mini Goldendoodles · 25–35 lbs expected adult weight · $2,800 · Planned go-home November 19–21, 2026 · Salado, Texas</p>
               <LeadForm key={litter.slug} formType="contact" title="Quick puppy inquiry" buyerInquiry={{ litter, puppies: availablePuppies.slice() }} />
-              <Link href={`/apply?litter=${encodeURIComponent(litter.slug)}`} className="inline-link">Ready for the full application? Apply for this litter</Link>
+              <Link href={litterApplicationHref} className="inline-link">Ready for the full application? Apply for this litter</Link>
             </section>
           )}
           {(!isArchived || gallery.length > 0) && <section className="content-section litter-gallery-section">
@@ -4352,12 +4340,12 @@ function LitterPage({ litter }) {
           </article>
         </section>
       )}
-      {!isPlannedLitter(litter) && primaryAction}
       <StickyMobileCta
-        primaryHref={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`}
-        primaryLabel="Apply for a Puppy"
-        secondaryHref={availablePuppies.length ? "/puppies/available" : brand.sms}
-        secondaryLabel={availablePuppies.length ? "Available" : "Text Us"}
+        primaryHref={litterCta.href}
+        primaryLabel={litterCta.label}
+        secondaryHref={browsePuppiesHref || brand.sms}
+        secondaryLabel={browsePuppiesHref ? "See puppies" : "Text Us"}
+        inlineActionRef={inlineActionRef}
       />
     </Layout>
   );
@@ -6257,38 +6245,33 @@ function ApplicationProcessPage() {
   );
 }
 
+function litterApplicationMode(litter, puppies) {
+  if (isPreviousLitter(litter) || (isPlannedLitter(litter) && /waitlist is full/i.test(litter.availabilityNote || ""))) {
+    return "future";
+  }
+  const { tone } = litterCardAvailability(litter, puppies);
+  if (tone === "reserved") return "future";
+  return isCurrentLitter(litter) && tone === "available" ? "available" : "waitlist";
+}
+
 function applicationQueryValue(key) {
   if (typeof window === "undefined") return null;
 
   return cleanTrackingValue(new window.URLSearchParams(window.location.search).get(key));
 }
 
-function applicationPuppyFromUrl() {
-  const interest = applicationQueryValue("interest");
-  if (!interest) return null;
-
-  return publicPuppyProfiles.find((item) => item.slug === interest && isAvailablePuppy(item)) || null;
-}
-
-function applicationLitterFromUrl() {
-  const litterSlug = applicationQueryValue("litter");
-  if (!litterSlug) return null;
-
-  return publicLitterProfiles.find((item) => item.slug === litterSlug) || null;
-}
-
-function applicationInterestContext() {
-  const puppy = applicationPuppyFromUrl();
-  if (puppy) {
-    const litter = publicLitterProfiles.find((item) => item.slug === puppy.litterSlug);
+function applicationInterestContext(requestedPuppy) {
+  const puppy = publicPuppyProfiles.find((item) => item.slug === requestedPuppy);
+  const puppyLitter = litterProfileBySlug.get(puppy?.litterSlug);
+  if (isAvailablePuppy(puppy) && isCurrentLitter(puppyLitter)) {
     return {
       breed: applicationBreedInterest(puppy.breedSlug, puppy.breed),
       breedSlug: puppy.breedSlug,
       litterSlug: puppy.litterSlug,
       puppySlug: puppy.slug,
       price: puppy.price,
-      litterName: litter?.name,
-      litterHref: litter ? `/litters/${litter.slug}` : "",
+      litterName: puppyLitter.name,
+      litterHref: `/litters/${puppyLitter.slug}`,
       detail: [puppy.breed, puppy.litter].filter(Boolean).join(" - "),
       label: [puppy.name, puppy.breed, puppy.litter].filter(Boolean).join(" - "),
       name: puppy.name,
@@ -6298,9 +6281,10 @@ function applicationInterestContext() {
     };
   }
 
-  const litter = applicationLitterFromUrl();
+  const litter = litterProfileBySlug.get(applicationQueryValue("litter"));
   if (!litter) {
-    const breed = breedProfiles.find((item) => item.slug === applicationQueryValue("breed"));
+    const breedSlug = applicationQueryValue("breed") || puppy?.breedSlug;
+    const breed = breedProfiles.find((item) => item.slug === breedSlug);
     if (!breed) return null;
     return {
       breed: applicationBreedInterest(breed.slug, breed.name),
@@ -6313,15 +6297,22 @@ function applicationInterestContext() {
     };
   }
 
+  const breed = applicationBreedInterest(litter.breedSlug, litter.breed);
+  const mode = litterApplicationMode(litter, puppiesForLitter(litter));
+  const title = {
+    available: `Apply for ${litter.name}`,
+    waitlist: breed ? `Apply for the ${breed} Waitlist` : "Apply for the Waitlist",
+    future: "Apply for a Similar Litter"
+  }[mode];
   return {
-    breed: applicationBreedInterest(litter.breedSlug, litter.breed),
+    breed,
     breedSlug: litter.breedSlug,
-    litterSlug: litter.slug,
+    litterSlug: mode === "future" ? "" : litter.slug,
     detail: [litter.displayDescriptor || litter.breed, litter.expectedTiming].filter(Boolean).join(" - "),
     label: [litter.name, litter.displayDescriptor || litter.breed].filter(Boolean).join(" - "),
     name: litter.name,
     photo: litter.weeklyUpdateGallery?.[0] || "",
-    title: isPreviousLitter(litter) ? "Apply for a Similar Litter" : `Apply for ${litter.name}`,
+    title,
     type: "litter"
   };
 }
@@ -6356,7 +6347,8 @@ function ApplicationInterestHero({ interest }) {
 }
 
 function ApplicationPage() {
-  const interest = applicationInterestContext();
+  const requestedPuppy = applicationQueryValue("interest");
+  const interest = applicationInterestContext(requestedPuppy);
 
   return (
     <Layout>
@@ -6371,7 +6363,10 @@ function ApplicationPage() {
         />
       )}
       <section className="form-shell" id="application-form">
-        <p>An application does not hold a puppy. We’ll confirm availability and go over the next steps with you before requesting a non-refundable $500 deposit.</p>
+        {requestedPuppy && interest?.type !== "puppy" && (
+          <p>That puppy is no longer listed as available. You can still apply for another puppy or a future litter.</p>
+        )}
+        <p>We’ll review your application and contact you about availability and next steps. Applying does not reserve a puppy or create a waitlist position.</p>
         <LeadForm formType="application" title="Application details" applicationInterest={interest} />
       </section>
     </Layout>
@@ -7382,7 +7377,7 @@ function ApplicationFields({ applicationInterest = null }) {
               <Link href="/process/pricing">Pricing</Link>
               <Link href="/process/how-it-works">How it works</Link>
               <Link href="/puppy-guide">Puppy Guide</Link>
-            <Link href="/process/faq">FAQ</Link>
+              <Link href="/process/faq">FAQ</Link>
             </div>
           </>
         )}
@@ -7392,7 +7387,7 @@ function ApplicationFields({ applicationInterest = null }) {
         <div className="form-section-heading">
           <p className="eyebrow">Step 1</p>
           <h3>Contact Info</h3>
-          <p>Required contact details are marked by the browser. Location is optional.</p>
+          <p>Enter your name, email, and phone so we can follow up.</p>
         </div>
         <div className="field-grid">
           <label>
@@ -7475,12 +7470,8 @@ function ApplicationFields({ applicationInterest = null }) {
         </div>
       </section>
 
-      <section className="form-section">
-        <div className="form-section-heading">
-          <p className="eyebrow">Step 3</p>
-          <h3>Fit and Logistics</h3>
-          <p>These optional details help us recommend the clearest next step.</p>
-        </div>
+      <details className="form-section application-fit-details">
+        <summary>Add fit and logistics details (optional)</summary>
         <div className="field-grid">
           <label>
             <span className="field-label">What best describes your home? <OptionalMark /></span>
@@ -7507,11 +7498,11 @@ function ApplicationFields({ applicationInterest = null }) {
             </select>
           </label>
         </div>
-      </section>
+      </details>
 
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 4</p>
+          <p className="eyebrow">Step 3</p>
           <h3>Review and Send</h3>
           <p>Add an optional note, then confirm the required agreement and signature.</p>
         </div>
