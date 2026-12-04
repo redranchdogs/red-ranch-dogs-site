@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "job": "agents-md-review-rules",
+  "branch": "codex/agents-md-review-rules",
+  "base": {
+    "branch": "main",
+    "commit": "05b4467d2280c65d2c6972840567913231d9747d"
+  },
+  "features": [
+    {
+      "id": "repo-review-rules",
+      "status": "done",
+      "acceptance": "Keep existing site ownership and release rules. Add draft PR rules and three checks for intake, family and payment data, and public output."
+    },
+    {
+      "id": "resume-files",
+      "status": "done",
+      "acceptance": "Record the exact base and branch, checks, progress, and next action so this job can resume from its first unfinished item."
+    },
+    {
+      "id": "inactive-queued-review",
+      "status": "done",
+      "acceptance": "Keep the queued review workflow an example with an inactive filename and false job guard. Give it read-only permissions and no secret references."
+    },
+    {
+      "id": "local-verification",
+      "status": "done",
+      "acceptance": "Pass the site CI check suite, lint, production build, and checks for the draft rules, checklist, and workflow."
+    }
+  ]
+}
