@@ -4,7 +4,7 @@ Prepared for already-authorized publication after coordinator review, October 22
 
 Destination: `/litters/sylvee-rooster-2026`, linked from Upcoming Bernedoodles.
 
-Public Embark reports: https://my.embarkvet.com/dog/sylvee5 (Sylvee, pet36596d28-3d3c-408f-ba32-e5d20fcf0755) and https://my.embarkvet.com/dog/roosterutahdoodle (Rooster, pet38d8a90d-a921-42d3-a8d8-3fad5d28febe). Unobstructed public report screenshots and AX readbacks confirm the names and percentages.
+Public Embark reports: https://my.embarkvet.com/dog/sylvee5 (Sylvee, pet36596d28-3d3c-408f-ba32-e5d20fcf0755) and https://my.embarkvet.com/dog/roosterutahdoodles (Rooster, pet38d8a90d-a921-42d3-a8d8-3fad5d28febe). Unobstructed public report screenshots and AX readbacks confirm the names and percentages.
 
 Sylvee: 60.5% Small Poodle, 15.7% Standard Poodle, 23.8% Bernese Mountain Dog. Rooster: 41.8% Small Poodle, 16.6% Standard Poodle, 41.6% Bernese. Half each parent's breed composition gives projected puppies 51.15% Small Poodle + 16.15% Standard Poodle + 32.7% Bernese, displayed as 67.3% Poodle / 32.7% Bernese. Clearly labeled as the pairing's expected average; individual puppies may vary.
 
