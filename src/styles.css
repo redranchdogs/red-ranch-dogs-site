@@ -1278,6 +1278,10 @@ body.menu-locked .sticky-mobile-cta.visible {
   font-size: 0.78rem;
 }
 
+.sticky-mobile-cta .button:only-child {
+  grid-column: 1 / -1;
+}
+
 .button.text-button {
   border-color: transparent;
   background: transparent;
@@ -5611,21 +5615,21 @@ summary {
 
   .page-hero.application-page-hero .hero-copy h1 {
     max-width: none;
-    font-size: clamp(3rem, 14vw, 4rem);
+    font-size: clamp(2.4rem, 10vw, 3rem);
   }
 
   .application-reserve-hero,
   .application-intro-panel {
     width: min(100% - 28px, 980px);
-    margin-top: 16px;
-    margin-bottom: 14px;
+    margin-top: 8px;
+    margin-bottom: 6px;
   }
 
   .application-reserve-hero {
     grid-template-columns: minmax(88px, 28%) minmax(0, 1fr);
     column-gap: 16px;
-    row-gap: 18px;
-    padding: 18px;
+    row-gap: 10px;
+    padding: 12px;
     align-items: start;
   }
 
@@ -5702,8 +5706,8 @@ summary {
   }
 
   .form-section {
-    gap: 15px;
-    padding: 18px 0;
+    gap: 12px;
+    padding: 12px 0;
     background: transparent;
     border: 0;
     border-top: 1px solid var(--line);

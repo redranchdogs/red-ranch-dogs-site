@@ -151,8 +151,24 @@ async function runBrowserContract() {
       });
     });
 
-    await page.goto(baseUrl);
+    await page.goto(`${baseUrl}/?gclid=test-gclid&gbraid=test-gbraid&wbraid=test-wbraid&utm_source=google&utm_medium=cpc&utm_campaign=puppies&utm_content=ad-1&utm_term=goldendoodle&email=secret@example.com&interest=amy`);
     await waitForEventCount(page, "page_view", 1);
+    const firstView = (await gaEvents(page)).find((event) => event.name === "page_view");
+    const pageLocation = firstView?.params?.page_location || "";
+    [
+      "gclid=test-gclid",
+      "gbraid=test-gbraid",
+      "wbraid=test-wbraid",
+      "utm_source=google",
+      "utm_medium=cpc",
+      "utm_campaign=puppies",
+      "utm_content=ad-1",
+      "utm_term=goldendoodle"
+    ].forEach((part) => {
+      assert(pageLocation.includes(part), `First page_view page_location is missing ${part}. Saw ${pageLocation}`);
+    });
+    assert(!pageLocation.includes("email") && !pageLocation.includes("secret") && !pageLocation.includes("interest"), `First page_view page_location included a non-allowlisted param: ${pageLocation}`);
+    assert(firstView?.params?.page_path === "/", `page_path should stay clean. Saw ${firstView?.params?.page_path}`);
 
     const gaScriptCount = await page.locator('script[data-red-ranch-ga4="G-REDRANCHTEST"]').count();
     assert(gaScriptCount === 1, `Expected one GA4 script, found ${gaScriptCount}.`);
@@ -178,6 +194,9 @@ async function runBrowserContract() {
     await form.locator('input[name="name"]').fill("Rejected Contact Test");
     await waitForEventCount(page, "form_start", 1);
     await form.locator('input[name="email"]').fill("rejected-contact@example.com");
+    await form.locator('input[name="phone"]').focus();
+    await form.locator('textarea[name="message"]').focus();
+    assert((await gaEvents(page)).filter((event) => event.name === "form_start").length === 1, "form_start must fire once per form per page view.");
     await form.locator('input[name="phone"]').fill("555-010-1111");
     await form.locator('textarea[name="message"]').fill("This rejected contact message must stay private.");
     await form.locator('button[type="submit"]').click();
@@ -197,6 +216,7 @@ async function runBrowserContract() {
     await applicationForm.locator('input[name="email"]').fill("application-test@example.com");
     await applicationForm.locator('input[name="phone"]').fill("555-010-2222");
     await applicationForm.locator('input[name="preferredBreed"][value="Goldendoodle"]').check();
+    await applicationForm.locator(".application-optional-details summary").click();
     await applicationForm.locator('textarea[name="message"]').fill("This application answer must stay private.");
     await applicationForm.locator('input[name="processAgreement"]').check();
     await applicationForm.locator('input[name="signature"]').fill("Application Test Family");

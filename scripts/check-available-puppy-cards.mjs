@@ -38,7 +38,8 @@ async function checkLitterJumps(page, selectedPuppies, sourceLitters = litters) 
   const jumps = page.getByRole("navigation", { name: "Jump to a litter" });
   const slugs = [...new Set(selectedPuppies.map((puppy) => puppy.litterSlug))];
   assert.equal(await jumps.count(), Number(slugs.length > 0), "Only show navigation for a populated breed");
-  assert.equal(await jumps.getByRole("link").count(), slugs.length);
+  assert.equal(await jumps.locator('a[href^="#"]').count(), slugs.length);
+  assert.equal(await jumps.locator('a[href^="/apply?litter="]').count(), slugs.length);
   assert.equal(await page.locator(".available-litter-group").count(), slugs.length);
   for (const slug of slugs) {
     const litter = sourceLitters.find((item) => item.slug === slug);
@@ -47,6 +48,7 @@ async function checkLitterJumps(page, selectedPuppies, sourceLitters = litters) 
     const link = jumps.locator(`a[href="#${target}"]`);
     const timing = litter.goHomeDate || litter.goHome;
     assert.equal((await link.innerText()).split(/\n+/).join(" "), [litter.name, `${members.length} available`, timing && `Go home ${timing}`].filter(Boolean).join(" "));
+    assert.equal(await jumps.locator(`a[href="/apply?litter=${encodeURIComponent(slug)}"]`).count(), 1);
     assert((await link.boundingBox()).height >= 44);
     const group = page.getByRole("region", { name: litter.name, exact: true });
     const heading = group.getByRole("heading", { level: 2, name: litter.name, exact: true });
