@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "codex/website-litter-page-conversion-pass": false
+    }
+  },
   "redirects": [
     {
       "source": "/",

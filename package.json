@@ -108,6 +108,7 @@
     "check:litter-cards": "node scripts/check-litter-cards.mjs",
     "check:puppy-detail": "node scripts/check-puppy-detail.mjs",
     "check:litter-puppy-cards": "node scripts/check-litter-puppy-cards.mjs",
+    "check:litter-conversion": "node scripts/check-litter-conversion.mjs",
     "check:available-puppy-cards": "node scripts/check-available-puppy-cards.mjs",
     "check:public-profile-links": "node scripts/check-public-profile-links.mjs",
     "check:site-cohesion": "node scripts/check-site-cohesion.mjs",

@@ -2531,7 +2531,7 @@ function puppyProfileAction(puppy) {
   return { primaryHref: "/apply", primaryLabel: "Join Waitlist" };
 }
 
-function PuppyCard({ puppy, variant = "default", photoLoading }) {
+function PuppyCard({ puppy, variant = "default", photoLoading, showPrice = true }) {
   const breed = puppy.breed || "Breed to be announced";
   const gender = puppy.gender || puppy.sex || "To be announced";
   const status = puppy.status || "Status to be announced";
@@ -2543,7 +2543,7 @@ function PuppyCard({ puppy, variant = "default", photoLoading }) {
   const goHome = puppy.goHomeDate || puppy.goHome || "Go-home timing to be announced";
   const weight = puppy.estimatedAdultWeight || puppy.size || "Estimate to be announced";
   const birthDate = puppy.birthDate || puppy.born;
-  const price = puppy.price;
+  const price = showPrice ? puppy.price : null;
   const isLitterVariant = variant === "litter";
   const isAvailableVariant = variant === "available";
   const isDetailVariant = variant === "detail";
@@ -4124,16 +4124,45 @@ function LitterThemeCard({ theme }) {
   );
 }
 
+function LitterHealthRecords({ parents }) {
+  const records = parents.filter((parent) => publicParentProfileHref(parent, publicParentProfiles)).flatMap((parent) => {
+    const urls = new Set([...(parent.healthTestingLinks || []), ...(parent.geneticTestingLinks || [])]);
+    return [...urls].flatMap((value) => {
+      try {
+        const url = new globalThis.URL(value);
+        if (url.protocol !== "https:" || url.username || url.password) return [];
+        const provider = url.hostname.endsWith(".embarkvet.com") ? "Embark" : "Health testing";
+        return [{ href: url.href, label: `${parent.name}: ${provider} record` }];
+      } catch {
+        return [];
+      }
+    });
+  });
+
+  return (
+    <section className="litter-health-records" aria-label="Parent health testing">
+      <h2>Parent health testing</h2>
+      <div className="actions">
+        {records.map(({ href, label }) => <a key={`${label} ${href}`} href={href} className="button secondary">{label}</a>)}
+        <Link href="/parents" className="button secondary">View Parent Profiles</Link>
+      </div>
+    </section>
+  );
+}
+
 function LitterPage({ litter }) {
   const isArchived = isPreviousLitter(litter);
+  const isPlanned = isPlannedLitter(litter);
   const isBeatrixOffer = !isArchived && litter.slug === "beatrix-enzo-planned-2026";
-  const puppies = puppyData.filter((puppy) => puppy.litterSlug === litter.slug);
+  const puppies = puppiesForLitter(litter);
   const mama = parentProfiles.find((parent) => parent.slug === litter.mamaSlug);
   const stud = parentProfiles.find((parent) => parent.slug === litter.studSlug);
   const availablePuppies = puppies.filter(isAvailablePuppy);
-  const reservedPuppies = puppies.filter(isReservedPuppy);
-  const waitlistMatchingPuppies = puppies.filter(isWaitlistMatchingPuppy);
-  const isFullyReservedLitter = puppies.length > 0 && reservedPuppies.length === puppies.length;
+  const availability = litterCardAvailability(litter, puppies, litterAvailabilityLabel(litter, puppies));
+  const isFullyReservedLitter = availability.tone === "reserved";
+  const hasPuppiesToMeet = !isArchived && !isPlanned && availablePuppies.length > 0;
+  const isOpenLitter = !isPlanned && availability.tone === "available";
+  const litterPrice = !isPlanned || puppies.length === 0 ? litterCardPrice(litter, puppies) : null;
   const gallery = litter.weeklyUpdateGallery || [];
   const fallbackLitterImage = litter.parentPairingImage || litter.image || gallery[0];
   const hasParentPairing = mama?.mainPhoto && stud?.mainPhoto;
@@ -4142,7 +4171,6 @@ function LitterPage({ litter }) {
   const currentWeek =
     puppies.flatMap((puppy) => puppy.weeklyPhotos?.map((update) => update.week) || [])[0] ||
     litter.weeklyUpdateStatus?.match(/Week\s+\d+/i)?.[0];
-  const statusLabel = litterAvailabilityLabel(litter, puppies);
   const pastLitterHrefs = pastLitterHrefsFor(litter);
   const pastLitterHref = pastLitterHrefs[0] || "";
   const pastLitterLabel = pastLitterHrefs.length > 1 ? "View Past Litters" : "View Past Litter";
@@ -4152,7 +4180,9 @@ function LitterPage({ litter }) {
   const isLongLitterName = litter.name.length > 18;
   const isLitterWaitlistFull = /waitlist is full/i.test(litter.availabilityNote || "");
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
-  const litterStatusLabel = isPlannedLitter(litter) && litter.birthConfirmed ? "Puppies born" : isPlannedLitter(litter) && litter.pregnancyConfirmed ? "Pregnancy confirmed" : statusLabel;
+  const litterStatusLabel = isPlanned && availability.tone !== "reserved" && availability.label !== "Waitlist matching"
+    ? litter.birthConfirmed ? "Puppies born" : litter.pregnancyConfirmed ? "Pregnancy confirmed" : "Planning"
+    : availability.label;
   const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
   const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
   const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
@@ -4171,54 +4201,36 @@ function LitterPage({ litter }) {
   const aboutPreview = isArchived ? `Pairing details for ${litter.name}.` : litter.litterNumber
     ? `${litter.litterNumber} of ${litter.mama} and ${litter.stud}.`
     : (litter.aboutTitle === litter.theme && litter.theme ? "" : litter.aboutTitle || litter.availabilitySummary) || `Pairing details for ${litter.name}.`;
-  const litterCta = isArchived
-    ? { copy: "This is a previous litter. Explore upcoming litters or apply for a future pairing.", primaryLabel: "Apply for a Future Litter" }
-    : availablePuppies.length
+  const litterCta = isArchived || isFullyReservedLitter
     ? {
-        copy: "Apply now or ask about availability, timing, and whether this puppy is the right fit for your family.",
+        copy: isArchived ? "This is a previous litter. Apply for a future pairing." : `${litter.name} is fully reserved. Apply for a future pairing.`,
+        primaryLabel: "Apply for a Future Litter"
+      }
+    : isOpenLitter
+    ? {
+        copy: hasPuppiesToMeet ? "" : "Individual puppy profiles are being prepared.",
         primaryLabel: "Apply for a Puppy"
       }
-      : waitlistMatchingPuppies.length
+      : availability.label === "Waitlist matching"
       ? {
-          copy: `Family selections proceed through the ${waitlistName} waitlist. Individual availability is confirmed after matching. Apply to join the waitlist or ask about this litter.`,
-          primaryLabel: "Join the Waitlist"
+          copy: `Families on the ${waitlistName} waitlist are choosing puppies. We will share individual availability after matching.`,
+          primaryLabel: "Apply for the Waitlist"
         }
-      : isPlannedLitter(litter) && isLitterWaitlistFull
+      : isPlanned && isLitterWaitlistFull
         ? {
             copy: `Apply for the ${waitlistName} waitlist to hear about future options and similar pairings.`,
             primaryLabel: "Apply for a Future Litter"
           }
-      : isPlannedLitter(litter)
-        ? {
-            copy: litter.birthConfirmed || litter.pregnancyConfirmed
-              ? "Picking opportunities depend on availability."
-              : "Join the waitlist and we will share timing, pregnancy confirmation, and availability updates as this pairing progresses.",
-            primaryLabel: "Join the Waitlist"
-          }
-      : isCurrentLitter(litter) && puppies.length === 0 && litter.litterAvailabilityConfirmed
-        ? {
-            copy: "Puppies are available. Individual profiles are being prepared; apply or ask us about this litter.",
-            primaryLabel: "Apply for a Puppy"
-          }
-      : isCurrentLitter(litter) && puppies.length === 0
-        ? {
-            copy: "Puppy profiles are being prepared. Apply for the waitlist or ask about current timing and future availability.",
-            primaryLabel: "Join the Waitlist"
-          }
-      : puppies.some((puppy) => statusMatches(puppy, "availability to be confirmed"))
-        ? {
-            copy: "Contact us for current puppy availability, matching details, and the next step for your family.",
-            primaryLabel: "Join the Waitlist"
-          }
-      : isFullyReservedLitter
-        ? {
-            copy: `${litter.name} is fully reserved. Apply for the ${waitlistName} waitlist and we will help you understand future timing, similar pairings, and the best next step for your family.`,
-            primaryLabel: "Apply for a Future Litter"
-          }
       : {
-          copy: "This litter is currently reserved, but you can apply for a future pairing or ask about upcoming availability.",
-          primaryLabel: "Apply for a Puppy"
+          copy: isPlanned
+            ? `Apply for the ${waitlistName} waitlist for timing and puppy availability updates.`
+            : "Ask us for the latest on puppy availability or apply for the waitlist.",
+          primaryLabel: "Apply for the Waitlist"
         };
+  const applyHref = isArchived || isFullyReservedLitter || (isPlanned && isLitterWaitlistFull)
+    ? "/apply"
+    : `/apply?litter=${encodeURIComponent(litter.slug)}`;
+  const puppyJumpHref = isBeatrixOffer ? "#beatrix-puppies" : "#litter-puppies";
   const goHomeNote = isFullyReservedLitter
     ? {
         eyebrow: "Reserved Litter",
@@ -4236,14 +4248,6 @@ function LitterPage({ litter }) {
         copy: "Pickup timing, final records, ride-home tips, and puppy prep details are shared directly before go-home day.",
         items: []
       };
-  const primaryAction = (
-    <section className="content-section litter-primary-cta-section">
-      <Link href={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`} className="button primary">{litterCta.primaryLabel}</Link>
-      <p>{litterCta.copy}</p>
-      <Link href="/contact" className="litter-question-link">Ask a question</Link>
-    </section>
-  );
-
   return (
     <Layout>
       <section className={`litter-detail-hero ${isLongLitterName ? "litter-detail-hero-long" : ""}`.trim()}>
@@ -4254,16 +4258,29 @@ function LitterPage({ litter }) {
           <h1>{litter.name}</h1>
           <p>{litterDescriptor}</p>
           <span className="status-badge litter-detail-status">{litterStatusLabel}</span>
-          <LitterThemeCard theme={litter.theme} />
         </div>
+      </section>
+      <section className="litter-primary-cta-section" aria-label="Next step for this litter">
+        <div className="actions">
+          <Link href={applyHref} className="button primary">{litterCta.primaryLabel}</Link>
+          {hasPuppiesToMeet && <a href={puppyJumpHref} className="button secondary">View puppies</a>}
+          <Link href="/contact" className="button secondary">Ask a question</Link>
+        </div>
+        {litterCta.copy && <p>{litterCta.copy}</p>}
       </section>
       <section className="litter-detail-overview">
         <dl className="litter-primary-facts">
-          {!isArchived && <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Price</dt><dd>{litter.priceRange}</dd></div>}
+          {!isArchived && !isFullyReservedLitter && (
+            <div className={`litter-primary-fact litter-detail-price${litterPrice ? " litter-primary-fact-emphasis" : ""}`}>
+              <dt>{litterPrice?.label || "Puppy pricing"}</dt>
+              <dd>{litterPrice?.value.replace("–", " to ") || "Ask for pricing"}</dd>
+            </div>
+          )}
           <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Expected Adult Size</dt><dd>{displaySize}</dd></div>
           <div className="litter-primary-fact"><dt>{birthLabel}</dt><dd>{displayBirthDate}</dd></div>
           {!isArchived && <div className="litter-primary-fact"><dt>{goHomeLabel}</dt><dd>{displayGoHomeDate}</dd></div>}
         </dl>
+        <LitterHealthRecords parents={[mama, stud]} />
         <article className="litter-pairing-card">
           {hasParentPairing ? (
             <div className="litter-parent-portraits" role="group" aria-label={`${litter.name} parent pairing`}>
@@ -4277,6 +4294,7 @@ function LitterPage({ litter }) {
           )}
         </article>
       </section>
+      <LitterThemeCard theme={litter.theme} />
       {hasAboutSection && (
         <section className="content-section litter-about-section">
           <details className="group-panel litter-about-disclosure">
@@ -4314,7 +4332,7 @@ function LitterPage({ litter }) {
                 <aside className="litter-about-aside">
                   {litter.geneticMakeup?.length && (
                     <div>
-                      <h3>Genetic makeup</h3>
+                      <h3>Pairing projections</h3>
                       <ul className="clean-list">
                         {litter.geneticMakeup.map((item) => <li key={item}>{item}</li>)}
                       </ul>
@@ -4334,7 +4352,6 @@ function LitterPage({ litter }) {
           </details>
         </section>
       )}
-      {isPlannedLitter(litter) && primaryAction}
       {(isPlannedLitter(litter) || (isCurrentLitter(litter) && litter.publicListingStage === "awaiting-puppy-profiles")) && litter.birthConfirmed && litter.weeklyUpdateStatus?.startsWith("Named puppies:") && (
         <section className="content-section narrow">
           <SectionHeader eyebrow="Puppies" title="Meet the puppies" />
@@ -4349,15 +4366,14 @@ function LitterPage({ litter }) {
       )}
       {!isPlannedLitter(litter) && (
         <>
-          {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : undefined}>
+          {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={puppyJumpHref.slice(1)}>
             <SectionHeader eyebrow={currentWeek || "Puppies"} title="Puppies from this litter" copy={isArchived ? "Meet the puppies from this litter and explore their photos." : "Weekly photos and compact puppy details are updated here as the litter grows."} />
-            {puppies.length ? puppies.map((puppy) => <PuppyCard puppy={puppy} variant="litter" key={puppy.slug || puppy.name} />) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
+            {puppies.length ? puppies.map((puppy) => <PuppyCard puppy={puppy} variant="litter" showPrice={!isArchived} key={puppy.slug || puppy.name} />) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
           </section>}
           {isBeatrixOffer && availablePuppies.length > 0 && (
             <section className="content-section beatrix-inquiry-section" id="beatrix-inquiry">
               <p className="eyebrow">Start with a question</p>
               <h2>Ask about a Beatrix puppy</h2>
-              <p>Mini Goldendoodles · 25–35 lbs expected adult weight · $2,800 · Planned go-home November 19–21, 2026 · Salado, Texas</p>
               <LeadForm key={litter.slug} formType="contact" title="Quick puppy inquiry" buyerInquiry={{ litter, puppies: availablePuppies.slice() }} />
               <Link href={`/apply?litter=${encodeURIComponent(litter.slug)}`} className="inline-link">Ready for the full application? Apply for this litter</Link>
             </section>
@@ -4392,12 +4408,11 @@ function LitterPage({ litter }) {
           </article>
         </section>
       )}
-      {!isPlannedLitter(litter) && primaryAction}
       <StickyMobileCta
-        primaryHref={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`}
-        primaryLabel="Apply for a Puppy"
-        secondaryHref={availablePuppies.length ? "/puppies/available" : brand.sms}
-        secondaryLabel={availablePuppies.length ? "Available" : "Text Us"}
+        primaryHref={applyHref}
+        primaryLabel={litterCta.primaryLabel}
+        secondaryHref={hasPuppiesToMeet ? puppyJumpHref : "/contact"}
+        secondaryLabel={hasPuppiesToMeet ? "View puppies" : "Ask a question"}
       />
     </Layout>
   );
@@ -5686,6 +5701,7 @@ function PreviousLitterDetailPage({ litter, href }) {
               <dd>{litter.parents}</dd>
             </div>
           </dl>
+          {linkedLitter && <LitterHealthRecords parents={[linkedLitter.mamaSlug, linkedLitter.studSlug].map((slug) => publicParentProfiles.find((parent) => parent.slug === slug))} />}
         </article>
       </section>
       <section className="content-section previous-puppy-section">
@@ -5730,7 +5746,7 @@ function PreviousLitterDetailPage({ litter, href }) {
       <CTASection
         title="Looking for this kind of puppy?"
         copy="Use this past litter as a reference point, then apply or review upcoming litters to see what is currently planned."
-        primaryLabel="Apply for a Puppy"
+        primaryLabel="Apply for a Future Litter"
         secondaryHref={currentLitterHref || archiveHref}
         secondaryLabel={currentLitterHref ? "View Current Pairing" : "Back to Previous Litters"}
       />
