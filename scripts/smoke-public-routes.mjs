@@ -85,12 +85,16 @@ async function launchBrowser() {
 }
 
 const puppies = readJson("src/data/puppies.json").filter(isPublicRecord);
+const availableDetailLabel = (litterPuppies) => {
+  const count = litterPuppies.filter((puppy) => normalize(puppy.status) === "available").length;
+  return `${count} ${count === 1 ? "puppy" : "puppies"} available`;
+};
 const birdiePuppies = puppies.filter((puppy) => puppy.litterSlug === "birdie-waylon-final-2026");
-const birdieAvailableLabel = `${birdiePuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
+const birdieAvailableLabel = availableDetailLabel(birdiePuppies);
 const daisyPuppies = puppies.filter((puppy) => puppy.litterSlug === "daisy-waylon-october-2026");
-const daisyAvailableLabel = `${daisyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
+const daisyAvailableLabel = availableDetailLabel(daisyPuppies);
 const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === "whitley-waylon-november-2026");
-const whitleyAvailableLabel = `${whitleyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
+const whitleyAvailableLabel = availableDetailLabel(whitleyPuppies);
 const litters = readJson("src/data/litters.json").filter(isPublicRecord);
 const publicParents = readJson("src/data/parents.json").filter(isPublicRecord);
 const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
@@ -205,8 +209,8 @@ const routeExpectations = [
   },
   {
     route: "/litters/maisie-wyatt-2026",
-    requiredText: ["maisie + wyatt", "f1b micro cavapoos", "pregnancy confirmed", "$4,500", "estimated birth", "december 31, 2026", "estimated go-home", "late february 2027", "join the waitlist"],
-    forbiddenText: ["pregnancy is not yet confirmed", "puppies born", "6 available"],
+    requiredText: ["maisie + wyatt", "f1b micro cavapoos", "pregnancy confirmed", "$4,500", "estimated birth", "december 31, 2026", "estimated go-home", "late february 2027", "apply for the waitlist"],
+    forbiddenText: ["pregnancy is not yet confirmed", "puppies born", "6 puppies available"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
     litterDetailCheck: { expectedStatus: "Pregnancy confirmed", expectedPuppies: 0, expectedDescriptor: "F1B Micro Cavapoos", expectedSize: "8–10 lb", testParentBack: true, expectedAboutText: ["Maisie’s pregnancy is confirmed", "Go-home timing will depend on when the puppies arrive"] }
   },
@@ -265,9 +269,10 @@ const routeExpectations = [
   },
   {
     route: "/litters/kylie-ranger-late-summer-2026",
-    requiredText: ["kylie + ranger", "multigen micro bernedoodles", "reserved", "$4,500", "~25 lbs", "birth date", "september 22, 2026", "november 14-15, 2026", "week 6", "october", "bram", "hugo poe", "ophelia shadow", "salem", "raven"],
-    forbiddenText: ["around 25 lbs", "confirmed pregnant", "estimated birth", "september 20-21, 2026", "november 15-16, 2026"],
+    requiredText: ["kylie + ranger", "multigen micro bernedoodles", "reserved", "~25 lbs", "birth date", "september 22, 2026", "november 14-15, 2026", "week 6", "october", "bram", "hugo poe", "ophelia shadow", "salem", "raven"],
+    forbiddenText: ["$4,500", "around 25 lbs", "confirmed pregnant", "estimated birth", "september 20-21, 2026", "november 15-16, 2026"],
     requiredSelectors: [".litter-detail-hero", ".litter-primary-facts", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
+    forbiddenSelectors: [".litter-detail-price", ".litter-puppy-price"],
     litterDetailCheck: {
       expectedStatus: "Previous litter",
       expectedPuppies: 6,
@@ -958,16 +963,23 @@ async function auditRoute(context, config, viewportName) {
       if (config.litterDetailCheck.testParentBack) {
         const originalUrl = page.url();
         const firstParent = page.locator(".litter-parent-portrait-link").first();
-        await firstParent.scrollIntoViewIfNeeded();
-        const savedScrollY = await page.evaluate(() => window.scrollY);
+        await firstParent.evaluate((link) => {
+          // Playwright may scroll during click actionability checks.
+          link.addEventListener("click", () => {
+            window.sessionStorage.setItem("smokeLitterScrollAtClick", String(window.scrollY));
+          }, { capture: true, once: true });
+        });
         await firstParent.click();
         await page.waitForURL(/\/parents\//);
         await page.waitForTimeout(650);
         await page.goBack();
         await page.waitForURL(originalUrl);
-        const expectedScrollY = await page.evaluate(() => Number(window.history.state?.scrollY) || 0);
-        if (savedScrollY > 8 && expectedScrollY <= 0) failures.push("Browser Back history did not retain the litter scroll position.");
-        if (Math.abs(expectedScrollY - savedScrollY) > 24) failures.push(`Browser navigation changed the saved litter position unexpectedly: before click ${Math.round(savedScrollY)}px, saved ${Math.round(expectedScrollY)}px.`);
+        const { scrollAtClick, expectedScrollY } = await page.evaluate(() => ({
+          scrollAtClick: window.sessionStorage.getItem("smokeLitterScrollAtClick"),
+          expectedScrollY: window.history.state?.scrollY
+        }));
+        if (scrollAtClick === null || !Number.isFinite(expectedScrollY)) failures.push("Browser Back history did not retain the litter scroll position.");
+        else if (Math.abs(expectedScrollY - Number(scrollAtClick)) > 24) failures.push(`Browser navigation changed the saved litter position unexpectedly: at click ${Math.round(Number(scrollAtClick))}px, saved ${Math.round(expectedScrollY)}px.`);
         // Font/image layout rounding can shift the restored position by a few pixels.
         const scrollTolerance = 12;
         await page.waitForFunction(

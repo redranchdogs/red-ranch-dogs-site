@@ -12919,8 +12919,6 @@ summary {
 
 .litter-theme-card .eyebrow { margin: 0; }
 .litter-theme-card strong { font-size: 1.05rem; line-height: 1.3; }
-.litter-detail-title-block .litter-theme-card { margin-bottom: 0; }
-
 .litter-detail-title-block h1 {
   max-width: 100%;
   margin: 0;
@@ -13127,28 +13125,41 @@ summary {
   display: grid;
   justify-items: center;
   gap: 10px;
-  padding-top: 10px;
-  padding-bottom: 42px;
+  margin: 0 auto 22px;
   text-align: center;
 }
 
-.litter-primary-cta-section .button {
-  width: min(100%, 640px);
-  min-height: 58px;
+.litter-primary-cta-section .actions {
+  justify-content: center;
+  margin: 0;
+}
+
+.litter-primary-cta-section .secondary {
+  padding-inline: 16px;
+}
+
+.litter-primary-cta-section .button,
+.litter-health-records .button,
+body:has(.litter-primary-cta-section) .sticky-mobile-cta .button {
+  min-height: 48px;
 }
 
 .litter-primary-cta-section p {
-  max-width: 58ch;
   margin: 0;
   color: var(--muted);
-  line-height: 1.4;
 }
 
-.litter-question-link {
-  color: var(--brand-red);
-  font-size: 0.9rem;
-  font-weight: 800;
-  text-underline-offset: 4px;
+.litter-health-records {
+  margin-block: 18px 4px;
+}
+
+.litter-health-records h2 {
+  margin-bottom: 6px;
+  font-size: 1.25rem;
+}
+
+.litter-puppy-list[id] {
+  scroll-margin-top: 96px;
 }
 
 @media (max-width: 640px) {
@@ -13247,18 +13258,8 @@ summary {
     height: 34px;
   }
 
-  .litter-primary-cta-section {
-    gap: 6px;
-    padding-top: 0;
-    padding-bottom: 26px;
-  }
-
   .litter-primary-cta-section p {
     font-size: 0.86rem;
-  }
-
-  .litter-question-link {
-    font-size: 0.82rem;
   }
 }
 
