@@ -6296,7 +6296,7 @@
     "stud": "Waylon Jennings",
     "gender": "Male",
     "collarColor": "Green",
-    "status": "Available",
+    "status": "Reserved",
     "estimatedAdultWeight": "Around 25 lbs",
     "birthDate": "October 24, 2026",
     "goHomeDate": "December 17-19, 2026",
@@ -6348,7 +6348,7 @@
       }
     ],
     "description": "Grinch is a male Goldendoodle from Daisy + Waylon’s litter.",
-    "availabilityNote": "Available. Contact Red Ranch Dogs for details.",
+    "availabilityNote": "Grinch is reserved.",
     "personalityNote": "Personality notes will be updated as this puppy grows.",
     "youtube_video_url": "https://www.youtube.com/watch?v=s7PKWADdB2I",
     "featured_video_label": "Watch video"
