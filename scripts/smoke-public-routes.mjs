@@ -100,8 +100,10 @@ const availablePuppies = puppies.filter((puppy) => normalize(puppy.status) === "
 const featuredAvailablePuppies = availablePuppies.filter((puppy) => litterBySlug.get(puppy.litterSlug)?.featuredAvailable === true);
 const litterCardLabel = (slug) => litterCardAvailability(litterBySlug.get(slug), puppies.filter((puppy) => puppy.litterSlug === slug)).label;
 const listedAvailablePuppies = availablePuppies.filter((puppy) => listsAvailablePuppies(litterBySlug.get(puppy.litterSlug)));
+const listedAvailablePagePuppies = puppies.filter((puppy) => ["available", "reserved", "matched"].includes(normalize(puppy.status)) && listsAvailablePuppies(litterBySlug.get(puppy.litterSlug)));
 const defaultListedBreed = ["goldendoodle-puppies", "cavapoo-puppies", "bernedoodle-puppies"].find((slug) => listedAvailablePuppies.some((puppy) => puppy.breedSlug === slug));
 const defaultListedPuppies = listedAvailablePuppies.filter((puppy) => puppy.breedSlug === defaultListedBreed);
+const defaultListedPagePuppies = listedAvailablePagePuppies.filter((puppy) => puppy.breedSlug === defaultListedBreed);
 const openGuardianNames = puppies
   .filter((puppy) => normalize(puppy.guardianOpportunity?.status) === "open")
   .map((puppy) => puppy.name);
@@ -696,8 +698,8 @@ async function auditRoute(context, config, viewportName) {
 
     if (config.route === "/puppies/available") {
       const actual = await page.locator(".available-puppy-card h3 a").evaluateAll((links) => links.map((link) => link.getAttribute("href")).sort());
-      const expected = defaultListedPuppies.map((puppy) => `/puppies/${puppy.slug}`).sort();
-      if (JSON.stringify(actual) !== JSON.stringify(expected)) failures.push("Available cards must match the exact public, available profiles for the selected breed.");
+      const expected = defaultListedPagePuppies.map((puppy) => `/puppies/${puppy.slug}`).sort();
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) failures.push("Available cards must match the public available and reserved profiles for the selected breed.");
     }
 
     if (config.homeLitterCheck) {
