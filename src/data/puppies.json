@@ -6164,7 +6164,7 @@
     "stud": "Waylon Jennings",
     "gender": "Female",
     "collarColor": "Purple",
-    "status": "Available",
+    "status": "Reserved",
     "estimatedAdultWeight": "Around 25 lbs",
     "birthDate": "October 24, 2026",
     "goHomeDate": "December 17-19, 2026",
@@ -6212,7 +6212,7 @@
       }
     ],
     "description": "Martha May is a female Goldendoodle from Daisy + Waylon’s litter.",
-    "availabilityNote": "Available. Contact Red Ranch Dogs for details.",
+    "availabilityNote": "Martha May is reserved.",
     "personalityNote": "Personality notes will be updated as this puppy grows.",
     "youtube_video_url": "https://www.youtube.com/watch?v=vEQ-7jKxudw",
     "featured_video_label": "Watch video"
