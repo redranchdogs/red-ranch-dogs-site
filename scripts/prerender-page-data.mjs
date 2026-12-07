@@ -215,7 +215,7 @@ const entriesForLitters = (records) => records.map((litter) => entry(litterPath(
 function collectionList(route) {
   let entries;
   if (route === "/puppies/available") {
-    entries = puppyEntries(puppies.filter((puppy) => ["available", "reserved", "matched"].includes(String(puppy.status).trim().toLowerCase())
+    entries = puppyEntries(puppies.filter((puppy) => String(puppy.status).trim().toLowerCase() === "available"
       && listsAvailablePuppies(litterByPath.get(`/litters/${puppy.litterSlug}`))));
   } else if (["/puppies/current-litters", "/puppies/upcoming-litters"].includes(route)) {
     entries = entriesForLitters(litters.filter((litter) => litterSection(litter) === route));

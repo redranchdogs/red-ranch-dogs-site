@@ -1005,7 +1005,7 @@ function itemListSchemaForPath(path) {
 
   if (path === "/puppies/available") {
     name = "Available Red Ranch Dogs puppies";
-    records = listedAvailablePagePuppies();
+    records = listedAvailablePuppies();
     getUrl = (item) => `${siteOrigin}/puppies/${item.slug}`;
     getImage = (item) => item.mainPhoto;
   } else if (path === "/puppies/current-litters") {
@@ -2570,8 +2570,8 @@ function PuppyCard({ puppy, variant = "default", photoLoading }) {
     photoLoading={photoLoading}
     goHome={goHome} weight={weight} price={price} variant={variant}
     birthDate={variant === "default" ? birthDate : ""}
-    primaryHref={isAvailableVariant ? (isAvailable ? puppyApplyHref(puppy) : isReservedPuppy(puppy) ? route : "/apply") : route}
-    primaryLabel={isAvailableVariant ? (isAvailable ? `Apply for ${puppy.name}` : isReservedPuppy(puppy) ? "View Puppy" : "Join Waitlist") : isLitterVariant ? `View ${puppy.name}` : "View Puppy"}
+    primaryHref={isAvailableVariant ? (isAvailable ? puppyApplyHref(puppy) : "/apply") : route}
+    primaryLabel={isAvailableVariant ? (isAvailable ? `Apply for ${puppy.name}` : "Join Waitlist") : isLitterVariant ? `View ${puppy.name}` : "View Puppy"}
     profileHref={isAvailableVariant && puppy.slug ? route : ""}
     litterName={litterName} litterRoute={isAvailableVariant ? litterRoute : ""}
     puppyNote={showPuppyNote ? puppyNote : ""}
@@ -3509,23 +3509,18 @@ const isReservedPuppy = (puppy) => ["reserved", "matched"].includes(normalizedSt
 const isWaitlistMatchingPuppy = (puppy) => statusMatches(puppy, "waitlist matching");
 const litterDateSortValue = (litter) => sortableLitterDate(litter?.goHomeDate || litter?.goHome || litter?.birthDate || "");
 const noAvailabilityTitle = "Explore our upcoming litters";
-const sortAvailablePagePuppies = (puppies) => puppies.sort((first, second) => {
-  const firstLitter = litterProfileBySlug.get(first.litterSlug);
-  const secondLitter = litterProfileBySlug.get(second.litterSlug);
-  const litterDateDelta = litterDateSortValue(firstLitter) - litterDateSortValue(secondLitter);
-  if (litterDateDelta) return litterDateDelta;
-  const firstLitterIndex = currentLitterProfiles.findIndex((litter) => litter.slug === first.litterSlug);
-  const secondLitterIndex = currentLitterProfiles.findIndex((litter) => litter.slug === second.litterSlug);
-  if (firstLitterIndex !== secondLitterIndex) return firstLitterIndex - secondLitterIndex;
-  return (first.name || "").localeCompare(second.name || "");
-});
-const listsOnAvailablePage = (puppy) => listsAvailablePuppies(litterProfileBySlug.get(puppy.litterSlug));
-const listedAvailablePuppies = () => sortAvailablePagePuppies(
-  puppyData.filter((puppy) => isAvailablePuppy(puppy) && listsOnAvailablePage(puppy))
-);
-const listedAvailablePagePuppies = () => sortAvailablePagePuppies(
-  puppyData.filter((puppy) => (isAvailablePuppy(puppy) || isReservedPuppy(puppy)) && listsOnAvailablePage(puppy))
-);
+const listedAvailablePuppies = () => puppyData
+  .filter((puppy) => isAvailablePuppy(puppy) && listsAvailablePuppies(litterProfileBySlug.get(puppy.litterSlug)))
+  .sort((first, second) => {
+    const firstLitter = litterProfileBySlug.get(first.litterSlug);
+    const secondLitter = litterProfileBySlug.get(second.litterSlug);
+    const litterDateDelta = litterDateSortValue(firstLitter) - litterDateSortValue(secondLitter);
+    if (litterDateDelta) return litterDateDelta;
+    const firstLitterIndex = currentLitterProfiles.findIndex((litter) => litter.slug === first.litterSlug);
+    const secondLitterIndex = currentLitterProfiles.findIndex((litter) => litter.slug === second.litterSlug);
+    if (firstLitterIndex !== secondLitterIndex) return firstLitterIndex - secondLitterIndex;
+    return (first.name || "").localeCompare(second.name || "");
+  });
 const pluralizeLitterBreed = (breed = "puppies") => {
   if (!breed || /s$/i.test(breed)) return breed || "puppies";
   if (/poo$/i.test(breed)) return `${breed}s`;
@@ -5087,7 +5082,7 @@ function AvailablePuppyBrowser({ puppies }) {
                 <div key={id}>
                   <a href={`#${id}`}>
                     <strong>{name}</strong>
-                    <span>{groupPuppies.filter(isAvailablePuppy).length} available</span>
+                    <span>{groupPuppies.length} available</span>
                     {goHome && <small>Go home {goHome}</small>}
                   </a>
                   <Link href={`/apply?litter=${encodeURIComponent(slug)}`} className="button primary">Apply</Link>
@@ -5182,7 +5177,7 @@ function AvailablePuppiesPage() {
     availabilityNote: "Illustrative local fixture for layout verification only.",
     personalityNote: "Illustrative local fixture for layout verification only.",
     status: "Available"
-  }] : listedAvailablePagePuppies();
+  }] : listedAvailablePuppies();
   const listingSummary = fixturePuppy ? "" : availableListingSummary(availableNow, litterProfileBySlug);
 
   return (
