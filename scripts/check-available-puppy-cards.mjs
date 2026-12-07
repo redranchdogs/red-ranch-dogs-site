@@ -13,10 +13,7 @@ const isPublic = (record) => !["private", "hidden"].includes(String(record.visib
 const litters = JSON.parse(before[1]).filter(isPublic);
 const listedLitterSlugs = new Set(litters.filter((litter) => litter.featuredAvailable === true ||
   (litter.status === "Current Litter" && litter.availableDisplayMode === "current-litters")).map((litter) => litter.slug));
-const normalizedStatus = (puppy) => String(puppy.status).trim().toLowerCase();
-const isReservedStatus = (puppy) => ["reserved", "matched"].includes(normalizedStatus(puppy));
-const puppies = allPuppies.filter((puppy) => isPublic(puppy) && normalizedStatus(puppy) === "available" && listedLitterSlugs.has(puppy.litterSlug));
-const pagePuppies = allPuppies.filter((puppy) => isPublic(puppy) && (normalizedStatus(puppy) === "available" || isReservedStatus(puppy)) && listedLitterSlugs.has(puppy.litterSlug));
+const puppies = allPuppies.filter((puppy) => isPublic(puppy) && String(puppy.status).trim().toLowerCase() === "available" && listedLitterSlugs.has(puppy.litterSlug));
 const port = Number(process.env.AVAILABLE_PUPPY_PORT || 5344);
 const base = process.env.AVAILABLE_PUPPY_BASE_URL || `http://127.0.0.1:${port}`;
 const server = process.env.AVAILABLE_PUPPY_BASE_URL ? null : spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { stdio: "ignore" });
@@ -47,11 +44,10 @@ async function checkLitterJumps(page, selectedPuppies, sourceLitters = litters) 
   for (const slug of slugs) {
     const litter = sourceLitters.find((item) => item.slug === slug);
     const members = selectedPuppies.filter((puppy) => puppy.litterSlug === slug);
-    const availableCount = members.filter((puppy) => normalizedStatus(puppy) === "available").length;
     const target = `available-${slug}`;
     const link = jumps.locator(`a[href="#${target}"]`);
     const timing = litter.goHomeDate || litter.goHome;
-    assert.equal((await link.innerText()).split(/\n+/).join(" "), [litter.name, `${availableCount} available`, timing && `Go home ${timing}`].filter(Boolean).join(" "));
+    assert.equal((await link.innerText()).split(/\n+/).join(" "), [litter.name, `${members.length} available`, timing && `Go home ${timing}`].filter(Boolean).join(" "));
     assert.equal(await jumps.locator(`a[href="/apply?litter=${encodeURIComponent(slug)}"]`).count(), 1);
     assert((await link.boundingBox()).height >= 44);
     const group = page.getByRole("region", { name: litter.name, exact: true });
@@ -73,10 +69,9 @@ async function checkLitterJumps(page, selectedPuppies, sourceLitters = litters) 
 async function checkCard(page, puppy, width) {
   const card = cardFor(page, puppy);
   assert.equal(await card.count(), 1);
-  const reserved = isReservedStatus(puppy);
   const status = card.locator(".litter-puppy-status");
-  assert.equal((await status.innerText()).toLowerCase(), reserved ? "reserved" : "available");
-  assert.equal(await status.evaluate((el) => window.getComputedStyle(el).backgroundColor), reserved ? "rgb(148, 31, 23)" : "rgb(43, 86, 61)");
+  assert.equal((await status.innerText()).toLowerCase(), "available");
+  assert.equal(await status.evaluate((el) => window.getComputedStyle(el).backgroundColor), "rgb(43, 86, 61)");
   assert.equal(await card.locator("figcaption,.status-badge,.puppy-reserved-ribbon").count(), 0, "No legacy badges or duplicate status");
   const image = puppy.mainPhoto || puppy.image;
   if (image) {
@@ -105,14 +100,9 @@ async function checkCard(page, puppy, width) {
   if (note && !/personality notes (will|are)/i.test(note)) assert(text.includes(note));
   const primary = card.locator(".litter-puppy-primary");
   assert.equal(await card.getByRole("heading", { level: 3 }).getByRole("link", { name: puppy.name, exact: true }).getAttribute("href"), `/puppies/${puppy.slug}`);
-  if (reserved) {
-    assert.equal((await primary.innerText()).toLowerCase(), "view puppy");
-    assert.equal(await primary.getAttribute("href"), `/puppies/${puppy.slug}`);
-  } else {
-    assert.equal((await primary.innerText()).toLowerCase(), `apply for ${puppy.name}`.toLowerCase());
-    assert.equal(await primary.getAttribute("href"), `/apply?interest=${encodeURIComponent(puppy.slug)}`);
-    assert.equal(await primary.evaluate((el) => window.getComputedStyle(el).backgroundColor), "rgb(148, 31, 23)");
-  }
+  assert.equal((await primary.innerText()).toLowerCase(), `apply for ${puppy.name}`.toLowerCase());
+  assert.equal(await primary.getAttribute("href"), `/apply?interest=${encodeURIComponent(puppy.slug)}`);
+  assert.equal(await primary.evaluate((el) => window.getComputedStyle(el).backgroundColor), "rgb(148, 31, 23)");
   assert.equal(await card.getByRole("link", { name: "View Litter", exact: true }).getAttribute("href"), puppy.litterSlug ? `/litters/${puppy.litterSlug}` : puppy.litterHref);
   const video = [puppy.youtube_video_url, puppy.youtubeVideoUrl, puppy.videoUrl, puppy.youtube_short_url, puppy.youtubeShortUrl, puppy.youtube_playlist_url, puppy.youtubePlaylistUrl].find(Boolean);
   let safeVideo = "";
@@ -142,12 +132,12 @@ try {
     const listedUrls = await page.locator('script[data-schema="red-ranch-dogs-schema"]').evaluate((el) =>
       JSON.parse(el.textContent)["@graph"].find((entry) => entry["@type"] === "ItemList")?.itemListElement.map((item) => item.url) || []
     );
-    assert.deepEqual(listedUrls.sort(), pagePuppies.map((puppy) => `https://www.redranchdogs.com/puppies/${puppy.slug}`).sort(), "Structured availability matches every public listed profile");
-    const goldendoodles = pagePuppies.filter((puppy) => puppy.breedSlug === "goldendoodle-puppies");
-    const cavapoos = pagePuppies.filter((puppy) => puppy.breedSlug === "cavapoo-puppies");
+    assert.deepEqual(listedUrls.sort(), puppies.map((puppy) => `https://www.redranchdogs.com/puppies/${puppy.slug}`).sort(), "Structured availability matches every public listed profile");
+    const goldendoodles = puppies.filter((puppy) => puppy.breedSlug === "goldendoodle-puppies");
+    const cavapoos = puppies.filter((puppy) => puppy.breedSlug === "cavapoo-puppies");
     await checkLitterJumps(page, goldendoodles);
     for (const puppy of goldendoodles) await checkCard(page, puppy, width);
-    assert.equal(await page.locator(".available-puppy-card").count(), goldendoodles.length, "Unknown or private puppies stay off the available page");
+    assert.equal(await page.locator(".available-puppy-card").count(), goldendoodles.length, "No reserved, unknown or private puppies listed");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     const multiCardGroup = page.locator(".available-litter-group").filter({ has: page.locator(".available-puppy-card:nth-child(2)") }).first();
     if (await multiCardGroup.count()) {
@@ -187,7 +177,7 @@ try {
         const litter = fixtureLitters.find((item) => item.slug === fixturePuppy.litterSlug);
         Object.assign(litter, { name: "Fixture pairing", goHomeDate: "", goHome: "" });
       } else {
-        fixture.filter((p) => ["available", "reserved", "matched"].includes(String(p.status).trim().toLowerCase())).forEach((p) => { p.status = "Availability to be confirmed"; });
+        fixture.filter((p) => String(p.status).trim().toLowerCase() === "available").forEach((p) => { p.status = "Availability to be confirmed"; });
       }
       for (const width of [320, 768]) {
         const page = await newPage(width);
@@ -202,20 +192,12 @@ try {
           assert.equal(await page.locator(".available-puppy-card").count(), 0);
           assert.equal(await page.locator(".available-empty-hub").count(), 1);
         } else if (scenario === "one-available") {
-          const visible = pagePuppies
-            .filter((puppy) => puppy.breedSlug === fixturePuppy.breedSlug)
-            .map((puppy) => puppy.slug === fixturePuppy.slug || normalizedStatus(puppy) !== "available" ? puppy : { ...puppy, status: "Reserved" });
-          await checkLitterJumps(page, visible, fixtureLitters);
-          assert.equal(await page.locator(".available-puppy-card").count(), visible.length);
+          await checkLitterJumps(page, [fixturePuppy], fixtureLitters);
+          assert.equal(await page.locator(".available-puppy-card").count(), 1);
         } else {
-          const visible = [
-            ...pagePuppies.filter((puppy) => puppy.breedSlug === fixturePuppy.breedSlug),
-            { ...fixturePuppy, name: "reserved-puppy", slug: "reserved-puppy", status: "Reserved" }
-          ];
-          await checkLitterJumps(page, visible);
+          await checkLitterJumps(page, puppies.filter((puppy) => puppy.breedSlug === fixturePuppy.breedSlug));
           await checkCard(page, fixturePuppy, width);
-          await checkCard(page, visible.at(-1), width);
-          assert.equal(await page.locator(".available-puppy-card").count(), visible.length, "Hidden, private, and unlisted profiles stay off Available Now");
+          assert.equal(await page.locator(".available-puppy-card").count(), puppies.filter((puppy) => puppy.breedSlug === fixturePuppy.breedSlug).length, "Hidden, private, reserved and unlisted profiles stay off Available Now");
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
         await page.close();

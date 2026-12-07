@@ -206,8 +206,8 @@ if (listedPuppies.length > 0 && !app.includes("These puppies are looking for the
   blockers.push("Available Puppies should describe the puppies currently listed.");
 }
 
-if (!/function AvailablePuppiesPage\(\)[\s\S]*?\}\] : listedAvailablePagePuppies\(\);/.test(app)) {
-  blockers.push("Available Puppies should list available and reserved public profiles from litters approved for display.");
+if (!/function AvailablePuppiesPage\(\)[\s\S]*?\}\] : listedAvailablePuppies\(\);/.test(app)) {
+  blockers.push("Available Puppies should list available public profiles from litters approved for display.");
 }
 
 if (listedPuppies.length > 0 && !app.includes("<h2>Available puppies</h2>")) {
@@ -227,7 +227,7 @@ if (homeReadyStripSource && /\b(previousPrice|markdown|strikethrough)\b/i.test(h
 }
 
 if (!/function HomePage\(\)[\s\S]*?const readyPuppies = listedAvailablePuppies\(\);[\s\S]*?<HomeHero browseAction=\{browseAction\} \/>[\s\S]*?<HomeReadySoonStrip readyPuppies=\{readyPuppies\} browseAction=\{browseAction\} \/>/.test(app)) {
-  blockers.push("Homepage carousel should list puppies that are still available from litters approved for display.");
+  blockers.push("Homepage carousel should use the same eligible puppies as Available Now.");
 }
 
 if (app.includes("Current litters may still be growing and matching with waitlist families first")) {
