@@ -5755,7 +5755,7 @@
     "stud": "Waylon Jennings",
     "gender": "Female",
     "collarColor": "Yellow",
-    "status": "Available",
+    "status": "Reserved",
     "estimatedAdultWeight": "20-25 lbs",
     "birthDate": "October 21, 2026",
     "goHomeDate": "December 12-14, 2026",
@@ -5801,7 +5801,7 @@
       }
     ],
     "description": "Meg is a female Goldendoodle from Birdie + Waylon’s litter.",
-    "availabilityNote": "Available. Contact Red Ranch Dogs for details.",
+    "availabilityNote": "Reserved.",
     "personalityNote": "Personality notes will be updated as this puppy grows.",
     "youtube_video_url": "https://www.youtube.com/watch?v=H6H0WDoDe5k",
     "featured_video_label": "Watch video"
