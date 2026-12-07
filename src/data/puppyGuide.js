@@ -277,6 +277,69 @@ export const guideArticles = [
       { label: "VCA Animal Hospitals · Tips for traveling with your young dog", href: "https://vcahospitals.com/pediatric/puppy/prep-supplies/how-to-travel-with-a-puppy" },
       { label: "VCA Animal Hospitals · Road trips and car travel with your dog", href: "https://vcahospitals.com/know-your-pet/road-trips-and-car-travel-with-your-dog" }
     ]
+  },
+  {
+    slug: "puppy-crate-training-first-nights",
+    category: "Care & Training",
+    title: "Crate training your puppy: the first few nights",
+    subtitle: "A bedtime routine you can actually stick with",
+    description: "Help your new puppy settle with short daytime crate practice, a predictable bedtime routine, and a simple way to tell when they need a break.",
+    intro: "The first night can be loud, even with the sweetest puppy. Everything smells different and the house sounds different. Start with a simple routine, stay close enough to hear them, and build up from the little stretches that go well.",
+    image: "/images/home/red-ranch-dogs-goldendoodle-home-card.jpg",
+    imageAlt: "A Goldendoodle puppy from Red Ranch Dogs",
+    readTime: "4 min read",
+    sections: [
+      {
+        id: "set-up-nearby",
+        title: "Start with the crate nearby",
+        paragraphs: [
+          "If you’re using a crate at night, put it in your bedroom or just outside the door so you can hear your puppy. Make sure they have room to stand comfortably, turn around and stretch out. A crate is for safe rest, not punishment or long stretches without a break.",
+          "Keep the setup simple. Check that the space is comfortable and ventilated, and that anything in the crate is safe for your puppy when you aren’t watching."
+        ],
+        links: [{ label: "What to set up before pickup", href: "/puppy-guide/new-puppy-checklist" }]
+      },
+      {
+        id: "practice-before-bedtime",
+        title: "Practice before everyone is tired",
+        items: [
+          "Leave the door open and let your puppy walk in for a treat on their own.",
+          "When they’re relaxed going in, close the door briefly while you sit nearby. Open it again while they’re still comfortable.",
+          "Build from a few comfortable moments rather than aiming for a set number of minutes. If they struggle, go back to a shorter, easier step."
+        ],
+        paragraphs: [
+          "Try this when your puppy has already had a chance to potty and isn’t bursting with play energy. A few easy repetitions during the day give bedtime a familiar starting point."
+        ]
+      },
+      {
+        id: "make-potty-trips-boring",
+        title: "Keep nighttime potty breaks boring",
+        paragraphs: [
+          "Take your puppy out right before bed. If they wake up after sleeping and start to fuss, consider whether they need to go again. Young puppies often need an overnight potty break. There’s no prize for making it through the first night without one.",
+          "Use the same safe potty spot, keep the outing quiet, and praise them if they go. Then head right back to bed. Save playtime and the big reunion for morning."
+        ]
+      },
+      {
+        id: "fussing-or-distress",
+        title: "A little fussing isn’t the same as panic",
+        paragraphs: [
+          "If your puppy just went potty and makes a few sleepy sounds that are already fading, give them a brief chance to settle while you’re nearby. If the crying grows louder or they’re frantically trying to get out, don’t wait it out. Check what they need, make the setup easier, and try a shorter session later.",
+          "If they consistently panic or can’t settle even when you’re nearby, pause and get help from a qualified reward-based trainer or veterinary behavior professional. The goal is for the crate to feel safe, not to see how long your puppy can cry."
+        ]
+      },
+      {
+        id: "keep-the-routine-simple",
+        title: "Keep the routine, adjust the pace",
+        paragraphs: [
+          "Potty, quiet time, bed. Repeat what works and change one thing at a time. If one night is rough, it doesn’t undo the good practice you did that afternoon. Start again with a step your puppy can handle comfortably."
+        ],
+        links: [{ label: "More answers for new puppy families", href: "/process/faq" }]
+      }
+    ],
+    takeaway: "Practice while your puppy is calm, keep the crate close at night, and respond to needs without turning bedtime into playtime.",
+    sources: [
+      { label: "VCA Animal Hospitals: Crate training and confinement", href: "https://vcahospitals.com/know-your-pet/crate-training-your-dog" },
+      { label: "Dogs Trust: How to crate train a puppy or adult dog", href: "https://www.dogstrust.org.uk/dog-advice/training/home/crate-training" }
+    ]
   }
 ];
 export const articlePath = (article) => `${guidePath}/${article.slug}`;
