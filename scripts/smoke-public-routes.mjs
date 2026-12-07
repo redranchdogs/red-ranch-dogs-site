@@ -88,7 +88,6 @@ const puppies = readJson("src/data/puppies.json").filter(isPublicRecord);
 const birdiePuppies = puppies.filter((puppy) => puppy.litterSlug === "birdie-waylon-final-2026");
 const birdieAvailableLabel = `${birdiePuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
 const daisyPuppies = puppies.filter((puppy) => puppy.litterSlug === "daisy-waylon-october-2026");
-const daisyAvailableLabel = `${daisyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
 const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === "whitley-waylon-november-2026");
 const whitleyAvailableLabel = `${whitleyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
 const litters = readJson("src/data/litters.json").filter(isPublicRecord);
@@ -158,9 +157,9 @@ const routeExpectations = [
   },
   {
     route: "/puppies/current-litters?breed=goldendoodle-puppies",
-    expectedLitterOrder: ["Birdie + Waylon", "Daisy + Waylon", "Whitley + Waylon"],
-    requiredText: ["current litters", "birdie + waylon", "daisy + waylon", "whitley + waylon", "december 12-14, 2026", "december 17-19, 2026", "december 30, 2026 - january 1, 2027", litterCardLabel("birdie-waylon-final-2026")],
-    forbiddenText: ["winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo"],
+    expectedLitterOrder: ["Birdie + Waylon", "Whitley + Waylon"],
+    requiredText: ["current litters", "birdie + waylon", "whitley + waylon", "december 12-14, 2026", "december 30, 2026 - january 1, 2027", litterCardLabel("birdie-waylon-final-2026")],
+    forbiddenText: ["winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon"],
     requiredSelectors: [".litter-browser", ".litter-browser-card"],
     litterBrowserCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" },
     finderNavCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" }
@@ -237,11 +236,16 @@ const routeExpectations = [
     litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 9, expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "25-30 lbs", testParentBack: true, expectedAboutText: ["57.6% Poodle", "42.4% Golden Retriever", "Individual puppies can inherit different proportions", "listed with our current litters", "estimated adult weight of 25-30 pounds"] }
   },
   {
+    route: "/previous-litters-goldendoodles",
+    requiredText: ["daisy + waylon"],
+    requiredSelectors: ['a[href="/litters/daisy-waylon-october-2026"]']
+  },
+  {
     route: "/litters/daisy-waylon-october-2026",
-    requiredText: ["daisy + waylon", daisyAvailableLabel, latestLitterWeek("daisy-waylon-october-2026"), "birth date", "october 24, 2026", "december 17-19, 2026", "$3,200", "~25 lbs", "max", "cindy lou", "martha may", "donna lou", "betty lou", "grinch"],
-    forbiddenText: ["to be announced", "available now", "pregnancy confirmed", "estimated birth", "fully reserved"],
+    requiredText: ["daisy + waylon", "previous litter", latestLitterWeek("daisy-waylon-october-2026"), "birth date", "october 24, 2026", "~25 lbs", "max", "cindy lou", "martha may", "donna lou", "betty lou", "grinch"],
+    forbiddenText: ["to be announced", "available now", "pregnancy confirmed", "estimated birth", "apply for daisy"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-image-gallery"],
-    litterDetailCheck: { expectedStatus: daisyAvailableLabel, expectedPuppies: daisyPuppies.length, expectedDescriptor: "Goldendoodles", expectedSize: "~25 lbs", expectedGalleryImages: galleryCount("daisy-waylon-october-2026"), testParentBack: true, expectedAboutText: ["57.55% Poodle", "42.45% Golden Retriever", "Individual puppies can inherit different proportions"] }
+    litterDetailCheck: { expectedStatus: "Previous litter", archive: true, allowArchivedPuppies: true, expectedPuppies: daisyPuppies.length, expectedDescriptor: "Goldendoodles", expectedSize: "~25 lbs", expectedGalleryImages: galleryCount("daisy-waylon-october-2026"), testParentBack: true, expectedAboutText: ["57.55% Poodle", "42.45% Golden Retriever", "Individual puppies can inherit different proportions"] }
   },
   {
     route: "/litters/birdie-waylon-final-2026",
