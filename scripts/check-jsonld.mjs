@@ -6,7 +6,8 @@ import { brand, pickupAreas } from "../src/data/brand.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { hasPublicPrice } from "../src/publicSeoMetadata.js";
 import { litterPuppyStatus } from "../src/litterPuppyStatus.js";
-import { litterDetailStatus } from "../src/litterCardAvailability.js";
+import { litterDetailStatus, publicPuppyStatus } from "../src/litterCardAvailability.js";
+import { isPublicArchiveRecord, isPublicProfileRecord, publicPuppyLitterHref } from "../src/publicProfileLinks.js";
 import { canonicalRoutes, getPageContent, routeDocument } from "./prerender-page-data.mjs";
 
 const siteOrigin = "https://www.redranchdogs.com";
@@ -18,7 +19,7 @@ const forbiddenSchemaFields = /^(?:availability|availabilityStatus|matchedFamily
 const collarId = /(?:collar[-_ ]*(?:id|reference)|id[-_ ]*collar)/i;
 const read = (file) => fs.readFileSync(file, "utf8");
 const readData = (name) => JSON.parse(read(`src/data/${name}.json`));
-const isPublic = (record) => !["private", "hidden"].includes(String(record.visibility || "public").trim().toLowerCase());
+const isPublic = isPublicProfileRecord;
 const htmlPath = (route) => path.join("dist", routeDocument(route));
 const fullUrl = (route) => `${siteOrigin}${route}`;
 const hasText = (value) => typeof value === "string" && value.trim().length > 0;
@@ -191,19 +192,20 @@ for (const filename of ["public", "dist"]) {
 const puppies = readData("puppies");
 const litters = readData("litters");
 const previousLitters = readData("previousLitters");
+const publicArchives = Object.fromEntries(previousLitters.filter(isPublicArchiveRecord).map((litter) => [litter.href, litter]));
 const puppyRoutes = new Map(puppies.filter(isPublic).map((puppy) => [`/puppies/${puppy.slug}`, puppy]));
 const litterRoutes = new Map(litters.filter(isPublic).map((litter) => [`/litters/${litter.slug}`, litter]));
 const galleryRoutes = [...litterRoutes]
   .filter(([, litter]) => litter.pastPuppyGallery?.images?.length)
   .map(([route]) => `${route}/past-puppies`);
 
-for (const route of [...puppyRoutes.keys(), ...litterRoutes.keys(), ...galleryRoutes, ...previousLitters.filter(isPublic).map((litter) => litter.href)]) {
+for (const route of [...puppyRoutes.keys(), ...litterRoutes.keys(), ...galleryRoutes, ...Object.keys(publicArchives)]) {
   assert.ok(routes.has(route), `${route}: public detail page missing from sitemap`);
 }
 const privateRoutes = [
   ...puppies.filter((record) => !isPublic(record)).map((puppy) => `/puppies/${puppy.slug}`),
   ...litters.filter((record) => !isPublic(record)).map((litter) => `/litters/${litter.slug}`),
-  ...previousLitters.filter((record) => !isPublic(record)).map((litter) => litter.href),
+  ...previousLitters.filter((record) => !isPublicArchiveRecord(record)).map((litter) => litter.href),
 ];
 for (const route of privateRoutes) {
   assert.ok(!routes.has(route) && !fs.existsSync(htmlPath(route)), `${route}: nonpublic detail page published`);
@@ -247,8 +249,8 @@ for (const route of routes) {
     assert.ok(webpage.description.endsWith(`Status: ${litterDetailStatus(litter, siblings.map(([, puppy]) => puppy))}.`), `${route}: status must match the litter page`);
     const expected = siblings.map(([href]) => fullUrl(href));
     const items = find("ItemList")?.itemListElement;
-    assert.ok(Array.isArray(items), `${route}: missing litter ItemList`);
-    assert.deepEqual(items.map((item) => item.url || item.item?.url || item.item).sort(), expected.sort(), `${route}: litter ItemList URLs differ from public puppies`);
+    assert.equal(Boolean(items), expected.length > 0, `${route}: expected a litter ItemList only with public puppies`);
+    assert.deepEqual((items || []).map((item) => item.url || item.item?.url || item.item).sort(), expected.sort(), `${route}: litter ItemList URLs differ from public puppies`);
     continue;
   }
 
@@ -256,7 +258,9 @@ for (const route of routes) {
   assert.equal(dog?.additionalType, "https://www.wikidata.org/entity/Q144", `${route}: expected individual dog schema`);
   assert.equal(dog?.name, puppy.name);
   assert.equal(dog?.description, webpage.description);
-  assert.ok(dog.description.endsWith(`Status: ${litterPuppyStatus(puppy.status || "Status to be announced").label}.`), `${route}: status must match the profile`);
+  const litterHref = publicPuppyLitterHref(puppy, [...litterRoutes.values()], publicArchives);
+  const status = publicPuppyStatus(puppy, litterRoutes.get(litterHref), publicArchives[litterHref] ? litterHref : "");
+  assert.ok(dog.description.endsWith(`Status: ${litterPuppyStatus(status || "Status to be announced").label}.`), `${route}: status must match the profile`);
   assert.equal(webpage.mainEntity?.["@id"], dog["@id"]);
   assert.doesNotMatch(JSON.stringify(page.nodes), /schema\.org\/InStock/, `${route}: offer availability is inappropriate for a puppy profile`);
   const photos = expectedPuppyPhotos(puppy);

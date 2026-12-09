@@ -1,9 +1,10 @@
-import { listsAvailablePuppies, litterDetailStatus } from "./litterCardAvailability.js";
+import { isCurrentPublicLitter, isPlannedPublicLitter, isPreviousPublicLitter, listsAvailablePuppies, litterDetailStatus, publicPuppyStatus } from "./litterCardAvailability.js";
 import { publicPuppyLitterHref } from "./publicProfileLinks.js";
 import { articleForPath, articlePath, guideArticles, guideMeta, guidePath, guideSchema } from "./data/puppyGuide.js";
 import { brand, localBusinessDetails, pickupAreaSummary } from "./data/brand.js";
 import { resolveImageUrl } from "./imageVersions.js";
 import { litterPuppyStatus } from "./litterPuppyStatus.js";
+import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
 import { verifiedMerleResult } from "./embarkMerle.js";
 import { cleanSeoCopy, hasPublicPrice, seoDescription, seoTitle, staticMetadataFor, staticSeoRoutes } from "./publicSeoMetadata.js";
 
@@ -100,9 +101,9 @@ function puppyEntries(records) {
 }
 
 function litterSection(litter) {
-  if (/previous/i.test(litter.status)) return "/puppies/previous-litters";
-  if (/planned|upcoming/i.test(litter.status)) return "/puppies/upcoming-litters";
-  return "/puppies/current-litters";
+  if (isPreviousPublicLitter(litter)) return "/puppies/previous-litters";
+  if (isPlannedPublicLitter(litter)) return "/puppies/upcoming-litters";
+  return isCurrentPublicLitter(litter) ? "/puppies/current-litters" : "/puppies";
 }
 
 function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
@@ -181,6 +182,12 @@ const hubRoutes = {
     entry("/stud-services/reproductive-services", "Reproductive services"),
     entry("/stud-services/reproductive-education", "Reproductive education")
   ],
+};
+
+const emptyCollectionLinks = {
+  "/puppies/available": [entry("/puppies/current-litters", "See current litters"), entry("/puppies/upcoming-litters", "See upcoming litters")],
+  "/puppies/current-litters": [entry("/puppies/upcoming-litters", "See upcoming litters")],
+  "/puppies/upcoming-litters": [entry("/process/application-and-waitlist", "See the waitlist process")]
 };
 
 export function createPublicSeo({ puppies, litters, archives, parents, breeds, faqs, guardianFaqs, generationFaqs }) {
@@ -274,13 +281,12 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
     const puppy = puppyByPath.get(route);
     if (puppy) {
       const litterRoute = publicPuppyLitterHref(puppy, litters, archives);
+      const status = publicPuppyStatus(puppy, litterByPath.get(litterRoute), archiveByPath.has(litterRoute) ? litterRoute : "");
       return {
         name: puppy.name,
-        description: cleanPublicText(puppy.description) || metadata.description,
-        bodyDescription: cleanPublicText(puppy.description) || metadata.description,
-        socialImage: puppyPhotos(puppy)[0],
-        socialImageAlt: `${puppy.name}, a ${puppy.breed} puppy from ${puppy.litter}`,
+        description: (status === puppy.status && cleanPublicText(puppy.description)) || metadata.description,
         images: puppyPhotos(puppy),
+        status: litterPuppyStatus(status || "Status to be announced").label,
         parents: [entry("/puppies", "Puppies"), ...(litterRoute ? [entry(litterRoute, puppy.litter)] : [])],
         links: [
           ...(litterRoute ? [entry(litterRoute, "View litter")] : []),
@@ -298,8 +304,6 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
       const pairing = [litter.mamaSlug, litter.studSlug]
         .map((slug) => parentByPath.get(`/parents/${slug}`))
         .filter(Boolean);
-      const galleryPhoto = realPhotoUrls([litter.weeklyUpdateGallery?.[0]])[0];
-      const photo = galleryPhoto || realPhotoUrls([litter.parentPairingImage, litter.image])[0];
       const links = [
         ...pairing.map((parent) => entry(parentPath(parent), parent.name)),
         ...puppyLinks,
@@ -308,8 +312,6 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
       return {
         name: litter.name,
         status: litterDetailStatus(litter, litterPuppies),
-        socialImage: photo,
-        socialImageAlt: galleryPhoto ? `Puppies from the ${litter.name} litter` : `${litter.name} litter photo`,
         description: cleanPublicText(litter.aboutThisLitter?.[0]) || cleanPublicText(litter.availabilitySummary),
         images: realPhotoUrls([
           ...(litter.weeklyUpdateGallery || []), litter.image, litter.parentPairingImage,
@@ -330,8 +332,6 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
       const litterEntry = entry(litterPath(galleryLitter), galleryLitter.name);
       return {
         name,
-        socialImage: realPhotoUrls(gallery.images)[0],
-        socialImageAlt: `Past puppies from ${galleryLitter.name}`,
         description: cleanPublicText(gallery.summary),
         images: realPhotoUrls(gallery.images).slice(0, 1),
         parents: [entry(section, sectionLabels[section]), litterEntry],
@@ -341,15 +341,13 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
 
     const archive = archiveByPath.get(route);
     if (archive) {
-      const linkedLitter = litters.find((item) => /previous/i.test(item.status)
+      const linkedLitter = litters.find((item) => isPreviousPublicLitter(item)
         && (item.slug === route.slice(1) || item.previousLitterHref === route));
       const links = puppyEntries(puppies.filter((item) => (linkedLitter && item.litterSlug === linkedLitter.slug)
         || publicPuppyLitterHref(item, litters, archives) === route));
       return {
         name: archive.name,
         description: metadata.description,
-        socialImage: realPhotoUrls([archive.image])[0],
-        socialImageAlt: `Previous ${archive.name} litter`,
         images: realPhotoUrls([archive.image]).slice(0, 1),
         parents: [entry("/puppies/previous-litters", "Previous Litters")],
         links: [...links, entry("/puppies/available", "See available puppies")],
@@ -367,12 +365,15 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
     if (route === "/puppies/available") {
       entries = puppyEntries(puppies.filter((puppy) => String(puppy.status).trim().toLowerCase() === "available"
         && listsAvailablePuppies(litterByPath.get(`/litters/${puppy.litterSlug}`))));
-    } else if (["/puppies/current-litters", "/puppies/upcoming-litters"].includes(route)) {
-      entries = entriesForLitters(litters.filter((litter) => litterSection(litter) === route));
+    } else if (route === "/puppies/current-litters") {
+      entries = entriesForLitters(litters.filter(isCurrentPublicLitter));
+    } else if (route === "/puppies/upcoming-litters") {
+      entries = entriesForLitters(litters.filter(isPlannedPublicLitter).sort(compareUpcomingLitters));
     } else if (route === "/puppies/previous-litters") {
       entries = [
         ...[...archiveByPath].map(([href, litter]) => entry(href, litter.name)),
-        ...entriesForLitters(litters.filter((litter) => litterSection(litter) === route))
+        ...entriesForLitters(litters.filter((litter) => isPreviousPublicLitter(litter) && litter.archivePuppyProfiles
+          && !archiveByPath.has(litter.previousLitterHref)))
       ];
     } else if (route === guidePath) {
       entries = guideArticles.map((article) => entry(articlePath(article), article.title));
@@ -392,9 +393,10 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
     const list = collectionList(route);
     const relatedLitters = parent && litters.filter((litter) => litter.mamaSlug === parent.slug
       || litter.studSlug === parent.slug || parent.relatedLitters?.includes(litter.slug));
-    const hubLinks = hubRoutes[route] || [];
+    const hubLinks = hubRoutes[route] || (list?.entries.length === 0 && emptyCollectionLinks[route]) || [];
     const faqs = faqsFor(route, breed);
-    const socialImage = realPhotoUrls([article?.image, parent?.mainPhoto])[0];
+    const socialImageAlt = cleanSeoCopy(article?.imageAlt);
+    const socialImage = socialImageAlt ? realPhotoUrls([article?.image])[0] : undefined;
     return {
       name: heading || article?.title || parent?.name || breed?.heroTitle || metadata.title.split(" | ")[0],
       description: cleanPublicText(article?.description || parent?.description || metadata.description) || copy,
@@ -403,7 +405,7 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
       parents: section !== route && sectionLabels[section] ? [entry(section, sectionLabels[section])] : [],
       links: [...hubLinks, ...(list?.entries || []), ...entriesForLitters(relatedLitters || [])],
       socialImage,
-      socialImageAlt: article?.imageAlt || (parent && `${parent.name}, a Red Ranch Dogs ${parent.role || "parent dog"}`),
+      socialImageAlt: socialImage ? socialImageAlt : undefined,
       merle: verifiedMerleResult(parent),
       faqs,
       list
@@ -417,7 +419,7 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
     const content = detailContent(route, metadata) || genericContent(route, metadata);
     const { name, images, parents, links, puppy, list, faqs = [] } = content;
     const describe = content.description || metadata.description;
-    const status = puppy ? litterPuppyStatus(puppy.status || "Status to be announced").label : content.status;
+    const status = content.status;
     const description = status ? `${describe} Status: ${status}.` : describe;
     const canonical = absoluteUrl(route);
     const home = entry("/", "Home");
@@ -432,7 +434,7 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
         item: absoluteUrl(href)
       }))
     };
-    const itemList = list && {
+    const itemList = list?.entries.length > 0 && {
       "@type": "ItemList",
       "@id": `${canonical}#item-list`,
       name: list.name,

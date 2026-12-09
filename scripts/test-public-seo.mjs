@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createPublicSeo } from "../src/publicSeo.js";
+import { URL } from "node:url";
+import { createPublicSeo, defaultSocialAlt, defaultSocialImage } from "../src/publicSeo.js";
+import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
 import { denverContentDate, verifiedRecordDates } from "./sitemap-content-dates.mjs";
 
 const litter = { slug: "example-pairing", name: "Tulip + Moss", breed: "Cavapoo", status: "Current Litter" };
@@ -39,6 +41,48 @@ test("only visible questions with no monetary amounts receive FAQPage markup", (
   const faq = page.jsonLd["@graph"].find((node) => node["@type"] === "FAQPage");
   assert.deepEqual(faq.mainEntity.map((entry) => [entry.name, entry.acceptedAnswer.text]), [[faqs[0].question, faqs[0].answer]]);
   assert.ok(!seo.getPageContent("/apply").jsonLd["@graph"].some((node) => node["@type"] === "FAQPage"));
+});
+
+test("past litters cannot promote puppies and preserve the historical route", () => {
+  const previous = { ...litter, status: "Previous Litter", featuredAvailable: true };
+  const puppy = { ...recruit, status: "Available", description: "Garden is available now." };
+  const seo = createPublicSeo({ ...input, litters: [previous], puppies: [puppy] });
+  const page = seo.getPageContent("/puppies/garden");
+  assert.match(page.bodyDescription, /Status: Past litter\.$/);
+  assert.doesNotMatch(page.bodyDescription, /available now/);
+  assert.equal(page.crumbs.at(-2).href, "/litters/example-pairing");
+  assert.equal(page.socialImage, defaultSocialImage);
+  assert.equal(page.socialImageAlt, defaultSocialAlt);
+  assert.equal(listsAvailablePuppies(previous), false);
+  assert.equal(listsAvailablePuppies({ ...previous, status: "Planned Litter" }), false);
+  const available = seo.getPageContent("/puppies/available");
+  assert.deepEqual(available.links.map(({ href }) => href), ["/puppies/current-litters", "/puppies/upcoming-litters"]);
+  assert.ok(!available.jsonLd["@graph"].some((node) => node["@type"] === "ItemList"));
+});
+
+test("previous collection uses archive rows once while retaining all public detail paths", () => {
+  const archiveHref = "/tulip-and-moss";
+  const previous = { ...litter, status: "Previous Litter", archivePuppyProfiles: true, previousLitterHref: archiveHref };
+  const separate = { ...previous, slug: "distinct-pairing", previousLitterHref: undefined };
+  const archives = { [archiveHref]: { ...litter } };
+  const seo = createPublicSeo({ ...input, archives, litters: [previous, separate] });
+  const list = seo.getPageContent("/puppies/previous-litters").jsonLd["@graph"].find((node) => node["@type"] === "ItemList");
+  assert.deepEqual(list.itemListElement.map(({ url }) => new URL(url).pathname), [archiveHref, "/litters/distinct-pairing"]);
+  assert.ok(seo.canonicalRoutes.includes("/litters/example-pairing"));
+});
+
+test("upcoming collection puts source birth dates first and excludes past litters", () => {
+  const described = (slug, status, birthDate) => ({ ...litter, slug, status, birthDate });
+  const litters = [
+    described("unknown", "Planned Litter", "Timing to be announced"),
+    described("past", "Previous Litter", "December 2, 2026"),
+    described("later", "Planned Litter", "January 2, 2027"),
+    described("first", "Planned Litter", "December 31, 2026")
+  ];
+  const seo = createPublicSeo({ ...input, litters });
+  assert.deepEqual(seo.getPageContent("/puppies/upcoming-litters").links.map(({ href }) => href), [
+    "/litters/first", "/litters/later", "/litters/unknown"
+  ]);
 });
 
 test("video schema requires an explicit upload date for the featured video", () => {

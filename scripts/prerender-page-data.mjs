@@ -2,19 +2,18 @@ import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { guardianFaqs, doodleGenerationFaqs } from "../src/data/publicFaqs.js";
 import { createPublicSeo } from "../src/publicSeo.js";
+import { isPublicArchiveRecord, isPublicProfileRecord } from "../src/publicProfileLinks.js";
 
 export function readPublicData(name) {
   return JSON.parse(readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), "utf8"))
-    .filter((record) => !["hidden", "private"].includes(String(record.visibility || "public").trim().toLowerCase()));
+    .filter(isPublicProfileRecord);
 }
 
-const archiveGroups = new Set(["Goldendoodles", "Bernedoodles", "Cavapoos"]);
 export const breeds = readPublicData("breeds");
 export const puppies = readPublicData("puppies");
 export const litters = readPublicData("litters");
 export const parents = readPublicData("parents");
-export const previousLitters = readPublicData("previousLitters")
-  .filter((record) => record.visibility === "public" && archiveGroups.has(record.group));
+export const previousLitters = readPublicData("previousLitters").filter(isPublicArchiveRecord);
 export const faqs = readPublicData("faqs");
 const archives = Object.fromEntries(previousLitters.map((record) => [record.href, record]));
 

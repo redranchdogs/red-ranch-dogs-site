@@ -1,30 +1,47 @@
 const normalize = (value) => String(value || "").trim().toLowerCase();
 
+export function isCurrentPublicLitter(litter) {
+  return ["current", "current litter"].includes(normalize(litter?.status));
+}
+
+export function isPreviousPublicLitter(litter) {
+  return ["previous", "previous litter", "past", "past litter", "archived"].includes(normalize(litter?.status));
+}
+
+export function isPlannedPublicLitter(litter) {
+  return ["planned", "planned litter", "upcoming", "upcoming litter"].includes(normalize(litter?.status));
+}
+
 export function listsAvailablePuppies(litter) {
-  return litter?.featuredAvailable === true ||
-    (litter?.availableDisplayMode === "current-litters" && normalize(litter.status) === "current litter");
+  return isCurrentPublicLitter(litter) &&
+    (litter.featuredAvailable === true || litter.availableDisplayMode === "current-litters");
+}
+
+export function publicPuppyStatus(puppy, litter, archiveHref = "") {
+  if ((isPreviousPublicLitter(litter) || archiveHref) && normalize(puppy.status) === "available") return "Past litter";
+  return puppy.status;
 }
 
 export function litterAvailabilityLabel(litter, puppies) {
-  const status = normalize(litter?.status);
+  const current = isCurrentPublicLitter(litter);
   const availableCount = puppies.filter((puppy) => normalize(puppy.status) === "available").length;
   const waiting = puppies.some((puppy) => normalize(puppy.status) === "waitlist matching");
   const reserved = puppies.every((puppy) => ["reserved", "matched"].includes(normalize(puppy.status)));
 
-  if (status.includes("previous")) return "Previous litter";
+  if (isPreviousPublicLitter(litter)) return "Previous litter";
   if (availableCount) return `${availableCount} available`;
   if (waiting) return "Waitlist matching";
   if (puppies.length && reserved) return "Reserved";
-  if (status.includes("current") && litter?.litterAvailabilityConfirmed) return "Puppies available";
+  if (current && litter?.litterAvailabilityConfirmed) return "Puppies available";
   if (litter?.birthConfirmed) return "Puppies born";
-  if (litter?.pregnancyConfirmed && /planned|upcoming/.test(status)) return "Pregnancy confirmed";
-  if (!status.includes("current")) return "Planning";
+  if (litter?.pregnancyConfirmed && isPlannedPublicLitter(litter)) return "Pregnancy confirmed";
+  if (!current) return "Planning";
   if (puppies.length) return `${puppies.length} puppy profiles`;
   return "Updates soon";
 }
 
 export function litterDetailStatus(litter, puppies) {
-  if (/planned|upcoming/.test(normalize(litter?.status))) {
+  if (isPlannedPublicLitter(litter)) {
     if (litter.birthConfirmed) return "Puppies born";
     if (litter.pregnancyConfirmed) return "Pregnancy confirmed";
   }
@@ -37,15 +54,15 @@ export function litterCardPhoto(litter) {
 
 // Presentation only. Source puppy statuses and the detail-page status rules stay unchanged.
 export function litterCardAvailability(litter, puppies = [], fallbackLabel = "") {
-  const status = normalize(litter?.status);
-  if (status.includes("previous")) return { label: "Previous litter", tone: "neutral" };
+  const current = isCurrentPublicLitter(litter);
+  if (isPreviousPublicLitter(litter)) return { label: "Previous litter", tone: "neutral" };
 
   const available = puppies.filter((puppy) => normalize(puppy.status) === "available").length;
   if (available) return { label: `${available} ${available === 1 ? "puppy" : "puppies"} available`, tone: "available" };
   if (puppies.some((puppy) => normalize(puppy.status) === "waitlist matching")) {
     return { label: "Waitlist matching", tone: "neutral" };
   }
-  if (status.includes("current") && litter?.birthConfirmed && litter?.litterAvailabilityConfirmed && puppies.length === 0) {
+  if (current && litter?.birthConfirmed && litter?.litterAvailabilityConfirmed && puppies.length === 0) {
     return { label: "Puppies available", tone: "available" };
   }
   const expectedProfiles = Array.isArray(litter?.puppySlugs) ? litter.puppySlugs : [];
@@ -53,7 +70,7 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
   if (puppies.length && profilesComplete && puppies.every((puppy) => ["reserved", "matched"].includes(normalize(puppy.status)))) {
     return { label: "Fully reserved", tone: "reserved" };
   }
-  if (status.includes("current") || litter?.birthConfirmed || puppies.length) {
+  if (current || litter?.birthConfirmed || puppies.length) {
     return { label: "Availability pending", tone: "neutral" };
   }
   return { label: fallbackLabel || "Planning", tone: "neutral" };
@@ -64,7 +81,7 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
 export function litterCardPrice(litter, puppies = []) {
   const confirmedLitterPrice = puppies.length === 0 && litter?.litterPriceConfirmed === true;
   const confirmedUpcomingPrice = confirmedLitterPrice && litter.pregnancyConfirmed === true &&
-    !litter.birthConfirmed && /planned|upcoming/.test(normalize(litter.status));
+    !litter.birthConfirmed && isPlannedPublicLitter(litter);
   if (!confirmedUpcomingPrice && litterCardAvailability(litter, puppies).tone !== "available") return null;
   const available = puppies.filter((puppy) => normalize(puppy.status) === "available");
   if (!available.length && !confirmedLitterPrice) return null;
