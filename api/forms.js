@@ -1,4 +1,5 @@
 import { createPrivateKey, sign } from "node:crypto";
+import { sanitizeLeadTouch } from "../src/lead-source.mjs";
 
 const allowedForms = new Set(["application", "contact", "guardian", "newsletter", "stud", "waitlist"]);
 const defaultFormSheetId = "1872yXbOwwtio73bK5wlZJKEaBez4czsGuU0bcYaxriE";
@@ -585,9 +586,6 @@ async function sendEmail(payload) {
 }
 
 async function sendLeadEventToCrm(payload) {
-  if (!["application", "newsletter"].includes(payload.formType)) {
-    return { skipped: true };
-  }
   if (!process.env.CRM_INTAKE_URL || !process.env.CRM_INTAKE_PRIVATE_KEY) {
     return { skipped: true };
   }
@@ -616,6 +614,7 @@ async function sendLeadEventToCrm(payload) {
     const controller = new AbortController();
     const timeoutId = globalThis.setTimeout(() => controller.abort(), 1800);
     let response;
+    let receipt;
 
     try {
       response = await fetch(endpoint, {
@@ -628,6 +627,7 @@ async function sendLeadEventToCrm(payload) {
         body,
         signal: controller.signal
       });
+      if (response.ok) receipt = await response.json().catch(() => null);
     } catch (error) {
       if (attempt < 2) {
         continue;
@@ -638,6 +638,13 @@ async function sendLeadEventToCrm(payload) {
     }
 
     if (response.ok) {
+      const result = receipt?.result;
+      if (receipt?.ok !== true || !["imported", "retried", "duplicate"].includes(result?.status)
+        || result.submissionId !== payload.submissionId || result.eventId !== payload.submissionId
+        || typeof result.familyId !== "string" || !result.familyId.trim()
+        || typeof result.leadId !== "string" || !result.leadId.trim()) {
+        throw new Error("CRM intake returned an unconfirmed receipt.");
+      }
       return { skipped: false };
     }
 
@@ -730,6 +737,8 @@ export default async function handler(request, response) {
     utmContent: clean(body.utmContent),
     utmTerm: clean(body.utmTerm),
     gclid: clean(body.gclid),
+    fbclid: clean(body.fbclid),
+    ttclid: clean(body.ttclid),
     gbraid: clean(body.gbraid),
     wbraid: clean(body.wbraid),
     firstLandingPage: clean(body.firstLandingPage),
@@ -740,6 +749,9 @@ export default async function handler(request, response) {
     firstUtmContent: clean(body.firstUtmContent),
     firstUtmTerm: clean(body.firstUtmTerm),
     firstGclid: clean(body.firstGclid),
+    firstFbclid: clean(body.firstFbclid),
+    firstTtclid: clean(body.firstTtclid),
+    firstCapturedAt: clean(body.firstCapturedAt),
     firstGbraid: clean(body.firstGbraid),
     firstWbraid: clean(body.firstWbraid),
     lastLandingPage: clean(body.lastLandingPage),
@@ -750,6 +762,9 @@ export default async function handler(request, response) {
     lastUtmContent: clean(body.lastUtmContent),
     lastUtmTerm: clean(body.lastUtmTerm),
     lastGclid: clean(body.lastGclid),
+    lastFbclid: clean(body.lastFbclid),
+    lastTtclid: clean(body.lastTtclid),
+    lastCapturedAt: clean(body.lastCapturedAt),
     lastGbraid: clean(body.lastGbraid),
     lastWbraid: clean(body.lastWbraid),
     userAgent: clean(body.userAgent),
@@ -796,6 +811,10 @@ export default async function handler(request, response) {
     message: clean(body.message)
   };
 
+  const firstTouch = sanitizeLeadTouch(body.attribution?.firstTouch);
+  const lastTouch = sanitizeLeadTouch(body.attribution?.lastTouch);
+  if (firstTouch || lastTouch) payload.attribution = { firstTouch, lastTouch };
+
   const validationMessage = validatePayload(payload);
   if (validationMessage) {
     return response.status(400).json({ message: validationMessage });
@@ -822,6 +841,7 @@ export default async function handler(request, response) {
     const sheetDelivered = sheetDelivery.status === "fulfilled" && !sheetResult.skipped;
 
     const [crmDelivery] = await Promise.allSettled([sendLeadEventToCrm(payload)]);
+    const crmDelivered = crmDelivery.status === "fulfilled" && !crmDelivery.value.skipped;
     let emailDelivery = { status: "fulfilled", value: { skipped: true } };
 
     if (!sheetDelivered || sheetResult.notificationFailed) {
@@ -855,7 +875,7 @@ export default async function handler(request, response) {
       });
     }
 
-    if (emailDelivered || sheetDelivered) {
+    if (emailDelivered || sheetDelivered || crmDelivered) {
       return response.status(200).json({
         message: "Thank you. We received your submission.",
         formType: payload.formType,

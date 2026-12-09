@@ -16,6 +16,8 @@ import { availableListingSummary } from "./availableListingSummary.js";
 import { claimFormStart, resetFormStarts } from "./formStart.js";
 import { trackGa4Event, trackGa4PageView } from "./ga4.js";
 import { submitFormPayload } from "./formSubmission.js";
+import { captureCurrentAttribution, collectTrackingPayload } from "./attribution.js";
+import { attributionPage } from "./lead-source.mjs";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -6310,7 +6312,7 @@ function ApplicationProcessPage() {
 function applicationQueryValue(key) {
   if (typeof window === "undefined") return null;
 
-  return cleanTrackingValue(new window.URLSearchParams(window.location.search).get(key));
+  return new window.URLSearchParams(window.location.search).get(key)?.trim().slice(0, 512) || "";
 }
 
 function applicationPuppyFromUrl() {
@@ -7211,172 +7213,6 @@ function formatList(items) {
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
 
-const trackingParamKeys = {
-  utm_source: "utmSource",
-  utm_medium: "utmMedium",
-  utm_campaign: "utmCampaign",
-  utm_content: "utmContent",
-  utm_term: "utmTerm",
-  gclid: "gclid",
-  gbraid: "gbraid",
-  wbraid: "wbraid"
-};
-
-const attributionStorageKey = "rrdAttribution";
-const attributionMaxLength = 512;
-const trackingPayloadKeys = Object.values(trackingParamKeys);
-
-function cleanTrackingValue(value = "") {
-  return String(value || "").trim().slice(0, attributionMaxLength);
-}
-
-function readStoredAttribution() {
-  if (typeof window === "undefined") return {};
-
-  const stores = [];
-  try {
-    if (window.localStorage) stores.push(window.localStorage);
-  } catch {
-    // Storage access can throw before reads in restricted browsing modes.
-  }
-  try {
-    if (window.sessionStorage) stores.push(window.sessionStorage);
-  } catch {
-    // Storage access can throw before reads in restricted browsing modes.
-  }
-
-  for (const store of stores) {
-    try {
-      const parsed = JSON.parse(store.getItem(attributionStorageKey) || "{}");
-      if (parsed && typeof parsed === "object") return parsed;
-    } catch {
-      // Attribution should never block the public form flow.
-    }
-  }
-
-  return {};
-}
-
-function writeStoredAttribution(attribution) {
-  if (typeof window === "undefined") return;
-
-  const stores = [];
-  try {
-    if (window.localStorage) stores.push(window.localStorage);
-  } catch {
-    // Storage handles can throw before writes in restricted browsing modes.
-  }
-  try {
-    if (window.sessionStorage) stores.push(window.sessionStorage);
-  } catch {
-    // Storage handles can throw before writes in restricted browsing modes.
-  }
-
-  stores.forEach((store) => {
-    try {
-      store?.setItem(attributionStorageKey, JSON.stringify(attribution));
-    } catch {
-      // Storage can fail in private or restricted browsing modes.
-    }
-  });
-}
-
-function currentTrackingParams() {
-  if (typeof window === "undefined") return {};
-
-  const search = new window.URLSearchParams(window.location.search);
-  const tracking = {};
-
-  Object.entries(trackingParamKeys).forEach(([queryKey, payloadKey]) => {
-    const value = cleanTrackingValue(search.get(queryKey));
-    if (value) tracking[payloadKey] = value;
-  });
-
-  return tracking;
-}
-
-function hasTrackingParams(tracking) {
-  return Object.values(tracking).some(Boolean);
-}
-
-function captureCurrentAttribution() {
-  if (typeof window === "undefined") return {};
-
-  const existing = readStoredAttribution();
-  const params = currentTrackingParams();
-  const now = new Date().toISOString();
-  const currentUrl = cleanTrackingValue(window.location.href);
-  const referrer = cleanTrackingValue(document.referrer);
-  const nextAttribution = { ...existing };
-
-  if (!nextAttribution.firstLandingPage) {
-    nextAttribution.firstCapturedAt = now;
-    nextAttribution.firstLandingPage = currentUrl;
-    nextAttribution.firstReferrer = referrer;
-
-    Object.entries(params).forEach(([key, value]) => {
-      nextAttribution[`first${key[0].toUpperCase()}${key.slice(1)}`] = value;
-    });
-  }
-
-  if (hasTrackingParams(params) || !nextAttribution.lastLandingPage) {
-    nextAttribution.lastCapturedAt = now;
-    nextAttribution.lastLandingPage = currentUrl;
-    nextAttribution.lastReferrer = referrer;
-
-    trackingPayloadKeys.forEach((key) => {
-      delete nextAttribution[`last${key[0].toUpperCase()}${key.slice(1)}`];
-    });
-
-    Object.entries(params).forEach(([key, value]) => {
-      nextAttribution[`last${key[0].toUpperCase()}${key.slice(1)}`] = value;
-    });
-  }
-
-  writeStoredAttribution(nextAttribution);
-  return nextAttribution;
-}
-
-function collectTrackingPayload() {
-  if (typeof window === "undefined") return {};
-
-  const currentParams = currentTrackingParams();
-  const attribution = captureCurrentAttribution();
-
-  return {
-    landingPage: cleanTrackingValue(window.location.href),
-    referrer: cleanTrackingValue(document.referrer),
-    utmSource: currentParams.utmSource || attribution.lastUtmSource || attribution.firstUtmSource || "",
-    utmMedium: currentParams.utmMedium || attribution.lastUtmMedium || attribution.firstUtmMedium || "",
-    utmCampaign: currentParams.utmCampaign || attribution.lastUtmCampaign || attribution.firstUtmCampaign || "",
-    utmContent: currentParams.utmContent || attribution.lastUtmContent || attribution.firstUtmContent || "",
-    utmTerm: currentParams.utmTerm || attribution.lastUtmTerm || attribution.firstUtmTerm || "",
-    gclid: currentParams.gclid || attribution.lastGclid || attribution.firstGclid || "",
-    gbraid: currentParams.gbraid || attribution.lastGbraid || attribution.firstGbraid || "",
-    wbraid: currentParams.wbraid || attribution.lastWbraid || attribution.firstWbraid || "",
-    firstLandingPage: attribution.firstLandingPage || "",
-    firstReferrer: attribution.firstReferrer || "",
-    firstUtmSource: attribution.firstUtmSource || "",
-    firstUtmMedium: attribution.firstUtmMedium || "",
-    firstUtmCampaign: attribution.firstUtmCampaign || "",
-    firstUtmContent: attribution.firstUtmContent || "",
-    firstUtmTerm: attribution.firstUtmTerm || "",
-    firstGclid: attribution.firstGclid || "",
-    firstGbraid: attribution.firstGbraid || "",
-    firstWbraid: attribution.firstWbraid || "",
-    lastLandingPage: attribution.lastLandingPage || "",
-    lastReferrer: attribution.lastReferrer || "",
-    lastUtmSource: attribution.lastUtmSource || "",
-    lastUtmMedium: attribution.lastUtmMedium || "",
-    lastUtmCampaign: attribution.lastUtmCampaign || "",
-    lastUtmContent: attribution.lastUtmContent || "",
-    lastUtmTerm: attribution.lastUtmTerm || "",
-    lastGclid: attribution.lastGclid || "",
-    lastGbraid: attribution.lastGbraid || "",
-    lastWbraid: attribution.lastWbraid || ""
-  };
-}
-
 const studInquiryOptions = Array.from(
   new Set(Object.values(studDetails).map((stud) => stud.name).filter(Boolean))
 );
@@ -8105,8 +7941,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     payload.formType = formType;
     payload.formTitle = title;
     payload.page = location.pathname;
-    payload.currentUrl = location.href;
-    payload.referrer = document.referrer;
+    payload.currentUrl = attributionPage(location.href);
     payload.userAgent = navigator.userAgent;
     payload.submittedAt = new Date().toISOString();
     try {
@@ -8355,7 +8190,7 @@ export default function App() {
 
   useEffect(() => {
     captureCurrentAttribution();
-  }, [path]);
+  }, []);
 
   useEffect(() => {
     const onTrackedClick = (event) => {

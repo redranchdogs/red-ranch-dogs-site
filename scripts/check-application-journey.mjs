@@ -28,6 +28,15 @@ const applicationDeliveryFields = [
   "gclid",
   "gbraid",
   "wbraid",
+  "fbclid",
+  "ttclid",
+  "attribution",
+  "firstCapturedAt",
+  "lastCapturedAt",
+  "firstFbclid",
+  "firstTtclid",
+  "lastFbclid",
+  "lastTtclid",
   "firstLandingPage",
   "firstReferrer",
   "firstUtmSource",
@@ -55,6 +64,8 @@ function assertApplicationDeliveryFields(payload) {
     assert(Object.hasOwn(payload, field), `Application payload is missing ${field}.`);
   });
   assert(payload.formType === "application", "Application formType must stay application.");
+  assert(payload.attribution.firstTouch.landing_page === `${baseUrl}/apply`, "Application delivery must preserve the first landing page.");
+  assert(payload.attribution.lastTouch.landing_page === `${baseUrl}/apply`, "In-site navigation must preserve the last known acquisition.");
 }
 
 function startDevServer() {

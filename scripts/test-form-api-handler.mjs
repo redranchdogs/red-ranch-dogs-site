@@ -373,6 +373,18 @@ process.env.CRM_INTAKE_URL = "https://crm.example.test/api/intake/website-applic
 const crmWebsiteEventUrl = "https://crm.example.test/api/intake/website-event";
 const crmIntakeTestKeys = generateKeyPairSync("ed25519");
 process.env.CRM_INTAKE_PRIVATE_KEY = crmIntakeTestKeys.privateKey.export({ type: "pkcs8", format: "der" }).toString("base64");
+function confirmedCrmResponse(options, status = 201) {
+  const { eventId, submissionId } = JSON.parse(options.body);
+  return {
+    ok: true,
+    status,
+    json: async () => ({
+      ok: true,
+      result: { status: status === 200 ? "duplicate" : "imported", eventId, submissionId, familyId: "fixture-family", leadId: "fixture-lead" }
+    })
+  };
+}
+
 const directIntakeRequests = [];
 globalThis.fetch = async (url, options = {}) => {
   directIntakeRequests.push({
@@ -382,7 +394,7 @@ globalThis.fetch = async (url, options = {}) => {
     signal: options.signal,
     url: String(url)
   });
-  return { ok: true, status: 200 };
+  return String(url) === crmWebsiteEventUrl ? confirmedCrmResponse(options) : { ok: true, status: 200 };
 };
 
 const directIntakeApplication = await post({
@@ -444,6 +456,45 @@ assert(
   "application and Puppy Alert should each retain one existing email-notification request"
 );
 
+const attribution = {
+  firstTouch: {
+    utm_source: "facebook", utm_medium: "paid_social", utm_campaign: "fictional-campaign",
+    utm_content: "fictional-image", utm_term: "fictional-term", fbclid: "fixture-fb",
+    referrer: "https://lm.facebook.com/link", landing_page: "https://www.redranchdogs.com/",
+    captured_at: "2026-12-01T12:00:00.000Z"
+  },
+  lastTouch: {
+    ttclid: "fixture-tt", referrer: "https://www.tiktok.com/", landing_page: "https://www.redranchdogs.com/stud-services",
+    captured_at: "2026-12-02T12:00:00.000Z"
+  }
+};
+for (const payload of validPayloads) {
+  const submissionId = `source-fixture-${payload.formType}`;
+  const result = await post({
+    ...payload,
+    submissionId,
+    fbclid: "legacy-fb", ttclid: "legacy-tt",
+    firstFbclid: "legacy-first-fb", firstTtclid: "legacy-first-tt", firstCapturedAt: "2026-12-01T12:00:00.000Z",
+    lastFbclid: "legacy-last-fb", lastTtclid: "legacy-last-tt", lastCapturedAt: "2026-12-02T12:00:00.000Z",
+    attribution: {
+      ...attribution,
+      firstTouch: { ...attribution.firstTouch, untrusted: "field excluded", referrer: `${attribution.firstTouch.referrer}?query=excluded#section` }
+    }
+  });
+  assert(result.statusCode === 200, `${payload.formType} should retain its existing success contract`);
+  const routeRequests = directIntakeRequests.filter((request) => request.url === crmWebsiteEventUrl)
+    .map((request) => JSON.parse(request.body)).filter((event) => event.eventId === submissionId);
+  assert(routeRequests.length === 1, `${payload.formType} should deliver one signed source payload`);
+  const [event] = routeRequests;
+  assert(JSON.stringify(event.attribution) === JSON.stringify(attribution), "nested touch payload should preserve known fields only");
+  assert(event.fbclid === "legacy-fb" && event.ttclid === "legacy-tt", "top-level social click IDs should survive");
+  assert(event.firstFbclid === "legacy-first-fb" && event.firstTtclid === "legacy-first-tt", "legacy first touch should survive");
+  assert(event.lastFbclid === "legacy-last-fb" && event.lastTtclid === "legacy-last-tt", "legacy last touch should survive");
+  assert(event.firstCapturedAt === attribution.firstTouch.captured_at && event.lastCapturedAt === attribution.lastTouch.captured_at,
+    "legacy capture timestamps should survive");
+}
+assert(!Object.hasOwn(directApplicationPayload, "attribution"), "old payloads without nested attribution must still be delivered");
+
 const transientCrmRequests = [];
 const transientNotificationRequests = [];
 globalThis.fetch = async (url, options = {}) => {
@@ -456,7 +507,7 @@ globalThis.fetch = async (url, options = {}) => {
     });
     return transientCrmRequests.length === 1
       ? { ok: false, status: 503 }
-      : { ok: true, status: 201 };
+      : confirmedCrmResponse(options, 200);
   }
   transientNotificationRequests.push(requestUrl);
   return { ok: true, status: 200 };
@@ -530,6 +581,20 @@ assert(
   failedCrmNotificationRequests.filter((url) => url === "https://api.resend.com/emails").length === 1,
   "persistent CRM failure must not duplicate the existing notification path"
 );
+delete process.env.RESEND_API_KEY;
+globalThis.fetch = async (url, options) => {
+  assert(String(url) === crmWebsiteEventUrl, "CRM-only case must have no external fallback");
+  return confirmedCrmResponse(options);
+};
+const crmOnlyContact = await post({ ...validPayloads[0], submissionId: "fictional-crm-only", attribution });
+assert(crmOnlyContact.statusCode === 200, "a matching CRM receipt should confirm delivery on its own");
+globalThis.fetch = async () => ({
+  ok: true, status: 201, json: async () => ({
+    ok: true, result: { status: "imported", eventId: "wrong-event", submissionId: "wrong-event", familyId: "fixture-family", leadId: "fixture-lead" }
+  })
+});
+const unconfirmedCrmContact = await post({ ...validPayloads[0], submissionId: "fictional-wrong-receipt", attribution });
+assert(unconfirmedCrmContact.statusCode >= 400, "an HTTP success with a mismatched receipt must not confirm delivery");
 delete process.env.CRM_INTAKE_URL;
 delete process.env.CRM_INTAKE_PRIVATE_KEY;
 delete process.env.RESEND_API_KEY;
@@ -715,7 +780,7 @@ globalThis.fetch = async (url, options = {}) => {
   }
 
   duplicateSideEffects.push(requestUrl);
-  return { ok: true, status: 200 };
+  return requestUrl === crmWebsiteEventUrl ? confirmedCrmResponse(options, 200) : { ok: true, status: 200 };
 };
 const exactDuplicate = await post({
   ...basePayload,
@@ -885,8 +950,9 @@ process.env.RESEND_API_KEY = "test-resend-key";
 process.env.FORM_TO_EMAIL = "team@example.test";
 process.env.FORM_FROM_EMAIL = "Red Ranch Dogs <forms@example.test>";
 const legacyDuplicateRequests = [];
-globalThis.fetch = async (url) => {
+globalThis.fetch = async (url, options = {}) => {
   legacyDuplicateRequests.push(String(url));
+  if (String(url) === crmWebsiteEventUrl) return confirmedCrmResponse(options, 200);
   return {
     ok: true,
     text: async () => JSON.stringify({ ok: true, duplicate: true })
