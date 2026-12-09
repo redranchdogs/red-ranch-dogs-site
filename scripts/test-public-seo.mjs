@@ -14,7 +14,7 @@ test("individual dog schema and its litter display the public source status with
     ["Available", "Available", "1 available"],
     ["Reserved", "Reserved", "Reserved"],
     ["Matched", "Reserved", "Reserved"],
-    ["Sold", "Sold", "1 puppy profiles"],
+    ["Sold", "Sold", "1 puppy profile"],
     ["Waitlist matching", "Waitlist matching", "Waitlist matching"]
   ]) {
     const seo = createPublicSeo({ ...input, puppies: [{ ...recruit, status }] });

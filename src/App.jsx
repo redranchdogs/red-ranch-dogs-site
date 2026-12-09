@@ -12,7 +12,7 @@ import { brand, pickupAreaSummary } from "./data/brand.js";
 import { hasActiveGallery } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
 import { compareUpcomingLitters, upcomingBirthTime } from "./upcomingLitterOrder.js";
-import { isCurrentPublicLitter as isCurrentLitter, isPlannedPublicLitter as isPlannedLitter, isPreviousPublicLitter as isPreviousLitter, isUpcomingPublicLitter, listsAvailablePuppies, litterAvailabilityLabel, litterCardAvailability, litterCardPhoto, litterCardPrice, litterDetailStatus, publicPuppyStatus } from "./litterCardAvailability.js";
+import { isCurrentPublicLitter as isCurrentLitter, isInactiveBreedingParent, isPlannedPublicLitter as isPlannedLitter, isPreviousPublicLitter as isPreviousLitter, isUpcomingPublicLitter, listsAvailablePuppies, litterAvailabilityLabel, litterCardAvailability, litterCardPhoto, litterCardPrice, litterDetailStatus, publicPuppyStatus } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
 import { availableListingSummary } from "./availableListingSummary.js";
 import { claimFormStart, resetFormStarts } from "./formStart.js";
@@ -2054,7 +2054,7 @@ function relatedLittersForParent(parent) {
     litter.studSlug === parent.slug ||
     manualRelatedSlugs.has(litter.slug)
   ));
-  const seenPreviousHrefs = new Set();
+  const seenPreviousHrefs = new Set(currentLitters.filter(isPreviousLitter).map((litter) => litter.previousLitterHref));
   const previousLitters = Object.entries(previousLitterDetails)
     .filter(([, litter]) => previousLitterMatchesParent(parent, litter))
     .map(([href, litter]) => ({ href, litter }))
@@ -2428,6 +2428,10 @@ function StudCard({ stud }) {
 }
 
 function StudCatalogSection() {
+  const groups = studCatalog.map((group) => ({
+    ...group,
+    dogs: group.dogs.filter(([, , , , href]) => !isInactiveBreedingParent(catalogParentFor(href)))
+  })).filter(({ dogs }) => dogs.length > 0);
   return (
     <section className="content-section stud-catalog-section">
       <SectionHeader
@@ -2436,7 +2440,8 @@ function StudCatalogSection() {
         copy="Browse current Red Ranch Dogs studs by breed, size, fee, and profile details. Breeders can inquire about a specific stud or ask which fit makes sense for their program."
       />
       <CompactTextCardGrid items={studFitGuideCards} className="stud-fit-guide-grid" />
-      {studCatalog.map((group) => {
+      {groups.length === 0 && <p className="small-note">Ask us about current stud availability.</p>}
+      {groups.map((group) => {
         const groupLabel = group.breed.endsWith("s") ? group.breed.slice(0, -1) : group.breed;
         return (
           <article className="stud-group-panel" key={group.breed}>
@@ -2459,7 +2464,7 @@ function StudCatalogSection() {
                       type,
                       weight,
                       genetics,
-                      parent: publicParentProfiles.find((parent) => `/${parent.slug}` === href),
+                      parent: catalogParentFor(href),
                       group: groupLabel,
                       image: stud.image,
                       fee: stud.fee,
@@ -2584,6 +2589,12 @@ const publicPuppyProfiles = resolveImageReferences(publicRecords(puppyProfiles))
   return suppressOffer ? { ...puppy, status, price: undefined, availabilityNote: undefined } : puppy;
 });
 const publicParentProfiles = publicRecords(parentProfiles);
+
+function catalogParentFor(href) {
+  const path = clientRedirects[href] || href;
+  return publicParentProfiles.find((parent) => `/parents/${parent.slug}` === path || `/${parent.slug}` === path);
+}
+
 const publicSeo = createPublicSeo({
   puppies: publicPuppyProfiles,
   litters: publicLitterProfiles,
@@ -3599,6 +3610,7 @@ function ParentDetailPage({ parent }) {
   const breed = breedProfiles.find((item) => item.slug === parent.breedSlug);
   const roleLabel = parent.role === "stud" ? "Stud" : "Mama";
   const familyRole = parent.role === "stud" ? "stud" : "mama";
+  const inactive = isInactiveBreedingParent(parent);
   const parentGallery = parent.photos?.length ? parent.photos : parent.mainPhoto ? [parent.mainPhoto] : [];
   const gallery = parent.slug === "waylon-jennings" ? [...new Set(parentGallery)] : parentGallery;
 
@@ -3631,13 +3643,15 @@ function ParentDetailPage({ parent }) {
           <p className="eyebrow">Program Role</p>
           <h2>How {parent.name} fits the program</h2>
           <p>
-            {parent.name} is part of the Red Ranch Dogs {breed?.name || parent.breed} program. This profile collects the details families ask about most: size, coat, color, personality notes, health testing, photos, and related litters.
+            {inactive
+              ? `This profile keeps ${parent.name}'s photos, health testing and related litters available for families.`
+              : `${parent.name} is part of the Red Ranch Dogs ${breed?.name || parent.breed} program. This profile collects the details families ask about most: size, coat, color, personality notes, health testing, photos, and related litters.`}
           </p>
-          <ul className="clean-list parent-profile-list">
+          {!inactive && <ul className="clean-list parent-profile-list">
             <li>{parent.name} is one of the {familyRole}s connected to our current and planned puppy program.</li>
             <li>Related litters are listed below when this parent dog has a current or planned pairing.</li>
             <li>Health and genetic testing details are shared when families or breeders need a closer look.</li>
-          </ul>
+          </ul>}
         </article>
       </section>
       <section className="content-section parent-testing-section">
@@ -3664,7 +3678,7 @@ function ParentDetailPage({ parent }) {
         )}
       </section>
       <CTASection
-        title={`Interested in ${parent.name}'s puppies?`}
+        title={inactive ? "Explore our current litters" : `Interested in ${parent.name}'s puppies?`}
         copy="Apply now or ask about current and upcoming litter timing, availability, and whether this program is the right fit for your family."
         primaryLabel="Apply for a Puppy"
         secondaryHref="/contact"
@@ -6543,7 +6557,9 @@ function collectTrackingPayload() {
 }
 
 const studInquiryOptions = Array.from(
-  new Set(Object.values(studDetails).map((stud) => stud.name).filter(Boolean))
+  new Set(Object.entries(studDetails)
+    .filter(([href]) => !isInactiveBreedingParent(catalogParentFor(href)))
+    .map(([, stud]) => stud.name).filter(Boolean))
 );
 
 function ChoiceGroup({ legend, name, options, required = false, optional = false, defaultValues = [] }) {
