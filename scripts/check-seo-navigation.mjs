@@ -11,7 +11,7 @@ for (const route of canonicalRoutes) {
   linksByRoute.set(route, new Set(links));
 
   if (route !== "/") {
-    assert.match(html, /<nav[^>]*aria-label="Breadcrumb"[^>]*>[\s\S]*?<span aria-current="page">[^<]+<\/span><\/nav>/,
+    assert.match(html, /<nav[^>]*aria-label="Breadcrumb"[^>]*><ol>[\s\S]*?<li><span aria-current="page">[^<]+<\/span><\/li><\/ol><\/nav>/,
       `${route} is missing its visible breadcrumb trail.`);
   }
 }

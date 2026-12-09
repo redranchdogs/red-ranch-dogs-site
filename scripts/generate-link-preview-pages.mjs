@@ -1,5 +1,5 @@
 import { guidePath, guideMeta, guideArticles, articlePath, articleForPath } from "../src/data/puppyGuide.js";
-import { defaultSocialAlt, defaultSocialImage, siteOrigin } from "../src/publicSeo.js";
+import { siteOrigin } from "../src/publicSeo.js";
 import { canonicalRoutes, getPageContent, routeDocument } from "./prerender-page-data.mjs";
 import { imagePreloadsForRoute } from "./public-image-preloads.mjs";
 import fs from "node:fs";
@@ -34,8 +34,8 @@ function applyMeta(html, route, guideResources) {
   const escapedDescription = escapeAttribute(description);
   const escapedCanonical = escapeAttribute(canonical);
   const article = articleForPath(route);
-  const escapedImage = escapeAttribute(article ? socialImage : defaultSocialImage);
-  const imageAlt = escapeAttribute(article ? socialImageAlt : defaultSocialAlt);
+  const escapedImage = escapeAttribute(socialImage);
+  const imageAlt = escapeAttribute(socialImageAlt);
 
   let output = html;
   output = output.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeText(title)}</title>`);
@@ -61,13 +61,18 @@ function applyMeta(html, route, guideResources) {
     output = output.replace("</head>", () => `${guideResources}\n  </head>`);
   }
 
+  const breadcrumbs = renderBreadcrumbs(crumbs);
   const body = route === guidePath || article
-    ? renderGuide(article)
-    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${renderMerle(merle)}${renderLinks(links)}${renderFaqs(faqs)}</main>`;
-  const breadcrumbs = crumbs.length > 1
-    ? `<nav class="site-breadcrumbs" aria-label="Breadcrumb">${crumbs.slice(0, -1).map(renderLink).join(" / ")} / <span aria-current="page">${escapeText(crumbs.at(-1).label)}</span></nav>`
-    : "";
-  return output.replace('<div id="root"></div>', () => `<div id="root">${body}${breadcrumbs}</div>`);
+    ? renderGuide(article, breadcrumbs)
+    : `<main id="main-content"><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${renderMerle(merle)}${renderLinks(links)}${renderFaqs(faqs)}${breadcrumbs}</main>`;
+  return output.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
+}
+
+function renderBreadcrumbs(crumbs) {
+  if (crumbs.length < 2) return "";
+  const parents = crumbs.slice(0, -1).map((crumb) => `<li>${renderLink(crumb)}</li>`).join("");
+  const current = `<li><span aria-current="page">${escapeText(crumbs.at(-1).label)}</span></li>`;
+  return `<nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol>${parents}${current}</ol></nav>`;
 }
 
 function renderMerle(merle) {
@@ -114,9 +119,9 @@ function renderGuideSection(section) {
   return `<section id="${escapeAttribute(section.id)}"><h2>${guideText(section.title)}</h2>${paragraphs}${items}${links}</section>`;
 }
 
-function renderGuide(article) {
+function renderGuide(article, breadcrumbs) {
   const body = article ? [
-    `<nav>${renderLink({ href: guidePath, label: "Puppy Guide" })}</nav><article>`,
+    "<article>",
     `<h1>${guideText(article.title)}</h1><p>${guideText(article.subtitle)}</p><p>${guideText(article.intro)}</p>`,
     ...article.sections.map(renderGuideSection),
     article.takeaway ? `<p>${guideText(article.takeaway)}</p>` : "",
@@ -128,7 +133,7 @@ function renderGuide(article) {
     "<h2>Choosing Your Puppy</h2><h2>Bringing Puppy Home</h2><h2>Care &amp; Training</h2>",
     ...guideArticles.map((item) => `<article><h2>${renderLink({ href: articlePath(item), label: item.title })}</h2><p>${guideText(item.description)}</p></article>`)
   ];
-  return `<main class="puppy-guide guide-article-header">${body.join("")}</main>`;
+  return `<main id="main-content" class="puppy-guide guide-article-header">${body.join("")}${breadcrumbs}</main>`;
 }
 
 const baseHtmlPath = path.join(distRoot, "index.html");
