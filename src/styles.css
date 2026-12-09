@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@500;600&family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap");
-
 :root {
   --clay: #9f1f18;
   --clay-dark: #76140f;
@@ -1159,7 +1157,7 @@ body.menu-locked {
 }
 
 .footer-alert input {
-  min-height: 46px;
+  min-height: 48px;
   padding: 9px 11px;
   font-size: 0.9rem;
 }
@@ -1170,7 +1168,7 @@ body.menu-locked {
 
 .footer-alert .button {
   width: 100%;
-  min-height: 46px;
+  min-height: 48px;
 }
 
 .premium-footer .footer-main {
@@ -1568,14 +1566,27 @@ body.menu-locked .sticky-mobile-cta.visible {
 
   .premium-menu-button,
   .premium-icon-link {
-    width: 46px;
-    height: 46px;
+    position: relative;
+    isolation: isolate;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background: transparent;
   }
 
-  .premium-header.scrolled .premium-menu-button,
-  .premium-header.scrolled .premium-icon-link {
-    width: 40px;
-    height: 40px;
+  :is(.premium-menu-button, .premium-icon-link)::before {
+    position: absolute;
+    z-index: -1;
+    inset: 1px;
+    border: 1px solid rgba(148, 31, 23, 0.32);
+    border-radius: inherit;
+    background: rgba(255, 250, 242, 0.74);
+    content: "";
+    transition: inset 220ms var(--ease-premium), background 220ms ease, border-color 220ms ease;
+  }
+
+  .premium-header.scrolled :is(.premium-menu-button, .premium-icon-link)::before {
+    inset: 4px;
     background: rgba(255, 250, 242, 0.62);
     border-color: rgba(148, 31, 23, 0.24);
   }
@@ -1615,7 +1626,11 @@ body.menu-locked .sticky-mobile-cta.visible {
   }
 
   .premium-footer .footer-link-row a {
-    min-height: 26px;
+    display: inline-flex;
+    min-width: 48px;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
     padding: 0 8px;
     font-size: 0.78rem;
     font-weight: 600;
@@ -1990,6 +2005,7 @@ body {
 
 img {
   max-width: 100%;
+  height: auto;
   display: block;
 }
 
@@ -6453,8 +6469,14 @@ summary {
   position: relative;
 }
 
-.home-doodles-section .section-cta-row .button.secondary {
+.home-doodles-section .section-cta-row .button.secondary[href="/apply"] {
   display: none;
+}
+
+.home-doodles-section .section-cta-row [href="/puppies"] {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: fit-content;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -6584,7 +6606,7 @@ summary {
     margin-top: 24px;
   }
 
-  .home-doodles-section .section-cta-row .button.secondary {
+  .home-doodles-section .section-cta-row .button.secondary[href="/apply"] {
     display: inline-flex;
   }
 }
@@ -12889,6 +12911,38 @@ summary {
   padding: clamp(24px, 4vw, 48px) 0 22px;
 }
 
+.site-breadcrumbs {
+  width: min(1120px, calc(100% - 36px));
+  margin: 12px auto;
+  color: var(--premium-muted);
+  font-size: 0.875rem;
+}
+
+.site-breadcrumbs ol,
+.site-breadcrumbs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-breadcrumbs a {
+  display: inline-flex;
+  min-width: 48px;
+  min-height: 48px;
+  align-items: center;
+  color: var(--brand-red);
+  text-underline-offset: 3px;
+}
+
+.litter-pairing-links {
+  justify-content: center;
+  padding: 0 12px 12px;
+}
+
 .litter-detail-back {
   display: inline-flex;
   gap: 4px;
@@ -13154,6 +13208,9 @@ summary {
 }
 
 .litter-question-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
   color: var(--brand-red);
   font-size: 0.9rem;
   font-weight: 800;
@@ -13172,6 +13229,12 @@ summary {
   .litter-detail-hero {
     padding-top: 20px;
     padding-bottom: 12px;
+  }
+
+  .litter-detail-back {
+    min-width: 48px;
+    min-height: 48px;
+    margin-block: -11px -12px;
   }
 
   .litter-detail-title-block {
@@ -13517,8 +13580,8 @@ summary {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 44px;
-  margin-top: 6px;
+  min-height: 48px;
+  margin-block: 4px -2px;
   color: var(--brand-red);
   font-size: 0.85rem;
   font-weight: 700;
@@ -13919,7 +13982,7 @@ summary {
 .litter-puppy-actions .litter-puppy-primary.secondary { border: 1px solid var(--brand-red); background: transparent; color: var(--brand-red-dark); }
 .litter-puppy-actions .litter-puppy-primary.secondary:hover { background: var(--cream); }
 .litter-puppy-actions .puppy-video-link,
-.litter-puppy-inquiry { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; max-width: 100%; color: var(--brand-red-dark); font-size: 0.9rem; line-height: 1.4; text-decoration: none; text-underline-offset: 4px; }
+.litter-puppy-inquiry { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; max-width: 100%; color: var(--brand-red-dark); font-size: 0.9rem; line-height: 1.4; text-decoration: none; text-underline-offset: 4px; }
 .litter-puppy-actions svg { flex-shrink: 0; }
 .litter-puppy-actions a:hover { text-decoration: underline; }
 .litter-puppy-actions a:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 4px; }
@@ -13943,7 +14006,7 @@ summary {
 .puppy-listing-notes p { margin: 0; color: var(--premium-muted); font-size: 0.9rem; line-height: 1.5; }
 .puppy-listing-secondary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 20px; }
 .puppy-listing-secondary > :only-child { margin-inline: auto; }
-.puppy-listing-secondary .puppy-listing-litter-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 0; max-width: 100%; color: var(--brand-red-dark); font-size: 0.9rem; line-height: 1.4; text-decoration: none; text-underline-offset: 4px; }
+.puppy-listing-secondary .puppy-listing-litter-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; min-width: 0; max-width: 100%; color: var(--brand-red-dark); font-size: 0.9rem; line-height: 1.4; text-decoration: none; text-underline-offset: 4px; }
 @media (max-width: 760px) {
   .available-puppy-card-list,
   .breed-puppy-card-list { grid-template-columns: minmax(0, 1fr); }
