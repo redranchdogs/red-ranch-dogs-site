@@ -43,7 +43,14 @@ async function screenshot(form, engine, type) {
   if (!screenshotDir) return;
   const page = form.page();
   await page.evaluate(() => document.fonts.ready);
-  await form.evaluate((element) => element.scrollIntoView({ block: "start", behavior: "instant" }));
+  const name = form.locator('input[name="name"]');
+  await name.scrollIntoViewIfNeeded();
+  await form.evaluate((element) => window.scrollBy({ top: element.getBoundingClientRect().top - 100, behavior: "instant" }));
+  await page.waitForFunction((formType) => {
+    const formElement = document.querySelector(`form[data-form-type="${formType}"]`);
+    const top = formElement?.getBoundingClientRect().top;
+    return top >= 70 && top <= 160;
+  }, type);
   await page.screenshot({ path: path.join(screenshotDir, `website-${type}-${engine}-390x844.png`) });
 }
 
