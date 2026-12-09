@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
+import assert from "node:assert/strict";
 
 const root = process.cwd();
 const assetsDir = path.join(root, "dist", "assets");
-// Includes 62 public/private puppy records and preserved weekly media history.
-// The nine Beatrix profiles add 12.7 KB; retain a tight 540 KB ceiling.
+// The bundle includes public profiles and their approved weekly media history.
 const maxJsAssetBytes = Number(process.env.BUNDLE_MAX_JS_ASSET_BYTES || 540 * 1024);
 const maxCssAssetBytes = Number(process.env.BUNDLE_MAX_CSS_ASSET_BYTES || 220 * 1024);
 
@@ -27,6 +27,16 @@ const assets = fs.readdirSync(assetsDir)
     };
   })
   .sort((first, second) => second.bytes - first.bytes);
+
+const contentAssets = assets.filter(({ fileName }) => /^content-data-[\w-]+\.js$/.test(fileName));
+assert.ok(contentAssets.length, "The browser content bundle is missing.");
+for (const { fileName } of contentAssets) {
+  const content = fs.readFileSync(path.join(assetsDir, fileName), "utf8");
+  assert.ok(!/\bvisibility["']?\s*:\s*["']\s*(?:hidden|private)\s*["']/i.test(content),
+    "The browser content bundle contains a non-public record.");
+  assert.ok(!/\b(?:matchedFamilyDisplay|sourcePuppyId|photoFolderHint|folderHint)["']?\s*:/i.test(content),
+    "The browser content bundle contains internal profile fields.");
+}
 
 const oversized = assets.filter((asset) => {
   if (asset.fileName.endsWith(".js")) return asset.bytes > maxJsAssetBytes;

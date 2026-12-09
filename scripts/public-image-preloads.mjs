@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { resolveImageReferences } from "../src/imageVersions.js";
+import { isPublicProfileRecord } from "../src/publicProfileLinks.js";
 import { homeHeroImage, litterPairingMedia } from "../src/siteImages.js";
 
 function readProfiles(name) {
@@ -9,9 +10,9 @@ function readProfiles(name) {
 }
 
 const litters = new Map(readProfiles("litters")
-  .filter(({ visibility }) => !["hidden", "private"].includes(String(visibility || "public").trim().toLowerCase()))
+  .filter(isPublicProfileRecord)
   .map((litter) => [`/litters/${litter.slug}`, litter]));
-const parents = readProfiles("parents");
+const parents = readProfiles("parents").filter(isPublicProfileRecord);
 
 export function imagePreloadsForRoute(route) {
   if (route === "/") {

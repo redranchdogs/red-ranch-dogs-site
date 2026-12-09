@@ -6,6 +6,7 @@ import sharp from "sharp";
 import retiredLitterMedia, { retiredLitterMediaPath } from "./api/retired-litter-media.js";
 import { resolveImageUrl } from "./src/imageVersions.js";
 import { litterCardPhoto } from "./src/litterCardAvailability.js";
+import { isPublicArchiveRecord, isPublicProfileRecord } from "./src/publicProfileLinks.js";
 import { previewRouting } from "./scripts/preview-routing.mjs";
 
 async function availabilityWebpVariants(file, width) {
@@ -77,27 +78,36 @@ function listingPhotoSizes() {
   };
 }
 
-// Apply the existing publication control before litter records reach the browser.
-function publicLitterData() {
-  const litterFile = fileURLToPath(new URL("./src/data/litters.json", import.meta.url));
-  const parentFile = fileURLToPath(new URL("./src/data/parents.json", import.meta.url));
-  const isHidden = (record) => ["hidden", "private"].includes(String(record.visibility || "public").trim().toLowerCase());
+// Project the owner records before Vite sends the JSON modules to a browser.
+function publicProfileData() {
+  const profilePath = (name) => fileURLToPath(new URL(`./src/data/${name}.json`, import.meta.url));
+  const litterFile = profilePath("litters");
+  const parentFile = profilePath("parents");
+  const archiveFile = profilePath("previousLitters");
+  const sourceFiles = new Set([litterFile, parentFile, archiveFile, profilePath("puppies")]);
+  const internalFields = new Set(["matchedfamilydisplay", "sourcepuppyid", "photofolderhint", "folderhint"]);
+  const contactField = /^(?:(?:matched)?family|customer|owner)?(?:email(?:address)?|phone(?:number)?|streetaddress)$/;
   return {
-    name: "public-litter-data",
+    name: "public-profile-data",
     enforce: "pre",
     transform(code, id) {
       const file = id.split("?")[0];
-      if (file !== litterFile && file !== parentFile) return;
-      let records = JSON.parse(code);
-      if (file === litterFile) records = records.filter((record) => !isHidden(record));
-      else {
+      if (!sourceFiles.has(file)) return;
+      const isPublic = file === archiveFile ? isPublicArchiveRecord : isPublicProfileRecord;
+      let records = JSON.parse(code).filter(isPublic);
+      if (file === parentFile) {
         this.addWatchFile(litterFile);
-        const hiddenSlugs = new Set(JSON.parse(readFileSync(litterFile, "utf8")).filter(isHidden).map((record) => record.slug));
+        const hiddenSlugs = new Set(JSON.parse(readFileSync(litterFile, "utf8"))
+          .filter((record) => !isPublicProfileRecord(record)).map((record) => record.slug));
         records = records.map((record) => Array.isArray(record.relatedLitters)
           ? { ...record, relatedLitters: record.relatedLitters.filter((slug) => !hiddenSlugs.has(slug)) }
           : record);
       }
-      return { code: JSON.stringify(records), map: null };
+      const publicCode = JSON.stringify(records, (key, value) => {
+        const field = key.replace(/[_-]/g, "").toLowerCase();
+        return internalFields.has(field) || contactField.test(field) ? undefined : value;
+      });
+      return { code: publicCode, map: null };
     }
   };
 }
@@ -132,7 +142,7 @@ function galleryChunkUrl() {
 }
 
 export default defineConfig({
-  plugins: [publicLitterData(), listingPhotoSizes(), retiredMediaRoute(), galleryChunkUrl(), previewRouting()],
+  plugins: [publicProfileData(), listingPhotoSizes(), retiredMediaRoute(), galleryChunkUrl(), previewRouting()],
   build: {
     rolldownOptions: {
       output: {
