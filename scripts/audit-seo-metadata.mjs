@@ -170,28 +170,31 @@ try {
   await auditServedRoutes();
   browser = await launchBrowser();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await context.newPage();
+  const pages = await Promise.all(Array.from({ length: 3 }, () => context.newPage()));
 
-  for (const route of routes) {
-    try {
-      const result = await auditRoute(page, route);
-      results.push(result);
-      result.blockers.forEach((blocker) => blockers.push(`${route}: ${blocker}`));
-      result.warnings.forEach((warning) => warnings.push(`${route}: ${warning}`));
-    } catch (error) {
-      blockers.push(`${route}: ${error.message}`);
-      results.push({
-        blockers: [error.message],
-        canonical: "",
-        description: "",
-        h1s: [],
-        jsonLdCount: 0,
-        route,
-        status: 0,
-        title: "",
-        warnings: [],
-      });
+  await Promise.all(pages.map(async (page, worker) => {
+    for (let index = worker; index < routes.length; index += pages.length) {
+      const route = routes[index];
+      try {
+        results[index] = await auditRoute(page, route);
+      } catch (error) {
+        results[index] = {
+          blockers: [error.message],
+          canonical: "",
+          description: "",
+          h1s: [],
+          jsonLdCount: 0,
+          route,
+          status: 0,
+          title: "",
+          warnings: [],
+        };
+      }
     }
+  }));
+  for (const { route, blockers: routeBlockers, warnings: routeWarnings } of results) {
+    routeBlockers.forEach((blocker) => blockers.push(`${route}: ${blocker}`));
+    routeWarnings.forEach((warning) => warnings.push(`${route}: ${warning}`));
   }
 
   await context.close();

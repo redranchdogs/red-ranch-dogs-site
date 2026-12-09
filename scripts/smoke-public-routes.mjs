@@ -574,7 +574,8 @@ async function auditRoute(context, config, viewportName) {
 
   try {
     const response = await page.goto(`${baseUrl}${config.route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
-    await page.locator("main").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator(".premium-header").waitFor({ state: "visible", timeout: 15000 });
+    await page.locator("main h1").first().waitFor({ state: "visible", timeout: 15000 });
     const status = response?.status() || 0;
     if (status >= 400 || status === 0) failures.push(`HTTP status ${status || "unknown"}`);
 

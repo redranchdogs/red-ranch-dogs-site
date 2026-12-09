@@ -55,7 +55,7 @@ async function checkCard(page, puppy, width, screenshot = false) {
     const img = card.locator(".litter-puppy-portrait img");
     await img.scrollIntoViewIfNeeded();
     await img.evaluate((el) => el.decode());
-    assert.equal(await img.getAttribute("alt"), `${puppy.name} - ${puppy.breed || "Breed to be announced"}`);
+    assert.equal(await img.getAttribute("alt"), `${puppy.name}, ${puppy.breed || "Breed to be announced"} puppy from ${puppy.litter || puppy.litterName || "Litter to be announced"}`);
     assert.equal(new URL(await img.getAttribute("src"), base).pathname, new URL(resolveImageUrl(photo), base).pathname, "Original source image/version");
     const geometry = await img.evaluate((el) => {
       const rect = el.getBoundingClientRect();
