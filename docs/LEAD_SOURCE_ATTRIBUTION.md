@@ -6,7 +6,7 @@ The first touch is the earliest active acquisition. An external referrer or a ne
 
 The form API accepts the nested `attribution.firstTouch` and `attribution.lastTouch` fields and retains existing flat fields for older callers. The current Sheet backup keeps its existing columns. Full touch records, including TikTok and Meta click IDs, travel through signed CRM intake. The form still accepts the existing confirmed Sheet or email fallback when CRM delivery cannot be confirmed.
 
-The CRM derives a channel from the last available touch using `src/lead-source.mjs` and the matching cases in `contracts/lead-source-cases.json`. Both repositories carry identical copies:
+The CRM normalizes both touches and uses the earliest available touch for the acquisition channel shown in the report. Both repositories carry identical copies of `src/lead-source.mjs` and `contracts/lead-source-cases.json`:
 
 - A Google click ID, a Google Ads tag, or a Google source or referrer with a paid search medium maps to Google Ads. An unpaid Google source or referral maps to Google organic.
 - A TikTok click ID maps to TikTok. An Instagram, Facebook, TikTok or YouTube tag or recognized referrer maps to that channel. A Facebook click ID without other channel evidence maps to Facebook. Instagram evidence takes precedence over a shared Meta click ID.
