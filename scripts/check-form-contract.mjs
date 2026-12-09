@@ -128,7 +128,8 @@ apiFormTypes.forEach((formType) => {
 
 const frontendTrackingMarkers = [
   'import { captureCurrentAttribution, collectTrackingPayload } from "./attribution.js"',
-  "Object.assign(payload, collectTrackingPayload())",
+  "tracking = collectTrackingPayload()",
+  "Object.assign(payload, pendingSubmission.current)",
   "captureCurrentAttribution()",
   '<input type="hidden" name="source" value="red-ranch-dogs-site" />'
 ];
@@ -154,9 +155,9 @@ addBlocker(apiSource.includes("payload.attribution = { firstTouch, lastTouch }")
 
 [
   'import { submitFormPayload } from "./formSubmission.js"',
-  "pendingSubmissionId.current ||= crypto.randomUUID()",
+  "submissionId: crypto.randomUUID()",
   "await submitFormPayload(payload)",
-  'pendingSubmissionId.current = ""'
+  "pendingSubmission.current = null"
 ].forEach((marker) => {
   addBlocker(appSource.includes(marker), `src/App.jsx is missing secure submission marker: ${marker}`);
 });

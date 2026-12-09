@@ -5969,7 +5969,7 @@ function PrivacyPage() {
     },
     {
       title: "Where it goes",
-      copy: "Website form submissions may be sent to Red Ranch Dogs email notifications and stored in internal Google Sheets used by the Red Ranch Dogs team for follow-up and recordkeeping."
+      copy: "Website form submissions may be stored in our internal customer records and Google Sheets, and may be sent to our team by email for follow-up and recordkeeping."
     },
     {
       title: "What we do not do",
@@ -5986,7 +5986,7 @@ function PrivacyPage() {
         className="compact-page-hero"
       />
       <section className="content-section narrow privacy-intro-panel">
-        <p>Last updated: May 16, 2026</p>
+        <p>Last updated December 9, 2026</p>
         <p>
           Red Ranch Dogs is a family-run puppy program in Salado, Texas. We collect only the information needed to respond thoughtfully,
           manage our puppy and program workflows, and keep communication clear with families and approved breeder inquiries.
@@ -6001,6 +6001,12 @@ function PrivacyPage() {
         ))}
       </section>
       <section className="content-section narrow privacy-detail-panel">
+        <h2>How you found us</h2>
+        <p>
+          We save campaign tags, ad click IDs, referring pages, landing pages, and visit times in your browser to understand how people find us.
+          If you submit a form, we include this information with your submission and use only visits from the previous 90 days.
+          This feature respects Global Privacy Control and Do Not Track.
+        </p>
         <h2>Website analytics</h2>
         <p>
           We use Vercel Web Analytics and, when enabled, Google Analytics 4 to understand general website traffic, such as page visits,
@@ -7842,7 +7848,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   const [statusType, setStatusType] = useState("");
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const pendingSubmissionId = useRef("");
+  const pendingSubmission = useRef(null);
   const submissionInFlight = useRef(false);
   const statusRef = useRef(null);
   const focusStatus = useRef(false);
@@ -7944,13 +7950,18 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     payload.currentUrl = attributionPage(location.href);
     payload.userAgent = navigator.userAgent;
     payload.submittedAt = new Date().toISOString();
-    try {
-      Object.assign(payload, collectTrackingPayload());
-    } catch {
-      // Tracking should never block a family from sending a form.
+    if (!pendingSubmission.current) {
+      let tracking = {};
+      try {
+        tracking = collectTrackingPayload();
+      } catch {
+        // Tracking should never block a family from sending a form.
+      }
+      // Keep the same attribution fields when retrying an unconfirmed submission.
+      pendingSubmission.current = { ...tracking, submissionId: crypto.randomUUID() };
     }
 
-    payload.submissionId = pendingSubmissionId.current ||= crypto.randomUUID();
+    Object.assign(payload, pendingSubmission.current);
     try {
       const serverMessage = await submitFormPayload(payload);
       eventContext.submissionId = payload.submissionId;
@@ -7993,7 +8004,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       }}
       aria-busy={busy}
       onFocusCapture={onFormFocusCapture}
-      onReset={() => (pendingSubmissionId.current = "")}
+      onReset={() => (pendingSubmission.current = null)}
       onSubmit={onSubmit}
     >
       <h2>{title}</h2>

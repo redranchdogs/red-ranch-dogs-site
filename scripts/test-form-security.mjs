@@ -112,10 +112,10 @@ assert(submitted === "", "Submission helper should accept a parsed JSON success 
 
 const root = process.cwd();
 const appSource = fs.readFileSync(path.join(root, "src", "App.jsx"), "utf8");
-const idAssignment = appSource.indexOf("pendingSubmissionId.current ||= crypto.randomUUID()");
+const idAssignment = appSource.indexOf("pendingSubmission.current = { ...tracking, submissionId: crypto.randomUUID() }");
 const requestDispatch = appSource.indexOf("submitFormPayload(", idAssignment);
 assert(
-  appSource.includes('pendingSubmissionId.current = ""') &&
+  appSource.includes("pendingSubmission.current = null") &&
     idAssignment !== -1 && requestDispatch > idAssignment,
   "LeadForm should retain retry identity before the request and clear it on reset."
 );

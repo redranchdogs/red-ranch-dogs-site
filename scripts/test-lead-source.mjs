@@ -41,8 +41,30 @@ test("internal navigation and untagged direct returns do not overwrite acquisiti
     url: `${site}/apply?utm_source=internal`, referrer: "https://redranchdogs.com/", now: now + 1000
   });
   const untagged = captureAttribution(internal, { url: `${site}/contact`, now: now + 2000 });
+  const acrossSubdomains = captureAttribution(internal, {
+    url: `${site}/apply`, referrer: "https://portal.redranchdogs.com/", now: now + 3000
+  });
   assert.deepEqual(internal, first);
   assert.deepEqual(untagged, first);
+  assert.deepEqual(acrossSubdomains, first);
+});
+
+test("reloading or revisiting through browser history does not refresh a tagged acquisition", () => {
+  const first = captureAttribution(null, { url: paidUrl, now });
+  const reload = captureAttribution(first, { url: paidUrl, now: now + 1000, isNewNavigation: false });
+  assert.deepEqual(reload, first);
+  const expiredReload = captureAttribution(first, { url: paidUrl, now: now + ATTRIBUTION_LIFETIME_MS, isNewNavigation: false });
+  assert.equal(normalizeLeadSource(expiredReload.lastTouch), "direct");
+});
+
+test("uses the same expiry instant across Denver's offset change and ignores timezone-less legacy timestamps", () => {
+  const captureTime = "2026-08-30T10:00:00-06:00";
+  const previous = { firstTouch: { gclid: "summer-fixture", captured_at: captureTime } };
+  const expires = Date.parse("2026-11-28T09:00:00-07:00");
+  assert.equal(captureAttribution(previous, { url: site, now: expires - 1 }).firstTouch.gclid, "summer-fixture");
+  assert.equal(captureAttribution(previous, { url: site, now: expires }).firstTouch.gclid, undefined);
+  previous.firstTouch.captured_at = "2026-08-30T10:00:00";
+  assert.equal(captureAttribution(previous, { url: site, now: expires - 1 }).firstTouch.gclid, undefined);
 });
 
 test("expires each touch after 90 days without extending on later navigation", () => {
