@@ -65,14 +65,28 @@ async function auditServedRoutes() {
   ], { encoding: "utf8" });
   console.log(report.split("\n").find((line) => line.includes("sitemap pages checked.")));
 
-  const removed = await fetch(`${baseUrl}/puppies/missing-puppy-website-qa`);
+  const missingPath = "/puppies/missing-puppy-website-qa";
+  const removed = await fetch(`${baseUrl}${missingPath}`);
   assert.equal(removed.status, 404, "A removed puppy route must return HTTP 404");
   const errorHtml = await removed.text();
   assert.match(errorHtml, /<meta\s+name="robots"\s+content="noindex/i);
   assert.doesNotMatch(errorHtml, /rel="canonical"/i);
-  const legacy = await fetch(`${baseUrl}/previous-litters?source=seo-check`, { redirect: "manual" });
-  assert.equal(legacy.status, 308, "The duplicate archive URL must redirect permanently");
-  assert.equal(legacy.headers.get("location"), "/puppies/previous-litters?source=seo-check");
+  const missingHead = await fetch(`${baseUrl}${missingPath}`, { method: "HEAD" });
+  assert.equal(missingHead.status, 404, "HEAD reports the same missing route");
+  assert.equal(await missingHead.text(), "", "HEAD must not send the fallback body");
+
+  const config = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
+  const redirects = config.redirects.filter(({ has }) => !has);
+  for (const { source, destination, permanent } of redirects) {
+    const legacy = await fetch(`${baseUrl}${source}?source=seo-check`, { redirect: "manual" });
+    assert.equal(legacy.status, permanent === false ? 307 : 308, `Unexpected status for ${source}`);
+    assert.equal(legacy.headers.get("location"), `${destination}?source=seo-check`, `Unexpected destination for ${source}`);
+  }
+  for (const alias of ["/puppies/previous-litters/", "/puppies/previous-litters.html"]) {
+    const response = await fetch(`${baseUrl}${alias}`, { method: "HEAD", redirect: "manual" });
+    assert.equal(response.status, 308, `Canonical redirect for ${alias}`);
+    assert.equal(response.headers.get("location"), "/puppies/previous-litters");
+  }
 }
 
 async function auditRoute(page, route) {
@@ -126,7 +140,7 @@ async function auditRoute(page, route) {
     try {
       const canonicalPath = normalizePathname(new URL(metadata.canonical).pathname);
       if (canonicalPath !== route) routeWarnings.push(`Canonical path is ${canonicalPath}`);
-      if (!metadata.canonical.startsWith("https://www.redranchdogs.com")) {
+      if (new URL(metadata.canonical).origin !== "https://www.redranchdogs.com") {
         routeBlockers.push(`Canonical is not production domain: ${metadata.canonical}`);
       }
     } catch {
@@ -169,8 +183,19 @@ try {
   await waitForPreview();
   await auditServedRoutes();
   browser = await launchBrowser();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  await context.route("**/*", (route) => new URL(route.request().url()).origin === baseUrl && route.request().method() === "GET"
+    ? route.continue() : route.abort());
   const pages = await Promise.all(Array.from({ length: 3 }, () => context.newPage()));
+
+  const clientRedirectPage = pages[0];
+  await clientRedirectPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await clientRedirectPage.locator(".premium-header").waitFor();
+  await clientRedirectPage.evaluate(() => {
+    window.history.pushState({}, "", "/previous-litters?source=seo-check#archive");
+    window.dispatchEvent(new globalThis.PopStateEvent("popstate"));
+  });
+  await clientRedirectPage.waitForURL(`${baseUrl}/puppies/previous-litters?source=seo-check#archive`);
 
   await Promise.all(pages.map(async (page, worker) => {
     for (let index = worker; index < routes.length; index += pages.length) {
@@ -203,11 +228,11 @@ try {
   preview.kill("SIGTERM");
 }
 
-const generatedAt = new Date().toLocaleString("en-US", { timeZone: "America/Chicago" });
+const generatedAt = new Date().toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" });
 const report = [
   "# SEO Metadata Report",
   "",
-  `Generated: ${generatedAt} Central`,
+  `Generated: ${generatedAt}`,
   "",
   `Status: **${blockers.length ? "FAIL" : "PASS"}**`,
   "",

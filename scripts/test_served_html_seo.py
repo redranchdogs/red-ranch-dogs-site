@@ -189,6 +189,33 @@ class ServedHtmlSeoTest(unittest.TestCase):
             self.assertEqual(other_requests, [])
             self.assert_page(report, "/sitemap.xml entry 1", "fail", "out-of-scope sitemap URL")
 
+    def test_duplicate_and_redirected_sitemap_pages_fail(self):
+        with serve() as (origin, responses, requests):
+            responses["/sitemap.xml"] = (200, "application/xml", sitemap_index(
+                f"{origin}/first.xml", f"{origin}/second.xml"
+            ))
+            responses["/first.xml"] = (200, "application/xml", urlset([f"{origin}/moved"]))
+            responses["/second.xml"] = (200, "application/xml", urlset([f"{PRODUCTION_ORIGIN}/moved"]))
+            responses["/moved"] = (308, "text/plain", "", ("Location", "/current"))
+            responses["/current"] = (200, "text/html", html_page(f"{origin}/moved"))
+
+            result, report = self.run_audit(origin)
+
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(Counter(requests), Counter(["/sitemap.xml", "/first.xml", "/second.xml", "/moved"]))
+            self.assertIn("Duplicate sitemap URL /moved", report)
+            self.assert_page(report, "/moved", "fail", "308")
+
+    def test_canonical_and_open_graph_must_match_the_exact_route(self):
+        with serve() as (origin, responses, _):
+            responses["/sitemap.xml"] = (200, "application/xml", urlset([f"{origin}/fixture"]))
+            responses["/fixture"] = (200, "text/html", html_page(f"{origin}/fixture/?redirected=true#details"))
+
+            result, report = self.run_audit(origin)
+
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assert_page(report, "/fixture", "fail", "canonical", "og:url")
+
     def test_public_noindex_meta_and_http_headers_fail(self):
         with serve() as (origin, responses, _):
             route = f"{origin}/fixture"

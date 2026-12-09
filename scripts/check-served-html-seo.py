@@ -54,10 +54,13 @@ def route_label(url):
 
 
 class SameOriginRedirect(HTTPRedirectHandler):
-    def __init__(self, target_origin):
+    def __init__(self, target_origin, follow_redirects):
         self.target_origin = target_origin
+        self.follow_redirects = follow_redirects
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not self.follow_redirects:
+            return None
         try:
             allowed = origin(newurl) == self.target_origin
         except ValueError:
@@ -67,9 +70,9 @@ class SameOriginRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def fetch(url, target_origin, max_bytes):
+def fetch(url, target_origin, max_bytes, *, follow_redirects=True):
     request = Request(url, headers={"User-Agent": "RedRanchDogs-SEO-Audit/1.0", "Accept": "*/*"})
-    opener = build_opener(SameOriginRedirect(target_origin))
+    opener = build_opener(SameOriginRedirect(target_origin, follow_redirects))
     with opener.open(request, timeout=12) as response:
         if response.status != 200:
             raise AuditError(f"Unexpected HTTP status {response.status}")
@@ -99,6 +102,7 @@ def read_sitemaps(sitemap_url, target_origin):
     pages, sitemap_errors = [], []
     pending = [sitemap_url]
     visited = set()
+    seen_pages = set()
     while pending:
         url = pending.pop()
         if url in visited:
@@ -142,7 +146,11 @@ def read_sitemaps(sitemap_url, target_origin):
                     sitemap_errors.append(f"{item}: Invalid or out-of-scope child sitemap URL")
                 continue
             if kind == "urlset":
-                pages.append(target)
+                if target in seen_pages:
+                    sitemap_errors.append(f"{label} entry {index}: Duplicate sitemap URL {route_label(target)}")
+                else:
+                    seen_pages.add(target)
+                    pages.append(target)
             else:
                 children.append(target)
         pending.extend(reversed(children))
@@ -288,9 +296,9 @@ def reject_json_constant(_):
 
 def url_matches_route(value, url, target_origin):
     try:
-        return origin(value) in {LIVE_ORIGIN, target_origin} and (
-            urlsplit(value).path.rstrip("/") == urlsplit(url).path.rstrip("/")
-        )
+        candidate, page = urlsplit(value), urlsplit(url)
+        return (origin(value) in {LIVE_ORIGIN, target_origin} and not candidate.fragment
+                and (candidate.path or "/", candidate.query) == (page.path or "/", page.query))
     except ValueError:
         return False
 
@@ -339,7 +347,7 @@ def audit_page(entry, target_origin):
         return entry
     route = route_label(entry)
     try:
-        body, headers = fetch(entry, target_origin, 8 * 1024 * 1024)
+        body, headers = fetch(entry, target_origin, 8 * 1024 * 1024, follow_redirects=False)
     except HTTPError as error:
         error.close()
         return PageResult(route, str(error.code), (f"HTTP {error.code}",))
