@@ -1,4 +1,4 @@
-import { isCurrentPublicLitter, isPlannedPublicLitter, isPreviousPublicLitter, listsAvailablePuppies, litterDetailStatus, publicPuppyStatus } from "./litterCardAvailability.js";
+import { isCurrentPublicLitter, isPlannedPublicLitter, isPreviousPublicLitter, isUpcomingPublicLitter, listsAvailablePuppies, litterDetailStatus, publicPuppyStatus } from "./litterCardAvailability.js";
 import { publicPuppyLitterHref } from "./publicProfileLinks.js";
 import { articleForPath, articlePath, guideArticles, guideMeta, guidePath, guideSchema } from "./data/puppyGuide.js";
 import { brand, localBusinessDetails, pickupAreaSummary } from "./data/brand.js";
@@ -192,19 +192,27 @@ const emptyCollectionLinks = {
 
 export function createPublicSeo({ puppies, litters, archives, parents, breeds, faqs, guardianFaqs, generationFaqs }) {
   const pageCache = new Map();
+  const galleryLitters = litters.filter((litter) => litter.pastPuppyGallery?.images?.length);
+  const galleryPath = (litter) => `${litterPath(litter)}/past-puppies`;
+  // Validate the inventory before building maps so duplicate records cannot
+  // silently replace the metadata or prerendered body of another route.
+  const canonicalRoutes = [
+    ...staticSeoRoutes, guidePath, ...guideArticles.map(articlePath), ...breeds.map((breed) => breed.route),
+    ...puppies.map(puppyPath), ...litters.map(litterPath), ...galleryLitters.map(galleryPath),
+    ...parents.map(parentPath), ...Object.keys(archives)
+  ];
+  const uniqueRoutes = new Set();
+  for (const route of canonicalRoutes) {
+    if (uniqueRoutes.has(route)) throw new Error(`Duplicate canonical route: ${route}`);
+    uniqueRoutes.add(route);
+  }
+
   const puppyByPath = new Map(puppies.map((puppy) => [puppyPath(puppy), puppy]));
   const litterByPath = new Map(litters.map((litter) => [litterPath(litter), litter]));
   const archiveByPath = new Map(Object.entries(archives));
   const parentByPath = new Map(parents.map((parent) => [parentPath(parent), parent]));
   const breedByPath = new Map(breeds.map((breed) => [breed.route, breed]));
-  const galleryByPath = new Map(litters.filter((litter) => litter.pastPuppyGallery?.images?.length)
-    .map((litter) => [`${litterPath(litter)}/past-puppies`, litter]));
-
-  // Use the same canonical inventory for crawler files, route documents and client metadata.
-  const canonicalRoutes = [...new Set([
-    ...staticSeoRoutes, guidePath, ...guideArticles.map(articlePath), ...breedByPath.keys(),
-    ...puppyByPath.keys(), ...litterByPath.keys(), ...galleryByPath.keys(), ...parentByPath.keys(), ...archiveByPath.keys()
-  ])];
+  const galleryByPath = new Map(galleryLitters.map((litter) => [galleryPath(litter), litter]));
 
   function metadataFor(route) {
     const stat = staticMetadataFor(route);
@@ -299,6 +307,7 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
     const litter = litterByPath.get(route);
     if (litter) {
       const section = litterSection(litter);
+      const inactivePlan = isPlannedPublicLitter(litter) && !isUpcomingPublicLitter(litter, parents);
       const litterPuppies = puppiesFromLitter(litter);
       const puppyLinks = puppyEntries(litterPuppies);
       const pairing = [litter.mamaSlug, litter.studSlug]
@@ -311,8 +320,9 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
       ];
       return {
         name: litter.name,
-        status: litterDetailStatus(litter, litterPuppies),
-        description: cleanPublicText(litter.aboutThisLitter?.[0]) || cleanPublicText(litter.availabilitySummary),
+        status: inactivePlan ? "Timing not confirmed" : litterDetailStatus(litter, litterPuppies),
+        description: inactivePlan ? metadata.description
+          : cleanPublicText(litter.aboutThisLitter?.[0]) || cleanPublicText(litter.availabilitySummary),
         images: realPhotoUrls([
           ...(litter.weeklyUpdateGallery || []), litter.image, litter.parentPairingImage,
           parentByPath.get(`/parents/${litter.mamaSlug}`)?.mainPhoto,
@@ -368,7 +378,7 @@ export function createPublicSeo({ puppies, litters, archives, parents, breeds, f
     } else if (route === "/puppies/current-litters") {
       entries = entriesForLitters(litters.filter(isCurrentPublicLitter));
     } else if (route === "/puppies/upcoming-litters") {
-      entries = entriesForLitters(litters.filter(isPlannedPublicLitter).sort(compareUpcomingLitters));
+      entries = entriesForLitters(litters.filter((litter) => isUpcomingPublicLitter(litter, parents)).sort(compareUpcomingLitters));
     } else if (route === "/puppies/previous-litters") {
       entries = [
         ...[...archiveByPath].map(([href, litter]) => entry(href, litter.name)),

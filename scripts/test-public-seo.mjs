@@ -60,6 +60,22 @@ test("past litters cannot promote puppies and preserve the historical route", ()
   assert.ok(!available.jsonLd["@graph"].some((node) => node["@type"] === "ItemList"));
 });
 
+test("a deceased puppy cannot inherit an available claim from its litter", () => {
+  const puppies = [{ ...recruit, status: "Deceased" }];
+  const litters = [{ ...litter, birthConfirmed: true, litterAvailabilityConfirmed: true, featuredAvailable: true }];
+  const seo = createPublicSeo({ ...input, puppies, litters });
+  assert.match(seo.getPageContent("/puppies/garden").bodyDescription, /Status: Deceased\.$/);
+  assert.match(seo.getPageContent("/litters/example-pairing").bodyDescription, /Status: Puppies born\.$/);
+  assert.ok(!seo.getPageContent("/puppies/available").links.some(({ href }) => href === "/puppies/garden"));
+});
+
+test("colliding public slugs cannot replace a canonical route", () => {
+  assert.throws(() => createPublicSeo({ ...input, puppies: [recruit, { ...recruit, name: "Other Puppy" }] }),
+    /Duplicate canonical route: \/puppies\/garden/);
+  assert.throws(() => createPublicSeo({ ...input, puppies: [{ ...recruit, slug: "available" }] }),
+    /Duplicate canonical route: \/puppies\/available/);
+});
+
 test("previous collection uses archive rows once while retaining all public detail paths", () => {
   const archiveHref = "/tulip-and-moss";
   const previous = { ...litter, status: "Previous Litter", archivePuppyProfiles: true, previousLitterHref: archiveHref };
@@ -83,6 +99,29 @@ test("upcoming collection puts source birth dates first and excludes past litter
   assert.deepEqual(seo.getPageContent("/puppies/upcoming-litters").links.map(({ href }) => href), [
     "/litters/first", "/litters/later", "/litters/unknown"
   ]);
+});
+
+test("upcoming collection skips retired or deceased parents only for unconfirmed plans", () => {
+  const parents = [
+    { slug: "deceased", name: "Maple", status: "Deceased" },
+    { slug: "retired", name: "Birch", status: "Retired" }
+  ];
+  const planned = { ...litter, status: "Planned Litter" };
+  const litters = [
+    { ...planned, slug: "deceased-plan", mamaSlug: "deceased", availabilitySummary: "Expected tomorrow." },
+    { ...planned, slug: "retired-plan", studSlug: "retired" },
+    { ...planned, slug: "confirmed-pregnancy", mamaSlug: "deceased", pregnancyConfirmed: true },
+    { ...planned, slug: "confirmed-birth", studSlug: "retired", birthConfirmed: true },
+    { ...planned, slug: "outside-plan", studSlug: "unknown" }
+  ];
+  const seo = createPublicSeo({ ...input, litters, parents });
+  assert.deepEqual(seo.getPageContent("/puppies/upcoming-litters").links.map(({ href }) => href), [
+    "/litters/confirmed-pregnancy", "/litters/confirmed-birth", "/litters/outside-plan"
+  ]);
+  assert.ok(seo.canonicalRoutes.includes("/parents/deceased"));
+  const inactivePlan = seo.getPageContent("/litters/deceased-plan");
+  assert.match(inactivePlan.bodyDescription, /Status: Timing not confirmed\.$/);
+  assert.doesNotMatch(inactivePlan.bodyDescription, /tomorrow/);
 });
 
 test("video schema requires an explicit upload date for the featured video", () => {

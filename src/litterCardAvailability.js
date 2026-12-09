@@ -12,6 +12,13 @@ export function isPlannedPublicLitter(litter) {
   return ["planned", "planned litter", "upcoming", "upcoming litter"].includes(normalize(litter?.status));
 }
 
+export function isUpcomingPublicLitter(litter, publicParents) {
+  if (!isPlannedPublicLitter(litter)) return false;
+  if (litter.pregnancyConfirmed === true || litter.birthConfirmed === true) return true;
+  return !publicParents.some((parent) => (parent.slug === litter.mamaSlug || parent.slug === litter.studSlug)
+    && ["deceased", "retired"].includes(normalize(parent.status)));
+}
+
 export function listsAvailablePuppies(litter) {
   return isCurrentPublicLitter(litter) &&
     (litter.featuredAvailable === true || litter.availableDisplayMode === "current-litters");
@@ -32,7 +39,7 @@ export function litterAvailabilityLabel(litter, puppies) {
   if (availableCount) return `${availableCount} available`;
   if (waiting) return "Waitlist matching";
   if (puppies.length && reserved) return "Reserved";
-  if (current && litter?.litterAvailabilityConfirmed) return "Puppies available";
+  if (current && litter?.birthConfirmed && litter?.litterAvailabilityConfirmed && puppies.length === 0) return "Puppies available";
   if (litter?.birthConfirmed) return "Puppies born";
   if (litter?.pregnancyConfirmed && isPlannedPublicLitter(litter)) return "Pregnancy confirmed";
   if (!current) return "Planning";

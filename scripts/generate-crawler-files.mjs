@@ -1,5 +1,5 @@
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
-import { isCurrentPublicLitter, isPlannedPublicLitter, listsAvailablePuppies } from "../src/litterCardAvailability.js";
+import { isCurrentPublicLitter, isUpcomingPublicLitter, listsAvailablePuppies } from "../src/litterCardAvailability.js";
 import { siteOrigin } from "../src/publicSeo.js";
 import { cleanSeoCopy, hasPublicPrice } from "../src/publicSeoMetadata.js";
 import { breeds as breedProfiles, puppies, litters, parents, previousLitters, faqs, canonicalRoutes as routes } from "./prerender-page-data.mjs";
@@ -50,7 +50,7 @@ const sitemap = [
 ].join("\n");
 
 const currentLitters = litters.filter(isCurrentPublicLitter);
-const upcomingLitters = litters.filter(isPlannedPublicLitter).sort(compareUpcomingLitters);
+const upcomingLitters = litters.filter((litter) => isUpcomingPublicLitter(litter, parents)).sort(compareUpcomingLitters);
 const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
 const availablePuppies = puppies.filter((puppy) => String(puppy.status || "").trim().toLowerCase() === "available"
   && listsAvailablePuppies(litterBySlug.get(puppy.litterSlug)));

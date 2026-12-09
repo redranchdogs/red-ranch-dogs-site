@@ -6,7 +6,7 @@ import { brand, pickupAreas } from "../src/data/brand.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { hasPublicPrice } from "../src/publicSeoMetadata.js";
 import { litterPuppyStatus } from "../src/litterPuppyStatus.js";
-import { litterDetailStatus, publicPuppyStatus } from "../src/litterCardAvailability.js";
+import { isPlannedPublicLitter, isUpcomingPublicLitter, litterDetailStatus, publicPuppyStatus } from "../src/litterCardAvailability.js";
 import { isPublicArchiveRecord, isPublicProfileRecord, publicPuppyLitterHref } from "../src/publicProfileLinks.js";
 import { canonicalRoutes, getPageContent, routeDocument } from "./prerender-page-data.mjs";
 
@@ -191,6 +191,7 @@ for (const filename of ["public", "dist"]) {
 }
 const puppies = readData("puppies");
 const litters = readData("litters");
+const parents = readData("parents").filter(isPublic);
 const previousLitters = readData("previousLitters");
 const publicArchives = Object.fromEntries(previousLitters.filter(isPublicArchiveRecord).map((litter) => [litter.href, litter]));
 const puppyRoutes = new Map(puppies.filter(isPublic).map((puppy) => [`/puppies/${puppy.slug}`, puppy]));
@@ -246,7 +247,9 @@ for (const route of routes) {
     assert.ok(hasText(webpage.image), `${route}: expected a litter photo`);
     checkPhoto(webpage.image, route);
     const siblings = [...puppyRoutes].filter(([, item]) => item.litterSlug === litter.slug);
-    assert.ok(webpage.description.endsWith(`Status: ${litterDetailStatus(litter, siblings.map(([, puppy]) => puppy))}.`), `${route}: status must match the litter page`);
+    const inactivePlan = isPlannedPublicLitter(litter) && !isUpcomingPublicLitter(litter, parents);
+    const status = inactivePlan ? "Timing not confirmed" : litterDetailStatus(litter, siblings.map(([, puppy]) => puppy));
+    assert.ok(webpage.description.endsWith(`Status: ${status}.`), `${route}: status must match the litter page`);
     const expected = siblings.map(([href]) => fullUrl(href));
     const items = find("ItemList")?.itemListElement;
     assert.equal(Boolean(items), expected.length > 0, `${route}: expected a litter ItemList only with public puppies`);
