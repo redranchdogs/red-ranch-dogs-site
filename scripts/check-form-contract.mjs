@@ -184,12 +184,16 @@ selectTags.forEach((selectTag) => {
   );
 });
 
+const attributionUrlFields = new Set([
+  "currentUrl", "landingPage", "referrer", "firstLandingPage", "firstReferrer", "lastLandingPage", "lastReferrer"
+]);
 attributionFields.forEach((field) => {
   addBlocker(
     apiSubmissionKeys.includes(field),
     `api/forms.js submissionHeaderKeys is missing ${field}.`
   );
-  addBlocker(apiSource.includes(`${field}: clean(body.${field})`) || field === "submittedAt", `api/forms.js payload is missing body.${field}.`);
+  const sanitizer = attributionUrlFields.has(field) ? "attributionPage" : "clean";
+  addBlocker(apiSource.includes(`${field}: ${sanitizer}(body.${field})`) || field === "submittedAt", `api/forms.js payload is missing sanitized body.${field}.`);
   addBlocker(
     appsScriptSource.includes(`payload.${field}`),
     `scripts/google-apps-script.js append row is missing payload.${field}.`
