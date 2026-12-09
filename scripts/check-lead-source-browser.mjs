@@ -61,7 +61,7 @@ async function submit(form, submissions, type) {
     form.page().waitForRequest((request) => request.url() === `${baseUrl}/api/forms`),
     button.click()
   ]);
-  await form.locator(".form-status.success, .form-success-panel").waitFor();
+  await form.locator(".form-status.success").waitFor();
   const submitted = request.postDataJSON();
   assert.equal(submitted.formType, type);
   assert.equal(submissions.at(-1).submissionId, submitted.submissionId);
