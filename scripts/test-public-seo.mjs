@@ -41,6 +41,26 @@ test("only visible questions with no monetary amounts receive FAQPage markup", (
   assert.ok(!seo.getPageContent("/apply").jsonLd["@graph"].some((node) => node["@type"] === "FAQPage"));
 });
 
+test("video schema requires an explicit upload date for the featured video", () => {
+  const url = "https://www.youtube.com/watch?v=abcdefghijk";
+  const puppy = { ...recruit, mainPhoto: "/images/puppy.jpg", youtube_video_url: url, featured_video_label: "Week 3" };
+  const videoFor = (update) => createPublicSeo({ ...input, puppies: [{ ...puppy, weeklyPhotos: [update] }] })
+    .getPageContent("/puppies/garden").jsonLd["@graph"].find((node) => node["@type"] === "VideoObject");
+  for (const update of [
+    { youtube_video_url: url },
+    { youtube_video_url: url, date: "2026-12-08" },
+    { week: "Week 3", uploadDate: "2026-12-08" },
+    { youtube_video_url: url, uploadDate: "2026-02-30" },
+    { youtube_video_url: url, uploadDate: "2026-12-08T12:34:56" }
+  ]) assert.equal(videoFor(update), undefined);
+
+  const uploadDate = "2026-12-08T12:34:56-07:00";
+  const video = videoFor({ youtube_video_url: url, uploadDate });
+  assert.equal(video.uploadDate, uploadDate);
+  assert.equal(video.embedUrl, "https://www.youtube-nocookie.com/embed/abcdefghijk");
+  assert.equal(video.thumbnailUrl, "https://www.redranchdogs.com/images/puppy.jpg");
+});
+
 test("lastmod changes only for the records affected and omits an unpublished edit", () => {
   const originallyPublished = [{ slug: "first", statement: "original" }, { slug: "second", statement: "original" }];
   const current = [{ slug: "first", statement: "revised" }, originallyPublished[1], { slug: "unsaved" }];

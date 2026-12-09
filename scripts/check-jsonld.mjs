@@ -265,13 +265,14 @@ for (const route of routes) {
   const sourceVideo = URL.canParse(puppy.youtube_video_url) && new URL(puppy.youtube_video_url);
   const videoId = sourceVideo?.pathname === "/watch" ? sourceVideo.searchParams.get("v") : null;
   const video = find("VideoObject");
-  assert.equal(Boolean(video), Boolean(videoId && photos.length), `${route}: expected VideoObject only for a YouTube watch video with a safe thumbnail`);
+  const verifiedVideo = getPageContent(route).jsonLd["@graph"].find((node) => node["@type"] === "VideoObject");
+  assert.deepEqual(video, verifiedVideo, `${route}: VideoObject must agree with the public schema source`);
   if (video) {
     assert.equal(new URL(video.embedUrl).pathname, `/embed/${videoId}`, `${route}: wrong video embed URL`);
-    assert.equal(new URL(video.contentUrl).searchParams.get("v"), videoId, `${route}: wrong video content URL`);
     assert.equal([video.thumbnailUrl].flat()[0], webpage.image[0], `${route}: expected first photo as video thumbnail`);
-    const knownDates = (puppy.weeklyPhotos || []).flatMap((week) => [week.uploadDate, week.upload_date, week.date]).filter(Boolean);
-    assert.ok(!video.uploadDate || knownDates.includes(video.uploadDate), `${route}: expected sourced video upload date`);
+    const knownDates = puppy.weeklyPhotos?.filter((week) => week.youtube_video_url === puppy.youtube_video_url)
+      .flatMap((week) => [week.uploadDate, week.upload_date]).filter(Boolean) || [];
+    assert.ok(knownDates.includes(video.uploadDate), `${route}: expected an explicit upload date for the same video`);
     videoCount += 1;
   }
 }

@@ -118,12 +118,12 @@ function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
   if (video.protocol !== "https:" || !/^(?:www\.)?youtube\.com$/.test(video.hostname)
     || video.pathname !== "/watch" || !/^[\w-]{11}$/.test(videoId || "")) return null;
 
-  const labelWeek = puppy.featured_video_label?.match(/\bweek\s+\d+\b/i)?.[0].toLowerCase();
-  const update = puppy.weeklyPhotos?.find((week) => week.youtube_video_url === puppy.youtube_video_url)
-    || puppy.weeklyPhotos?.find((week) => labelWeek && week.week?.toLowerCase() === labelWeek);
-  const date = update?.uploadDate || update?.upload_date || update?.date;
-  const uploadDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(date)
-    && Number.isFinite(Date.parse(date)) ? date : undefined;
+  const update = puppy.weeklyPhotos?.find((week) => week.youtube_video_url === puppy.youtube_video_url);
+  const uploadDate = update?.uploadDate || update?.upload_date;
+  if (typeof uploadDate !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(uploadDate)
+    || !Number.isFinite(Date.parse(uploadDate))) return null;
+  const day = uploadDate.slice(0, 10);
+  if (new Date(day).toISOString().slice(0, 10) !== day) return null;
 
   return {
     "@type": "VideoObject",
@@ -132,7 +132,6 @@ function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
     description,
     thumbnailUrl,
     embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
-    contentUrl: `https://www.youtube.com/watch?v=${videoId}`,
     uploadDate
   };
 }
