@@ -246,14 +246,10 @@ body.menu-locked {
 .mobile-submenu {
   display: flex;
   flex-direction: column;
-  max-height: 0;
-  overflow: hidden;
   opacity: 0;
-  transition: max-height 190ms var(--ease-premium), opacity 150ms ease;
 }
 
 .mobile-submenu[data-open="true"] {
-  max-height: 520px;
   opacity: 1;
 }
 
@@ -1652,7 +1648,6 @@ body.menu-locked .sticky-mobile-cta.visible {
 
   .premium-hero::after {
     position: absolute;
-    inset: 330px 0 0;
     z-index: 1;
     background: linear-gradient(180deg, rgba(247, 241, 230, 0), rgba(247, 241, 230, 0.88) 32%, rgba(247, 241, 230, 0.98) 52%, var(--premium-bg) 100%);
     content: "";
@@ -1713,7 +1708,6 @@ body.menu-locked .sticky-mobile-cta.visible {
   .premium-hero .actions {
     width: min(100%, 758px);
     box-sizing: border-box;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     padding: 0 18px;
   }
@@ -1721,14 +1715,11 @@ body.menu-locked .sticky-mobile-cta.visible {
   .premium-hero h1 {
     display: grid;
     gap: 4px;
-    width: 100%;
     max-width: 100%;
     color: var(--premium-ink);
-    font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
     font-size: clamp(2.35rem, 8.8vw, 3.25rem);
     font-weight: 400;
     line-height: 0.86;
-    text-transform: uppercase;
   }
 
   .premium-hero h1::after {
@@ -1755,10 +1746,6 @@ body.menu-locked .sticky-mobile-cta.visible {
     white-space: nowrap;
   }
 
-  .premium-hero h1 .hero-title-main {
-    color: var(--premium-ink);
-  }
-
   .premium-hero-copy > p:not(.premium-kicker) {
     max-width: 22.5rem;
     color: var(--premium-ink);
@@ -1767,7 +1754,6 @@ body.menu-locked .sticky-mobile-cta.visible {
   }
 
   .premium-hero .button {
-    width: 100%;
     min-height: 54px;
     padding: 0 10px;
     font-size: 0.76rem;
@@ -1829,7 +1815,6 @@ body.menu-locked .sticky-mobile-cta.visible {
 .stud-card-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 20px;
-  align-items: stretch;
 }
 
 .parent-profile-card,
@@ -1859,11 +1844,6 @@ body.menu-locked .sticky-mobile-cta.visible {
 .parent-card-heading p {
   overflow-wrap: break-word;
   word-break: normal;
-}
-
-.parent-card-facts {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 12px;
 }
 
 .parent-card-facts dt,
@@ -2402,7 +2382,6 @@ main {
   display: grid;
   gap: 4px;
   margin-bottom: 12px;
-  text-align: center;
 }
 
 .home-ready-strip-header .premium-kicker {
@@ -2501,7 +2480,6 @@ main {
 }
 
 .home-ready-puppy-body .button {
-  width: 100%;
   min-height: 38px;
   margin-top: 2px;
   padding: 0 10px;
@@ -4246,12 +4224,10 @@ textarea {
 }
 
 .litter-about-toggle-label {
-  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   min-height: 36px;
   padding: 0 12px;
-  color: var(--brand-red);
   border: 1px solid rgba(156, 31, 22, 0.32);
   border-radius: 999px;
   font-size: 0.72rem;
@@ -6040,11 +6016,7 @@ summary {
     flex: 1 1 0 !important;
     min-width: 0 !important;
     max-width: 131px !important;
-    min-height: 50px !important;
-    padding: 0 4px !important;
     font-size: 0.54rem !important;
-    line-height: 1.12;
-    white-space: normal;
   }
 
   .waitlist-actions.actions {
@@ -6081,7 +6053,6 @@ summary {
     gap: clamp(20px, 2.6vw, 32px);
     margin: 0 auto;
     padding: 54px 0 70px;
-    overflow: visible;
     isolation: isolate;
   }
 
@@ -6139,7 +6110,6 @@ summary {
 
   .premium-hero h1 .hero-title-line {
     color: var(--premium-ink);
-    white-space: nowrap;
   }
 
   .premium-hero-copy > p:not(.premium-kicker) {
@@ -11721,11 +11691,6 @@ summary {
     padding: 8px;
   }
 
-  .litter-feature-photo {
-    object-fit: contain;
-    background: var(--soft-tan);
-  }
-
   .litter-feature-photo,
   .litter-pairing-card > .image-placeholder,
   .litter-pairing-media,
@@ -12508,7 +12473,6 @@ summary {
 
 .home-ready-puppy-card {
   grid-template-columns: 1fr;
-  grid-template-rows: auto 1fr;
 }
 
 .home-ready-puppy-photo img,
