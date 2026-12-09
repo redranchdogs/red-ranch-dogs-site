@@ -6,6 +6,16 @@ function git(args) {
 
 const recordKey = (record) => record.slug || record.href;
 const fingerprints = (records) => new Map(records.map((record) => [recordKey(record), JSON.stringify(record)]));
+const siteDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Denver", year: "numeric", month: "2-digit", day: "2-digit"
+});
+
+export function denverContentDate(timestamp) {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return undefined;
+  const { year, month, day } = Object.fromEntries(siteDate.formatToParts(date).map(({ type, value }) => [type, value]));
+  return `${year}-${month}-${day}`;
+}
 
 export function verifiedRecordDates(current, snapshots) {
   const dates = new Map();
@@ -35,7 +45,8 @@ function* readSnapshotBatch(file, entries) {
     stdio: ["pipe", "pipe", "ignore"]
   });
   let offset = 0;
-  for (const [, date] of entries) {
+  for (const [, timestamp] of entries) {
+    const date = denverContentDate(timestamp);
     const headerEnd = batch.indexOf(10, offset);
     const [, type, size] = batch.toString("utf8", offset, headerEnd).split(" ");
     offset = headerEnd + 1;
@@ -77,7 +88,9 @@ export function contentDates(sources, committedSitemap) {
   }
 
   for (const { file, records, routesFor } of sources) {
-    const history = git(["log", "--format=%H %cs", "--", file]);
+    // Follow one branch timeline. Walking sibling history can mistake a
+    // sibling snapshot for the previous version of an unchanged record.
+    const history = git(["log", "--first-parent", "--format=%H %cI", "--", file]);
     if (!history) continue;
     const recordDates = verifiedRecordDates(records, fileHistory(file, history));
     for (const record of records) {

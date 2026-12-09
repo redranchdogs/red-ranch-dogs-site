@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createPublicSeo } from "../src/publicSeo.js";
-import { verifiedRecordDates } from "./sitemap-content-dates.mjs";
+import { denverContentDate, verifiedRecordDates } from "./sitemap-content-dates.mjs";
 
 const litter = { slug: "example-pairing", name: "Tulip + Moss", breed: "Cavapoo", status: "Current Litter" };
 const recruit = { slug: "garden", name: "Garden", litterSlug: litter.slug, litter: litter.name, breed: litter.breed, visibility: "public" };
@@ -69,4 +69,11 @@ test("lastmod changes only for the records affected and omits an unpublished edi
     { date: "2026-12-01", records: originallyPublished }
   ];
   assert.deepEqual(Object.fromEntries(verifiedRecordDates(current, snapshots)), { first: "2026-12-03", second: "2026-12-01" });
+});
+
+test("sitemap content dates follow Denver midnight in winter and summer", () => {
+  assert.equal(denverContentDate("2026-12-09T06:59:59Z"), "2026-12-08");
+  assert.equal(denverContentDate("2026-12-09T07:00:00Z"), "2026-12-09");
+  assert.equal(denverContentDate("2026-07-01T05:59:59Z"), "2026-06-30");
+  assert.equal(denverContentDate("2026-07-01T06:00:00Z"), "2026-07-01");
 });
