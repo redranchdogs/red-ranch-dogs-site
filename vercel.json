@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "codex/agents-md-review-rules": false
+    }
+  },
   "redirects": [
     {
       "source": "/",
