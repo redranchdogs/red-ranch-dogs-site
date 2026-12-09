@@ -1271,7 +1271,7 @@ body.menu-locked .sticky-mobile-cta.visible {
 }
 
 .sticky-mobile-cta .button {
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 12px;
   font-size: 0.78rem;
 }
@@ -1558,6 +1558,10 @@ body.menu-locked .sticky-mobile-cta.visible {
 
   .premium-logo-link img {
     width: min(34vw, 126px);
+  }
+
+  .premium-logo-link {
+    min-height: 48px;
   }
 
   .premium-header.scrolled .premium-logo-link img {
@@ -13979,7 +13983,7 @@ summary {
 }
 .litter-puppy-body { min-width: 0; padding: clamp(20px, 2.3vw, 28px); }
 .litter-puppy-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; }
-.available-puppy-card h3 a { display: inline-block; min-height: 44px; }
+.available-puppy-card h3 a { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; }
 .litter-puppy-title-row :is(h2, h3) {
   min-width: 0;
   margin: 0;

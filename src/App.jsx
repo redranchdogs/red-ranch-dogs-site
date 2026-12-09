@@ -2541,7 +2541,10 @@ function ParentRecordsCard({ parent }) {
       <p className="eyebrow">Health, genetics & coat traits</p>
       <h3>{parent.name}&rsquo;s records</h3>
       {merle && (
-        <p><strong>Merle (M locus)</strong> {merle.text} <a href={merle.sourceUrl} target="_blank" rel="noreferrer">View Embark trait result</a></p>
+        <>
+          <p><strong>Merle (M locus)</strong> {merle.text}</p>
+          <a className="button secondary parent-records-button" href={merle.sourceUrl} target="_blank" rel="noreferrer">View Embark trait result</a>
+        </>
       )}
       {primaryRecordLink ? (
         <>
@@ -3557,7 +3560,7 @@ function LitterPage({ litter }) {
         primaryHref={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`}
         primaryLabel="Apply for a Puppy"
         secondaryHref={isArchived || availablePuppies.length ? "/puppies/available" : brand.sms}
-        secondaryLabel={isArchived || availablePuppies.length ? "Available" : "Text Us"}
+        secondaryLabel={isArchived || availablePuppies.length ? "Available Puppies" : "Text Us"}
       />
     </Layout>
   );

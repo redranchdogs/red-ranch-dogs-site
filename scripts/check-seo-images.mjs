@@ -85,6 +85,9 @@ async function checkAvailabilityPhotos(page) {
         width: Number(image.getAttribute("width")), height: Number(image.getAttribute("height")),
         loading, shift: Math.abs(image.getBoundingClientRect().height - before) };
     })));
+    if (photos.length && page.viewportSize().width === 390) {
+      await checkTouchTargets(page, ".available-puppy-card h3 a, .puppy-listing-secondary a");
+    }
     for (const [index, photo] of photos.entries()) {
       const puppy = puppyByPath.get(photo.href);
       assert.equal(photo.fallback, resolveImageUrl(puppy.mainPhoto || puppy.image), `Availability keeps the original fallback for ${photo.href}.`);
@@ -99,6 +102,26 @@ async function checkAvailabilityPhotos(page) {
     }
   }
   return sizesChecked;
+}
+
+async function checkGuideChunkRecovery(page) {
+  let failChunk;
+  const failure = new Promise((resolve) => { failChunk = resolve; });
+  await page.route(/\/assets\/PuppyGuide-[\w-]+\.js$/, async (route) => {
+    await failure;
+    await route.abort();
+  }, { times: 1 });
+  try {
+    await openPage(page, "/");
+    await page.locator(`.premium-footer a[href="${guidePath}"]`).click();
+    await page.getByRole("status").filter({ hasText: "Loading the Puppy Guide" }).waitFor();
+  } finally {
+    failChunk();
+  }
+  await page.getByRole("alert").filter({ hasText: "The Puppy Guide could not load" }).waitFor();
+  assert(await page.locator(".premium-header").isVisible(), "A failed guide download keeps site navigation available.");
+  await page.getByRole("button", { name: "Reload the guide" }).click();
+  await page.locator(".guide-hero").waitFor();
 }
 
 let browser;
@@ -119,7 +142,7 @@ try {
         [...document.fonts].some((font) => font.family === "Libre Franklin" && font.status === "loaded");
     }), "The two above-fold font families load with third-party requests blocked.");
     if (litter) {
-      if (viewport.width === 390) await checkTouchTargets(page, ".premium-menu-button, .premium-icon-link, .home-upcoming-link, .premium-footer .footer-link-row a, .footer-alert input[type=email], .footer-alert .button");
+      if (viewport.width === 390) await checkTouchTargets(page, ".premium-menu-button, .premium-logo-link, .premium-icon-link, .home-upcoming-link, .premium-footer .footer-link-row a, .footer-alert input[type=email], .footer-alert .button");
       const litterPath = `/litters/${litter.slug}`;
       await openPage(page, litterPath);
       await checkPriorityPhoto(page, ".litter-parent-portrait img", resolveImageUrl(litterPairingMedia(litter, parents).mama.mainPhoto), "Litter");
@@ -129,7 +152,7 @@ try {
         return Math.abs(height - width * 1.5);
       }));
       assert(portraitFrames.every((difference) => difference <= 1), "Intrinsic dimensions preserve the 2:3 litter portrait frame.");
-      if (viewport.width === 390) await checkTouchTargets(page, ".litter-detail-back, .litter-question-link, .litter-puppy-actions .puppy-video-link");
+      if (viewport.width === 390) await checkTouchTargets(page, ".litter-detail-back, .litter-question-link, .litter-puppy-actions .puppy-video-link, .sticky-mobile-cta a");
     }
     sizesChecked += await checkAvailabilityPhotos(page);
     await page.close();
@@ -148,16 +171,30 @@ try {
     const missingAlt = await page.locator("img").evaluateAll((images) => images.filter((image) => !(image.getAttribute("alt") || "").trim()).length);
     assert.equal(missingAlt, 0, `${path} gives every HTML image alternative text.`);
   }
+  if (paths.includes("/parents/garth-brooks")) {
+    await openPage(page, "/parents/garth-brooks");
+    await checkTouchTargets(page, ".parent-records-card a");
+  }
+  await openPage(page, guidePath);
+  await checkTouchTargets(page, ".guide-card h3 a, .guide-read-link, .guide-contact");
   const guideArticlePath = paths.find(articleForPath);
   if (guideArticlePath) {
-    const target = articleForPath(guideArticlePath).sections[0].id;
+    const article = articleForPath(guideArticlePath);
+    const target = article.sections[0].id;
     await openPage(page, `${guideArticlePath}#${target}`);
+    const trail = page.getByRole("navigation", { name: "Breadcrumb", exact: true });
+    assert.equal(await trail.count(), 1, "Guide articles have a single breadcrumb trail.");
+    assert.equal(await trail.locator('[aria-current="page"]').textContent(), article.title, "The trail names the current article.");
+    await checkTouchTargets(page, ".site-breadcrumbs a, .guide-contents a, .guide-related-links a");
     assert.equal(await page.locator('head link[rel="stylesheet"][href*="/assets/PuppyGuide-"]').count(), 1, "Guide articles load their separate stylesheet.");
     await page.waitForFunction((id) => {
       const section = document.getElementById(id);
       return section && section.getBoundingClientRect().top < window.innerHeight;
     }, target);
   }
+  const coldPage = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await coldPage.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await checkGuideChunkRecovery(coldPage);
   console.log(`SEO images passed on ${imageRoutes.length} representative routes with ${sizesChecked} responsive transfers verified.`);
 } finally {
   await browser?.close();
