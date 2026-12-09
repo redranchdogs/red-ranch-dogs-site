@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "codex/lead-source-tracking-v2": false
+    }
+  },
   "redirects": [
     {
       "source": "/",
