@@ -456,7 +456,7 @@
     "breedSlug": "bernedoodle-puppies",
     "breed": "Multigen Mini Bernedoodle",
     "weight": "30 lbs",
-    "color": "Red abstract",
+    "color": "Merle",
     "coat": "Wavy",
     "status": "Active",
     "mainPhoto": "/images/studs/garth-brooks-red-ranch-dogs.webp",
@@ -469,8 +469,8 @@
     "geneticTestingLinks": [],
     "relatedLitters": [],
     "photoFolderHint": "Website Hub / Photos / Parents / Studs / Garth Brooks",
-    "description": "Multigen Mini Bernedoodle stud with rich color genetics and strong Bernedoodle structure.",
-    "genetics": "Ee kyky atat Bb SS -/- FF; 7:3 Red Intensity; 32% Bernese Mountain Dog",
+    "description": "Multigen Mini Bernedoodle stud with rich color genetics and strong Bernedoodle structure. He carries one copy of merle (M*m).",
+    "genetics": "Ee kyky atat Bb SS -/- FF; 7:3 Red Intensity; 32% Bernese Mountain Dog; merle carrier (M*m)",
     "fee": "$2,000"
   },
   {
@@ -481,7 +481,7 @@
     "breedSlug": "bernedoodle-puppies",
     "breed": "F1 Mini Bernedoodle",
     "weight": "42 lbs",
-    "color": "Apricot",
+    "color": "Merle",
     "coat": "Wavy",
     "status": "Active",
     "mainPhoto": "/images/studs/hank-williams-red-ranch-dogs.webp",
@@ -494,8 +494,8 @@
     "geneticTestingLinks": [],
     "relatedLitters": [],
     "photoFolderHint": "Website Hub / Photos / Parents / Studs / Hank Williams",
-    "description": "F1 Mini Bernedoodle stud used for select Bernedoodle pairings.",
-    "genetics": "EE kyky atat Bb SS +/-; 6:4 Red Intensity"
+    "description": "F1 Mini Bernedoodle stud used for select Bernedoodle pairings. He carries one copy of merle (M*m).",
+    "genetics": "EE kyky atat Bb SS +/-; 6:4 Red Intensity; merle carrier (M*m)"
   },
   {
     "slug": "beau",
@@ -629,7 +629,7 @@
       "ginny-butch-spring-2026"
     ],
     "photoFolderHint": "Website Hub / Photos / Parents / Studs / Butch Cassidy",
-    "description": "Mini Poodle stud with confidence, intelligence, soft coat quality, and an affectionate temperament.",
+    "description": "Micro Goldendoodle stud with confidence, intelligence, soft coat quality, and an affectionate temperament.",
     "genetics": "ee KBky ata Bb Ssp; FF -/- Curl TT Shedding; 16% Retriever"
   },
   {
@@ -748,7 +748,7 @@
     ],
     "photoFolderHint": "Website Hub / Photos / Parents / Studs / Wyatt Earp",
     "description": "Tiny toy Poodle stud with a confident, affectionate temperament for select Cavapoo pairings.",
-    "genetics": "ee KBky atat BB SSp FF; 7:3 Red Intensity"
+    "genetics": "ee KBky atat BB Ssp FF; 7:3 Red Intensity"
   },
   {
     "slug": "bodhe",
