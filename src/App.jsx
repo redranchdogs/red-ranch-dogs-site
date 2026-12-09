@@ -3282,7 +3282,7 @@ function LitterPage({ litter }) {
   const timingUnconfirmed = isPlannedLitter(litter) && !isUpcomingPublicLitter(litter, publicParentProfiles);
   const isBeatrixOffer = !isArchived && litter.slug === "beatrix-enzo-planned-2026";
   const puppies = puppyData.filter((puppy) => puppy.litterSlug === litter.slug);
-  const { mama, stud, gallery, fallback: fallbackLitterImage, hasParentPairing } = litterPairingMedia(litter, parentProfiles);
+  const { mama, stud, gallery, fallback: fallbackLitterImage, hasParentPairing } = litterPairingMedia(litter, publicParentProfiles, previousLitterDetails);
   const pairingLinks = hasParentPairing ? [] : [mama, stud].flatMap((parent) => {
     const href = publicParentProfileHref(parent, publicParentProfiles);
     return href ? [{ href, name: parent.name }] : [];

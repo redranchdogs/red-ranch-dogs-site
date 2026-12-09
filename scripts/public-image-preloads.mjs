@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { resolveImageReferences } from "../src/imageVersions.js";
-import { isPublicProfileRecord } from "../src/publicProfileLinks.js";
+import { isPublicArchiveRecord, isPublicProfileRecord } from "../src/publicProfileLinks.js";
 import { homeHeroImage, litterPairingMedia } from "../src/siteImages.js";
 
 function readProfiles(name) {
@@ -13,6 +13,7 @@ const litters = new Map(readProfiles("litters")
   .filter(isPublicProfileRecord)
   .map((litter) => [`/litters/${litter.slug}`, litter]));
 const parents = readProfiles("parents").filter(isPublicProfileRecord);
+const archives = Object.fromEntries(readProfiles("previousLitters").filter(isPublicArchiveRecord).map((archive) => [archive.href, archive]));
 
 export function imagePreloadsForRoute(route) {
   if (route === "/") {
@@ -24,7 +25,7 @@ export function imagePreloadsForRoute(route) {
 
   const litter = litters.get(route);
   if (!litter) return "";
-  const { mama, fallback, hasParentPairing } = litterPairingMedia(litter, parents);
+  const { mama, fallback, hasParentPairing } = litterPairingMedia(litter, parents, archives);
   const photo = hasParentPairing ? mama.mainPhoto : fallback;
   if (typeof photo !== "string" || !photo.startsWith("/images/")) return "";
   const imageRoot = new URL("../public/images/", import.meta.url);
