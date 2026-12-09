@@ -1172,23 +1172,25 @@ try {
   await waitForServer();
   browser = await launchBrowser();
 
-  for (const viewport of viewports) {
+  const viewportResults = await Promise.all(viewports.map(async (viewport) => {
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
       isMobile: viewport.isMobile,
       hasTouch: viewport.hasTouch
     });
-
-    for (const route of routeExpectations) {
-      results.push(await auditRoute(context, route, viewport.name));
+    const checks = [];
+    try {
+      for (const route of routeExpectations) {
+        checks.push(await auditRoute(context, route, viewport.name));
+      }
+      if (viewport.isMobile) checks.push(await auditMobileMenu(context));
+      console.log(`Finished ${viewport.name} public route checks.`);
+      return checks;
+    } finally {
+      await context.close();
     }
-
-    if (viewport.isMobile) {
-      results.push(await auditMobileMenu(context));
-    }
-
-    await context.close();
-  }
+  }));
+  results.push(...viewportResults.flat());
 } finally {
   if (browser) await browser.close();
   await stopDevServer(server);
