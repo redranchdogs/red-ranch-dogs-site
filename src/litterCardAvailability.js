@@ -5,6 +5,32 @@ export function listsAvailablePuppies(litter) {
     (litter?.availableDisplayMode === "current-litters" && normalize(litter.status) === "current litter");
 }
 
+export function litterAvailabilityLabel(litter, puppies) {
+  const status = normalize(litter?.status);
+  const availableCount = puppies.filter((puppy) => normalize(puppy.status) === "available").length;
+  const waiting = puppies.some((puppy) => normalize(puppy.status) === "waitlist matching");
+  const reserved = puppies.every((puppy) => ["reserved", "matched"].includes(normalize(puppy.status)));
+
+  if (status.includes("previous")) return "Previous litter";
+  if (availableCount) return `${availableCount} available`;
+  if (waiting) return "Waitlist matching";
+  if (puppies.length && reserved) return "Reserved";
+  if (status.includes("current") && litter?.litterAvailabilityConfirmed) return "Puppies available";
+  if (litter?.birthConfirmed) return "Puppies born";
+  if (litter?.pregnancyConfirmed && /planned|upcoming/.test(status)) return "Pregnancy confirmed";
+  if (!status.includes("current")) return "Planning";
+  if (puppies.length) return `${puppies.length} puppy profiles`;
+  return "Updates soon";
+}
+
+export function litterDetailStatus(litter, puppies) {
+  if (/planned|upcoming/.test(normalize(litter?.status))) {
+    if (litter.birthConfirmed) return "Puppies born";
+    if (litter.pregnancyConfirmed) return "Pregnancy confirmed";
+  }
+  return litterAvailabilityLabel(litter, puppies);
+}
+
 export function litterCardPhoto(litter) {
   return litter.parentPairingImage || litter.image || litter.weeklyUpdateGallery?.[0];
 }
