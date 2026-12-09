@@ -3125,6 +3125,33 @@ textarea {
   resize: vertical;
 }
 
+@media (max-width: 640px) {
+  .lead-form :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    min-height: 48px;
+    font-size: max(1rem, 16px);
+  }
+
+  .lead-form .checkbox-line,
+  .lead-form .application-form-links a {
+    min-height: 48px;
+    align-items: center;
+  }
+
+  .lead-form .application-form-links a {
+    display: inline-flex;
+    min-width: 48px;
+  }
+
+  .lead-form .application-optional-details > summary {
+    min-height: 48px;
+    padding-block: 12px;
+  }
+
+  .lead-form button[type="submit"] {
+    min-height: 48px;
+  }
+}
+
 .form-status {
   margin: 0;
   padding: 12px 14px;

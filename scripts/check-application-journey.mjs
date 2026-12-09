@@ -132,8 +132,8 @@ try {
   const submissions = [];
   let responseMode = "failure";
 
-  await page.route("https://www.googletagmanager.com/**", (route) => route.abort());
-  await page.route("**/api/forms", async (route) => {
+  await page.route("**/*", (route) => new URL(route.request().url()).origin === baseUrl ? route.continue() : route.abort());
+  await page.route(`${baseUrl}/api/forms`, async (route) => {
     submissions.push(route.request().postDataJSON());
     if (responseMode === "failure") {
       await route.fulfill({
