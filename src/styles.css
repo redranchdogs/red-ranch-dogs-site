@@ -12918,15 +12918,31 @@ summary {
   font-size: 0.875rem;
 }
 
-.site-breadcrumbs ol,
-.site-breadcrumbs li {
+.site-breadcrumbs.before-content {
+  width: min(880px, calc(100% - 44px));
+  margin-block: 12px 0;
+}
+
+.site-breadcrumbs ol {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0 8px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.site-breadcrumbs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.site-breadcrumbs svg {
+  flex-shrink: 0;
 }
 
 .site-breadcrumbs a {
@@ -12936,6 +12952,10 @@ summary {
   align-items: center;
   color: var(--brand-red);
   text-underline-offset: 3px;
+}
+
+.guide-load-state {
+  min-height: 15rem;
 }
 
 .litter-pairing-links {

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
 import PuppyListingCard from "./PuppyListingCard.jsx";
@@ -133,8 +133,38 @@ function restoreGuideHash() {
   if (hash) return scheduleRouteScroll(hash);
 }
 
+class PuppyGuideLoadBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? <PuppyGuideLoadState failed /> : this.props.children;
+  }
+}
+
+function PuppyGuideLoadState({ failed = false }) {
+  return (
+    <section className="content-section narrow guide-load-state">
+      <h1>Puppy Guide</h1>
+      <p role={failed ? "alert" : "status"}>{failed ? "The Puppy Guide could not load. Please try again." : "Loading the Puppy Guide…"}</p>
+      {failed && <button type="button" className="button primary" onClick={() => window.location.reload()}>Reload the guide</button>}
+    </section>
+  );
+}
+
 function PuppyGuidePage({ path }) {
-  return <Layout><Suspense fallback={null}><PuppyGuide path={path} Link={Link} onReady={restoreGuideHash} /></Suspense></Layout>;
+  return (
+    <Layout breadcrumbBeforeContent={Boolean(articleForPath(path))}>
+      <PuppyGuideLoadBoundary key={path}>
+        <Suspense fallback={<PuppyGuideLoadState />}>
+          <PuppyGuide path={path} Link={Link} onReady={restoreGuideHash} />
+        </Suspense>
+      </PuppyGuideLoadBoundary>
+    </Layout>
+  );
 }
 
 function scrollToRoutePosition(top = 0) {
@@ -671,10 +701,10 @@ function Header({ open, setOpen }) {
   );
 }
 
-function BreadcrumbTrail({ items = [] }) {
+function BreadcrumbTrail({ items = [], beforeContent = false }) {
   if (items.length < 2) return null;
   return (
-    <nav className="site-breadcrumbs" aria-label="Breadcrumb">
+    <nav className={`site-breadcrumbs${beforeContent ? " before-content" : ""}`} aria-label="Breadcrumb">
       <ol>
         {items.map(({ href, label }, index) => (
           <li key={href}>
@@ -687,16 +717,18 @@ function BreadcrumbTrail({ items = [] }) {
   );
 }
 
-function Layout({ children }) {
+function Layout({ children, breadcrumbBeforeContent = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const breadcrumbs = publicSeo.getPageContent(pathNow())?.crumbs;
+  const trail = <BreadcrumbTrail items={breadcrumbs} beforeContent={breadcrumbBeforeContent} />;
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <Header open={menuOpen} setOpen={setMenuOpen} />
       <main className="site-main" id="main-content" tabIndex="-1" inert={menuOpen ? "" : undefined}>
+        {breadcrumbBeforeContent && trail}
         {children}
-        <BreadcrumbTrail items={breadcrumbs} />
+        {!breadcrumbBeforeContent && trail}
       </main>
       <Footer />
     </>
