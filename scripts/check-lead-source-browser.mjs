@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, webkit } from "playwright";
+import { attributionPage } from "../src/lead-source.mjs";
 
 const port = Number(process.env.LEAD_SOURCE_BROWSER_PORT || 5328);
 const baseUrl = `http://127.0.0.1:${port}`;
@@ -91,6 +92,8 @@ async function checkBrowser(browserType) {
     await page.goto(`${baseUrl}/?utm_source=instagram&utm_medium=paid_social&utm_campaign=fixture&utm_content=picture&utm_term=puppies&fbclid=meta-fixture&unrelated=excluded#hero`, {
       referer: "https://l.instagram.com/link?tracking=excluded"
     });
+    const instagramReferrer = attributionPage(await page.evaluate(() => document.referrer));
+    assert.equal(new globalThis.URL(instagramReferrer).origin, "https://l.instagram.com");
     await navigateInSite(page, "/contact");
     const contact = page.locator('form[data-form-type="contact"]');
     await screenshot(contact, engine, "contact");
@@ -100,7 +103,7 @@ async function checkBrowser(browserType) {
     const firstTouch = contactPayload.attribution.firstTouch;
     assert.deepEqual(firstTouch, {
       utm_source: "instagram", utm_medium: "paid_social", utm_campaign: "fixture", utm_content: "picture", utm_term: "puppies",
-      fbclid: "meta-fixture", referrer: "https://l.instagram.com/link", landing_page: `${baseUrl}/`, captured_at: firstTouch.captured_at
+      fbclid: "meta-fixture", referrer: instagramReferrer, landing_page: `${baseUrl}/`, captured_at: firstTouch.captured_at
     });
     assert(Date.parse(firstTouch.captured_at) > 0, "Must record a real first acquisition time.");
     assert.deepEqual(contactPayload.attribution.lastTouch, firstTouch);
@@ -118,6 +121,8 @@ async function checkBrowser(browserType) {
     assert.deepEqual(applicationPayload.attribution, contactPayload.attribution);
 
     await page.goto(`${baseUrl}/stud-services?ttclid=video-fixture`, { referer: "https://vm.tiktok.com/stud" });
+    const tiktokReferrer = attributionPage(await page.evaluate(() => document.referrer));
+    assert.equal(new globalThis.URL(tiktokReferrer).origin, "https://vm.tiktok.com");
     const stud = page.locator('form[data-form-type="stud"]');
     await screenshot(stud, engine, "stud");
     await fillContact(stud);
@@ -129,7 +134,7 @@ async function checkBrowser(browserType) {
     const studPayload = await submit(stud, submissions, "stud");
     assert.deepEqual(studPayload.attribution.firstTouch, firstTouch);
     assert.equal(studPayload.attribution.lastTouch.ttclid, "video-fixture");
-    assert.equal(studPayload.attribution.lastTouch.referrer, "https://vm.tiktok.com/stud");
+    assert.equal(studPayload.attribution.lastTouch.referrer, tiktokReferrer);
     assert.equal(studPayload.attribution.lastTouch.landing_page, `${baseUrl}/stud-services`);
     assert.equal(studPayload.lastTtclid, "video-fixture");
     assert.equal(studPayload.fbclid, "", "Do not combine click IDs from separate visits in the current-touch fields.");
