@@ -3131,6 +3131,15 @@ textarea {
     font-size: max(1rem, 16px);
   }
 
+  .lead-form select {
+    appearance: none;
+    padding-inline-end: 34px;
+    background:
+      linear-gradient(45deg, transparent 50%, currentColor 50%) right 18px center / 6px 6px no-repeat,
+      linear-gradient(135deg, currentColor 50%, transparent 50%) right 12px center / 6px 6px no-repeat,
+      #fff;
+  }
+
   .lead-form .checkbox-line,
   .lead-form .application-form-links a {
     min-height: 48px;
