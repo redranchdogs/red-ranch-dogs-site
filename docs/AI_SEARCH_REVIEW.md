@@ -1,6 +1,6 @@
 # AI Search Review
 
-Generated: 12/2/2026, 1:26:09 PM Central
+Generated: 12/9/2026, 9:56:27 AM Central
 
 Status: **PASS**
 
@@ -14,7 +14,7 @@ This report checks the public signals that help Google and AI-answer systems und
 | sitemap uses production domain | PASS | 208 sitemap URLs found. |
 | AI summary file exists and points to full summary | PASS | llms.txt exposes a concise public index for answer engines. |
 | Full AI summary excludes private operations | PASS | The full summary is public-facing and directs answers back to live pages. |
-| Structured data includes local business and FAQ support | PASS | Public templates expose answer-engine-friendly JSON-LD markers. |
+| Structured data includes local business and FAQ support | PASS | Public pages provide site, business, breadcrumb, inventory and FAQ markup. |
 | Required buyer routes are in sitemap | PASS | Core buyer, breed, process, review, and contact pages are discoverable. |
 | AI summary names Red Ranch Dogs location and breeds | PASS | The summary carries the location and breed entities Adam wants AI search to understand. |
 
