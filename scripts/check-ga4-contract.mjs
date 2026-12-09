@@ -123,11 +123,12 @@ async function runBrowserContract() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const formPayloads = [];
 
+    await page.route("**/*", (route) => new globalThis.URL(route.request().url()).origin === baseUrl ? route.continue() : route.abort());
     await page.route("https://www.googletagmanager.com/gtag/js**", (route) => {
       route.fulfill({ status: 200, contentType: "application/javascript", body: "" });
     });
 
-    await page.route("**/api/forms", (route) => {
+    await page.route(`${baseUrl}/api/forms`, (route) => {
       const payload = route.request().postDataJSON();
       formPayloads.push(payload);
       if (payload.formType !== "application") {
