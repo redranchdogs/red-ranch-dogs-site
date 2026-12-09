@@ -76,7 +76,6 @@ async function checkCard(page, puppy, width) {
   const image = puppy.mainPhoto || puppy.image;
   if (image) {
     const img = card.locator(".litter-puppy-portrait img");
-    await img.scrollIntoViewIfNeeded();
     await img.evaluate(async (el) => {
       el.loading = "eager";
       if (!el.complete) await new Promise((resolve, reject) => {

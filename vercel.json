@@ -1,4 +1,11 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "git": {
+    "deploymentEnabled": {
+      "codex/website-seo-pass": false
+    }
+  },
   "redirects": [
     {
       "source": "/",
@@ -35,6 +42,16 @@
     {
       "source": "/upcoming-litters",
       "destination": "/puppies/upcoming-litters",
+      "permanent": true
+    },
+    {
+      "source": "/previous-litters",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/home-maple",
+      "destination": "/",
       "permanent": true
     },
     {
@@ -75,6 +92,11 @@
     {
       "source": "/coat-traits",
       "destination": "/puppies/coat-traits",
+      "permanent": true
+    },
+    {
+      "source": "/doodle-generations",
+      "destination": "/puppies/doodle-generations",
       "permanent": true
     },
     {
@@ -411,10 +433,6 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/$1"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
     }
   ],
   "headers": [

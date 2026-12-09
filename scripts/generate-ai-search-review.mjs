@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getPageContent } from "./prerender-page-data.mjs";
 
 const root = process.cwd();
 const reportPath = path.join(root, "docs", "AI_SEARCH_REVIEW.md");
@@ -16,12 +17,16 @@ function extractUrls(sitemap) {
   return [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 }
 
-const app = read("src/App.jsx");
 const robots = read("public/robots.txt");
 const sitemap = read("public/sitemap.xml");
 const llms = read("public/llms.txt");
 const llmsFull = read("public/llms-full.txt");
 const urls = extractUrls(sitemap);
+const schemaChecks = {
+  "/": ["Organization", "LocalBusiness", "WebSite"],
+  "/process/faq": ["BreadcrumbList", "FAQPage"],
+  "/puppies/available": ["ItemList"],
+};
 
 const requiredRoutes = [
   "https://www.redranchdogs.com/",
@@ -63,8 +68,11 @@ const checks = [
   },
   {
     label: "Structured data includes local business and FAQ support",
-    status: ["Organization", "LocalBusiness", "FAQPage", "BreadcrumbList", "ItemList"].every((marker) => has(app, marker)),
-    detail: "Public templates expose answer-engine-friendly JSON-LD markers.",
+    status: Object.entries(schemaChecks).every(([route, types]) => {
+      const graph = getPageContent(route).jsonLd["@graph"];
+      return types.every((type) => graph.some((node) => node["@type"] === type));
+    }),
+    detail: "Public pages provide site, business, breadcrumb, inventory and FAQ markup.",
   },
   {
     label: "Required buyer routes are in sitemap",

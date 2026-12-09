@@ -92,6 +92,9 @@ const isPublicFile = (href) => {
 const missing = urls.filter((url) => !knownRoutes.has(url));
 const privateUrlsInSitemap = urls.filter((url) => privateDynamicRoutes.has(url));
 const redirectedInSitemap = urls.filter((url) => redirectSources.has(url));
+const renderedRouteTable = app.match(/const routes = \{([\s\S]*?)\n\s*\};/)?.[1] || "";
+const unservedAppRoutes = [...renderedRouteTable.matchAll(routeKeyPattern)].map(([, route]) => route)
+  .filter((route) => !urls.includes(route) && !redirectSources.has(route));
 const missingInternalLinks = uniqueInternalHrefs.filter((href) => {
   return !knownRoutes.has(href) && !redirectSources.has(href) && !redirectDestinations.has(href) && !isPublicFile(href);
 });
@@ -116,6 +119,10 @@ if (redirectedInSitemap.length > 0) {
   console.error(`Sitemap should not include redirected legacy URLs:\n${redirectedInSitemap.join("\n")}`);
 }
 
+if (unservedAppRoutes.length > 0) {
+  console.error(`App routes without a static document or redirect:\n${unservedAppRoutes.join("\n")}`);
+}
+
 if (missingInternalLinks.length > 0) {
   console.error(`Internal links without a matching route or redirect:\n${missingInternalLinks.join("\n")}`);
 }
@@ -133,6 +140,7 @@ if (
   missing.length ||
   privateUrlsInSitemap.length ||
   redirectedInSitemap.length ||
+  unservedAppRoutes.length ||
   missingInternalLinks.length ||
   missingRedirectDestinations.length ||
   tooLongDescriptions.length

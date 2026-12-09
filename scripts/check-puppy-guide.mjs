@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { routeDocument } from "./prerender-page-data.mjs";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 
 const sitemap = fs.readFileSync("public/sitemap.xml", "utf8");
@@ -20,7 +21,7 @@ for (const slug of requiredSlugs) {
 assert.equal(new Set(guideArticles.map((article) => article.slug)).size, guideArticles.length, "Unique article routes");
 for (const route of [guidePath, ...guideArticles.map(articlePath)]) {
   assert.ok(sitemap.includes(`https://www.redranchdogs.com${route}</loc>`), `${route} is in sitemap`);
-  const html = fs.readFileSync(`dist${route}/index.html`, "utf8");
+  const html = fs.readFileSync(`dist${routeDocument(route)}`, "utf8");
   assert.ok(html.includes(`<link rel="canonical" href="https://www.redranchdogs.com${route}"`), `${route} has canonical`);
   assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1, `${route} has one build-time H1`);
   const schema = JSON.parse(html.match(/data-schema="red-ranch-dogs-schema"[^>]*>([^<]+)<\/script>/)[1]);
@@ -29,7 +30,7 @@ for (const route of [guidePath, ...guideArticles.map(articlePath)]) {
 }
 for (const article of guideArticles) {
   const route = articlePath(article);
-  const html = fs.readFileSync(`dist${route}/index.html`, "utf8");
+  const html = fs.readFileSync(`dist${routeDocument(route)}`, "utf8");
   const articleText = html.split("<article>")[1].split("</article>")[0].replace(/<[^>]+>/g, "");
   assert.ok(html.includes('property="og:type" content="article"'));
   assert.ok(html.includes(`property="og:image" content="https://www.redranchdogs.com${article.image}"`));
@@ -42,6 +43,7 @@ for (const article of guideArticles) {
       const parts = Array.isArray(paragraph) ? paragraph : [paragraph];
       const text = parts.map((part) => typeof part === "string" ? part : part.strong || part.label).join("");
       const fallbackText = text
+        .replace(/\s*[–—]\s*/g, " - ")
         .replace("Ancestry offers context", "Ancestry provides context")
         .replace(", price and go-home", " and go-home")
         .replace("$500 and nonrefundable", "nonrefundable");

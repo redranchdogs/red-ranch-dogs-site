@@ -46,10 +46,12 @@ for (const path of ["/images/dams/winnie-red-ranch-dogs.webp", "/images/litters/
 }
 const hiddenPaths = [`/litters/${slug}`, `/litters/${slug}/past-puppies`, "/winnie-wyatt", "/winnie-redford"];
 for (const path of hiddenPaths) {
-  await assert.rejects(fs.access(`dist${path}/index.html`), { code: "ENOENT" });
+  for (const document of [`dist${path}/index.html`, `dist${path}.html`]) {
+    await assert.rejects(fs.access(document), { code: "ENOENT" });
+  }
 }
 const config = await readJson("vercel.json");
-assert.deepEqual(config.rewrites[0], { source: retiredAsset, destination: "/api/retired-litter-media" }, "Exact retirement route must precede SPA fallback");
+assert.deepEqual(config.rewrites[0], { source: retiredAsset, destination: "/api/retired-litter-media" }, "Exact retirement route must precede general API routes");
 for (const path of ["/winnie-wyatt", "/winnie-redford"]) assert(!config.redirects.some((item) => item.source === path));
 for (const source of [`/litters/${slug}/:path*`, "/winnie-wyatt", "/winnie-redford"]) {
   assert(config.headers.some((item) => item.source === source && item.headers.some((header) => header.key === "X-Robots-Tag" && header.value.includes("noindex"))));
@@ -66,14 +68,16 @@ try {
       return route.continue();
     });
     for (const path of hiddenPaths) {
-      await page.goto(origin + path);
-      await page.getByRole("heading", { name: "Let's get you back on track", exact: true }).waitFor();
+      const response = await page.goto(origin + path);
+      assert.equal(response.status(), 404);
+      await page.getByRole("heading", { name: "Page not found", exact: true }).waitFor();
       assert((await page.locator('meta[name="robots"]').getAttribute("content")).includes("noindex"));
       assert.equal(await page.locator(".litter-detail-hero, .litter-puppy-list, .gallery-photo-button").count(), 0);
       assert(!/Winnie \+ Wyatt|September 7, 2026/.test(await page.locator("main").innerText()));
     }
     for (const path of ["/", "/puppies/current-litters", "/puppies/upcoming-litters", "/puppies/previous-litters", "/previous-litters-cavapoos", "/puppies/cavapoo-puppies", "/parents/winnie", "/parents/wyatt-earp", "/parents/mamas", `/apply?litter=${slug}`]) {
       await page.goto(origin + path);
+      await page.locator(".premium-header").waitFor();
       await page.locator("main h1").waitFor();
       assert(!/Winnie \+ Wyatt/.test(await page.locator("main").innerText()), `${path} exposes pairing`);
       assert.equal(await page.locator(`a[href*="${slug}"], a[href="/winnie-wyatt"], a[href="/winnie-redford"]`).count(), 0);

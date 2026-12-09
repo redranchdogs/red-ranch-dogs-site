@@ -13,6 +13,8 @@ const puppies = JSON.parse(fs.readFileSync("src/data/puppies.json", "utf8"));
 const puppy = puppies.find((item) => item.slug === "twain");
 assert.equal(puppy.status, "Reserved", "The real Twain record must remain reserved.");
 const fixture = { ...puppy, slug: "layout-fixture", name: "Layout Fixture", status: "Available" };
+const litter = JSON.parse(fs.readFileSync("src/data/litters.json", "utf8")).find((item) => item.slug === puppy.litterSlug);
+const fixtureLitter = { ...litter, status: "Current Litter" };
 let browser;
 
 try {
@@ -26,13 +28,30 @@ try {
   for (const width of [320, 390, 430, 768, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     page.on("pageerror", (error) => errors.push(error.message));
+    if (width === 390) {
+      await page.route("**/fonts/*.woff2", (route) => route.abort());
+      await page.goto(`${base}/apply`);
+      const heading = page.locator(".application-page-hero h1");
+      await heading.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const { height, lineHeight } = await heading.evaluate((element) => ({
+        height: element.getBoundingClientRect().height,
+        lineHeight: Number.parseFloat(window.getComputedStyle(element).lineHeight)
+      }));
+      assert(height <= lineHeight + 1, "Without web fonts, the mobile Apply heading stays on one line.");
+      await page.unroute("**/fonts/*.woff2");
+    }
     await page.goto(`${base}/apply?interest=twain`);
     await page.locator("h1").waitFor();
     assert.equal(await page.locator(".application-reserve-hero").count(), 0, "A reserved puppy must not receive an available-puppy application hero.");
     await page.route("**/src/data/puppies.json*", (route) => route.fulfill({
       status: 200,
       contentType: "application/javascript",
-      body: `export default ${JSON.stringify([...puppies, fixture])};`
+      body: `export default ${JSON.stringify([fixture])};`
+    }));
+    await page.route("**/src/data/litters.json*", (route) => route.fulfill({
+      contentType: "application/javascript",
+      body: `export default ${JSON.stringify([fixtureLitter])};`
     }));
     for (const query of ["interest=layout-fixture", `litter=${puppy.litterSlug}`, "breed=goldendoodle-puppies"]) {
       await page.goto(`${base}/apply?${query}`);

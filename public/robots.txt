@@ -1,9 +1,6 @@
 User-agent: *
 Allow: /
 
-# AI search and answer-engine crawlers.
-# These explicit rules make the site easy to crawl for search/citation features
-# while the general Allow rule keeps normal search engines covered too.
 User-agent: OAI-SearchBot
 Allow: /
 

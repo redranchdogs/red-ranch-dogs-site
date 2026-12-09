@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getPageContent } from "./prerender-page-data.mjs";
 import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
 
 const root = process.cwd();
@@ -280,19 +281,18 @@ requiredSeoMarkers.forEach((marker) => {
   }
 });
 
-[
-  "SearchAction",
-  "LocalBusiness",
-  "FAQPage",
-  "ItemList",
-  "employee: teamProfiles.map(teamPersonSchema)",
-  "brand.googleReviews",
-  "Salado"
-].forEach((marker) => {
-  if (!app.includes(marker)) {
-    blockers.push(`Dynamic SEO/schema authority is missing marker: ${marker}`);
+const seoTypes = {
+  "/": ["WebSite", "Organization", "LocalBusiness"],
+  "/process/faq": ["FAQPage"],
+  "/puppies/available": ["ItemList"],
+  "/parents": ["ItemList"]
+};
+for (const [route, types] of Object.entries(seoTypes)) {
+  const graph = getPageContent(route)?.jsonLd["@graph"] || [];
+  for (const type of types) {
+    if (!graph.some((node) => node["@type"] === type)) blockers.push(`${route} is missing ${type} schema.`);
   }
-});
+}
 
 if (!packageJson.scripts?.["sync:sheets"] || !packageJson.scripts?.["sync:sheets:dry-run"]) {
   blockers.push("Package scripts must keep both sync:sheets and sync:sheets:dry-run available.");

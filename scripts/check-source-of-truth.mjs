@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { verifiedMerleResult } from "../src/embarkMerle.js";
+import { hasUnsupportedMerleClaim } from "./parent-merle-claims.mjs";
 
 const root = process.cwd();
 const blockers = [];
@@ -77,6 +79,22 @@ const app = read("src/App.jsx");
 const puppies = readJson("src/data/puppies.json");
 const litters = readJson("src/data/litters.json");
 const vercel = readJson("vercel.json");
+const parents = readJson("src/data/parents.json").filter(isPublicRecord);
+
+for (const parent of parents) {
+  if (parent.embarkMerle && !verifiedMerleResult(parent)) {
+    blockers.push(`${parent.slug} has an invalid Embark M locus source field.`);
+  }
+  if (hasUnsupportedMerleClaim(parent, JSON.stringify(parent))) {
+    blockers.push(`${parent.slug} makes a clear-of-merle claim without a sourced Embark N/N result.`);
+  }
+}
+
+// Public templates and legacy stud copy must render absence claims from the sourced helper.
+for (const file of ["src/App.jsx", "src/data/siteData.js", "src/publicSeo.js", "scripts/generate-link-preview-pages.mjs"]) {
+  if (hasUnsupportedMerleClaim(null, read(file))) blockers.push(`${file} hard-codes a clear-of-merle claim.`);
+}
+
 
 const deployGuardrailFiles = [
   "AGENTS.md",

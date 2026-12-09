@@ -1,16 +1,18 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
 import PuppyListingCard from "./PuppyListingCard.jsx";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
 import { publicPuppyLitterHref, publicParentProfileHref } from "./publicProfileLinks.js";
-import { PuppyGuideHome, PuppyGuideArticle } from "./PuppyGuide.jsx";
-import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyGuide.js";
-import { brand, localBusinessDetails, pickupAreaSummary } from "./data/brand.js";
+import { verifiedMerleResult } from "./embarkMerle.js";
+import { articleForPath } from "./data/puppyGuide.js";
+import { createPublicSeo, siteOrigin } from "./publicSeo.js";
+import { doodleGenerationFaqs } from "./data/publicFaqs.js";
+import { brand, pickupAreaSummary } from "./data/brand.js";
 import { hasActiveGallery } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
-import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
-import { listsAvailablePuppies, litterCardAvailability, litterCardPhoto, litterCardPrice } from "./litterCardAvailability.js";
+import { compareUpcomingLitters, upcomingBirthTime } from "./upcomingLitterOrder.js";
+import { isCurrentPublicLitter as isCurrentLitter, isInactiveBreedingParent, isPlannedPublicLitter as isPlannedLitter, isPreviousPublicLitter as isPreviousLitter, isUpcomingPublicLitter, listsAvailablePuppies, litterAvailabilityLabel, litterCardAvailability, litterCardPhoto, litterCardPrice, litterDetailStatus, publicPuppyStatus } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
 import { availableListingSummary } from "./availableListingSummary.js";
 import { claimFormStart, resetFormStarts } from "./formStart.js";
@@ -62,6 +64,7 @@ import breedProfiles from "./data/breeds.json";
 import puppyProfiles from "./data/puppies.json";
 import litterProfiles from "./data/litters.json";
 import { resolveImageReferences } from "./imageVersions.js";
+import { highImagePriority, homeHeroImage, litterPairingMedia } from "./siteImages.js";
 import parentProfileData from "./data/parents.json";
 import testimonialProfiles from "./data/testimonials.json";
 import faqProfiles from "./data/faqs.json";
@@ -69,6 +72,10 @@ import pricingProfiles from "./data/pricing.json";
 import teamProfiles from "./data/team.json";
 
 import GalleryViewer from "./GalleryViewer.jsx";
+
+const loadPuppyGuide = () => import("./PuppyGuide.jsx");
+// The offline route crawler renders synchronously while the browser loads the guide on demand.
+const PuppyGuide = import.meta.env.SSR ? (await loadPuppyGuide()).default : lazy(loadPuppyGuide);
 
 const parentProfiles = resolveImageReferences(parentProfileData);
 const studDetails = resolveImageReferences(studDetailData);
@@ -119,6 +126,45 @@ function scheduleRouteFrame(callback) {
 
 function scheduleRouteScroll(hash, behavior = "auto") {
   return scheduleRouteFrame(() => scrollToRouteTarget(hash, behavior));
+}
+
+function restoreGuideHash() {
+  const hash = hashNow();
+  if (hash) return scheduleRouteScroll(hash);
+}
+
+class PuppyGuideLoadBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? <PuppyGuideLoadState failed /> : this.props.children;
+  }
+}
+
+function PuppyGuideLoadState({ failed = false }) {
+  return (
+    <section className="content-section narrow guide-load-state">
+      <h1>Puppy Guide</h1>
+      <p role={failed ? "alert" : "status"}>{failed ? "The Puppy Guide could not load. Please try again." : "Loading the Puppy Guide…"}</p>
+      {failed && <button type="button" className="button primary" onClick={() => window.location.reload()}>Reload the guide</button>}
+    </section>
+  );
+}
+
+function PuppyGuidePage({ path }) {
+  return (
+    <Layout breadcrumbBeforeContent={Boolean(articleForPath(path))}>
+      <PuppyGuideLoadBoundary key={path}>
+        <Suspense fallback={<PuppyGuideLoadState />}>
+          <PuppyGuide path={path} Link={Link} onReady={restoreGuideHash} />
+        </Suspense>
+      </PuppyGuideLoadBoundary>
+    </Layout>
+  );
 }
 
 function scrollToRoutePosition(top = 0) {
@@ -244,273 +290,12 @@ function Link({ href, children, className, onClick, ...props }) {
   );
 }
 
-const siteOrigin = "https://www.redranchdogs.com";
-const notFoundSeo = {
-  title: "Page Moved | Red Ranch Dogs",
-  description: "Find the right Red Ranch Dogs page for current litters, upcoming litters, puppy applications, process details, and contact information."
-};
-const defaultSocialImage = `${siteOrigin}/images/seed/red-ranch-dogs-link-preview.png`;
-const socialProfiles = [brand.instagram, brand.googleReviews].filter(Boolean);
-const localGeo = {
-  region: "US-TX",
-  placeName: brand.location || "Salado, Texas"
-};
-
-const architectureSeo = {
-  "/puppy-guide": guideMeta,
-  "/puppies": {
-    title: "Puppies | Red Ranch Dogs",
-    description: "Browse Red Ranch Dogs puppy availability, upcoming litters, breed pages, and puppy care resources."
-  },
-  "/puppies/available": {
-    title: "Available Puppies in Texas | Red Ranch Dogs",
-    description: "See Red Ranch Dogs Goldendoodle, Cavapoo, and Bernedoodle puppies available in Texas, with current status, breed, and go-home timing."
-  },
-  "/puppies/current-litters": {
-    title: "Current Doodle Litters in Texas | Red Ranch Dogs",
-    description: "Follow current Red Ranch Dogs Goldendoodle, Cavapoo, and Bernedoodle litters in Central Texas with puppy photos and go-home timing."
-  },
-  "/puppies/upcoming-litters": {
-    title: "Upcoming Doodle Litters in Texas | Red Ranch Dogs",
-    description: "See planned Goldendoodle, Cavapoo, and Bernedoodle litters from Red Ranch Dogs for families across Austin and major Texas metros."
-  },
-  "/puppies/previous-litters": {
-    title: "Previous Litters | Red Ranch Dogs",
-    description: "Browse past Red Ranch Dogs litters by breed, pairing, puppy photo history, size, coat, and color."
-  },
-  "/puppies/what-comes-with-your-puppy": {
-    title: "What Comes With Your Puppy | Red Ranch Dogs",
-    description: "Review what Red Ranch Dogs puppies come home with, including care, socialization, records, and transition support."
-  },
-  "/puppies/coat-traits": {
-    title: "Coat Traits | Red Ranch Dogs",
-    description: "Learn about Red Ranch Dogs doodle coat colors, markings, textures, and lower-shedding trait planning."
-  },
-  "/puppies/doodle-generations": {
-    title: "Doodle Generations Explained | Red Ranch Dogs",
-    description: "Understand F1, F1B, F1BB, and multigen doodles, and how Red Ranch Dogs plans for coat, health, temperament, and family fit."
-  },
-  "/parents": {
-    title: "Parent Dogs | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs mamas and studs with structured profiles, photos, traits, and related litters."
-  },
-  "/parents/mamas": {
-    title: "Mamas | Red Ranch Dogs",
-    description: "Meet the Red Ranch Dogs mamas organized by breed, weight, coat, status, and related litters."
-  },
-  "/parents/studs": {
-    title: "Studs | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs studs organized for puppy families and breeder service inquiries."
-  },
-  "/parents/goldendoodle-parents": {
-    title: "Goldendoodle Parents | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs Goldendoodle program parents with structured photos, traits, testing links, and related litters."
-  },
-  "/parents/cavapoo-parents": {
-    title: "Cavapoo Parents | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs Cavapoo program parents with structured photos, traits, testing links, and related litters."
-  },
-  "/parents/bernedoodle-parents": {
-    title: "Bernedoodle Parents | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs Bernedoodle program parents with structured photos, traits, testing links, and related litters."
-  },
-  "/process": {
-    title: "Getting Your Puppy | Red Ranch Dogs",
-    description: "Follow the Red Ranch Dogs puppy journey from application and pricing through the waitlist, go-home preparation, pickup, and delivery."
-  },
-  "/process/how-it-works": {
-    title: "How It Works | Red Ranch Dogs",
-    description: "Review the Red Ranch Dogs process from application and deposit through puppy selection and go-home day."
-  },
-  "/process/pricing": {
-    title: "Puppy Pricing in Texas | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs Goldendoodle, Cavapoo, and Bernedoodle pricing, deposits, and what is included with each puppy."
-  },
-  "/process/application-and-waitlist": {
-    title: "How the Puppy Waitlist Works | Red Ranch Dogs",
-    description: "Understand Red Ranch Dogs deposits, breed waitlist order, litter updates, puppy picks, passing, and current public positions."
-  },
-  "/process/waitlist": {
-    title: "Current Waitlist | Red Ranch Dogs",
-    description: "View current public Red Ranch Dogs waitlist positions for Goldendoodles, Cavapoos, and Bernedoodles."
-  },
-  "/process/faq": {
-    title: "FAQ | Red Ranch Dogs",
-    description: "Answers to common Red Ranch Dogs questions about process, pricing, waitlists, and breed fit."
-  },
-  "/process/pickup-and-delivery": {
-    title: "Puppy Pickup & Delivery | Red Ranch Dogs",
-    description: "Learn how Red Ranch Dogs pickup, delivery, and go-home preparation will be organized."
-  },
-  "/stud-services": {
-    title: "Stud Services | Red Ranch Dogs",
-    description: "Browse Red Ranch Dogs stud services, reproductive education, timing, and breeder inquiry information."
-  },
-  "/stud-services/our-studs": {
-    title: "Our Studs | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs stud profiles and service information."
-  },
-  "/stud-services/reproductive-services": {
-    title: "Reproductive Services | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs reproductive service information for stud service inquiries."
-  },
-  "/stud-services/reproductive-education": {
-    title: "Reproductive Education | Red Ranch Dogs",
-    description: "Educational breeding timing and progesterone resources from Red Ranch Dogs."
-  },
-  "/guardian-program": {
-    title: "Guardian Program | Red Ranch Dogs",
-    description: "Learn about the Red Ranch Dogs guardian family program, application, opportunities, and FAQs."
-  },
-  "/guardian-program/application": {
-    title: "Guardian Application | Red Ranch Dogs",
-    description: "Apply to become a Red Ranch Dogs guardian family near Salado, Texas."
-  },
-  "/guardian-program/current-guardian-opportunities": {
-    title: "Guardian Opportunities | Red Ranch Dogs",
-    description: "Review current Red Ranch Dogs guardian opportunities as they become available."
-  },
-  "/guardian-program/faq": {
-    title: "Guardian FAQ | Red Ranch Dogs",
-    description: "Frequently asked questions about the Red Ranch Dogs guardian family program."
-  },
-  "/about": {
-    title: "About | Red Ranch Dogs",
-    description: "Learn about the Red Ranch Dogs family, team, reviews, and contact information."
-  },
-  "/about/our-family": {
-    title: "Our Family | Red Ranch Dogs",
-    description: "Read the family story behind Red Ranch Dogs in Salado, Texas."
-  },
-  "/about/meet-the-team": {
-    title: "Meet the Team | Red Ranch Dogs",
-    description: "Meet the Red Ranch Dogs team behind daily puppy care and family communication."
-  },
-  "/about/reviews": {
-    title: "Red Ranch Dogs Reviews | Texas Doodle Families",
-    description: "Read Red Ranch Dogs reviews and family testimonials from Goldendoodle, Cavapoo, and Bernedoodle puppy families."
-  },
-  "/apply": {
-    title: "Apply for a Puppy | Red Ranch Dogs",
-    description: "Submit a Red Ranch Dogs puppy application for Goldendoodle, Cavapoo, and Bernedoodle availability in Texas."
-  },
-  "/privacy": {
-    title: "Privacy Policy | Red Ranch Dogs",
-    description: "Review how Red Ranch Dogs collects, uses, and protects information submitted through website forms and everyday communication."
-  }
-};
-
-const staticSeo = {
-  "/": {
-    title: "Red Ranch Dogs | Goldendoodle, Cavapoo & Bernedoodle Puppies in Texas",
-    description: "Country-raised Goldendoodle, Cavapoo, and Bernedoodle puppies from Red Ranch Dogs in Salado, Texas."
-  },
-  "/home-maple": {
-    title: "Red Ranch Dogs | Goldendoodle, Cavapoo & Bernedoodle Puppies in Texas",
-    description: "Country-raised Goldendoodle, Cavapoo, and Bernedoodle puppies from Red Ranch Dogs in Salado, Texas."
-  },
-  "/prices": {
-    title: "Puppy Prices & Deposits | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs puppy prices, deposit details, and payment expectations for Goldendoodles, Cavapoos, and Bernedoodles."
-  },
-  "/faq": {
-    title: "Puppy FAQ | Red Ranch Dogs",
-    description: "Answers about Red Ranch Dogs pricing, waitlists, puppy visits, health testing, go-home supplies, and doodle generations."
-  },
-  "/contact": {
-    title: "Contact Red Ranch Dogs | Salado, Texas",
-    description: "Contact Red Ranch Dogs in Salado, Texas by phone, text, email, or online form."
-  },
-  "/meet-our-team": {
-    title: "Meet Our Team | Red Ranch Dogs",
-    description: "Meet the Red Ranch Dogs team caring for puppies, parent dogs, socialization, feeding, grooming, and family communication."
-  },
-  "/our-family": {
-    title: "Our Family | Red Ranch Dogs",
-    description: "Learn the family story behind Red Ranch Dogs and the Salado, Texas breeding program."
-  },
-  "/reviews-1": {
-    title: "Reviews | Red Ranch Dogs",
-    description: "Read testimonials and customer reviews from families who brought home Red Ranch Dogs puppies."
-  },
-  "/what-come-with-your-puppy": {
-    title: "What Comes With Your Puppy | Red Ranch Dogs",
-    description: "See the health care, microchip, genetic guarantee, socialization, starter supplies, and support included with each Red Ranch Dogs puppy."
-  },
-  "/available-puppies": {
-    title: "Available Puppies | Red Ranch Dogs",
-    description: "Check current available puppy information and contact Red Ranch Dogs about upcoming availability."
-  },
-  "/current-litters": {
-    title: "Current Litters | Red Ranch Dogs",
-    description: "View current Red Ranch Dogs litters, birth dates, go-home timing, sizes, coats, and pricing."
-  },
-  "/upcoming-litters": {
-    title: "Upcoming Litters | Red Ranch Dogs",
-    description: "See planned upcoming Goldendoodle, Bernedoodle, and Cavapoo litters from Red Ranch Dogs."
-  },
-  "/previous-litters": {
-    title: "Previous Litters | Red Ranch Dogs",
-    description: "Browse Red Ranch Dogs previous Goldendoodle, Bernedoodle, Cavapoo, and Poodle litters."
-  },
-  "/coat-traits": {
-    title: "Coat Traits Guide | Red Ranch Dogs",
-    description: "Learn about doodle coat traits including red abstract, parti, tri color, wavy, curly, and straight coats."
-  },
-  "/dams": {
-    title: "Dams | Red Ranch Dogs",
-    description: "Meet the Red Ranch Dogs dams and dam breed groups behind the Goldendoodle, Cavapoo, Bernedoodle, Poodle, and Retriever lines."
-  },
-  "/evie-nicks": {
-    title: "Dams | Red Ranch Dogs",
-    description: "Meet the Red Ranch Dogs dams and dam breed groups behind the Goldendoodle, Cavapoo, Bernedoodle, Poodle, and Retriever lines."
-  },
-  "/studs": {
-    title: "Studs | Red Ranch Dogs",
-    description: "Browse Red Ranch Dogs stud categories and health-tested stud service information."
-  },
-  "/our-studs": {
-    title: "Our Studs | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs health-tested studs by breed, weight, genetics, and profile."
-  },
-  "/reproductive-education": {
-    title: "Reproductive Education | Red Ranch Dogs",
-    description: "Breeding timing and progesterone education for breeders using Red Ranch Dogs stud services."
-  },
-  "/guardianprogram": {
-    title: "Guardian Family Program | Red Ranch Dogs",
-    description: "Learn about the Red Ranch Dogs guardian family program, expectations, benefits, and ownership transfer."
-  },
-  "/guardian-application": {
-    title: "Guardian Application | Red Ranch Dogs",
-    description: "Apply to become a Red Ranch Dogs guardian family near Salado, Texas."
-  },
-  "/stop-the-marking": {
-    title: "Stop Indoor Marking Guide | Red Ranch Dogs",
-    description: "A practical Red Ranch Dogs marking reset guide for preventing indoor marks and rebuilding an outdoor potty routine."
-  },
-  "/join-our-waitlist": {
-    title: "Join the Waitlist | Red Ranch Dogs",
-    description: "Start the Red Ranch Dogs waitlist process for Goldendoodle, Cavapoo, and Bernedoodle puppies."
-  },
-  "/application-process": {
-    title: "Puppy Application Process | Red Ranch Dogs",
-    description: "Learn the Red Ranch Dogs application, waitlist, litter update, final payment, and go-home process."
-  },
-  "/waitlist": {
-    title: "Waitlist | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs waitlist notes and current Goldendoodle, Cavapoo, and Bernedoodle waitlist groups."
-  },
-  "/puppy-application": {
-    title: "Puppy Application | Red Ranch Dogs",
-    description: "Submit a Red Ranch Dogs puppy application with your family details, timing, breed preference, and questions."
-  }
-};
-
 const clientRedirects = Object.fromEntries([
   ["/available-puppies", "/puppies/available"],
   ["/current-litters", "/puppies/current-litters"],
   ["/upcoming-litters", "/puppies/upcoming-litters"],
+  ["/previous-litters", "/puppies/previous-litters"],
+  ["/home-maple", "/"],
   ["/join-our-waitlist", "/process/application-and-waitlist"],
   ["/application-process", "/process/how-it-works"],
   ["/waitlist", "/process/waitlist"],
@@ -519,6 +304,7 @@ const clientRedirects = Object.fromEntries([
   ["/faq", "/process/faq"],
   ["/what-come-with-your-puppy", "/puppies/what-comes-with-your-puppy"],
   ["/coat-traits", "/puppies/coat-traits"],
+  ["/doodle-generations", "/puppies/doodle-generations"],
   ["/dams", "/parents/mamas"],
   ["/studs", "/parents/studs"],
   ["/goldendoodle-dams", "/parents/goldendoodle-parents"],
@@ -586,712 +372,55 @@ const clientRedirects = Object.fromEntries([
   ["/services-6", "/"]
 ]);
 
-function isKnownPublicPath(path) {
-  return Boolean(
-    architectureSeo[path] ||
-      articleForPath(path) ||
-      staticSeo[path] ||
-      breedProfiles.some((item) => item.route === path) ||
-      publicPuppyProfiles.some((item) => `/puppies/${item.slug}` === path) ||
-      publicLitterProfiles.some((item) => `/litters/${item.slug}` === path) ||
-      litterForPastPuppyGalleryPath(path) ||
-      publicParentProfiles.some((item) => `/parents/${item.slug}` === path) ||
-      litterDetails[path] ||
-      previousLitterArchiveGroups[path] ||
-      previousLitterDetails[path] ||
-      studDetails[path] ||
-      damGroups[path] ||
-      damDetails[path] ||
-      categories[path]
-  );
-}
-
-function seoFor(path) {
-  const article = articleForPath(path);
-  if (article) return { title: `${article.title} | Red Ranch Dogs`, description: article.description };
-  if (architectureSeo[path]) return architectureSeo[path];
-  const breed = breedProfiles.find((item) => item.route === path);
-  if (breed) {
-    return {
-      title: `${breed.pluralName} in Texas | Red Ranch Dogs`,
-      description: breedSeoDescription(breed)
-    };
-  }
-  if (path.startsWith("/puppies/")) {
-    const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
-    if (puppy) {
-      return {
-        title: `${puppy.name} | ${puppy.breed} Puppy | Red Ranch Dogs`,
-        description: `${puppy.name} is a ${puppy.gender} ${puppy.breed} puppy from the ${puppy.litter} litter.`
-      };
-    }
-  }
-  if (path.startsWith("/litters/")) {
-    const galleryLitter = litterForPastPuppyGalleryPath(path);
-    if (galleryLitter) {
-      return {
-        title: `Past Puppies From ${galleryLitter.name} | Red Ranch Dogs`,
-        description: `See recent photos of puppies from a previous ${galleryLitter.name} litter as they approach their adult look.`
-      };
-    }
-
-    const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
-    if (litter) {
-      return {
-        title: `${litter.name} | ${litter.breed} Litter | Red Ranch Dogs`,
-        description: litter.availabilitySummary
-      };
-    }
-  }
-  if (path.startsWith("/parents/")) {
-    const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
-    if (parent) {
-      return {
-        title: `${parent.name} | Parent Dog | Red Ranch Dogs`,
-        description: parent.description
-      };
-    }
-  }
-  if (staticSeo[path]) return staticSeo[path];
-  if (previousLitterArchiveGroups[path]) {
-    const archive = previousLitterArchiveGroups[path];
-    return {
-      title: `${archive.title} | Red Ranch Dogs`,
-      description: archive.copy
-    };
-  }
-  if (previousLitterDetails[path]) {
-    const litter = previousLitterDetails[path];
-    return {
-      title: `${litter.name} | Previous Litter | Red Ranch Dogs`,
-      description: `Archive details for the ${litter.name} ${litter.breed} litter from Red Ranch Dogs.`
-    };
-  }
-  if (litterDetails[path]) {
-    const litter = litterDetails[path];
-    return {
-      title: `${litter.name} | ${litter.breed} | Red Ranch Dogs`,
-      description: `Details for the ${litter.name} ${litter.breed} litter, including timing, size, coat, color, and puppy milestones.`
-    };
-  }
-  if (studDetails[path]) {
-    const stud = studDetails[path];
-    return {
-      title: `${stud.name} | Stud Profile | Red Ranch Dogs`,
-      description: `${stud.name} is a ${stud.type} stud at Red Ranch Dogs with ${stud.weight} listed weight and health-testing notes.`
-    };
-  }
-  if (damGroups[path]) {
-    const group = damGroups[path];
-    return {
-      title: `${group.name} | Red Ranch Dogs`,
-      description: group.copy
-    };
-  }
-  if (damDetails[path]) {
-    const dam = damDetails[path];
-    return {
-      title: `${dam.name} | Dam Profile | Red Ranch Dogs`,
-      description: `${dam.name} is a ${dam.type} in the Red Ranch Dogs ${dam.group} program.`
-    };
-  }
-  if (categories[path]) {
-    const category = categories[path];
-    return {
-      title: `${category.title} | Red Ranch Dogs`,
-      description: category.copy
-    };
-  }
-  return notFoundSeo;
-}
-
-function breedSeoDescription(breed) {
-  const descriptions = {
-    "goldendoodle-puppies": "Goldendoodle puppies raised by Red Ranch Dogs for families in Austin, San Antonio, Dallas-Fort Worth, Houston, and Central Texas.",
-    "cavapoo-puppies": "Cavapoo puppies raised by Red Ranch Dogs for families in Austin, San Antonio, Dallas-Fort Worth, Houston, and Central Texas.",
-    "bernedoodle-puppies": "Bernedoodle puppies raised by Red Ranch Dogs for families in Austin, San Antonio, Dallas-Fort Worth, Houston, and Central Texas."
-  };
-
-  return descriptions[breed.slug] || `${breed.pluralName} raised by Red Ranch Dogs in Central Texas.`;
-}
-
-function upsertMeta(selector, createTag, attributes) {
+function upsertMeta(selector, tagName, attributes) {
   let element = document.head.querySelector(selector);
   if (!element) {
-    element = document.createElement(createTag);
+    element = document.createElement(tagName);
     document.head.appendChild(element);
   }
   Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
 }
 
-const jsonLdSelector = 'script[data-schema="red-ranch-dogs-schema"]';
-const initialJsonLd = typeof document === "undefined" ? null : document.head.querySelector(jsonLdSelector);
-const prerenderedJsonLd = initialJsonLd?.dataset.canonical
-  ? {
-    canonical: initialJsonLd.dataset.canonical,
-    text: initialJsonLd.textContent,
-    description: document.head.querySelector('meta[name="description"]')?.content
-  }
-  : null;
-
-function applyJsonLd(path, canonical, meta, socialImage) {
-  let element = document.head.querySelector(jsonLdSelector);
-  // Keep the richer build-time graph on a direct visit to its canonical route.
-  if (element?.dataset.canonical === canonical) return;
-
-  if (!element) {
-    element = document.createElement("script");
-    element.type = "application/ld+json";
-    element.dataset.schema = "red-ranch-dogs-schema";
-    document.head.appendChild(element);
-  }
-  if (prerenderedJsonLd?.canonical === canonical) {
-    element.dataset.canonical = canonical;
-    element.textContent = prerenderedJsonLd.text;
-  } else {
-    element.removeAttribute("data-canonical");
-    element.textContent = JSON.stringify(structuredDataFor(path, canonical, meta, socialImage));
-  }
-}
-
-const breadcrumbLabels = {
-  "puppy-guide": "Puppy Guide",
-  puppies: "Puppies",
-  available: "Available Puppies",
-  "current-litters": "Current Litters",
-  "upcoming-litters": "Upcoming Litters",
-  "previous-litters": "Previous Litters",
-  "goldendoodle-puppies": "Goldendoodle Puppies",
-  "cavapoo-puppies": "Cavapoo Puppies",
-  "bernedoodle-puppies": "Bernedoodle Puppies",
-  "what-comes-with-your-puppy": "What Comes With Your Puppy",
-  "coat-traits": "Coat Traits",
-  "doodle-generations": "Doodle Generations",
-  litters: "Litters",
-  parents: "Parents",
-  mamas: "Mamas",
-  studs: "Studs",
-  "goldendoodle-parents": "Goldendoodle Parents",
-  "cavapoo-parents": "Cavapoo Parents",
-  "bernedoodle-parents": "Bernedoodle Parents",
-  process: "Getting Your Puppy",
-  "how-it-works": "How It Works",
-  pricing: "Pricing",
-  "application-and-waitlist": "Application & Waitlist",
-  waitlist: "Current Waitlist",
-  faq: "FAQ",
-  "pickup-and-delivery": "Pickup & Delivery",
-  "stud-services": "Stud Services",
-  "our-studs": "Our Studs",
-  "reproductive-services": "Reproductive Services",
-  "reproductive-education": "Reproductive Education",
-  "guardian-program": "Guardian Program",
-  application: "Application",
-  "current-guardian-opportunities": "Guardian Opportunities",
-  about: "About",
-  "our-family": "Our Family",
-  "meet-the-team": "Meet the Team",
-  reviews: "Reviews",
-  contact: "Contact",
-  apply: "Apply",
-  privacy: "Privacy Policy"
-};
-
-function titleCaseSlug(slug) {
-  return slug
-    .split("-")
-    .filter(Boolean)
-    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
-    .join(" ");
-}
-
-function recordTitleForPath(path) {
-  const article = articleForPath(path);
-  if (article) return article.title;
-  const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
-  if (puppy) return puppy.name;
-  const galleryLitter = litterForPastPuppyGalleryPath(path);
-  if (galleryLitter) return `Past Puppies From ${galleryLitter.name}`;
-  const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
-  if (litter) return litter.name;
-  const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
-  if (parent) return parent.name;
-  return null;
-}
-
-function breadcrumbDataFor(path) {
-  if (path === "/") return null;
-  const segments = path.split("/").filter(Boolean);
-  const items = [
-    {
-      "@type": "ListItem",
-      position: 1,
-      name: "Home",
-      item: `${siteOrigin}/`
-    }
-  ];
-
-  segments.forEach((segment, index) => {
-    const partialPath = `/${segments.slice(0, index + 1).join("/")}`;
-    const isLast = index === segments.length - 1;
-    const name = isLast ? recordTitleForPath(partialPath) || breadcrumbLabels[segment] || titleCaseSlug(segment) : breadcrumbLabels[segment] || titleCaseSlug(segment);
-    items.push({
-      "@type": "ListItem",
-      position: items.length + 1,
-      name,
-      item: `${siteOrigin}${partialPath}`
-    });
-  });
-
-  return {
-    "@type": "BreadcrumbList",
-    itemListElement: items
-  };
-}
-
-function absoluteUrl(pathOrUrl) {
-  if (!pathOrUrl) return defaultSocialImage;
-  if (pathOrUrl.startsWith("http")) return pathOrUrl;
-  if (pathOrUrl.startsWith("/")) return `${siteOrigin}${pathOrUrl}`;
-  return `${siteOrigin}/${pathOrUrl}`;
-}
-
-function schemaIdSlug(value) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
-function teamPersonSchema(member) {
-  const slug = schemaIdSlug(member.name);
-
-  return {
-    "@type": "Person",
-    "@id": `${siteOrigin}/about/meet-the-team#${slug}`,
-    name: member.name,
-    jobTitle: member.role,
-    description: member.bio,
-    image: member.photo ? absoluteUrl(member.photo) : undefined,
-    worksFor: {
-      "@id": `${siteOrigin}/#organization`
-    }
-  };
-}
-
-function socialImageFor(path) {
-  const article = articleForPath(path);
-  if (article) return `${siteOrigin}${article.image}`;
-  const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
-  if (puppy?.mainPhoto) return absoluteUrl(puppy.mainPhoto);
-
-  const galleryLitter = litterForPastPuppyGalleryPath(path);
-  if (galleryLitter?.pastPuppyGallery?.images?.[0]) {
-    return absoluteUrl(galleryLitter.pastPuppyGallery.images[0]);
-  }
-
-  const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
-  if (litter?.weeklyUpdateGallery?.[0]) return absoluteUrl(litter.weeklyUpdateGallery[0]);
-
-  const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
-  if (parent?.mainPhoto) return absoluteUrl(parent.mainPhoto);
-
-  return defaultSocialImage;
-}
-
-function socialImageAltFor(path, meta) {
-  const article = articleForPath(path);
-  if (article) return article.imageAlt;
-  const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
-  if (puppy?.name) return `${puppy.name}, a ${puppy.breed} puppy at Red Ranch Dogs`;
-
-  const galleryLitter = litterForPastPuppyGalleryPath(path);
-  if (galleryLitter?.name) return `Past puppies from ${galleryLitter.name} at Red Ranch Dogs`;
-
-  const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
-  if (litter?.name) return `${litter.name} litter at Red Ranch Dogs`;
-
-  const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
-  if (parent?.name) return `${parent.name}, a Red Ranch Dogs ${parent.role || "parent dog"}`;
-
-  return `${meta?.title || "Red Ranch Dogs"} photo`;
-}
-
-function normalizeFaqRecord(record) {
-  if (Array.isArray(record)) {
-    return {
-      question: record[0],
-      answer: record[1]
-    };
-  }
-
-  return {
-    question: record?.question,
-    answer: record?.answer
-  };
-}
-
-function faqRecordsForPath(path) {
-  if (path === "/guardian-program/faq") {
-    return guardianProgram.faqs.map(normalizeFaqRecord);
-  }
-
-  if (path === "/puppies/doodle-generations" || path === "/doodle-generations") {
-    return doodleGenerationFaqs.map(normalizeFaqRecord);
-  }
-
-  if (path === "/process/faq" || path === "/faq") {
-    return (faqProfiles.length ? faqProfiles : faqs).map(normalizeFaqRecord);
-  }
-
-  const breed = breedProfiles.find((item) => item.route === path);
-  if (breed?.faqCategory) {
-    return faqProfiles
-      .filter((item) => item.category === breed.faqCategory)
-      .map(normalizeFaqRecord);
-  }
-
-  return [];
-}
-
-function containsPriceText(value) {
-  return /\$\s*\d|\b(?:price[sd]?|pricing|priceCurrency|priceRange|offers|aggregateOffer)\b/i.test(value || "");
-}
-
-function faqSchemaForPath(path) {
-  const records = faqRecordsForPath(path).filter(({ question, answer }) =>
-    question && answer && !containsPriceText(question) && !containsPriceText(answer)
-  );
-  if (!records.length) return null;
-
-  const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
-  return {
-    "@type": "FAQPage",
-    "@id": `${canonical}#faq`,
-    mainEntity: records.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.answer
-      }
-    }))
-  };
-}
-
-function listItemForRecord(item, index, url, image) {
-  const description = [item.description, item.availabilitySummary, item.availabilityNote, item.breed]
-    .find((value) => value && !containsPriceText(value));
-  return {
-    "@type": "ListItem",
-    position: index + 1,
-    url,
-    item: {
-      "@type": "Thing",
-      name: item.name,
-      description,
-      image: image ? absoluteUrl(image) : undefined,
-      url
-    }
-  };
-}
-
-function itemListSchemaForPath(path) {
-  const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
-  let name = "";
-  let records = [];
-  let getUrl = () => canonical;
-  let getImage = () => "";
-
-  if (path === "/puppies/available") {
-    name = "Available Red Ranch Dogs puppies";
-    records = listedAvailablePuppies();
-    getUrl = (item) => `${siteOrigin}/puppies/${item.slug}`;
-    getImage = (item) => item.mainPhoto;
-  } else if (path === "/puppies/current-litters") {
-    name = "Current Red Ranch Dogs litters";
-    records = publicLitterProfiles.filter((item) => String(item.status || "").toLowerCase().includes("current"));
-    getUrl = (item) => `${siteOrigin}/litters/${item.slug}`;
-    getImage = (item) => item.weeklyUpdateGallery?.[0];
-  } else if (path === "/puppies/upcoming-litters") {
-    name = "Upcoming Red Ranch Dogs litters";
-    records = publicLitterProfiles.filter((item) => {
-      const status = String(item.status || "").toLowerCase();
-      return status.includes("planned") || status.includes("upcoming");
-    });
-    getUrl = (item) => `${siteOrigin}/litters/${item.slug}`;
-    getImage = (item) => item.weeklyUpdateGallery?.[0];
-  } else if (path === "/parents" || path === "/parents/mamas" || path === "/parents/studs") {
-    name = path === "/parents/studs" ? "Red Ranch Dogs studs" : path === "/parents/mamas" ? "Red Ranch Dogs mamas" : "Red Ranch Dogs parent dogs";
-    records = publicParentProfiles.filter((item) => {
-      if (path === "/parents/mamas") return item.role === "mama";
-      if (path === "/parents/studs") return item.role === "stud";
-      return true;
-    });
-    getUrl = (item) => `${siteOrigin}/parents/${item.slug}`;
-    getImage = (item) => item.mainPhoto;
-  } else if (path.endsWith("-parents")) {
-    const breedSlug = path.replace("/parents/", "").replace("-parents", "-puppies");
-    name = `${breadcrumbLabels[path.split("/").pop()] || "Red Ranch Dogs parents"}`;
-    records = publicParentProfiles.filter((item) => item.breedSlug === breedSlug);
-    getUrl = (item) => `${siteOrigin}/parents/${item.slug}`;
-    getImage = (item) => item.mainPhoto;
-  } else {
-    const breed = breedProfiles.find((item) => item.route === path);
-    if (breed) {
-      name = `${breed.pluralName} at Red Ranch Dogs`;
-      records = [
-        ...publicPuppyProfiles.filter((item) => item.breedSlug === breed.slug && item.status === "Available"),
-        ...publicLitterProfiles.filter((item) => item.breedSlug === breed.slug && String(item.status || "").toLowerCase().includes("current"))
-      ];
-      getUrl = (item) => item.litterNumber !== undefined ? `${siteOrigin}/litters/${item.slug}` : `${siteOrigin}/puppies/${item.slug}`;
-      getImage = (item) => item.mainPhoto || item.weeklyUpdateGallery?.[0];
-    }
-  }
-
-  if (!records.length) return null;
-
-  return {
-    "@type": "ItemList",
-    "@id": `${canonical}#item-list`,
-    name,
-    itemListElement: records.map((item, index) => listItemForRecord(item, index, getUrl(item), getImage(item))).map((item) => JSON.parse(JSON.stringify(item)))
-  };
-}
-
-function pageSpecificSchemaForPath(path) {
-  if (path === guidePath || articleForPath(path)) return guideSchema(articleForPath(path));
-  const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
-
-  if (path.startsWith("/stud-services")) {
-    return {
-      "@type": "Service",
-      "@id": `${canonical}#stud-service`,
-      name: "Red Ranch Dogs stud services",
-      serviceType: "Dog stud service and reproductive coordination",
-      provider: {
-        "@id": `${siteOrigin}/#local-business`
-      },
-      areaServed: "United States"
-    };
-  }
-
-  if (path === "/contact" || path === "/contact-1") {
-    return {
-      "@type": "ContactPage",
-      "@id": `${canonical}#contact-page`,
-      name: "Contact Red Ranch Dogs",
-      description: "Contact Red Ranch Dogs in Salado, Texas about puppies, waitlists, current litters, guardian families, or stud services.",
-      mainEntity: {
-        "@id": `${siteOrigin}/#local-business`
-      }
-    };
-  }
-
-  if (path === "/about" || path === "/about/our-family" || path === "/our-family") {
-    return {
-      "@type": "AboutPage",
-      "@id": `${canonical}#about-page`,
-      name: "About Red Ranch Dogs",
-      description: "Learn about the family behind Red Ranch Dogs and the Salado, Texas breeding program.",
-      mainEntity: {
-        "@id": `${siteOrigin}/#organization`
-      }
-    };
-  }
-
-  if (path === "/apply" || path === "/puppy-application") {
-    return {
-      "@type": "Service",
-      "@id": `${canonical}#puppy-application`,
-      name: "Red Ranch Dogs puppy application",
-      serviceType: "Puppy application and waitlist inquiry",
-      provider: {
-        "@id": `${siteOrigin}/#local-business`
-      }
-    };
-  }
-
-  if (path === "/puppies/doodle-generations" || path === "/doodle-generations") {
-    return {
-      "@type": "Article",
-      "@id": `${canonical}#article`,
-      headline: "Doodle Generations Explained",
-      description: "A Red Ranch Dogs guide to F1, F1B, F1BB, and multigen doodles, including why generation labels are only one part of coat, health, temperament, and family-fit planning.",
-      mainEntityOfPage: {
-        "@id": `${canonical}#webpage`
-      },
-      author: {
-        "@id": `${siteOrigin}/#organization`
-      },
-      publisher: {
-        "@id": `${siteOrigin}/#organization`
-      },
-      about: ["F1 Goldendoodles", "F1B Goldendoodles", "F1BB Goldendoodles", "Multigen Goldendoodles", "Doodle coat genetics", "Doodle puppy family fit"],
-      audience: {
-        "@type": "Audience",
-        audienceType: "Families comparing doodle puppy generations"
-      }
-    };
-  }
-
-  return null;
-}
-
-function structuredDataFor(path, canonical, meta, socialImage) {
-  const graph = [
-    {
-      "@type": "Organization",
-      "@id": `${siteOrigin}/#organization`,
-      name: "Red Ranch Dogs LLC",
-      url: `${siteOrigin}/`,
-      description: "A family-run doodle breeding program in Salado, Texas specializing in Goldendoodles, Cavapoos, and Bernedoodles.",
-      logo: `${siteOrigin}/images/seed/red-ranch-dogs-2026-logo-wide.png`,
-      sameAs: socialProfiles,
-      slogan: brand.tagline,
-      founder: [
-        {
-          "@type": "Person",
-          "@id": `${siteOrigin}/about/meet-the-team#adam`,
-          name: "Adam Dietlein",
-          url: `${siteOrigin}/about/meet-the-team`
-        },
-        {
-          "@type": "Person",
-          "@id": `${siteOrigin}/about/meet-the-team#callie`,
-          name: "Callie Dietlein",
-          url: `${siteOrigin}/about/meet-the-team`
-        }
-      ],
-      employee: teamProfiles.map(teamPersonSchema),
-      foundingLocation: {
-        "@type": "Place",
-        name: "Salado, Texas"
-      },
-      contactPoint: [
-        {
-          "@type": "ContactPoint",
-          telephone: `+1${brand.phone.replace(/\D/g, "")}`,
-          email: brand.email,
-          contactType: "customer service",
-          areaServed: "US"
-        }
-      ]
-    },
-    {
-      "@type": "LocalBusiness",
-      "@id": `${siteOrigin}/#local-business`,
-      ...localBusinessDetails,
-      email: brand.email,
-      description: "Red Ranch Dogs is a family-run puppy program in Salado, Texas raising Goldendoodles, Cavapoos, and Bernedoodles.",
-      image: socialImage,
-      slogan: brand.tagline,
-      sameAs: socialProfiles,
-      hasMap: brand.googleReviews,
-      address: {
-        ...localBusinessDetails.address,
-        addressCountry: "US"
-      },
-      knowsAbout: ["Goldendoodles", "Cavapoos", "Bernedoodles", "Poodle genetics", "Doodle generations", "Doodle puppy waitlists", "Doodle coat traits"],
-      contactPoint: [
-        {
-          "@type": "ContactPoint",
-          telephone: `+1${brand.phone.replace(/\D/g, "")}`,
-          email: brand.email,
-          contactType: "customer service",
-          availableLanguage: "English"
-        }
-      ],
-      parentOrganization: {
-        "@id": `${siteOrigin}/#organization`
-      }
-    },
-    {
-      "@type": "WebSite",
-      "@id": `${siteOrigin}/#website`,
-      name: "Red Ranch Dogs",
-      url: `${siteOrigin}/`,
-      publisher: {
-        "@id": `${siteOrigin}/#organization`
-      },
-      potentialAction: {
-        "@type": "SearchAction",
-        target: `${siteOrigin}/puppies/available?query={search_term_string}`,
-        "query-input": "required name=search_term_string"
-      }
-    },
-    {
-      "@type": "WebPage",
-      "@id": `${canonical}#webpage`,
-      url: canonical,
-      name: meta.title,
-      description: meta.description,
-      inLanguage: "en-US",
-      isPartOf: {
-        "@id": `${siteOrigin}/#website`
-      },
-      author: {
-        "@id": `${siteOrigin}/#organization`
-      },
-      publisher: {
-        "@id": `${siteOrigin}/#organization`
-      },
-      primaryImageOfPage: {
-        "@type": "ImageObject",
-        url: socialImage
-      },
-      about: {
-        "@id": `${siteOrigin}/#organization`
-      }
-    },
-    breadcrumbDataFor(path),
-    faqSchemaForPath(path),
-    itemListSchemaForPath(path),
-    pageSpecificSchemaForPath(path)
-  ].filter(Boolean);
-
-  return {
-    "@context": "https://schema.org",
-    "@graph": graph
-  };
-}
-
 function applySeo(path) {
-  const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
-  const routeMeta = seoFor(path);
-  const prerenderedDescription = prerenderedJsonLd?.canonical === canonical ? prerenderedJsonLd.description : null;
+  const page = publicSeo.getPageContent(path);
+  const schema = 'script[data-schema="red-ranch-dogs-schema"]';
+  const canonicalSelector = 'link[rel="canonical"]';
+  const canonical = `${siteOrigin}${path}`;
+  const title = page?.title || "Page Moved | Red Ranch Dogs";
+  const description = page?.description || "Find Red Ranch Dogs puppies, litters, and application details.";
+  document.title = title;
+
+  const index = page ? "index, follow" : "noindex, follow";
   const meta = {
-    title: routeMeta.title,
-    description: containsPriceText(routeMeta.description)
-      ? prerenderedDescription || staticSeo["/"].description
-      : routeMeta.description
+    description,
+    robots: index,
+    "twitter:card": "summary_large_image",
+    "twitter:title": title,
+    "twitter:description": description
   };
-  const socialImage = socialImageFor(path);
-  const socialImageAlt = socialImageAltFor(path, meta);
-  const robots = isKnownPublicPath(path) ? "index, follow" : "noindex, follow";
-  document.title = meta.title;
-  upsertMeta('meta[name="description"]', "meta", { name: "description", content: meta.description });
-  upsertMeta('meta[name="author"]', "meta", { name: "author", content: "Red Ranch Dogs" });
-  upsertMeta('meta[name="creator"]', "meta", { name: "creator", content: "Red Ranch Dogs" });
-  upsertMeta('meta[name="robots"]', "meta", { name: "robots", content: robots });
-  upsertMeta('meta[name="geo.region"]', "meta", { name: "geo.region", content: localGeo.region });
-  upsertMeta('meta[name="geo.placename"]', "meta", { name: "geo.placename", content: localGeo.placeName });
-  upsertMeta('link[rel="canonical"]', "link", { rel: "canonical", href: canonical });
-  upsertMeta('meta[property="og:title"]', "meta", { property: "og:title", content: meta.title });
-  upsertMeta('meta[property="og:description"]', "meta", { property: "og:description", content: meta.description });
-  upsertMeta('meta[property="og:url"]', "meta", { property: "og:url", content: canonical });
-  upsertMeta('meta[property="og:type"]', "meta", { property: "og:type", content: articleForPath(path) ? "article" : "website" });
-  upsertMeta('meta[property="og:site_name"]', "meta", { property: "og:site_name", content: "Red Ranch Dogs" });
-  upsertMeta('meta[property="og:locale"]', "meta", { property: "og:locale", content: "en_US" });
-  upsertMeta('meta[property="og:image"]', "meta", { property: "og:image", content: socialImage });
-  upsertMeta('meta[property="og:image:secure_url"]', "meta", { property: "og:image:secure_url", content: socialImage });
-  upsertMeta('meta[property="og:image:alt"]', "meta", { property: "og:image:alt", content: socialImageAlt });
-  upsertMeta('meta[name="twitter:card"]', "meta", { name: "twitter:card", content: "summary_large_image" });
-  upsertMeta('meta[name="twitter:title"]', "meta", { name: "twitter:title", content: meta.title });
-  upsertMeta('meta[name="twitter:description"]', "meta", { name: "twitter:description", content: meta.description });
-  upsertMeta('meta[name="twitter:image"]', "meta", { name: "twitter:image", content: socialImage });
-  upsertMeta('meta[name="twitter:image:alt"]', "meta", { name: "twitter:image:alt", content: socialImageAlt });
-  applyJsonLd(path, canonical, meta, socialImage);
+  const social = {
+    "og:title": title,
+    "og:description": description,
+    "og:url": page ? canonical : "",
+    "og:type": articleForPath(path) ? "article" : "website"
+  };
+
+  if (page) {
+    upsertMeta(canonicalSelector, "link", { rel: "canonical", href: canonical });
+    upsertMeta(schema, "script", { type: "application/ld+json", "data-schema": "red-ranch-dogs-schema", "data-canonical": canonical });
+    document.head.querySelector(schema).textContent = JSON.stringify(page.jsonLd).replace(/</g, "\\u003c");
+    meta["twitter:image"] = page.socialImage;
+    meta["twitter:image:alt"] = page.socialImageAlt;
+    social["og:image"] = page.socialImage;
+    social["og:image:secure_url"] = page.socialImage;
+    social["og:image:alt"] = page.socialImageAlt;
+  } else {
+    document.head.querySelector(canonicalSelector)?.remove();
+    document.head.querySelector(schema)?.remove();
+  }
+
+  Object.entries(meta).forEach(([name, content]) => upsertMeta(`meta[name="${name}"]`, "meta", { name, content }));
+  Object.entries(social).forEach(([property, content]) => upsertMeta(`meta[property="${property}"]`, "meta", { property, content }));
 }
 
 const primaryNav = [
@@ -1515,7 +644,7 @@ function Header({ open, setOpen }) {
         <span />
       </button>
       <Link href="/" className="premium-logo-link" onClick={closeMenu}>
-        <img src={brand.logo} alt="Red Ranch Dogs" />
+        <img src={brand.logo} alt="Red Ranch Dogs logo" width="900" height="520" />
       </Link>
       <nav className="premium-desktop-nav" aria-label="Primary navigation">
         {primaryNav.map((item) => (
@@ -1572,19 +701,41 @@ function Header({ open, setOpen }) {
   );
 }
 
-function Layout({ children }) {
+function BreadcrumbTrail({ items = [], beforeContent = false }) {
+  if (items.length < 2) return null;
+  return (
+    <nav className={`site-breadcrumbs${beforeContent ? " before-content" : ""}`} aria-label="Breadcrumb">
+      <ol>
+        {items.map(({ href, label }, index) => (
+          <li key={href}>
+            {index > 0 && <ChevronRight size={15} aria-hidden="true" />}
+            {index === items.length - 1 ? <span aria-current="page">{label}</span> : <Link href={href}>{label}</Link>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+function Layout({ children, breadcrumbBeforeContent = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const breadcrumbs = publicSeo.getPageContent(pathNow())?.crumbs;
+  const trail = <BreadcrumbTrail items={breadcrumbs} beforeContent={breadcrumbBeforeContent} />;
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <Header open={menuOpen} setOpen={setMenuOpen} />
-      <main className="site-main" id="main-content" tabIndex="-1" inert={menuOpen ? "" : undefined}>{children}</main>
+      <main className="site-main" id="main-content" tabIndex="-1" inert={menuOpen ? "" : undefined}>
+        {breadcrumbBeforeContent && trail}
+        {children}
+        {!breadcrumbBeforeContent && trail}
+      </main>
       <Footer />
     </>
   );
 }
 
-function PageHero({ eyebrow, title, copy, note, image = null, imageAlt, actions, className = "" }) {
+function PageHero({ eyebrow, title, copy, note, image = null, imageAlt, imageSize, actions, className = "" }) {
   return (
     <section className={`page-hero ${image ? "with-image" : "text-only"} ${className}`.trim()}>
       <div className="hero-copy">
@@ -1596,7 +747,7 @@ function PageHero({ eyebrow, title, copy, note, image = null, imageAlt, actions,
       </div>
       {image && (
         <div className="hero-image">
-          <img src={image} alt={imageAlt || `${title} - Red Ranch Dogs`} />
+          <img src={image} alt={imageAlt || `${title} at Red Ranch Dogs`} {...imageSize} {...highImagePriority} />
         </div>
       )}
     </section>
@@ -1641,12 +792,6 @@ function ImagePlaceholder({ label, tall = false }) {
     </div>
   );
 }
-
-const homeHeroImage = {
-  src: "/images/home/red-ranch-dogs-goldendoodle-puppy-hero-1365.jpeg",
-  mobileSrc: "/images/home/red-ranch-dogs-goldendoodle-puppy-hero-900.jpeg",
-  alt: "Goldendoodle puppy from Red Ranch Dogs in Salado, Texas"
-};
 
 const aboutStoryImage = "/images/about/red-ranch-dogs-our-story-family.jpg";
 const contactPuppyImage = "/images/puppies/honey-bram-2026/bumble-micro-goldendoodle-puppy-honey-bram-week-6-red-ranch-dogs.jpg";
@@ -1727,13 +872,15 @@ function HomeHero({ browseAction }) {
       </div>
       <div className="hero-image-frame">
         <picture>
-          <source srcSet={homeHeroImage.mobileSrc} media="(max-width: 760px)" />
+          <source srcSet={homeHeroImage.mobileAvif} type="image/avif" media={homeHeroImage.mobileMedia} width="900" height="1350" />
+          <source srcSet={homeHeroImage.avif} type="image/avif" media={homeHeroImage.desktopMedia} width="1365" height="2048" />
+          <source srcSet={homeHeroImage.mobileSrc} media={homeHeroImage.mobileMedia} width="900" height="1350" />
           <img
             src={homeHeroImage.src}
             alt={homeHeroImage.alt}
             width="1365"
             height="2048"
-            decoding="async"
+            {...highImagePriority}
           />
         </picture>
         <div className="home-holiday-greeting">
@@ -1841,6 +988,7 @@ function ImageCard({
   copy,
   image,
   imageLabel,
+  imageSize,
   imagePosition,
   href,
   ctaLabel = "Learn More",
@@ -1853,8 +1001,10 @@ function ImageCard({
         <img
           className="image-card-media"
           src={image}
-          alt={imageLabel || title}
+          alt={imageLabel || `${title} photo`}
+          {...imageSize}
           loading="lazy"
+          decoding="async"
           style={imagePosition ? { objectPosition: imagePosition } : undefined}
         />
       ) : (
@@ -1908,6 +1058,7 @@ function BreedCard({ breed }) {
       copy={breed.copy}
       image={breed.image}
       imageLabel={breed.imageAlt || breedPlaceholders[breed.name] || `${breed.name} photo`}
+      imageSize={breed.imageSize}
       imagePosition={breed.imagePosition}
       href={breed.route || "/puppies/available"}
       ctaLabel={`Explore ${breed.name}`}
@@ -1933,6 +1084,7 @@ function HomeDoodles({ browseAction }) {
             {browseAction.label}
           </CTAButton>
           <CTAButton href="/apply" variant="secondary">Apply for a Puppy</CTAButton>
+          <CTAButton href="/puppies" variant="secondary">Browse All Puppies and Litters</CTAButton>
         </div>
       </ContentContainer>
     </PageSection>
@@ -1965,7 +1117,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
           <div className="home-mama-preview" aria-label="Mamas with current litters">
             {currentMamas.map(({ litter, mama, breedLabel }) => (
               <Link href={`/litters/${litter.slug}`} className="home-mama-link" key={mama.slug}>
-                <img src={mama.mainPhoto} alt={mama.name} width="130" height="110" loading="lazy" decoding="async" />
+                <img src={mama.mainPhoto} alt={`${mama.name}, mama of the ${litter.name} litter`} width="130" height="110" loading="lazy" decoding="async" />
                 <span className="home-mama-name">{mama.name}</span>
                 <span className="home-mama-breed">{breedLabel}</span>
               </Link>
@@ -1995,7 +1147,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
                 <Link href={puppy.slug ? `/puppies/${puppy.slug}` : "/puppies/available"} className="home-ready-puppy-photo">
                   <PuppyStatusBar status={puppy.status} />
                   {photo ? (
-                    <img src={photo} alt={`${puppy.name} - ${puppy.breed}`} loading="lazy" decoding="async" />
+                    <img src={photo} alt={`${puppy.name}, ${puppy.breed} puppy${litterName ? ` from ${litterName}` : ""}`} {...puppy.listingPhotoSize} loading="lazy" decoding="async" />
                   ) : (
                     <ImagePlaceholder label={`${puppy.name} photo`} />
                   )}
@@ -2157,8 +1309,10 @@ function FinalCta() {
         <img
           className="final-cta-image"
           src="/images/home/red-ranch-dogs-home-lifestyle-puppies.jpg"
-          alt="Red Ranch Dogs puppies being held"
-          loading="eager"
+          alt="Four curly-coated red puppies held side by side"
+          width="1600"
+          height="1066"
+          loading="lazy"
           decoding="async"
         />
         <div>
@@ -2330,9 +1484,9 @@ function YouTubeFacade({ title, url, image }) {
           allowFullScreen
         />
       ) : (
-        <button className="video-facade-button" type="button" onClick={() => setIsPlaying(true)}>
+        <button className="video-facade-button" type="button" aria-label={`Play ${title}`} onClick={() => setIsPlaying(true)}>
           {(image || embed.thumbnail) ? (
-            <img src={image || embed.thumbnail} alt="" loading="lazy" />
+            <img src={image || embed.thumbnail} alt={`Preview image for ${title}`} loading="lazy" decoding="async" />
           ) : (
             <ImagePlaceholder label="Video preview" />
           )}
@@ -2379,7 +1533,7 @@ function ImageGallery({ images: gallery = [], label = "Gallery image", className
               setActiveIndex(index);
             }}
           >
-            <img src={image.src} alt={image.alt} loading="lazy" />
+            <img src={image.src} alt={image.alt} loading="lazy" decoding="async" />
           </button>
         ))}
       </div>
@@ -2421,7 +1575,7 @@ function LitterImageGallery({ images: gallery = [], puppies = [], photoNames, la
       const puppyName = photoNames?.[index] || puppyNameForGalleryImage(image, puppies);
       return {
         src: image,
-        alt: puppyName ? `${puppyName} - ${label}` : `${label} ${index + 1}`,
+        alt: puppyName ? `${puppyName} in ${label.toLowerCase()} ${index + 1}` : `${label} ${index + 1}`,
         caption: puppyName || `${label} ${index + 1}`,
         puppyName
       };
@@ -2453,7 +1607,7 @@ function LitterImageGallery({ images: gallery = [], puppies = [], photoNames, la
                 setActiveIndex(index);
               }}
             >
-              <img src={image.src} alt={image.alt} loading="lazy" />
+              <img src={image.src} alt={image.alt} loading="lazy" decoding="async" />
             </button>
             {image.puppyName && <figcaption>{image.puppyName}</figcaption>}
           </figure>
@@ -2764,16 +1918,16 @@ function LitterCard({ litter, showAvailabilityNote = true }) {
       {hasPairingPhotos ? (
         <figure className="pairing-photo-grid" aria-label={`${litter.name} parent pairing`}>
           <div>
-            <img src={mama.mainPhoto} alt={`${mama.name} - mama for ${litter.name}`} loading="lazy" />
+            <img src={mama.mainPhoto} alt={`${mama.name}, mama of the ${litter.name} pairing`} {...mama.listingPhotoSize} loading="lazy" decoding="async" />
             <figcaption>{mama.name}</figcaption>
           </div>
           <div>
-            <img src={stud.mainPhoto} alt={`${stud.name} - stud for ${litter.name}`} loading="lazy" />
+            <img src={stud.mainPhoto} alt={`${stud.name}, sire of the ${litter.name} pairing`} {...stud.listingPhotoSize} loading="lazy" decoding="async" />
             <figcaption>{stud.name}</figcaption>
           </div>
         </figure>
       ) : image ? (
-        <img src={image} alt={litter.name} loading="lazy" />
+        <img src={image} alt={`Photo from the ${litter.name} litter`} {...litter.listingPhotoSize} loading="lazy" decoding="async" />
       ) : (
         <ImagePlaceholder label="Litter photo" />
       )}
@@ -2900,7 +2054,7 @@ function relatedLittersForParent(parent) {
     litter.studSlug === parent.slug ||
     manualRelatedSlugs.has(litter.slug)
   ));
-  const seenPreviousHrefs = new Set();
+  const seenPreviousHrefs = new Set(currentLitters.filter(isPreviousLitter).map((litter) => litter.previousLitterHref));
   const previousLitters = Object.entries(previousLitterDetails)
     .filter(([, litter]) => previousLitterMatchesParent(parent, litter))
     .map(([href, litter]) => ({ href, litter }))
@@ -2940,7 +2094,7 @@ function PreviousLitterPairingMedia({ litter, large = false }) {
           const parentWindow = (
             <>
               {image ? (
-                <img src={image} alt={`${displayName} - parent for ${litter.name}`} loading="lazy" />
+                <img src={image} alt={`${displayName}, parent of the ${litter.name} litter`} {...(image === parent?.mainPhoto ? parent.listingPhotoSize : {})} loading="lazy" decoding="async" />
               ) : (
                 <ImagePlaceholder label={`${displayName} parent photo`} />
               )}
@@ -2969,7 +2123,7 @@ function PreviousLitterPairingMedia({ litter, large = false }) {
   }
 
   return litter.image ? (
-    <img src={litter.image} alt={`${litter.name} previous litter`} loading="lazy" />
+    <img src={litter.image} alt={`Archive photo from the ${litter.name} litter`} loading="lazy" decoding="async" />
   ) : (
     <ImagePlaceholder label="Previous litter photo" />
   );
@@ -3097,7 +2251,7 @@ function TestimonialSection({ items = testimonialProfiles }) {
       {items.map((review) => (
         <article className="review-card" key={`${review.name}-${review.quote}`}>
           <StarRating />
-          {review.photo && <img src={review.photo} alt={review.name} />}
+          {review.photo && <img src={review.photo} alt={`Photo shared with the review by ${review.name}`} loading="lazy" decoding="async" />}
           <p>&quot;{review.quote}&quot;</p>
           <footer>
             <strong>{review.name}</strong>
@@ -3209,7 +2363,7 @@ function ParentCard({ parent }) {
   return (
     <article className="text-card parent-card parent-profile-card">
       <figure className={`parent-card-media ${parent.mainPhoto ? "" : "is-placeholder"}`.trim()}>
-        {parent.mainPhoto ? <img src={parent.mainPhoto} alt={parent.name} loading="lazy" /> : <ImagePlaceholder label="Parent dog photo" />}
+        {parent.mainPhoto ? <img src={parent.mainPhoto} alt={`${parent.name}, ${roleLabel.toLowerCase()} at Red Ranch Dogs`} {...parent.listingPhotoSize} loading="lazy" decoding="async" /> : <ImagePlaceholder label="Parent dog photo" />}
         <span className="parent-role-badge">{roleLabel}</span>
       </figure>
       <div className="parent-card-body">
@@ -3242,6 +2396,7 @@ function ParentCard({ parent }) {
 
 function StudCard({ stud }) {
   const testingStatus = stud.testing?.length ? "Testing noted" : "Records by request";
+  const merle = verifiedMerleResult(stud.parent);
   const facts = [
     stud.group,
     stud.weight,
@@ -3252,7 +2407,7 @@ function StudCard({ stud }) {
   return (
     <article className="text-card parent-card parent-profile-card stud-card">
       <figure className={`parent-card-media stud-card-media ${stud.image ? "" : "is-placeholder"}`.trim()}>
-        {stud.image ? <img src={stud.image} alt={`${stud.name} stud at Red Ranch Dogs`} loading="lazy" /> : <ImagePlaceholder label="Stud photo" />}
+        {stud.image ? <img src={stud.image} alt={`${stud.name}, stud dog at Red Ranch Dogs`} loading="lazy" decoding="async" /> : <ImagePlaceholder label="Stud photo" />}
         <span className="parent-role-badge stud-role-badge">Stud</span>
       </figure>
       <div className="parent-card-body stud-card-body">
@@ -3265,6 +2420,7 @@ function StudCard({ stud }) {
           {facts.map((fact, index) => <span key={`${fact}-${index}`}>{fact}</span>)}
         </div>
         {stud.genetics && <p className="stud-card-genetics">{stud.genetics}</p>}
+        {merle && <p className="stud-card-genetics">{merle.text}</p>}
         <Link href={stud.href} className="button small secondary parent-profile-link">View profile</Link>
       </div>
     </article>
@@ -3272,6 +2428,10 @@ function StudCard({ stud }) {
 }
 
 function StudCatalogSection() {
+  const groups = studCatalog.map((group) => ({
+    ...group,
+    dogs: group.dogs.filter(([, , , , href]) => !isInactiveBreedingParent(catalogParentFor(href)))
+  })).filter(({ dogs }) => dogs.length > 0);
   return (
     <section className="content-section stud-catalog-section">
       <SectionHeader
@@ -3280,7 +2440,8 @@ function StudCatalogSection() {
         copy="Browse current Red Ranch Dogs studs by breed, size, fee, and profile details. Breeders can inquire about a specific stud or ask which fit makes sense for their program."
       />
       <CompactTextCardGrid items={studFitGuideCards} className="stud-fit-guide-grid" />
-      {studCatalog.map((group) => {
+      {groups.length === 0 && <p className="small-note">Ask us about current stud availability.</p>}
+      {groups.map((group) => {
         const groupLabel = group.breed.endsWith("s") ? group.breed.slice(0, -1) : group.breed;
         return (
           <article className="stud-group-panel" key={group.breed}>
@@ -3303,6 +2464,7 @@ function StudCatalogSection() {
                       type,
                       weight,
                       genetics,
+                      parent: catalogParentFor(href),
                       group: groupLabel,
                       image: stud.image,
                       fee: stud.fee,
@@ -3357,7 +2519,7 @@ function BreedParentsCTA({ breed, parents = [] }) {
           {parentPhotos.length > 0 && (
             <div className="parent-preview-photos" aria-label={`${breed.name} parent photo preview`}>
               {parentPhotos.map((parent) => (
-                <img src={parent.mainPhoto} alt={parent.name} key={parent.slug} loading="lazy" />
+                <img src={parent.mainPhoto} alt={`${parent.name}, parent in the ${breed.name} program`} key={parent.slug} {...parent.listingPhotoSize} loading="lazy" decoding="async" />
               ))}
             </div>
           )}
@@ -3377,11 +2539,18 @@ function ParentRecordsCard({ parent }) {
     ...(parent.geneticTestingLinks || [])
   ].filter(Boolean)));
   const primaryRecordLink = recordLinks[0];
+  const merle = verifiedMerleResult(parent);
 
   return (
     <article className="text-card parent-records-card">
       <p className="eyebrow">Health, genetics & coat traits</p>
       <h3>{parent.name}&rsquo;s records</h3>
+      {merle && (
+        <>
+          <p><strong>Merle (M locus)</strong> {merle.text}</p>
+          <a className="button secondary parent-records-button" href={merle.sourceUrl} target="_blank" rel="noreferrer">View Embark trait result</a>
+        </>
+      )}
       {primaryRecordLink ? (
         <>
           <p>
@@ -3410,36 +2579,38 @@ function publicRecords(records = []) {
   return records.filter((record) => !["hidden", "private"].includes(normalizedStatus(record?.visibility || "public")));
 }
 
-const publicPuppyProfiles = resolveImageReferences(publicRecords(puppyProfiles));
 const publicLitterProfiles = resolveImageReferences(publicRecords(litterProfiles));
-const publicParentProfiles = publicRecords(parentProfiles);
-const puppyData = publicPuppyProfiles;
 const litterProfileBySlug = new Map(publicLitterProfiles.map((litter) => [litter.slug, litter]));
-const isCurrentLitter = (litter) => normalizedStatus(litter?.status).includes("current");
-const isPreviousLitter = (litter) => normalizedStatus(litter?.status).includes("previous");
-const isPlannedLitter = (litter) => {
-  const status = normalizedStatus(litter?.status);
-  return status.includes("planned") || status.includes("upcoming");
-};
+const publicPuppyProfiles = resolveImageReferences(publicRecords(puppyProfiles)).map((puppy) => {
+  const route = publicPuppyLitterHref(puppy, publicLitterProfiles, previousLitterDetails);
+  const litter = route.startsWith("/litters/") ? litterProfileBySlug.get(route.slice("/litters/".length)) : undefined;
+  const status = publicPuppyStatus(puppy, litter, Object.hasOwn(previousLitterDetails, route) ? route : "");
+  const suppressOffer = status !== puppy.status || normalizedStatus(status) === "deceased";
+  return suppressOffer ? { ...puppy, status, price: undefined, availabilityNote: undefined } : puppy;
+});
+const publicParentProfiles = publicRecords(parentProfiles);
+
+function catalogParentFor(href) {
+  const path = clientRedirects[href] || href;
+  return publicParentProfiles.find((parent) => `/parents/${parent.slug}` === path || `/${parent.slug}` === path);
+}
+
+const publicSeo = createPublicSeo({
+  puppies: publicPuppyProfiles,
+  litters: publicLitterProfiles,
+  archives: previousLitterDetails,
+  parents: publicParentProfiles,
+  breeds: breedProfiles,
+  faqs: faqProfiles,
+  guardianFaqs: guardianProgram.faqs,
+  generationFaqs: doodleGenerationFaqs
+});
+const puppyData = publicPuppyProfiles;
 
 function sortableLitterDate(value = "") {
-  const text = String(value).trim();
-  const rangeMatch = text.match(/^([A-Za-z]+)\s+(\d{1,2})(?:-\d{1,2})?,\s*(\d{4})$/);
-  const monthMatch = text.match(/^([A-Za-z]+)\s+(\d{4})$/);
-  const monthInTextMatch = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/i);
-  const seasonMatch = text.match(/\b(early summer|late summer|spring|summer|fall|autumn|winter)\s+(\d{4})\b/i);
-
-  if (rangeMatch) {
-    return Date.parse(`${rangeMatch[1]} ${rangeMatch[2]}, ${rangeMatch[3]}`);
-  }
-
-  if (monthMatch) {
-    return Date.parse(`${monthMatch[1]} 1, ${monthMatch[2]}`);
-  }
-
-  if (monthInTextMatch) {
-    return Date.parse(`${monthInTextMatch[1]} 1, ${monthInTextMatch[2]}`);
-  }
+  const date = upcomingBirthTime({ birthDate: value });
+  if (Number.isFinite(date)) return date;
+  const seasonMatch = String(value).match(/\b(early summer|late summer|spring|summer|fall|autumn|winter)\s+(\d{4})\b/i);
 
   if (seasonMatch) {
     const seasonStartMonth = {
@@ -3451,18 +2622,16 @@ function sortableLitterDate(value = "") {
       fall: "September",
       autumn: "September"
     };
-    return Date.parse(`${seasonStartMonth[seasonMatch[1].toLowerCase()]} 1, ${seasonMatch[2]}`);
+    return upcomingBirthTime({ birthDate: `${seasonStartMonth[seasonMatch[1].toLowerCase()]} ${seasonMatch[2]}` });
   }
-
-  const parsed = Date.parse(text);
-  return Number.isNaN(parsed) ? Number.POSITIVE_INFINITY : parsed;
+  return Number.POSITIVE_INFINITY;
 }
 
 const currentLitterProfiles = publicLitterProfiles
   .filter(isCurrentLitter)
   .sort((first, second) => sortableLitterDate(first.goHomeDate || first.goHome) - sortableLitterDate(second.goHomeDate || second.goHome));
 const plannedLitterProfiles = publicLitterProfiles
-  .filter(isPlannedLitter)
+  .filter((litter) => isUpcomingPublicLitter(litter, publicParentProfiles))
   .sort(compareUpcomingLitters);
 const plannedLitterBreedGroups = [
   {
@@ -3528,23 +2697,6 @@ const pluralizeLitterBreed = (breed = "puppies") => {
   if (/poodle$/i.test(breed)) return `${breed}s`;
   return `${breed} puppies`;
 };
-const litterAvailabilityLabel = (litter, litterPuppies = puppiesForLitter(litter)) => {
-  const availableCount = litterPuppies.filter(isAvailablePuppy).length;
-  const waitlistCount = litterPuppies.filter(isWaitlistMatchingPuppy).length;
-  const reservedCount = litterPuppies.filter(isReservedPuppy).length;
-
-  if (isPreviousLitter(litter)) return "Previous litter";
-  if (availableCount) return `${availableCount} available`;
-  if (waitlistCount) return "Waitlist matching";
-  if (litterPuppies.length && reservedCount === litterPuppies.length) return "Reserved";
-  if (isCurrentLitter(litter) && litter?.litterAvailabilityConfirmed) return "Puppies available";
-  if (litter?.birthConfirmed) return "Puppies born";
-  if (litter?.pregnancyConfirmed && isPlannedLitter(litter)) return "Pregnancy confirmed";
-  if (!isCurrentLitter(litter)) return "Planning";
-  if (litterPuppies.length) return `${litterPuppies.length} puppy profiles`;
-  return "Updates soon";
-};
-
 const processOverviewStats = [
   { value: "$500", label: "deposit applies toward final puppy price" },
   { value: "3", label: "separate breed waitlists" },
@@ -3901,6 +3053,7 @@ function BreedPageTemplate({ breed }) {
               <img
                 src={breedImage.image}
                 alt={breedImage.imageAlt || `${breed.name} puppy from Red Ranch Dogs`}
+                {...breedImage.imageSize}
                 loading="eager"
                 style={breedImage.imagePosition ? { objectPosition: breedImage.imagePosition } : undefined}
               />
@@ -4101,10 +3254,10 @@ function PuppyDetailPage({ puppy }) {
   );
 }
 
-function LitterParentPortrait({ parent, role, litterName, cropPortrait = false }) {
+function LitterParentPortrait({ parent, role, litterName, cropPortrait = false, isPriority = false }) {
   const href = publicParentProfileHref(parent, publicParentProfiles);
   const Wrapper = href ? Link : "div";
-  const photo = <img src={parent.mainPhoto} alt={`${parent.name} - ${role.toLowerCase()} for ${litterName}`} loading="eager" />;
+  const photo = <img src={parent.mainPhoto} alt={`${parent.name}, ${role.toLowerCase()} of the ${litterName} litter`} {...parent.listingPhotoSize} loading="eager" {...(isPriority ? highImagePriority : { decoding: "async" })} />;
   return (
     <Wrapper {...(href ? { href, "aria-label": `View ${parent.name}, ${role.toLowerCase()} profile` } : {})} className={`litter-parent-portrait${href ? " litter-parent-portrait-link" : ""}`}>
       {cropPortrait ? <span className="maisie-litter-portrait-crop maisie-litter-detail-crop">{photo}</span> : photo}
@@ -4126,23 +3279,23 @@ function LitterThemeCard({ theme }) {
 
 function LitterPage({ litter }) {
   const isArchived = isPreviousLitter(litter);
+  const timingUnconfirmed = isPlannedLitter(litter) && !isUpcomingPublicLitter(litter, publicParentProfiles);
   const isBeatrixOffer = !isArchived && litter.slug === "beatrix-enzo-planned-2026";
   const puppies = puppyData.filter((puppy) => puppy.litterSlug === litter.slug);
-  const mama = parentProfiles.find((parent) => parent.slug === litter.mamaSlug);
-  const stud = parentProfiles.find((parent) => parent.slug === litter.studSlug);
+  const { mama, stud, gallery, fallback: fallbackLitterImage, hasParentPairing } = litterPairingMedia(litter, publicParentProfiles, previousLitterDetails);
+  const pairingLinks = hasParentPairing ? [] : [mama, stud].flatMap((parent) => {
+    const href = publicParentProfileHref(parent, publicParentProfiles);
+    return href ? [{ href, name: parent.name }] : [];
+  });
   const availablePuppies = puppies.filter(isAvailablePuppy);
   const reservedPuppies = puppies.filter(isReservedPuppy);
   const waitlistMatchingPuppies = puppies.filter(isWaitlistMatchingPuppy);
   const isFullyReservedLitter = puppies.length > 0 && reservedPuppies.length === puppies.length;
-  const gallery = litter.weeklyUpdateGallery || [];
-  const fallbackLitterImage = litter.parentPairingImage || litter.image || gallery[0];
-  const hasParentPairing = mama?.mainPhoto && stud?.mainPhoto;
   const hasAboutSection = litter.aboutThisLitter?.length || litter.geneticMakeup?.length || litter.aboutHighlights?.length;
   const aboutParagraphs = litter.aboutThisLitter || [];
   const currentWeek =
     puppies.flatMap((puppy) => puppy.weeklyPhotos?.map((update) => update.week) || [])[0] ||
     litter.weeklyUpdateStatus?.match(/Week\s+\d+/i)?.[0];
-  const statusLabel = litterAvailabilityLabel(litter, puppies);
   const pastLitterHrefs = pastLitterHrefsFor(litter);
   const pastLitterHref = pastLitterHrefs[0] || "";
   const pastLitterLabel = pastLitterHrefs.length > 1 ? "View Past Litters" : "View Past Litter";
@@ -4152,13 +3305,13 @@ function LitterPage({ litter }) {
   const isLongLitterName = litter.name.length > 18;
   const isLitterWaitlistFull = /waitlist is full/i.test(litter.availabilityNote || "");
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
-  const litterStatusLabel = isPlannedLitter(litter) && litter.birthConfirmed ? "Puppies born" : isPlannedLitter(litter) && litter.pregnancyConfirmed ? "Pregnancy confirmed" : statusLabel;
+  const litterStatusLabel = timingUnconfirmed ? "Timing not confirmed" : litterDetailStatus(litter, puppies);
   const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
   const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
   const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
   const goHomeLabel = goHomeIsEstimated ? "Estimated Go-Home" : "Go-Home";
-  const displayBirthDate = (litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
-  const displayGoHomeDate = (litter.goHomeDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
+  const displayBirthDate = timingUnconfirmed ? "Timing to be announced" : (litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
+  const displayGoHomeDate = timingUnconfirmed ? "Timing to be announced" : (litter.goHomeDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
   const displaySize = (litter.expectedSize || "Size estimate to be announced")
     .replace(/\s+full[- ]grown$/i, "")
     .replace(/^(?:around|approximately|approx\.?)\s+/i, "~");
@@ -4171,7 +3324,10 @@ function LitterPage({ litter }) {
   const aboutPreview = isArchived ? `Pairing details for ${litter.name}.` : litter.litterNumber
     ? `${litter.litterNumber} of ${litter.mama} and ${litter.stud}.`
     : (litter.aboutTitle === litter.theme && litter.theme ? "" : litter.aboutTitle || litter.availabilitySummary) || `Pairing details for ${litter.name}.`;
-  const litterCta = isArchived
+  const litterApplyHref = isArchived || timingUnconfirmed ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`;
+  const litterCta = timingUnconfirmed
+    ? { copy: "Explore other upcoming litters or apply for a future pairing.", primaryLabel: "Apply for a Future Litter" }
+    : isArchived
     ? { copy: "This is a previous litter. Explore upcoming litters or apply for a future pairing.", primaryLabel: "Apply for a Future Litter" }
     : availablePuppies.length
     ? {
@@ -4238,8 +3394,9 @@ function LitterPage({ litter }) {
       };
   const primaryAction = (
     <section className="content-section litter-primary-cta-section">
-      <Link href={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`} className="button primary">{litterCta.primaryLabel}</Link>
+      <Link href={litterApplyHref} className="button primary">{litterCta.primaryLabel}</Link>
       <p>{litterCta.copy}</p>
+      {isArchived && <Link href="/puppies/available" className="button secondary">View Available Puppies</Link>}
       <Link href="/contact" className="litter-question-link">Ask a question</Link>
     </section>
   );
@@ -4259,7 +3416,7 @@ function LitterPage({ litter }) {
       </section>
       <section className="litter-detail-overview">
         <dl className="litter-primary-facts">
-          {!isArchived && <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Price</dt><dd>{litter.priceRange}</dd></div>}
+          {!isArchived && !timingUnconfirmed && <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Price</dt><dd>{litter.priceRange}</dd></div>}
           <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Expected Adult Size</dt><dd>{displaySize}</dd></div>
           <div className="litter-primary-fact"><dt>{birthLabel}</dt><dd>{displayBirthDate}</dd></div>
           {!isArchived && <div className="litter-primary-fact"><dt>{goHomeLabel}</dt><dd>{displayGoHomeDate}</dd></div>}
@@ -4267,13 +3424,18 @@ function LitterPage({ litter }) {
         <article className="litter-pairing-card">
           {hasParentPairing ? (
             <div className="litter-parent-portraits" role="group" aria-label={`${litter.name} parent pairing`}>
-              <LitterParentPortrait parent={mama} role="Mama" litterName={litter.name} cropPortrait={litter.slug === "maisie-wyatt-2026" && mama.slug === "maisie"} />
+              <LitterParentPortrait parent={mama} role="Mama" litterName={litter.name} cropPortrait={litter.slug === "maisie-wyatt-2026" && mama.slug === "maisie"} isPriority />
               <LitterParentPortrait parent={stud} role="Sire" litterName={litter.name} />
             </div>
           ) : fallbackLitterImage ? (
-            <img className="litter-feature-photo" src={fallbackLitterImage} alt={`${litter.name} parent pairing`} loading="eager" />
+            <img className="litter-feature-photo" src={fallbackLitterImage} alt={`Photo from the ${litter.name} litter`} {...litter.listingPhotoSize} loading="eager" {...highImagePriority} />
           ) : (
             <ImagePlaceholder label="Litter pairing photo" tall />
+          )}
+          {pairingLinks.length > 0 && (
+            <nav className="actions litter-pairing-links" aria-label="Litter parent profiles">
+              {pairingLinks.map(({ href, name }) => <Link href={href} className="button secondary" key={href}>Meet {name}</Link>)}
+            </nav>
           )}
         </article>
       </section>
@@ -4394,10 +3556,10 @@ function LitterPage({ litter }) {
       )}
       {!isPlannedLitter(litter) && primaryAction}
       <StickyMobileCta
-        primaryHref={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`}
-        primaryLabel="Apply for a Puppy"
-        secondaryHref={availablePuppies.length ? "/puppies/available" : brand.sms}
-        secondaryLabel={availablePuppies.length ? "Available" : "Text Us"}
+        primaryHref={litterApplyHref}
+        primaryLabel={timingUnconfirmed ? litterCta.primaryLabel : "Apply for a Puppy"}
+        secondaryHref={isArchived || availablePuppies.length ? "/puppies/available" : brand.sms}
+        secondaryLabel={isArchived || availablePuppies.length ? "Available Puppies" : "Text Us"}
       />
     </Layout>
   );
@@ -4448,6 +3610,7 @@ function ParentDetailPage({ parent }) {
   const breed = breedProfiles.find((item) => item.slug === parent.breedSlug);
   const roleLabel = parent.role === "stud" ? "Stud" : "Mama";
   const familyRole = parent.role === "stud" ? "stud" : "mama";
+  const inactive = isInactiveBreedingParent(parent);
   const parentGallery = parent.photos?.length ? parent.photos : parent.mainPhoto ? [parent.mainPhoto] : [];
   const gallery = parent.slug === "waylon-jennings" ? [...new Set(parentGallery)] : parentGallery;
 
@@ -4458,6 +3621,8 @@ function ParentDetailPage({ parent }) {
         title={parent.name}
         copy={parent.description}
         image={parent.mainPhoto || images.doodles}
+        imageAlt={parent.mainPhoto ? `Portrait of ${parent.name}, Red Ranch Dogs parent` : "Doodle puppies from Red Ranch Dogs"}
+        imageSize={parent.listingPhotoSize}
         className="parent-profile-hero"
       />
       <section className="content-section parent-profile-template">
@@ -4478,13 +3643,15 @@ function ParentDetailPage({ parent }) {
           <p className="eyebrow">Program Role</p>
           <h2>How {parent.name} fits the program</h2>
           <p>
-            {parent.name} is part of the Red Ranch Dogs {breed?.name || parent.breed} program. This profile collects the details families ask about most: size, coat, color, personality notes, health testing, photos, and related litters.
+            {inactive
+              ? `This profile keeps ${parent.name}'s photos, health testing and related litters available for families.`
+              : `${parent.name} is part of the Red Ranch Dogs ${breed?.name || parent.breed} program. This profile collects the details families ask about most: size, coat, color, personality notes, health testing, photos, and related litters.`}
           </p>
-          <ul className="clean-list parent-profile-list">
+          {!inactive && <ul className="clean-list parent-profile-list">
             <li>{parent.name} is one of the {familyRole}s connected to our current and planned puppy program.</li>
             <li>Related litters are listed below when this parent dog has a current or planned pairing.</li>
             <li>Health and genetic testing details are shared when families or breeders need a closer look.</li>
-          </ul>
+          </ul>}
         </article>
       </section>
       <section className="content-section parent-testing-section">
@@ -4504,11 +3671,14 @@ function ParentDetailPage({ parent }) {
             ))}
           </>
         ) : (
-          <p className="small-note">Ask us about current, planned, or previous pairings connected to this parent dog.</p>
+          <div className="actions">
+            <Link href="/puppies/current-litters" className="button secondary">Browse Current Litters</Link>
+            <Link href="/puppies/previous-litters" className="button secondary">Browse Previous Litters</Link>
+          </div>
         )}
       </section>
       <CTASection
-        title={`Interested in ${parent.name}'s puppies?`}
+        title={inactive ? "Explore our current litters" : `Interested in ${parent.name}'s puppies?`}
         copy="Apply now or ask about current and upcoming litter timing, availability, and whether this program is the right fit for your family."
         primaryLabel="Apply for a Puppy"
         secondaryHref="/contact"
@@ -4804,7 +3974,7 @@ function GuardianOpportunitiesPage() {
               <article className="guardian-opportunity-card" key={puppy.slug}>
                 <figure className="guardian-opportunity-photo">
                   {puppy.mainPhoto ? (
-                    <img src={puppy.mainPhoto} alt={`${puppy.name} from ${puppy.litter}`} loading="lazy" />
+                    <img src={puppy.mainPhoto} alt={`${puppy.name}, guardian puppy from ${puppy.litter}`} {...puppy.listingPhotoSize} loading="lazy" decoding="async" />
                   ) : (
                     <ImagePlaceholder label={`${puppy.name} photo`} />
                   )}
@@ -5037,6 +4207,7 @@ function AvailablePuppyBrowser({ puppies }) {
     };
   });
   const firstPuppyWithPhoto = litterGroups.flatMap((group) => group.puppies).find((puppy) => puppy.mainPhoto || puppy.image);
+  const firstRowSecondPuppy = window.matchMedia("(min-width: 761px)").matches ? litterGroups[0]?.puppies[1] : undefined;
 
   useEffect(() => {
     const syncSelection = () => setSelectedBreedSlug(litterBrowserSlugFromUrl());
@@ -5098,7 +4269,7 @@ function AvailablePuppyBrowser({ puppies }) {
                       key={puppy.slug || puppy.name}
                       puppy={puppy}
                       variant="available"
-                      photoLoading={puppy === firstPuppyWithPhoto ? "eager" : "lazy"}
+                      photoLoading={puppy === firstPuppyWithPhoto || puppy === firstRowSecondPuppy ? "eager" : "lazy"}
                     />
                   ))}
                 </div>
@@ -5135,7 +4306,7 @@ function AvailablePuppyEmptyHub() {
       <div className="available-empty-paths">
         <article className="available-empty-path-card">
           <figure>
-            {historicalPuppy?.mainPhoto ? <img src={historicalPuppy.mainPhoto} alt="Red Ranch Goldendoodle puppy" {...historicalPuppy.listingPhotoSize} loading="eager" style={{ "--preview-position": availableEmptyPuppyFocalPoints[historicalPuppy.slug] }} /> : <ImagePlaceholder label="Red Ranch puppy" />}
+            {historicalPuppy?.mainPhoto ? <img src={historicalPuppy.mainPhoto} alt={`${historicalPuppy.name}, Goldendoodle puppy from an earlier litter`} {...historicalPuppy.listingPhotoSize} loading="eager" style={{ "--preview-position": availableEmptyPuppyFocalPoints[historicalPuppy.slug] }} /> : <ImagePlaceholder label="Red Ranch puppy" />}
           </figure>
           <div>
             <h3>Current Litters</h3>
@@ -5528,7 +4699,12 @@ function previousLitterCards(archive) {
   const activeArchives = publicLitterProfiles
     .filter((litter) => isPreviousLitter(litter) && litter.archivePuppyProfiles &&
       litter.breedSlug === `${idSafe(group).replace(/s$/, "")}-puppies`)
-    .sort((first, second) => sortableLitterDate(second.birthDate) - sortableLitterDate(first.birthDate))
+    .sort((first, second) => {
+      const a = sortableLitterDate(first.birthDate);
+      const b = sortableLitterDate(second.birthDate);
+      if (a === b) return 0;
+      return Number.isFinite(a) && Number.isFinite(b) ? b - a : a - b;
+    })
     .map((litter) => {
       const puppies = puppiesForLitter(litter);
       return {
@@ -5595,6 +4771,8 @@ function PreviousLittersPage() {
         primaryLabel="Apply for a Puppy"
         secondaryHref="/puppies/upcoming-litters"
         secondaryLabel="View Upcoming Litters"
+        additionalHref="/puppies/available"
+        additionalLabel="View Available Puppies"
       />
     </Layout>
   );
@@ -5627,6 +4805,8 @@ function PreviousLitterArchivePage({ archive }) {
         primaryLabel="Apply for a Puppy"
         secondaryHref="/puppies/upcoming-litters"
         secondaryLabel="View Upcoming Litters"
+        additionalHref="/puppies/available"
+        additionalLabel="View Available Puppies"
       />
     </Layout>
   );
@@ -5700,7 +4880,7 @@ function PreviousLitterDetailPage({ litter, href }) {
 
               return (
                 <article className="previous-puppy-photo-card" key={key}>
-                  {photo && <img src={photo} alt={`${name} from ${litter.name}`} loading="lazy" />}
+                  {photo && <img src={photo} alt={`${name}, puppy from the ${litter.name} litter`} loading="lazy" decoding="async" />}
                   <div>
                     <h3>{name}</h3>
                     {profile && <p>{[profile.gender || profile.sex, profile.breed, profile.collarColor && `${profile.collarColor} collar`].filter(Boolean).join(" · ")}</p>}
@@ -5733,6 +4913,8 @@ function PreviousLitterDetailPage({ litter, href }) {
         primaryLabel="Apply for a Puppy"
         secondaryHref={currentLitterHref || archiveHref}
         secondaryLabel={currentLitterHref ? "View Current Pairing" : "Back to Previous Litters"}
+        additionalHref="/puppies/available"
+        additionalLabel="View Available Puppies"
       />
     </Layout>
   );
@@ -5741,7 +4923,7 @@ function PreviousLitterDetailPage({ litter, href }) {
 function LitterDetailPage({ litter }) {
   return (
     <Layout>
-      <PageHero eyebrow="Litter Detail" title={litter.name} copy={litter.breed} image={litter.image} />
+      <PageHero eyebrow="Litter Detail" title={litter.name} copy={litter.breed} image={litter.image} imageAlt={`Photo from the ${litter.name} litter`} />
       <LitterThemeCard theme={litter.theme} />
       <section className="content-section">
         <article className="group-panel">
@@ -5802,7 +4984,7 @@ function StudDetailPage({ stud }) {
 
   return (
     <Layout>
-      <PageHero eyebrow="Stud Profile" title={stud.name} copy={stud.type} image={stud.image} className="animal-profile-hero" />
+      <PageHero eyebrow="Stud Profile" title={stud.name} copy={stud.type} image={stud.image} imageAlt={`Portrait of ${stud.name}, ${stud.type} stud dog`} className="animal-profile-hero" />
       <section className="content-section stud-profile">
         <article className="group-panel">
           <h2>Profile</h2>
@@ -5821,7 +5003,7 @@ function StudDetailPage({ stud }) {
           </div>
         </article>
         <article className="flyer-panel">
-          <img src={stud.image} alt={`${stud.name} stud flyer`} />
+          <img src={stud.image} alt={`${stud.name}, stud profile photo`} loading="lazy" decoding="async" />
         </article>
       </section>
       <section className="tile-grid three">
@@ -5931,6 +5113,8 @@ function ContactPage() {
         title="Contact Us"
         copy="Questions are always welcome. Call, text, email, or send a quick message and we will point you toward the right next step."
         image={contactPuppyImage}
+        imageAlt="Bumble, a Goldendoodle puppy from Honey and Bram's litter"
+        imageSize={{ width: 1200, height: 1800 }}
         className="contact-page-hero"
       />
       <section className="contact-grid contact-page-grid">
@@ -6043,6 +5227,8 @@ function TeamPage() {
           <img
             src="/images/team/red-ranch-dogs-team-collage-banner.jpg"
             alt="Callie, Nicole, and Adam from the Red Ranch Dogs team"
+            width="1824"
+            height="800"
             className="team-collage-banner"
           />
           <div className="team-collage-labels" aria-label="Team members shown in the banner">
@@ -6091,7 +5277,7 @@ function FamilyPage() {
       />
       <section className="content-section family-story-photo-section">
         <figure className="family-story-photo-card">
-          <img src={aboutStoryImage} alt="Callie and Adam with their family at Red Ranch Dogs" />
+          <img src={aboutStoryImage} alt="Callie and Adam with their family at Red Ranch Dogs" width="1466" height="2200" />
         </figure>
       </section>
       <section className="content-section family-story-section">
@@ -6121,6 +5307,8 @@ function ReviewsPage() {
         title="Kind Words from Puppy Families"
         copy="Families often mention the communication, care, and confidence they felt throughout the Red Ranch Dogs process."
         image="/images/home/red-ranch-dogs-mobile-testimony-banner.jpg"
+        imageAlt="Black and white puppy held on a couch"
+        imageSize={{ width: 1600, height: 783 }}
         className="reviews-page-hero"
       />
       <ListingStatusStrip items={reviewHeroStats} className="reviews-status-strip" />
@@ -6182,7 +5370,7 @@ function ParentsPage({ type = "all" }) {
       <section className="tile-grid">
         {cards.map((dog) => (
           <article className="text-card parent-card" key={dog.name}>
-            <img src={dog.image} alt={dog.name} />
+            <img src={dog.image} alt={`${dog.name}, ${dog.type} parent dog`} loading="lazy" decoding="async" />
             <h2>{dog.name}</h2>
             <p>{dog.type}</p>
             <Link href={dog.href} className="button small secondary parent-profile-link">View profile</Link>
@@ -6198,11 +5386,11 @@ function DamGroupPage({ group }) {
 
   return (
     <Layout>
-      <PageHero eyebrow="Dams" title={group.name} copy={group.copy} image={group.image} />
+      <PageHero eyebrow="Dams" title={group.name} copy={group.copy} image={group.image} imageAlt={`Red Ranch Dogs mama from the ${group.name} group`} />
       <section className="tile-grid">
         {profiles.map((profile) => (
           <article className="text-card parent-card" key={profile.href}>
-            <img src={profile.image} alt={profile.name} />
+            <img src={profile.image} alt={`${profile.name}, ${profile.type} mama`} loading="lazy" decoding="async" />
             <h2>{profile.name}</h2>
             <p>{profile.type}</p>
             <p>{profile.weight}</p>
@@ -6223,7 +5411,7 @@ function DamDetailPage({ dam }) {
 
   return (
     <Layout>
-      <PageHero eyebrow="Dam Profile" title={dam.name} copy={dam.type} image={dam.image} className="animal-profile-hero" />
+      <PageHero eyebrow="Dam Profile" title={dam.name} copy={dam.type} image={dam.image} imageAlt={`Portrait of ${dam.name}, ${dam.type} mama`} className="animal-profile-hero" />
       <section className="content-section stud-profile">
         <article className="group-panel">
           <h2>Profile</h2>
@@ -6243,7 +5431,7 @@ function DamDetailPage({ dam }) {
           </div>
         </article>
         <article className="flyer-panel">
-          <img src={dam.image} alt={dam.name} />
+          <img src={dam.image} alt={`${dam.name}, mama profile photo`} loading="lazy" decoding="async" />
         </article>
       </section>
       <section className="tile-grid three">
@@ -6324,7 +5512,9 @@ function applicationLitterFromUrl() {
   const litterSlug = applicationQueryValue("litter");
   if (!litterSlug) return null;
 
-  return publicLitterProfiles.find((item) => item.slug === litterSlug) || null;
+  const litter = litterProfileBySlug.get(litterSlug);
+  if (isPlannedLitter(litter) && !isUpcomingPublicLitter(litter, publicParentProfiles)) return null;
+  return litter || null;
 }
 
 function applicationInterestContext() {
@@ -6343,6 +5533,7 @@ function applicationInterestContext() {
       label: [puppy.name, puppy.breed, puppy.litter].filter(Boolean).join(" - "),
       name: puppy.name,
       photo: puppy.mainPhoto || puppy.image,
+      photoSize: puppy.listingPhotoSize,
       title: `Apply for ${puppy.name}`,
       type: "puppy"
     };
@@ -6381,7 +5572,7 @@ function ApplicationInterestHero({ interest }) {
 
   return (
     <section className={`application-reserve-hero${interest.photo ? "" : " without-photo"}`} aria-labelledby="application-reserve-title">
-      {interest.photo && <img src={interest.photo} alt="" loading="eager" />}
+      {interest.photo && <img src={interest.photo} alt={interest.type === "puppy" ? `${interest.name}, puppy selected on this application` : `Photo from the ${interest.name} litter`} {...interest.photoSize} loading="eager" />}
       <div className="application-interest-summary">
         <div className="application-interest-heading">
           <p className="eyebrow">{eyebrow}</p>
@@ -6523,7 +5714,7 @@ function JoinWaitlistPage() {
 function StudServicesPage() {
   return (
     <Layout>
-      <PageHero eyebrow="Stud Services" title="Health-Tested Stud Services" copy="Health-tested studs and inquiry details for approved breeding programs." image={images.studGoldendoodle} />
+      <PageHero eyebrow="Stud Services" title="Health-Tested Stud Services" copy="Health-tested studs and inquiry details for approved breeding programs." image={images.studGoldendoodle} imageAlt="Goldendoodle stud dog at Red Ranch Dogs" />
       <ListingStatusStrip items={studServiceStats} className="process-status-strip" />
       <section className="content-section process-compact-section">
         <SectionHeader
@@ -6567,6 +5758,7 @@ function GuardianProgramPage() {
         copy="A guardian family welcomes a future Red Ranch mama at no puppy purchase cost. She lives with you while Red Ranch Dogs retains breeding rights."
         image={guardianApplicationImage}
         imageAlt="Red Ranch Dogs guardian family with a puppy"
+        imageSize={{ width: 1600, height: 1066 }}
         actions={(
           <>
             <Link href="/guardian-program/application" className="button primary">Guardian Application</Link>
@@ -6635,6 +5827,8 @@ function GuardianApplicationPage() {
         title="Guardian Application"
         copy="Apply if you live near Salado and want to become a guardian family."
         image={guardianApplicationImage}
+        imageAlt="Red Ranch Dogs guardian family with a puppy"
+        imageSize={{ width: 1600, height: 1066 }}
         className="guardian-application-hero"
       />
       <section className="content-section narrow">
@@ -6672,7 +5866,7 @@ function GuardianApplicationPage() {
 function StopMarkingPage() {
   return (
     <Layout>
-      <PageHero eyebrow="Marking Reset Guide" title="Stop Indoor Marking" copy="A practical 2 to 4 week reset for preventing indoor marks and rebuilding a strong outside routine." image={images.doodles} />
+      <PageHero eyebrow="Marking Reset Guide" title="Stop Indoor Marking" copy="A practical 2 to 4 week reset for preventing indoor marks and rebuilding a strong outside routine." image={images.doodles} imageAlt="Doodle puppies from Red Ranch Dogs" />
       <ChecklistCardGrid
         items={stopMarkingGuide.map((section) => ({
           ...section,
@@ -6819,21 +6013,6 @@ const doodleGenerationAnswerCards = [
   {
     title: "What matters at Red Ranch",
     copy: "Our Goldendoodle program primarily leans multigen so we can keep selecting for desirable coat traits, health traits, size, temperament, and family consistency over time."
-  }
-];
-
-const doodleGenerationFaqs = [
-  {
-    question: "Is F1B always better?",
-    answer: "No. F1B can be a good fit for lower-shedding goals, but it is not automatically better for every family. Parent traits and the actual pairing matter."
-  },
-  {
-    question: "Are multigen doodles hypoallergenic?",
-    answer: "No dog is fully hypoallergenic. Multigen planning can support lower-shedding goals, but allergies are personal and results can vary by family and puppy."
-  },
-  {
-    question: "Why not only breed early generations?",
-    answer: "Early generations can be wonderful, but they can also carry more variation. Our multigen focus lets us preserve the traits we want Red Ranch families to experience."
   }
 ];
 
@@ -7378,7 +6557,9 @@ function collectTrackingPayload() {
 }
 
 const studInquiryOptions = Array.from(
-  new Set(Object.values(studDetails).map((stud) => stud.name).filter(Boolean))
+  new Set(Object.entries(studDetails)
+    .filter(([href]) => !isInactiveBreedingParent(catalogParentFor(href)))
+    .map(([, stud]) => stud.name).filter(Boolean))
 );
 
 function ChoiceGroup({ legend, name, options, required = false, optional = false, defaultValues = [] }) {
@@ -8246,7 +7427,7 @@ function Footer() {
       <PuppyAlertSignup />
       <div className="footer-main">
         <div className="footer-brand">
-          <img src={brand.logo} alt={brand.name} />
+          <img src={brand.logo} alt={`${brand.name} ranch logo`} width="900" height="520" loading="lazy" decoding="async" />
         </div>
         <nav className="footer-links" aria-label="Footer navigation">
           <div className="footer-link-row">
@@ -8386,7 +7567,8 @@ export default function App() {
   useEffect(() => {
     const destination = clientRedirects[path];
     if (!destination) return;
-    window.history.replaceState({}, "", destination);
+    const { search, hash } = window.location;
+    window.history.replaceState(window.history.state, "", `${destination}${search}${hash}`);
     setPath(pathNow());
   }, [path]);
 
@@ -8426,7 +7608,7 @@ export default function App() {
     const routes = {
       "/": <HomePage />,
       "/home-maple": <HomePage />,
-      "/puppy-guide": <Layout><PuppyGuideHome Link={Link} /></Layout>,
+      "/puppy-guide": <PuppyGuidePage path={path} />,
       "/puppies": <PuppiesOverviewPage />,
       "/puppies/available": <AvailablePuppiesPage />,
       "/puppies/current-litters": <CurrentLittersPage />,
@@ -8495,8 +7677,7 @@ export default function App() {
     };
 
     if (routes[path]) return routes[path];
-    const guideArticle = articleForPath(path);
-    if (guideArticle) return <Layout><PuppyGuideArticle article={guideArticle} Link={Link} /></Layout>;
+    if (articleForPath(path)) return <PuppyGuidePage path={path} />;
     const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
     if (puppy) return <PuppyDetailPage puppy={puppy} />;
     const galleryLitter = litterForPastPuppyGalleryPath(path);

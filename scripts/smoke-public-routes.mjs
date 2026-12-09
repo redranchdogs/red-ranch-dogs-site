@@ -108,6 +108,8 @@ const closedGuardianNames = puppies
   .filter((puppy) => puppy.guardianOpportunity && normalize(puppy.guardianOpportunity?.status) !== "open")
   .map((puppy) => puppy.name);
 
+const hubLink = '.home-doodles-section a[href="/puppies"]';
+const breadcrumbPage = '.site-breadcrumbs [aria-current="page"]';
 const routeExpectations = [
   { route: guidePath, requiredText: ["a good start", "choosing your puppy", "bringing puppy home", "care & training"], requiredSelectors: [".guide-card", ".guide-topics"] },
   ...guideArticles.map((article) => ({ route: articlePath(article), requiredText: [article.title, "sources & further reading", article.takeaway || article.intro], requiredSelectors: [".guide-contents", ".guide-article-body"] })),
@@ -115,7 +117,8 @@ const routeExpectations = [
     route: "/",
     requiredText: ["red ranch dogs", "available puppies", ...listedAvailablePuppies.map((puppy) => puppy.name), "apply"],
     forbiddenText: ["hugo poe"],
-    requiredSelectors: [".premium-header", "main", ".premium-footer"],
+    requiredSelectors: [".premium-header", "main", ".premium-footer", hubLink],
+    touchTargets: [hubLink],
     homeLitterCheck: {
       label: litters.some((litter) => normalize(litter.status) === "current litter") ? "Current Litters" : "Upcoming Litters",
       href: litters.some((litter) => normalize(litter.status) === "current litter") ? "/puppies/current-litters" : "/puppies/upcoming-litters",
@@ -232,7 +235,8 @@ const routeExpectations = [
     route: "/litters/whitley-waylon-november-2026",
     requiredText: ["whitley + waylon", "sire: waylon jennings", "57.6% poodle and 42.4% golden retriever", "multigen mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "25-30 lbs", "apply for a puppy", "week 4", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
     forbiddenText: ["wyatt", "pregnancy confirmed", "estimated birth", "fully reserved", "to be announced", "availability pending", "~25 lbs"],
-    requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
+    requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section", breadcrumbPage],
+    touchTargets: [".litter-detail-back", ".site-breadcrumbs a"],
     // Week 3 was 9 title photos because it was the first gallery. Week 4 follows
     // the Birdie and Daisy week updates: prepend the 9 new title photos and keep
     // the previous 9, so the gallery is 18.
@@ -264,6 +268,12 @@ const routeExpectations = [
     requiredText: ["evie nicks", "24 lbs", "evie + waylon"],
     requiredSelectors: ["main"]
   },
+  ...publicParents.filter(({ slug }) => ["garth-brooks", "hank-williams"].includes(slug)).map((parent) => ({
+    route: `/parents/${parent.slug}`,
+    requiredText: [parent.name, "merle (m locus)", "one merle allele (m*m). may express merle."],
+    forbiddenText: ["clear of merle", "no merle", "merle-free"],
+    requiredSelectors: [`.parent-records-card a[href="${parent.embarkMerle.sourceUrl}"]`, breadcrumbPage]
+  })),
   {
     route: "/litters/beatrix-enzo-planned-2026",
     requiredText: ["beatrix + enzo", "f1b-style mini goldendoodles", "previous litter", "25-35 lbs", "birth date", "september 28, 2026", "about this litter", "week 5", "photo gallery"],
@@ -564,7 +574,12 @@ async function auditRoute(context, config, viewportName) {
 
   try {
     const response = await page.goto(`${baseUrl}${config.route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
-    await page.locator("main").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator(".premium-header").waitFor({ state: "visible", timeout: 15000 });
+    await page.locator("main h1").first().waitFor({ state: "visible", timeout: 15000 });
+    const path = new URL(config.route, baseUrl).pathname;
+    if (path === "/puppy-guide" || path.startsWith("/puppy-guide/")) {
+      await page.locator(".site-main > .puppy-guide").waitFor({ state: "visible", timeout: 15000 });
+    }
     const status = response?.status() || 0;
     if (status >= 400 || status === 0) failures.push(`HTTP status ${status || "unknown"}`);
 
@@ -578,6 +593,17 @@ async function auditRoute(context, config, viewportName) {
     for (const selector of config.requiredSelectors || []) {
       const count = await visibleCount(page, selector);
       if (count < 1) failures.push(`Missing visible selector: ${selector}`);
+    }
+    if (viewportName === "mobile") {
+      for (const selector of config.touchTargets || []) {
+        const boxes = await page.locator(selector).evaluateAll((targets) => targets.map((target) => {
+          const { width, height } = target.getBoundingClientRect();
+          return { width, height };
+        }));
+        if (!boxes.length || boxes.some(({ width, height }) => width < 48 || height < 48)) {
+          failures.push(`Touch target is under 48 by 48 pixels: ${selector}.`);
+        }
+      }
     }
     for (const selector of config.forbiddenSelectors || []) {
       if (await page.locator(selector).count()) failures.push(`Unexpected selector: ${selector}`);
@@ -1150,23 +1176,32 @@ try {
   await waitForServer();
   browser = await launchBrowser();
 
-  for (const viewport of viewports) {
+  const viewportResults = await Promise.all(viewports.map(async (viewport) => {
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
       isMobile: viewport.isMobile,
       hasTouch: viewport.hasTouch
     });
-
-    for (const route of routeExpectations) {
-      results.push(await auditRoute(context, route, viewport.name));
+    const checks = [];
+    try {
+      if (!useExternalServer) {
+        // Local smoke tests exercise navigation without calling the analytics provider.
+        await context.route("https://va.vercel-scripts.com/v1/script.debug.js", (route) => route.fulfill({
+          contentType: "application/javascript",
+          body: ""
+        }));
+      }
+      for (const route of routeExpectations) {
+        checks.push(await auditRoute(context, route, viewport.name));
+      }
+      if (viewport.isMobile) checks.push(await auditMobileMenu(context));
+      console.log(`Finished ${viewport.name} public route checks.`);
+      return checks;
+    } finally {
+      await context.close();
     }
-
-    if (viewport.isMobile) {
-      results.push(await auditMobileMenu(context));
-    }
-
-    await context.close();
-  }
+  }));
+  results.push(...viewportResults.flat());
 } finally {
   if (browser) await browser.close();
   await stopDevServer(server);

@@ -37,7 +37,10 @@ const referencedImages = new Set();
 
 const sourceFiles = [
   "src/App.jsx",
+  "src/publicSeo.js",
+  "src/siteImages.js",
   "src/styles.css",
+  "src/data/brand.js",
   "src/data/siteData.js",
 ];
 

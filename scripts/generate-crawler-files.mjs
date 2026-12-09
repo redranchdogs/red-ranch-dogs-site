@@ -1,35 +1,14 @@
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
+import { isCurrentPublicLitter, isUpcomingPublicLitter, listsAvailablePuppies } from "../src/litterCardAvailability.js";
+import { siteOrigin } from "../src/publicSeo.js";
+import { cleanSeoCopy, hasPublicPrice } from "../src/publicSeoMetadata.js";
+import { breeds as breedProfiles, puppies, litters, parents, previousLitters, faqs, canonicalRoutes as routes } from "./prerender-page-data.mjs";
+import { contentDates } from "./sitemap-content-dates.mjs";
+import { compareUpcomingLitters } from "../src/upcomingLitterOrder.js";
 import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const siteOrigin = "https://www.redranchdogs.com";
-
-function readJson(filePath) {
-  return JSON.parse(fs.readFileSync(path.join(root, filePath), "utf8"));
-}
-
-function isPublic(record = {}) {
-  const visibility = String(record.visibility || "public").trim().toLowerCase();
-  return visibility !== "hidden" && visibility !== "private";
-}
-
-function normalizePath(route) {
-  if (!route || route === "/") return "/";
-  return `/${String(route).replace(/^\/+|\/+$/g, "")}`;
-}
-
-function uniqueRoutes(routes) {
-  const seen = new Set();
-  return routes
-    .map(normalizePath)
-    .filter((route) => {
-      if (seen.has(route)) return false;
-      seen.add(route);
-      return true;
-    });
-}
-
 function routeUrl(route) {
   return `${siteOrigin}${route === "/" ? "/" : route}`;
 }
@@ -39,86 +18,42 @@ function sectionList(items, render) {
   return items.map(render).join("\n");
 }
 
-const breedProfiles = readJson("src/data/breeds.json").filter(isPublic);
-const puppies = readJson("src/data/puppies.json").filter(isPublic);
-const litters = readJson("src/data/litters.json").filter(isPublic);
-const parents = readJson("src/data/parents.json").filter(isPublic);
-const previousLitters = readJson("src/data/previousLitters.json").filter(isPublic);
-const faqs = readJson("src/data/faqs.json").filter((faq) => faq.question && faq.answer);
+const publicCopy = (value) => cleanSeoCopy(value).split(/(?<=[.!?])\s+/)
+  .filter((sentence) => !hasPublicPrice(sentence)).join(" ");
 
-const staticRoutes = [
-  "/",
-  "/puppies",
-  "/puppies/available",
-  "/puppies/current-litters",
-  "/puppies/upcoming-litters",
-  "/puppies/previous-litters",
-  "/puppies/what-comes-with-your-puppy",
-  "/puppies/coat-traits",
-  "/puppies/doodle-generations",
-  "/parents",
-  "/parents/mamas",
-  "/parents/studs",
-  "/parents/goldendoodle-parents",
-  "/parents/cavapoo-parents",
-  "/parents/bernedoodle-parents",
-  "/process",
-  "/process/how-it-works",
-  "/process/pricing",
-  "/process/application-and-waitlist",
-  "/process/waitlist",
-  "/process/faq",
-  "/process/pickup-and-delivery",
-  "/stud-services",
-  "/stud-services/our-studs",
-  "/stud-services/reproductive-services",
-  "/stud-services/reproductive-education",
-  "/guardian-program",
-  "/guardian-program/application",
-  "/guardian-program/current-guardian-opportunities",
-  "/guardian-program/faq",
-  "/about",
-  "/about/our-family",
-  "/about/meet-the-team",
-  "/about/reviews",
-  "/contact",
-  "/privacy",
-  "/apply",
-  "/previous-litters",
-  "/previous-litters-goldendoodles",
-  "/previous-litters-bernedoodles",
-  "/previous-litters-cavapoos",
-  "/stop-the-marking",
-];
-
-const routes = uniqueRoutes([
-  ...staticRoutes,
-  guidePath,
-  ...guideArticles.map(articlePath),
-  ...breedProfiles.map((breed) => breed.route),
-  ...puppies.map((puppy) => `/puppies/${puppy.slug}`),
-  ...litters.map((litter) => `/litters/${litter.slug}`),
-  ...litters
-    .filter((litter) => litter.pastPuppyGallery?.images?.length)
-    .map((litter) => `/litters/${litter.slug}/past-puppies`),
-  ...parents.map((parent) => `/parents/${parent.slug}`),
-  ...previousLitters.map((litter) => litter.href),
-]);
+const sitemapPath = path.join(root, "public", "sitemap.xml");
+const committedSitemap = fs.existsSync(sitemapPath) ? fs.readFileSync(sitemapPath, "utf8") : "";
+const lastmods = contentDates([
+  { file: "src/data/breeds.json", records: breedProfiles, routesFor: (breed) => [breed.route] },
+  { file: "src/data/puppies.json", records: puppies, routesFor: (puppy) => [`/puppies/${puppy.slug}`] },
+  {
+    file: "src/data/litters.json",
+    records: litters,
+    routesFor: (litter) => [
+      `/litters/${litter.slug}`,
+      ...(litter.pastPuppyGallery?.images?.length ? [`/litters/${litter.slug}/past-puppies`] : [])
+    ]
+  },
+  { file: "src/data/parents.json", records: parents, routesFor: (parent) => [`/parents/${parent.slug}`] },
+  { file: "src/data/previousLitters.json", records: previousLitters, routesFor: (litter) => [litter.href] },
+], committedSitemap);
 
 const sitemap = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...routes.map((route) => `  <url><loc>${routeUrl(route)}</loc></url>`),
+  ...routes.map((route) => {
+    const lastmod = lastmods.get(route);
+    return `  <url><loc>${routeUrl(route)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`;
+  }),
   "</urlset>",
   "",
 ].join("\n");
 
-const currentLitters = litters.filter((litter) => String(litter.status || "").toLowerCase().includes("current"));
-const upcomingLitters = litters.filter((litter) => {
-  const status = String(litter.status || "").toLowerCase();
-  return status.includes("planned") || status.includes("upcoming");
-});
-const availablePuppies = puppies.filter((puppy) => String(puppy.status || "").toLowerCase() === "available");
+const currentLitters = litters.filter(isCurrentPublicLitter);
+const upcomingLitters = litters.filter((litter) => isUpcomingPublicLitter(litter, parents)).sort(compareUpcomingLitters);
+const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
+const availablePuppies = puppies.filter((puppy) => String(puppy.status || "").trim().toLowerCase() === "available"
+  && listsAvailablePuppies(litterBySlug.get(puppy.litterSlug)));
 
 const llms = `# Red Ranch Dogs
 
@@ -195,19 +130,19 @@ ${routes.map((route) => `- ${routeUrl(route)}`).join("\n")}
 
 ${sectionList(
   breedProfiles,
-  (breed) => `- ${breed.pluralName}: ${routeUrl(breed.route)}. ${breed.intro || ""}`
+  (breed) => `- ${breed.pluralName}: ${routeUrl(breed.route)}. ${publicCopy(breed.intro)}`
 )}
 
 ## Puppy Guide
 
-${guideArticles.map((article) => `- [${article.title}](${siteOrigin}${articlePath(article)}): ${article.description}`).join("\n")}
+${guideArticles.map((article) => `- [${cleanSeoCopy(article.title)}](${siteOrigin}${articlePath(article)}): ${publicCopy(article.description)}`).join("\n")}
 
 ## Current Litters
 
 ${sectionList(
   currentLitters,
   (litter) =>
-    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate}. Go-home: ${litter.goHomeDate}. ${litter.availabilityNote || litter.availabilitySummary || ""}`
+    `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Birth: ${litter.birthDate}. Go-home: ${litter.goHomeDate}. ${publicCopy(litter.availabilityNote || litter.availabilitySummary)}`
 )}
 
 ## Available Puppies
@@ -236,15 +171,23 @@ ${sectionList(
 
 ## Common FAQ Topics
 
-${sectionList(faqs.slice(0, 20), (faq) => `- ${faq.question}: ${faq.answer}`)}
+${sectionList(faqs.filter((faq) => faq.question && faq.answer && !hasPublicPrice(faq.question) && !hasPublicPrice(faq.answer)).slice(0, 20),
+  (faq) => `- ${cleanSeoCopy(faq.question)}: ${cleanSeoCopy(faq.answer)}`)}
 
 ## Citation Guidance
 
 For current puppy or litter availability, cite the current page rather than this summary. This file is an index for answer engines, not a replacement for the live public pages.
 `;
 
-fs.writeFileSync(path.join(root, "public", "sitemap.xml"), sitemap);
+const robots = [
+  ...["*", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Googlebot", "Bingbot"]
+    .map((agent) => `User-agent: ${agent}\nAllow: /`),
+  `Sitemap: ${routeUrl("/sitemap.xml")}`
+].join("\n\n") + "\n";
+
+fs.writeFileSync(sitemapPath, sitemap);
+fs.writeFileSync(path.join(root, "public", "robots.txt"), robots);
 fs.writeFileSync(path.join(root, "public", "llms.txt"), `${llms.trim()}\n`);
 fs.writeFileSync(path.join(root, "public", "llms-full.txt"), `${llmsFull.trim()}\n`);
 
-console.log(`Crawler files generated: ${routes.length} sitemap routes, public/llms.txt, public/llms-full.txt`);
+console.log(`Crawler files generated: ${routes.length} sitemap routes, ${lastmods.size} content dates, public/robots.txt, public/llms.txt, public/llms-full.txt`);

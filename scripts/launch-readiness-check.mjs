@@ -1,3 +1,4 @@
+import { getPageContent } from "./prerender-page-data.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -86,7 +87,6 @@ const localEnv = loadLocalEnv();
 const formWebhook = firstDefined(process.env.FORM_WEBHOOK_URL, localEnv.FORM_WEBHOOK_URL);
 const bridgeUrl = firstDefined(process.env.RED_RANCH_BRIDGE_URL, localEnv.RED_RANCH_BRIDGE_URL);
 const bridgeSecret = firstDefined(process.env.RED_RANCH_BRIDGE_SECRET, localEnv.RED_RANCH_BRIDGE_SECRET);
-const app = read("src/App.jsx");
 const formsApi = read("api/forms.js");
 const formsWebhookScript = read("scripts/google-apps-script.js");
 const formsWebhookTest = read("scripts/test-form-webhook.mjs");
@@ -176,39 +176,20 @@ if (!index.includes('property="og:image:alt"') || !index.includes('name="twitter
   warnings.push("index.html is missing static social image alt text fallbacks.");
 }
 
-if (!app.includes("SearchAction")) {
-  warnings.push("Structured data is missing WebSite SearchAction.");
+const schemaTypes = {
+  "/": ["WebSite", "Organization", "LocalBusiness"],
+  "/process/faq": ["FAQPage"],
+  "/parents": ["ItemList"]
+};
+for (const [route, types] of Object.entries(schemaTypes)) {
+  for (const type of types) {
+    if (!getPageContent(route).jsonLd["@graph"].some((node) => node["@type"] === type)) {
+      warnings.push(`${route} should publish ${type} schema.`);
+    }
+  }
 }
 
-if (!app.includes("FAQPage")) {
-  warnings.push("Structured data is missing FAQPage support for FAQ routes.");
-}
-
-if (!app.includes("ItemList")) {
-  warnings.push("Structured data is missing ItemList support for puppy, litter, and parent list pages.");
-}
-
-if (!app.includes("author:")) {
-  warnings.push("Structured data is missing WebPage author attribution.");
-}
-
-if (!app.includes("socialProfiles") || !app.includes("brand.googleReviews")) {
-  warnings.push("Structured data is missing social/review profile authority links.");
-}
-
-if (!app.includes("employee: teamProfiles.map(teamPersonSchema)")) {
-  warnings.push("Structured data is missing team/person authority entries.");
-}
-
-if (!app.includes('meta[property="og:locale"]')) {
-  warnings.push("Dynamic SEO is missing og:locale.");
-}
-
-if (!app.includes('meta[name="geo.region"]') || !app.includes('meta[name="geo.placename"]')) {
-  warnings.push("Dynamic SEO is missing local geo meta tags.");
-}
-
-if (!app.includes('meta[property="og:image:secure_url"]')) {
+if (!index.includes('property="og:image:secure_url"')) {
   warnings.push("Dynamic SEO is missing og:image:secure_url.");
 }
 

@@ -44,7 +44,7 @@ try {
       url, ids, headings,
       notFound: headings.some((heading) => /get you back on track/i.test(heading)),
       duplicateIds: ids.filter((id, index) => ids.indexOf(id) !== index),
-      missingImageAlt: [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]).filter((tag) => !/\salt=/.test(tag))
+      missingImageAlt: [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]).filter((tag) => !tag.match(/\salt="([^"]*)"/)?.[1].trim())
     });
     for (const match of html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>/g)) {
       const href = decode(match[1]);

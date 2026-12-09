@@ -14,7 +14,7 @@ export const guideArticles = [
     description: "Compare doodle ancestry, everyday care, coat needs and health-screening questions so you can choose an individual puppy with confidence.",
     intro: "The best place to start is your everyday life, not a favorite photo. Think about the time, space and care you can offer, then get to know the individual puppy and the parents behind the litter.",
     image: "/images/home/red-ranch-dogs-goldendoodle-home-card.jpg",
-    imageAlt: "A Goldendoodle puppy from Red Ranch Dogs",
+    imageAlt: "Red Goldendoodle puppy with a green bow",
     readTime: "5 min read",
     sections: [
       { id: "start-with-your-routine", title: "Start with your everyday routine", paragraphs: ["Who will be home during the day? Where will your puppy rest? How will you make room for toilet breaks, training, exercise and grooming? All three mixes need companionship and consistent care. A smaller puppy is not automatically a lower-maintenance puppy.", "Write down your non-negotiables, including any housing weight limit, travel plans and grooming budget. Then separate those needs from preferences such as color or a particular coat appearance."] },
@@ -40,7 +40,7 @@ export const guideArticles = [
     description: "Learn what to ask about micro and mini doodle size estimates, why adult weight can vary, and how to plan for your puppy’s healthy growth.",
     intro: "It is natural to picture the grown-up dog when you meet a tiny puppy. An adult-size estimate helps you plan, but it cannot tell you exactly what the scale will say a year or two from now.",
     image: "/images/home/red-ranch-dogs-cavapoo-home-card.jpg",
-    imageAlt: "A Cavapoo puppy from Red Ranch Dogs",
+    imageAlt: "Chestnut and white Cavapoo puppy resting indoors",
     readTime: "4 min read",
     sections: [
       { id: "ask-about-the-range", title: "Ask for the range behind the label", paragraphs: ["When you see words such as micro or mini, ask what they mean for that specific litter. Do not assume one breeder’s labels or weight ranges match another’s, or that the same label means the same thing across different mixes.", "Use the estimated adult-weight range on the relevant puppy or litter page as the starting point for a conversation. Those pages are where we keep current litter details. This guide does not create a new size category or replace a puppy’s individual estimate."], links: [{ label: "See current litter details", href: "/puppies/current-litters" }] },
@@ -60,7 +60,7 @@ export const guideArticles = [
     description: "Get ready for your puppy with a practical pickup checklist, home essentials, first-week routines, and safe socialization and training guidance.",
     intro: "You do not need every puppy product on the shelf. Start with a safe home, a clear care plan and a few well-chosen essentials, then give your puppy time to settle in.",
     image: "/images/home/red-ranch-dogs-bernedoodle-home-card.jpg",
-    imageAlt: "A Bernedoodle puppy from Red Ranch Dogs",
+    imageAlt: "Tricolor Bernedoodle puppy lying on blue fabric",
     readTime: "5 min read",
     sections: [
       { id: "before-pickup", title: "Before pickup day", checklist: true, items: ["Choose a veterinarian and arrange the initial visit. Confirm any timing requirements in your puppy agreement.", "Save the number and location of an emergency veterinary clinic.", "Confirm pickup or delivery details and plan a safe ride home.", "Ask for the current food, feeding routine and puppy-care instructions so the first days can stay familiar.", "Know which health, vaccination, deworming and microchip records you will receive.", "Puppy-proof cords, medicines, cleaners, small objects, unsafe plants and escape routes."], links: [{ label: "Review pickup & delivery", href: "/process/pickup-and-delivery" }, { label: "See what comes with your puppy", href: "/puppies/what-comes-with-your-puppy" }] },
@@ -286,7 +286,7 @@ export const guideArticles = [
     description: "Help your new puppy settle with short daytime crate practice, a predictable bedtime routine, and a simple way to tell when they need a break.",
     intro: "The first night can be loud, even with the sweetest puppy. Everything smells different and the house sounds different. Start with a simple routine, stay close enough to hear them, and build up from the little stretches that go well.",
     image: "/images/home/red-ranch-dogs-goldendoodle-home-card.jpg",
-    imageAlt: "A Goldendoodle puppy from Red Ranch Dogs",
+    imageAlt: "Red Goldendoodle puppy with a green bow",
     readTime: "4 min read",
     sections: [
       {
