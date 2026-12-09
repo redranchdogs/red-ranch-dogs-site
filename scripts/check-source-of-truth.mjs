@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { studCatalog, studDetails } from "../src/data/siteData.js";
 import { verifiedMerleResult } from "../src/embarkMerle.js";
 import { hasUnsupportedMerleClaim } from "./parent-merle-claims.mjs";
 
@@ -83,17 +82,17 @@ const vercel = readJson("vercel.json");
 const parents = readJson("src/data/parents.json").filter(isPublicRecord);
 
 for (const parent of parents) {
-  const legacyPath = `/${parent.slug}`;
-  const legacyStud = studDetails[legacyPath];
-  const catalogCopy = studCatalog.flatMap(({ dogs }) => dogs.filter((entry) => entry[4] === legacyPath));
-  const publicCopy = JSON.stringify([parent, legacyStud, catalogCopy]);
-
   if (parent.embarkMerle && !verifiedMerleResult(parent)) {
     blockers.push(`${parent.slug} has an invalid Embark M locus source field.`);
   }
-  if (hasUnsupportedMerleClaim(parent, publicCopy)) {
+  if (hasUnsupportedMerleClaim(parent, JSON.stringify(parent))) {
     blockers.push(`${parent.slug} makes a clear-of-merle claim without a sourced Embark N/N result.`);
   }
+}
+
+// Public templates and legacy stud copy must render absence claims from the sourced helper.
+for (const file of ["src/App.jsx", "src/data/siteData.js", "src/publicSeo.js", "scripts/generate-link-preview-pages.mjs"]) {
+  if (hasUnsupportedMerleClaim(null, read(file))) blockers.push(`${file} hard-codes a clear-of-merle claim.`);
 }
 
 

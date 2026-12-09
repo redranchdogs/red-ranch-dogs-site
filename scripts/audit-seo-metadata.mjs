@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { URL } from "node:url";
 import { chromium } from "playwright";
@@ -25,7 +26,7 @@ function sitemapRoutes() {
 }
 
 function startPreview() {
-  return spawn("npm", ["run", "preview", "--", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
+  return spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
     cwd: root,
     env: process.env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -35,7 +36,7 @@ function startPreview() {
 async function waitForPreview() {
   const started = Date.now();
 
-  while (Date.now() - started < 20000) {
+  while (Date.now() - started < 45000 && preview.exitCode === null) {
     try {
       const response = await fetch(baseUrl);
       if (response.ok) return;
@@ -46,7 +47,7 @@ async function waitForPreview() {
     await delay(500);
   }
 
-  throw new Error(`Vite preview did not start at ${baseUrl}`);
+  throw new Error(`Vite preview did not start at ${baseUrl}\n${previewOutput.trim()}`);
 }
 
 async function launchBrowser() {
@@ -57,9 +58,30 @@ async function launchBrowser() {
   }
 }
 
+async function auditServedRoutes() {
+  const report = execFileSync("python3", [
+    "scripts/check-served-html-seo.py",
+    "--sitemap-url", `${baseUrl}/sitemap.xml`
+  ], { encoding: "utf8" });
+  console.log(report.split("\n").find((line) => line.includes("sitemap pages checked.")));
+
+  const removed = await fetch(`${baseUrl}/puppies/missing-puppy-website-qa`);
+  assert.equal(removed.status, 404, "A removed puppy route must return HTTP 404");
+  const errorHtml = await removed.text();
+  assert.match(errorHtml, /<meta\s+name="robots"\s+content="noindex/i);
+  assert.doesNotMatch(errorHtml, /rel="canonical"/i);
+  const legacy = await fetch(`${baseUrl}/previous-litters?source=seo-check`, { redirect: "manual" });
+  assert.equal(legacy.status, 308, "The duplicate archive URL must redirect permanently");
+  assert.equal(legacy.headers.get("location"), "/puppies/previous-litters?source=seo-check");
+}
+
 async function auditRoute(page, route) {
-  const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 20000 });
+  const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
   const status = response?.status() || 0;
+  if (status === 200) {
+    await page.locator("#root .premium-header").waitFor({ timeout: 20000 });
+    await page.locator("#root h1").first().waitFor({ timeout: 20000 });
+  }
 
   const metadata = await page.evaluate(() => {
     const meta = (selector) => document.querySelector(selector)?.getAttribute("content")?.trim() || "";
@@ -145,6 +167,7 @@ let browser;
 
 try {
   await waitForPreview();
+  await auditServedRoutes();
   browser = await launchBrowser();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();

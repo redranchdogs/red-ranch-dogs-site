@@ -530,16 +530,11 @@ test("POST still emails when VERCEL is set but the platform waitUntil hook is ab
   assertLogsOmit(["Still deliver this"]);
 });
 
-test("vercel.json does not let the SPA rewrite swallow /api/*", () => {
+test("Vercel preserves API routing with static public pages", () => {
   const vercelPath = fileURLToPath(new globalThis.URL("../vercel.json", import.meta.url));
   const config = JSON.parse(fs.readFileSync(vercelPath, "utf8"));
-  const sources = config.rewrites.map((rewrite) => rewrite.source);
-  const apiIndex = sources.indexOf("/api/(.*)");
-  const spaIndex = sources.indexOf("/(.*)");
+  const apiRoute = config.rewrites.find((rewrite) => rewrite.source === "/api/(.*)");
 
-  assert.notEqual(apiIndex, -1);
-  assert.notEqual(spaIndex, -1);
-  assert.ok(apiIndex < spaIndex);
-  assert.equal(config.rewrites[apiIndex].destination, "/api/$1");
-  assert.equal(config.rewrites[spaIndex].destination, "/index.html");
+  assert.equal(apiRoute?.destination, "/api/$1");
+  assert.ok(config.rewrites.every(({ destination }) => !["/index", "/index.html"].includes(destination)));
 });
