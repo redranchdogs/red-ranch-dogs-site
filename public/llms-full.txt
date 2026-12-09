@@ -41,7 +41,6 @@ Red Ranch Dogs is a family-run doodle puppy program in Salado, Texas. The public
 - https://www.redranchdogs.com/contact
 - https://www.redranchdogs.com/privacy
 - https://www.redranchdogs.com/apply
-- https://www.redranchdogs.com/previous-litters
 - https://www.redranchdogs.com/previous-litters-goldendoodles
 - https://www.redranchdogs.com/previous-litters-bernedoodles
 - https://www.redranchdogs.com/previous-litters-cavapoos
@@ -233,18 +232,11 @@ Red Ranch Dogs is a family-run doodle puppy program in Salado, Texas. The public
 ## Current Litters
 
 - Birdie + Waylon: https://www.redranchdogs.com/litters/birdie-waylon-final-2026. Status: Current Litter. Breed: Goldendoodle. Birth: October 21, 2026. Go-home: December 12-14, 2026. Puppies are available. Explore their profiles below or contact us for details.
-- Daisy + Waylon: https://www.redranchdogs.com/litters/daisy-waylon-october-2026. Status: Current Litter. Breed: Goldendoodle. Birth: October 24, 2026. Go-home: December 17-19, 2026. Puppies are available. Explore their profiles below or contact us for details.
 - Whitley + Waylon: https://www.redranchdogs.com/litters/whitley-waylon-november-2026. Status: Current Litter. Breed: Multigen Mini Goldendoodle. Birth: November 8, 2026. Go-home: Estimated December 30, 2026 - January 1, 2027. Puppies are available. Explore their profiles below or contact us for details.
 
 ## Available Puppies
 
 - Laurie: https://www.redranchdogs.com/puppies/birdie-laurie. Male Goldendoodle. Litter: Birdie + Waylon. Go-home: December 12-14, 2026.
-- Meg: https://www.redranchdogs.com/puppies/birdie-meg. Female Goldendoodle. Litter: Birdie + Waylon. Go-home: December 12-14, 2026.
-- Amy: https://www.redranchdogs.com/puppies/birdie-amy. Female Goldendoodle. Litter: Birdie + Waylon. Go-home: December 12-14, 2026.
-- Marmee: https://www.redranchdogs.com/puppies/birdie-marmee. Female Goldendoodle. Litter: Birdie + Waylon. Go-home: December 12-14, 2026.
-- Martha May: https://www.redranchdogs.com/puppies/daisy-martha-may. Female Goldendoodle. Litter: Daisy + Waylon. Go-home: December 17-19, 2026.
-- Grinch: https://www.redranchdogs.com/puppies/daisy-grinch. Male Goldendoodle. Litter: Daisy + Waylon. Go-home: December 17-19, 2026.
-- Betty Lou: https://www.redranchdogs.com/puppies/daisy-betty-lou. Female Goldendoodle. Litter: Daisy + Waylon. Go-home: December 17-19, 2026.
 - Ellis: https://www.redranchdogs.com/puppies/whitley-ellis. Female Multigen Mini Goldendoodle. Litter: Whitley + Waylon. Go-home: Estimated December 30, 2026 - January 1, 2027.
 - Sutton: https://www.redranchdogs.com/puppies/whitley-sutton. Female Multigen Mini Goldendoodle. Litter: Whitley + Waylon. Go-home: Estimated December 30, 2026 - January 1, 2027.
 - Mercer: https://www.redranchdogs.com/puppies/whitley-mercer. Male Multigen Mini Goldendoodle. Litter: Whitley + Waylon. Go-home: Estimated December 30, 2026 - January 1, 2027.
@@ -299,7 +291,6 @@ Red Ranch Dogs is a family-run doodle puppy program in Salado, Texas. The public
 ## Common FAQ Topics
 
 - How do I reserve a puppy?: Start with the application. We will follow up about breed fit, timing, current availability, and the right breed-specific waitlist.
-- How does the waitlist work?: A $500 non-refundable deposit secures your spot on the breed-specific waitlist you choose and applies toward your final puppy price. Families are contacted in order of deposit placed.
 - What does pick or pass mean?: When a litter is announced, families can choose to move forward with that litter or pass and remain on their breed waitlist for a future opportunity.
 - How do puppy picks happen?: Puppy picks are handled with photos, videos, personality notes, and video calls so families can choose confidently while protecting young puppies before vaccinations.
 - When is final payment due?: Final payment timing is confirmed before go-home. The current process is designed so families know what is due before pickup.
