@@ -26,6 +26,12 @@ const maxWeek5PortraitBatchBytes = 9 * 1024 * 1024;
 const week3PortraitPrefix = "/images/puppies/2026-12-02-week-3/";
 const maxWeek3PortraitBytes = 250 * 1024;
 const maxWeek3PortraitBatchBytes = 8 * 1024 * 1024;
+// December 8 Whitley Week 4 and Laurie Week 7 portraits are a fixed 7.2 MB set
+// (32 files, each under 240 KB). Keeping them out of the 98 MB archive cap
+// preserves that cap without recompressing the files.
+const dec8PortraitPrefix = "/images/puppies/2026-12-08-week-";
+const maxDec8PortraitBytes = 250 * 1024;
+const maxDec8PortraitBatchBytes = 8 * 1024 * 1024;
 const warningImageBytes = 250 * 1024;
 const referencedImages = new Set();
 
@@ -119,6 +125,7 @@ let daisyWeek3Bytes = 0;
 let nov25PortraitBytes = 0;
 let week5PortraitBytes = 0;
 let week3PortraitBytes = 0;
+let dec8PortraitBytes = 0;
 
 for (const imagePath of [...referencedImages].sort()) {
   const localPath = path.join(publicRoot, imagePath.replace(/^\//, ""));
@@ -133,21 +140,25 @@ for (const imagePath of [...referencedImages].sort()) {
   const isNov25Portrait = imagePath.startsWith(nov25PortraitPrefix);
   const isWeek5Portrait = imagePath.startsWith(week5PortraitPrefix);
   const isWeek3Portrait = imagePath.startsWith(week3PortraitPrefix);
-  if (isWeek3Portrait) week3PortraitBytes += bytes;
+  const isDec8Portrait = imagePath.startsWith(dec8PortraitPrefix);
+  if (isDec8Portrait) dec8PortraitBytes += bytes;
+  else if (isWeek3Portrait) week3PortraitBytes += bytes;
   else if (isWeek5Portrait) week5PortraitBytes += bytes;
   else if (isNov25Portrait) nov25PortraitBytes += bytes;
   else if (isDaisyWeek3Photo) daisyWeek3Bytes += bytes;
   else if (isOptionCPhoto) optionCBytes += bytes;
   else totalBytes += bytes;
-  const perFileLimit = isWeek3Portrait
-    ? maxWeek3PortraitBytes
-    : isWeek5Portrait
-      ? maxWeek5PortraitBytes
-      : isNov25Portrait
-        ? maxNov25PortraitBytes
-        : isOptionCPhoto
-          ? maxOptionCPhotoBytes
-          : maxReferencedImageBytes;
+  const perFileLimit = isDec8Portrait
+    ? maxDec8PortraitBytes
+    : isWeek3Portrait
+      ? maxWeek3PortraitBytes
+      : isWeek5Portrait
+        ? maxWeek5PortraitBytes
+        : isNov25Portrait
+          ? maxNov25PortraitBytes
+          : isOptionCPhoto
+            ? maxOptionCPhotoBytes
+            : maxReferencedImageBytes;
   if (bytes > perFileLimit) {
     tooLarge.push(`${imagePath} (${formatBytes(bytes)})`);
   } else if (bytes > warningImageBytes) {
@@ -200,4 +211,9 @@ if (week3PortraitBytes > maxWeek3PortraitBatchBytes) {
   process.exit(1);
 }
 
-console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes + week5PortraitBytes + week3PortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, ${formatBytes(nov25PortraitBytes)} in the November 25 portraits, ${formatBytes(week5PortraitBytes)} in the December 2 Week 5 portraits, and ${formatBytes(week3PortraitBytes)} in the December 2 Week 3 portraits.`);
+if (dec8PortraitBytes > maxDec8PortraitBatchBytes) {
+  console.error(`December 8 portraits total ${formatBytes(dec8PortraitBytes)}, over the ${formatBytes(maxDec8PortraitBatchBytes)} limit.`);
+  process.exit(1);
+}
+
+console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes + week5PortraitBytes + week3PortraitBytes + dec8PortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, ${formatBytes(nov25PortraitBytes)} in the November 25 portraits, ${formatBytes(week5PortraitBytes)} in the December 2 Week 5 portraits, ${formatBytes(week3PortraitBytes)} in the December 2 Week 3 portraits, and ${formatBytes(dec8PortraitBytes)} in the December 8 portraits.`);
