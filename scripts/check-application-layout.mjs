@@ -13,6 +13,8 @@ const puppies = JSON.parse(fs.readFileSync("src/data/puppies.json", "utf8"));
 const puppy = puppies.find((item) => item.slug === "twain");
 assert.equal(puppy.status, "Reserved", "The real Twain record must remain reserved.");
 const fixture = { ...puppy, slug: "layout-fixture", name: "Layout Fixture", status: "Available" };
+const litter = JSON.parse(fs.readFileSync("src/data/litters.json", "utf8")).find((item) => item.slug === puppy.litterSlug);
+const fixtureLitter = { ...litter, status: "Current Litter" };
 let browser;
 
 try {
@@ -45,7 +47,11 @@ try {
     await page.route("**/src/data/puppies.json*", (route) => route.fulfill({
       status: 200,
       contentType: "application/javascript",
-      body: `export default ${JSON.stringify([...puppies, fixture])};`
+      body: `export default ${JSON.stringify([fixture])};`
+    }));
+    await page.route("**/src/data/litters.json*", (route) => route.fulfill({
+      contentType: "application/javascript",
+      body: `export default ${JSON.stringify([fixtureLitter])};`
     }));
     for (const query of ["interest=layout-fixture", `litter=${puppy.litterSlug}`, "breed=goldendoodle-puppies"]) {
       await page.goto(`${base}/apply?${query}`);
