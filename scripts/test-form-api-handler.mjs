@@ -497,6 +497,55 @@ for (const payload of validPayloads) {
     }
   }
 }
+
+const attribution = {
+  firstTouch: {
+    utm_source: "facebook", utm_medium: "paid_social", utm_campaign: "fictional-campaign",
+    utm_content: "fictional-image", utm_term: "fictional-term", fbclid: "fixture-fb",
+    referrer: "https://lm.facebook.com/link", landing_page: "https://www.redranchdogs.com/",
+    captured_at: "2026-12-01T12:00:00.000Z"
+  },
+  lastTouch: {
+    ttclid: "fixture-tt", referrer: "https://www.tiktok.com/", landing_page: "https://www.redranchdogs.com/stud-services",
+    captured_at: "2026-12-02T12:00:00.000Z"
+  }
+};
+const attributionRequests = [];
+globalThis.fetch = async (url, options = {}) => {
+  attributionRequests.push({
+    body: options.body || "",
+    headers: options.headers || {},
+    url: String(url)
+  });
+  if (String(url) === crmWebsiteEventUrl) return applicationReceipt(options.body);
+  return { ok: true, status: 200 };
+};
+for (const payload of validPayloads) {
+  const submissionId = `source-fixture-${payload.formType}`;
+  const result = await post({
+    ...payload,
+    submissionId,
+    fbclid: "legacy-fb", ttclid: "legacy-tt",
+    firstFbclid: "legacy-first-fb", firstTtclid: "legacy-first-tt", firstCapturedAt: "2026-12-01T12:00:00.000Z",
+    lastFbclid: "legacy-last-fb", lastTtclid: "legacy-last-tt", lastCapturedAt: "2026-12-02T12:00:00.000Z",
+    attribution: {
+      ...attribution,
+      firstTouch: { ...attribution.firstTouch, untrusted: "field excluded", referrer: `${attribution.firstTouch.referrer}?query=excluded#section` }
+    }
+  });
+  assert(result.statusCode === 200, `${payload.formType} should retain its existing success contract`);
+  const routeRequests = attributionRequests.filter((request) => request.url === crmWebsiteEventUrl)
+    .map((request) => JSON.parse(request.body)).filter((event) => event.eventId === submissionId);
+  assert(routeRequests.length === 1, `${payload.formType} should deliver one signed source payload`);
+  const [event] = routeRequests;
+  assert(JSON.stringify(event.attribution) === JSON.stringify(attribution), "nested touch payload should preserve known fields only");
+  assert(event.fbclid === "legacy-fb" && event.ttclid === "legacy-tt", "top-level social click IDs should survive");
+  assert(event.firstFbclid === "legacy-first-fb" && event.firstTtclid === "legacy-first-tt", "legacy first touch should survive");
+  assert(event.lastFbclid === "legacy-last-fb" && event.lastTtclid === "legacy-last-tt", "legacy last touch should survive");
+  assert(event.firstCapturedAt === attribution.firstTouch.captured_at && event.lastCapturedAt === attribution.lastTouch.captured_at,
+    "legacy capture timestamps should survive");
+}
+assert(!Object.hasOwn(directApplicationPayload, "attribution"), "old payloads without nested attribution must still be delivered");
 delete process.env.WEBSITE_CRM_EXTENDED_INTAKE_ENABLED;
 
 const transientCrmRequests = [];
@@ -585,6 +634,40 @@ assert(
   failedCrmNotificationRequests.filter((url) => url === "https://api.resend.com/emails").length === 1,
   "persistent CRM failure must not duplicate the existing notification path"
 );
+delete process.env.RESEND_API_KEY;
+globalThis.fetch = async (url, options) => {
+  assert(String(url) === crmWebsiteEventUrl, "CRM-only case must have no external fallback");
+  return applicationReceipt(options.body);
+};
+const crmOnlyContact = await post({ ...validPayloads[0], submissionId: "fictional-crm-only", attribution });
+assert(crmOnlyContact.statusCode >= 400, "a CRM receipt alone must not confirm public delivery");
+const crmOnlyApplication = await post({
+  ...basePayload,
+  submissionId: "fictional-crm-only-application",
+  formType: "application",
+  formTitle: "Application details",
+  preferredBreed: "Goldendoodle",
+  processAgreement: "Understands process, pricing, deposit policy, and spay/neuter agreement",
+  signature: "Codex Form Test",
+  attribution
+});
+assert(crmOnlyApplication.statusCode === 503, "a linked CRM receipt without email or Sheets must not confirm an application");
+globalThis.fetch = async () => ({
+  ok: true, status: 201, json: async () => ({
+    ok: true, result: { status: "imported", eventId: "wrong-event", submissionId: "wrong-event", familyId: "fixture-family", leadId: "fixture-lead" }
+  })
+});
+const unconfirmedCrmApplication = await post({
+  ...basePayload,
+  submissionId: "fictional-wrong-receipt",
+  formType: "application",
+  formTitle: "Application details",
+  preferredBreed: "Goldendoodle",
+  processAgreement: "Understands process, pricing, deposit policy, and spay/neuter agreement",
+  signature: "Codex Form Test",
+  attribution
+});
+assert(unconfirmedCrmApplication.statusCode === 503, "an HTTP success with a mismatched receipt must not confirm an application");
 delete process.env.CRM_INTAKE_URL;
 delete process.env.CRM_INTAKE_PRIVATE_KEY;
 delete process.env.RESEND_API_KEY;

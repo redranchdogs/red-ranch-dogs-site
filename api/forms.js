@@ -1,4 +1,5 @@
 import { createPrivateKey, sign } from "node:crypto";
+import { sanitizeLeadTouch } from "../src/lead-source.mjs";
 
 const allowedForms = new Set(["application", "contact", "guardian", "newsletter", "stud", "waitlist"]);
 const defaultFormSheetId = "1872yXbOwwtio73bK5wlZJKEaBez4czsGuU0bcYaxriE";
@@ -769,6 +770,8 @@ export default async function handler(request, response) {
     utmContent: clean(body.utmContent),
     utmTerm: clean(body.utmTerm),
     gclid: clean(body.gclid),
+    fbclid: clean(body.fbclid),
+    ttclid: clean(body.ttclid),
     gbraid: clean(body.gbraid),
     wbraid: clean(body.wbraid),
     firstLandingPage: clean(body.firstLandingPage),
@@ -779,6 +782,9 @@ export default async function handler(request, response) {
     firstUtmContent: clean(body.firstUtmContent),
     firstUtmTerm: clean(body.firstUtmTerm),
     firstGclid: clean(body.firstGclid),
+    firstFbclid: clean(body.firstFbclid),
+    firstTtclid: clean(body.firstTtclid),
+    firstCapturedAt: clean(body.firstCapturedAt),
     firstGbraid: clean(body.firstGbraid),
     firstWbraid: clean(body.firstWbraid),
     lastLandingPage: clean(body.lastLandingPage),
@@ -789,6 +795,9 @@ export default async function handler(request, response) {
     lastUtmContent: clean(body.lastUtmContent),
     lastUtmTerm: clean(body.lastUtmTerm),
     lastGclid: clean(body.lastGclid),
+    lastFbclid: clean(body.lastFbclid),
+    lastTtclid: clean(body.lastTtclid),
+    lastCapturedAt: clean(body.lastCapturedAt),
     lastGbraid: clean(body.lastGbraid),
     lastWbraid: clean(body.lastWbraid),
     userAgent: clean(body.userAgent),
@@ -834,6 +843,10 @@ export default async function handler(request, response) {
     signature: clean(body.signature),
     message: clean(body.message)
   };
+
+  const firstTouch = sanitizeLeadTouch(body.attribution?.firstTouch);
+  const lastTouch = sanitizeLeadTouch(body.attribution?.lastTouch);
+  if (firstTouch || lastTouch) payload.attribution = { firstTouch, lastTouch };
 
   const validationMessage = validatePayload(payload);
   if (validationMessage) {
