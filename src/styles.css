@@ -258,7 +258,7 @@ body.menu-locked {
 .mobile-submenu a {
   display: block;
   flex: 0 0 auto;
-  min-height: 44px;
+  min-height: 48px;
   padding: 10px 0 10px 18px;
   color: var(--premium-muted);
   font-weight: 700;
@@ -2931,7 +2931,7 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 8px 0;
   color: var(--brand-red);
   font-size: 0.88rem;
@@ -5467,7 +5467,7 @@ summary {
   }
 
   .litter-card-actions .button.small {
-    min-height: 44px;
+    min-height: 48px;
     padding-inline: 6px;
     font-size: 0.72rem;
   }
@@ -8297,7 +8297,7 @@ summary {
   }
 
   .litter-summary-panel .button {
-    min-height: 44px;
+    min-height: 48px;
     padding-inline: 8px;
     font-size: 0.76rem;
   }
@@ -9609,7 +9609,7 @@ summary {
   gap: 8px;
   justify-content: center;
   width: min(100%, 480px);
-  min-height: 44px;
+  min-height: 48px;
   margin-top: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--premium-line);
@@ -9776,7 +9776,7 @@ summary {
   font-weight: 900;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
-  min-height: 44px;
+  min-height: 48px;
 }
 
 .available-empty-path-action {
@@ -10129,7 +10129,7 @@ summary {
 }
 
 .filter-pill {
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 14px;
   color: var(--ink);
   background: var(--paper);
@@ -10236,7 +10236,7 @@ summary {
 }
 
 .guardian-opportunity-card .button {
-  min-height: 44px;
+  min-height: 48px;
 }
 
 @media (max-width: 640px) {
@@ -10364,7 +10364,7 @@ summary {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px 8px;
   align-content: center;
-  min-height: 44px;
+  min-height: 48px;
   padding: 8px 12px;
   border: 1px solid var(--premium-line);
   border-radius: 8px;
@@ -13879,7 +13879,7 @@ summary {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 48px;
   color: var(--brand-red-dark);
   font-size: 0.95rem;
   font-weight: 500;

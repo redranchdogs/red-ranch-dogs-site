@@ -6,6 +6,7 @@ assert.equal(upcomingBirthTime({ birthDate: "Estimated October 11-16, 2026" }), 
 assert.equal(upcomingBirthTime({ expectedTiming: "Due any day; estimated October 11–16, 2026" }), Date.UTC(2026, 9, 11));
 assert.equal(upcomingBirthTime({ birthDate: "Expected early October 2026" }), Date.UTC(2026, 9, 1));
 assert.equal(upcomingBirthTime({ birthDate: "2026-10-20" }), Date.UTC(2026, 9, 20));
+assert.equal(upcomingBirthTime({ birthDate: "Estimated December 30, 2026 - January 1, 2027" }), Date.UTC(2026, 11, 30));
 assert.equal(upcomingBirthTime({ birthDate: "2026-13-01" }), Infinity);
 assert.equal(upcomingBirthTime({ birthDate: "April 31, 2026" }), Infinity);
 assert.equal(upcomingBirthTime({ birthDate: "Date to be confirmed", goHomeDate: "January 1, 2026" }), Infinity);

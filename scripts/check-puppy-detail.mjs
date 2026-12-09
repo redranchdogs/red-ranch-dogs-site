@@ -117,7 +117,10 @@ try {
       if (isReserved) assert.doesNotMatch(text, /(?:^|\n)available\./i, `${puppy.slug}: reserved profile must not advertise the puppy as available`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `${puppy.slug}: page overflow ${width}`);
       assert.equal(await card.locator("h1,.puppy-profile-price,dd,.litter-puppy-status,.puppy-profile-primary").evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth + 1)), true, `${puppy.slug}: clipped text ${width}`);
-      for (const link of await card.locator("a").all()) assert((await link.boundingBox()).height >= 44, "44px action targets");
+      for (const link of await card.locator("a").all()) {
+        const { width: targetWidth, height } = await link.boundingBox();
+        assert(targetWidth >= 48 && height >= 48, "48px profile action targets");
+      }
       if (screenshotDir && [390, 1440].includes(width) && ["penn", "sherlock"].includes(puppy.slug)) await card.screenshot({ path: `${screenshotDir}/${puppy.slug}-${width}.png` });
       checked += 1;
     }
@@ -170,6 +173,22 @@ try {
   await page.keyboard.press("Control+End");
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
   await assertStickyUnreachable(page, "Footer");
+  if (server) {
+    const archiveFixture = litters.map((litter) => litter.slug === selectedPuppy.litterSlug
+      ? { ...litter, status: "Previous Litter", featuredAvailable: true } : litter);
+    await page.route(`${base}/src/data/litters.json*`, (route) => route.fulfill({
+      contentType: "application/javascript",
+      body: `export default ${JSON.stringify(archiveFixture)};`
+    }));
+    await page.goto(`${base}/puppies/${selectedPuppy.slug}`);
+    await card.waitFor();
+    assert.equal(await card.locator(".litter-puppy-status").textContent(), "Past litter");
+    assert.equal(await card.locator(".puppy-profile-price").count(), 0);
+    assert.equal(await card.locator(".puppy-profile-primary").getAttribute("href"), "/apply");
+    await page.goto(`${base}/apply?interest=${encodeURIComponent(selectedPuppy.slug)}`);
+    await page.locator("main h1").waitFor();
+    assert.equal(await page.locator(".application-reserve-hero").count(), 0, "A past puppy cannot prefill an application");
+  }
   assert.deepEqual(errors, []);
   assert(fs.readFileSync(dataFile).equals(before), "Test never modifies puppy source data");
   console.log(`Puppy detail QA passed: ${checked} route/viewport checks, ${puppies.length} public profiles, ${sampled.length} representative profiles at 320–1440px, full-frame real photos, preserved statuses/details/links, reserved family help, keyboard navigation and hidden sticky controls verified. No form submissions.`);

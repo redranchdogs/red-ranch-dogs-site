@@ -11,8 +11,8 @@ import { doodleGenerationFaqs } from "./data/publicFaqs.js";
 import { brand, pickupAreaSummary } from "./data/brand.js";
 import { hasActiveGallery } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
-import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
-import { listsAvailablePuppies, litterAvailabilityLabel, litterCardAvailability, litterCardPhoto, litterCardPrice, litterDetailStatus } from "./litterCardAvailability.js";
+import { compareUpcomingLitters, upcomingBirthTime } from "./upcomingLitterOrder.js";
+import { isCurrentPublicLitter as isCurrentLitter, isPlannedPublicLitter as isPlannedLitter, isPreviousPublicLitter as isPreviousLitter, isUpcomingPublicLitter, listsAvailablePuppies, litterAvailabilityLabel, litterCardAvailability, litterCardPhoto, litterCardPrice, litterDetailStatus, publicPuppyStatus } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
 import { availableListingSummary } from "./availableListingSummary.js";
 import { claimFormStart, resetFormStarts } from "./formStart.js";
@@ -2574,8 +2574,15 @@ function publicRecords(records = []) {
   return records.filter((record) => !["hidden", "private"].includes(normalizedStatus(record?.visibility || "public")));
 }
 
-const publicPuppyProfiles = resolveImageReferences(publicRecords(puppyProfiles));
 const publicLitterProfiles = resolveImageReferences(publicRecords(litterProfiles));
+const litterProfileBySlug = new Map(publicLitterProfiles.map((litter) => [litter.slug, litter]));
+const publicPuppyProfiles = resolveImageReferences(publicRecords(puppyProfiles)).map((puppy) => {
+  const route = publicPuppyLitterHref(puppy, publicLitterProfiles, previousLitterDetails);
+  const litter = route.startsWith("/litters/") ? litterProfileBySlug.get(route.slice("/litters/".length)) : undefined;
+  const status = publicPuppyStatus(puppy, litter, Object.hasOwn(previousLitterDetails, route) ? route : "");
+  const suppressOffer = status !== puppy.status || normalizedStatus(status) === "deceased";
+  return suppressOffer ? { ...puppy, status, price: undefined, availabilityNote: undefined } : puppy;
+});
 const publicParentProfiles = publicRecords(parentProfiles);
 const publicSeo = createPublicSeo({
   puppies: publicPuppyProfiles,
@@ -2588,32 +2595,11 @@ const publicSeo = createPublicSeo({
   generationFaqs: doodleGenerationFaqs
 });
 const puppyData = publicPuppyProfiles;
-const litterProfileBySlug = new Map(publicLitterProfiles.map((litter) => [litter.slug, litter]));
-const isCurrentLitter = (litter) => normalizedStatus(litter?.status).includes("current");
-const isPreviousLitter = (litter) => normalizedStatus(litter?.status).includes("previous");
-const isPlannedLitter = (litter) => {
-  const status = normalizedStatus(litter?.status);
-  return status.includes("planned") || status.includes("upcoming");
-};
 
 function sortableLitterDate(value = "") {
-  const text = String(value).trim();
-  const rangeMatch = text.match(/^([A-Za-z]+)\s+(\d{1,2})(?:-\d{1,2})?,\s*(\d{4})$/);
-  const monthMatch = text.match(/^([A-Za-z]+)\s+(\d{4})$/);
-  const monthInTextMatch = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/i);
-  const seasonMatch = text.match(/\b(early summer|late summer|spring|summer|fall|autumn|winter)\s+(\d{4})\b/i);
-
-  if (rangeMatch) {
-    return Date.parse(`${rangeMatch[1]} ${rangeMatch[2]}, ${rangeMatch[3]}`);
-  }
-
-  if (monthMatch) {
-    return Date.parse(`${monthMatch[1]} 1, ${monthMatch[2]}`);
-  }
-
-  if (monthInTextMatch) {
-    return Date.parse(`${monthInTextMatch[1]} 1, ${monthInTextMatch[2]}`);
-  }
+  const date = upcomingBirthTime({ birthDate: value });
+  if (Number.isFinite(date)) return date;
+  const seasonMatch = String(value).match(/\b(early summer|late summer|spring|summer|fall|autumn|winter)\s+(\d{4})\b/i);
 
   if (seasonMatch) {
     const seasonStartMonth = {
@@ -2625,18 +2611,16 @@ function sortableLitterDate(value = "") {
       fall: "September",
       autumn: "September"
     };
-    return Date.parse(`${seasonStartMonth[seasonMatch[1].toLowerCase()]} 1, ${seasonMatch[2]}`);
+    return upcomingBirthTime({ birthDate: `${seasonStartMonth[seasonMatch[1].toLowerCase()]} ${seasonMatch[2]}` });
   }
-
-  const parsed = Date.parse(text);
-  return Number.isNaN(parsed) ? Number.POSITIVE_INFINITY : parsed;
+  return Number.POSITIVE_INFINITY;
 }
 
 const currentLitterProfiles = publicLitterProfiles
   .filter(isCurrentLitter)
   .sort((first, second) => sortableLitterDate(first.goHomeDate || first.goHome) - sortableLitterDate(second.goHomeDate || second.goHome));
 const plannedLitterProfiles = publicLitterProfiles
-  .filter(isPlannedLitter)
+  .filter((litter) => isUpcomingPublicLitter(litter, publicParentProfiles))
   .sort(compareUpcomingLitters);
 const plannedLitterBreedGroups = [
   {
@@ -3284,6 +3268,7 @@ function LitterThemeCard({ theme }) {
 
 function LitterPage({ litter }) {
   const isArchived = isPreviousLitter(litter);
+  const timingUnconfirmed = isPlannedLitter(litter) && !isUpcomingPublicLitter(litter, publicParentProfiles);
   const isBeatrixOffer = !isArchived && litter.slug === "beatrix-enzo-planned-2026";
   const puppies = puppyData.filter((puppy) => puppy.litterSlug === litter.slug);
   const { mama, stud, gallery, fallback: fallbackLitterImage, hasParentPairing } = litterPairingMedia(litter, parentProfiles);
@@ -3309,13 +3294,13 @@ function LitterPage({ litter }) {
   const isLongLitterName = litter.name.length > 18;
   const isLitterWaitlistFull = /waitlist is full/i.test(litter.availabilityNote || "");
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
-  const litterStatusLabel = litterDetailStatus(litter, puppies);
+  const litterStatusLabel = timingUnconfirmed ? "Timing not confirmed" : litterDetailStatus(litter, puppies);
   const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
   const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
   const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
   const goHomeLabel = goHomeIsEstimated ? "Estimated Go-Home" : "Go-Home";
-  const displayBirthDate = (litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
-  const displayGoHomeDate = (litter.goHomeDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
+  const displayBirthDate = timingUnconfirmed ? "Timing to be announced" : (litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
+  const displayGoHomeDate = timingUnconfirmed ? "Timing to be announced" : (litter.goHomeDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
   const displaySize = (litter.expectedSize || "Size estimate to be announced")
     .replace(/\s+full[- ]grown$/i, "")
     .replace(/^(?:around|approximately|approx\.?)\s+/i, "~");
@@ -3328,7 +3313,10 @@ function LitterPage({ litter }) {
   const aboutPreview = isArchived ? `Pairing details for ${litter.name}.` : litter.litterNumber
     ? `${litter.litterNumber} of ${litter.mama} and ${litter.stud}.`
     : (litter.aboutTitle === litter.theme && litter.theme ? "" : litter.aboutTitle || litter.availabilitySummary) || `Pairing details for ${litter.name}.`;
-  const litterCta = isArchived
+  const litterApplyHref = isArchived || timingUnconfirmed ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`;
+  const litterCta = timingUnconfirmed
+    ? { copy: "Explore other upcoming litters or apply for a future pairing.", primaryLabel: "Apply for a Future Litter" }
+    : isArchived
     ? { copy: "This is a previous litter. Explore upcoming litters or apply for a future pairing.", primaryLabel: "Apply for a Future Litter" }
     : availablePuppies.length
     ? {
@@ -3395,7 +3383,7 @@ function LitterPage({ litter }) {
       };
   const primaryAction = (
     <section className="content-section litter-primary-cta-section">
-      <Link href={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`} className="button primary">{litterCta.primaryLabel}</Link>
+      <Link href={litterApplyHref} className="button primary">{litterCta.primaryLabel}</Link>
       <p>{litterCta.copy}</p>
       {isArchived && <Link href="/puppies/available" className="button secondary">View Available Puppies</Link>}
       <Link href="/contact" className="litter-question-link">Ask a question</Link>
@@ -3417,7 +3405,7 @@ function LitterPage({ litter }) {
       </section>
       <section className="litter-detail-overview">
         <dl className="litter-primary-facts">
-          {!isArchived && <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Price</dt><dd>{litter.priceRange}</dd></div>}
+          {!isArchived && !timingUnconfirmed && <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Price</dt><dd>{litter.priceRange}</dd></div>}
           <div className="litter-primary-fact litter-primary-fact-emphasis"><dt>Expected Adult Size</dt><dd>{displaySize}</dd></div>
           <div className="litter-primary-fact"><dt>{birthLabel}</dt><dd>{displayBirthDate}</dd></div>
           {!isArchived && <div className="litter-primary-fact"><dt>{goHomeLabel}</dt><dd>{displayGoHomeDate}</dd></div>}
@@ -3557,8 +3545,8 @@ function LitterPage({ litter }) {
       )}
       {!isPlannedLitter(litter) && primaryAction}
       <StickyMobileCta
-        primaryHref={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`}
-        primaryLabel="Apply for a Puppy"
+        primaryHref={litterApplyHref}
+        primaryLabel={timingUnconfirmed ? litterCta.primaryLabel : "Apply for a Puppy"}
         secondaryHref={isArchived || availablePuppies.length ? "/puppies/available" : brand.sms}
         secondaryLabel={isArchived || availablePuppies.length ? "Available Puppies" : "Text Us"}
       />
@@ -4697,7 +4685,12 @@ function previousLitterCards(archive) {
   const activeArchives = publicLitterProfiles
     .filter((litter) => isPreviousLitter(litter) && litter.archivePuppyProfiles &&
       litter.breedSlug === `${idSafe(group).replace(/s$/, "")}-puppies`)
-    .sort((first, second) => sortableLitterDate(second.birthDate) - sortableLitterDate(first.birthDate))
+    .sort((first, second) => {
+      const a = sortableLitterDate(first.birthDate);
+      const b = sortableLitterDate(second.birthDate);
+      if (a === b) return 0;
+      return Number.isFinite(a) && Number.isFinite(b) ? b - a : a - b;
+    })
     .map((litter) => {
       const puppies = puppiesForLitter(litter);
       return {
@@ -5505,7 +5498,9 @@ function applicationLitterFromUrl() {
   const litterSlug = applicationQueryValue("litter");
   if (!litterSlug) return null;
 
-  return publicLitterProfiles.find((item) => item.slug === litterSlug) || null;
+  const litter = litterProfileBySlug.get(litterSlug);
+  if (isPlannedLitter(litter) && !isUpcomingPublicLitter(litter, publicParentProfiles)) return null;
+  return litter || null;
 }
 
 function applicationInterestContext() {
@@ -7556,7 +7551,8 @@ export default function App() {
   useEffect(() => {
     const destination = clientRedirects[path];
     if (!destination) return;
-    window.history.replaceState({}, "", destination);
+    const { search, hash } = window.location;
+    window.history.replaceState(window.history.state, "", `${destination}${search}${hash}`);
     setPath(pathNow());
   }, [path]);
 
