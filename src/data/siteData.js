@@ -648,6 +648,7 @@ export const studCatalog = [
     breed: "Goldendoodles",
     dogs: [
       ["Waylon Jennings", "Multigen Mini Goldendoodle", "19 lbs", "ee KBky atat Bb SS -/- FF, 10:0 Red Intensity, 32% Retriever", "/waylon-jennings"],
+      ["Tex", "Mini Goldendoodle", "19 lbs", "ee KBky ata bb SS, 28.1% Golden Retriever", "/parents/tex"],
       ["Sundance", "Micro Goldendoodle", "11 lbs", "ee KBky atat bb spsp FF -/- Curl TT Shedding, 22.4% Golden Retriever", "/sundance"],
       ["Enzo", "Micro Goldendoodle", "13 lbs", "ee KBky aya BB Ssp +/- FF, 10:0 Red Intensity, 94.5% Poodle", "/enzo"],
       ["Butch Cassidy", "Micro Goldendoodle", "16 lbs", "ee KBky ata Bb Ssp FF -/- Curl TT Shedding, 16% Retriever", "/butch-cassidy"],
@@ -715,6 +716,18 @@ export const studDetails = {
     image: "/images/studs/waylon-jennings-red-ranch-dogs.webp",
     fee: "$1500",
     testing: ["Embark Testing", "UC Davis Results"],
+    semenEvals: [],
+    notes: []
+  },
+  "/parents/tex": {
+    name: "Tex",
+    group: "Goldendoodles",
+    type: "Mini Goldendoodle",
+    weight: "19 lbs",
+    genetics: "ee KBky ata bb SS, 28.1% Golden Retriever",
+    image: "/images/studs/tex.webp",
+    fee: "$1500",
+    testing: [],
     semenEvals: [],
     notes: []
   },

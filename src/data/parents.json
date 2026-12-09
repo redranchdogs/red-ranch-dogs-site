@@ -638,13 +638,14 @@
     "visibility": "public",
     "role": "stud",
     "breedSlug": "goldendoodle-puppies",
-    "breed": "Micro Goldendoodle",
-    "weight": "Pending",
+    "breed": "Mini Goldendoodle",
+    "weight": "19 lbs",
     "color": "Red chocolate",
     "coat": "Pending",
     "status": "Active",
     "mainPhoto": "/images/studs/tex.webp",
-    "description": "Red chocolate Micro Goldendoodle stud."
+    "description": "Red chocolate Mini Goldendoodle stud.",
+    "genetics": "ee KBky ata bb SS, 28.1% Golden Retriever"
   },
   {
     "slug": "knox",
