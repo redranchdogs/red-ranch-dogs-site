@@ -45,8 +45,8 @@ const website = {
   publisher: { "@id": organizationId }
 };
 
-const defaultSocialImage = `${siteOrigin}/images/seed/red-ranch-dogs-link-preview.png`;
-const defaultSocialAlt = "Red Ranch Dogs logo on a white background";
+export const defaultSocialImage = `${siteOrigin}/images/seed/red-ranch-dogs-link-preview.png`;
+export const defaultSocialAlt = "Red Ranch Dogs logo on a white background";
 const puppyPath = (puppy) => `/puppies/${puppy.slug}`;
 const litterPath = (litter) => `/litters/${litter.slug}`;
 const parentPath = (parent) => `/parents/${parent.slug}`;

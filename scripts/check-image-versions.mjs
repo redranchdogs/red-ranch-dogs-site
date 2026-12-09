@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { routeDocument } from "./prerender-page-data.mjs";
 import { imageVersions, resolveImageReferences, resolveImageUrl } from "../src/imageVersions.js";
 
 const entries = Object.entries(imageVersions);
@@ -58,7 +59,7 @@ for (const value of ["toString", "constructor", "__proto__", "Reserved", "", nul
 assert.deepEqual(resolveImageReferences({ text: "Reserved", image: unchanged }), { text: "Reserved", image: unchanged });
 assert.equal(resolveImageUrl(entries[0][0]), entries[0][1], "Link-preview image resolution must use the same alias map.");
 for (const slug of ["columbo", "merryweather"]) {
-  const preview = readFileSync(`dist/puppies/${slug}/index.html`, "utf8");
+  const preview = readFileSync(path.join("dist", routeDocument(`/puppies/${slug}`)), "utf8");
   assert(preview.includes('property="og:image" content="https://www.redranchdogs.com/images/seed/red-ranch-dogs-link-preview.png"'), "Existing puppy link previews must retain the site logo.");
 }
 const port = Number(process.env.IMAGE_VERSION_PORT || 5397);
@@ -80,7 +81,7 @@ try {
     const mounted = page.locator(".premium-header");
     const found = new Set();
     for (const route of routes) {
-      await page.goto(`${base}${route}`);
+      await page.goto(`${base}${route}`, { waitUntil: "domcontentloaded" });
       await mounted.waitFor();
       const sources = await page.locator("img").evaluateAll((images) => images.map((image) => image.getAttribute("src")));
       for (const [source, alias] of entries) {
@@ -90,13 +91,13 @@ try {
     }
     // The historical collage is a preserved fallback; archive pages prefer separate parent portraits.
     assert.equal(found.size, new Set(entries.filter(([source]) => source !== collageFallback).map(([, alias]) => alias)).size, `Every approved alias must render at ${width}px.`);
-    await page.goto(`${base}/birdie-waylon-jennings`);
+    await page.goto(`${base}/birdie-waylon-jennings`, { waitUntil: "domcontentloaded" });
     await mounted.waitFor();
     assert(await page.locator(`img[src="${imageVersions["/images/studs/waylon-jennings-red-ranch-dogs.webp"]}"]`).count(), "Historical pairing must show the new individual Waylon portrait.");
-    await page.goto(`${base}/parents/waylon-jennings`);
+    await page.goto(`${base}/parents/waylon-jennings`, { waitUntil: "domcontentloaded" });
     await mounted.waitFor();
     assert.equal(await page.locator(".parent-gallery-section img").count(), 1, "Waylon gallery must not duplicate the replacement portrait.");
-    await page.goto(`${base}/puppies/twain`);
+    await page.goto(`${base}/puppies/twain`, { waitUntil: "domcontentloaded" });
     await mounted.waitFor();
     assert(await page.locator(`img[src="${unchanged}"]`).count(), "Twain's unchanged primary image must render.");
     await page.close();

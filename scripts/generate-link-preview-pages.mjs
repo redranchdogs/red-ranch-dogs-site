@@ -1,5 +1,5 @@
 import { guidePath, guideMeta, guideArticles, articlePath, articleForPath } from "../src/data/puppyGuide.js";
-import { siteOrigin } from "../src/publicSeo.js";
+import { defaultSocialAlt, defaultSocialImage, siteOrigin } from "../src/publicSeo.js";
 import { canonicalRoutes, getPageContent, routeDocument } from "./prerender-page-data.mjs";
 import { imagePreloadsForRoute } from "./public-image-preloads.mjs";
 import fs from "node:fs";
@@ -34,7 +34,8 @@ function applyMeta(html, route, guideResources) {
   const escapedDescription = escapeAttribute(description);
   const escapedCanonical = escapeAttribute(canonical);
   const article = articleForPath(route);
-  const escapedImage = escapeAttribute(socialImage);
+  const escapedImage = escapeAttribute(article ? socialImage : defaultSocialImage);
+  const imageAlt = escapeAttribute(article ? socialImageAlt : defaultSocialAlt);
 
   let output = html;
   output = output.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeText(title)}</title>`);
@@ -46,12 +47,12 @@ function applyMeta(html, route, guideResources) {
   output = upsertTag(output, /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:type" content="${article ? "article" : "website"}" />`);
   output = upsertTag(output, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapedImage}" />`);
   output = upsertTag(output, /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:secure_url" content="${escapedImage}" />`);
-  output = upsertTag(output, /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:alt" content="${escapeAttribute(socialImageAlt)}" />`);
+  output = upsertTag(output, /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:alt" content="${imageAlt}" />`);
   output = upsertTag(output, /<meta\s+name="twitter:card"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:card" content="summary_large_image" />`);
   output = upsertTag(output, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapedTitle}" />`);
   output = upsertTag(output, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapedDescription}" />`);
   output = upsertTag(output, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapedImage}" />`);
-  output = upsertTag(output, /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image:alt" content="${escapeAttribute(socialImageAlt)}" />`);
+  output = upsertTag(output, /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image:alt" content="${imageAlt}" />`);
   const schema = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
   const schemaTag = `<script type="application/ld+json" data-schema="red-ranch-dogs-schema" data-canonical="${escapedCanonical}">${schema}</script>`;
   const preloads = imagePreloadsForRoute(route);

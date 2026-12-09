@@ -90,7 +90,10 @@ try {
       if (photo) {
         const img = card.locator("img");
         assert.equal(await img.getAttribute("alt"), `Portrait of ${puppy.name}, ${puppy.breed || "Breed to be announced"} puppy from ${puppy.litter || puppy.litterName || "Litter to be announced"}`);
-        await img.evaluate((el) => el.decode());
+        await img.evaluate(async (el) => {
+          el.loading = "eager";
+          await el.decode();
+        });
         assert.equal(await img.evaluate((el) => window.getComputedStyle(el).objectFit), "contain", "Real photos retain full frame");
         assert.equal(new URL(await img.getAttribute("src"), base).pathname, new URL(resolveImageUrl(photo), base).pathname, "Same source photo and approved cache-version alias");
       }
