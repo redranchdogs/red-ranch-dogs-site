@@ -230,10 +230,13 @@ const routeExpectations = [
   },
   {
     route: "/litters/whitley-waylon-november-2026",
-    requiredText: ["whitley + waylon", "sire: waylon jennings", "57.6% poodle and 42.4% golden retriever", "multigen mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "25-30 lbs", "apply for a puppy", "week 3", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
+    requiredText: ["whitley + waylon", "sire: waylon jennings", "57.6% poodle and 42.4% golden retriever", "multigen mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "25-30 lbs", "apply for a puppy", "week 4", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
     forbiddenText: ["wyatt", "pregnancy confirmed", "estimated birth", "fully reserved", "to be announced", "availability pending", "~25 lbs"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 9, expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "25-30 lbs", testParentBack: true, expectedAboutText: ["Waylon Jennings is the sire", "57.6% Poodle (Small)", "42.4% Golden Retriever", "Individual puppies can inherit different proportions", "listed with our current litters", "estimated adult weight of 25-30 pounds"] }
+    // Week 3 was 9 title photos because it was the first gallery. Week 4 follows
+    // the Birdie and Daisy week updates: prepend the 9 new title photos and keep
+    // the previous 9, so the gallery is 18.
+    litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 18, expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "25-30 lbs", testParentBack: true, expectedAboutText: ["Waylon Jennings is the sire", "57.6% Poodle (Small)", "42.4% Golden Retriever", "Individual puppies can inherit different proportions", "listed with our current litters", "estimated adult weight of 25-30 pounds"] }
   },
   {
     route: "/previous-litters-goldendoodles",
@@ -249,10 +252,12 @@ const routeExpectations = [
   },
   {
     route: "/litters/birdie-waylon-final-2026",
-    requiredText: ["birdie + waylon", birdieAvailableLabel, "birth date", "october 21, 2026", "december 12-14, 2026", "$3,200", "20-25 lbs", "fredrich", "marmee", "laurie", "jo", "meg", "beth", "amy"],
+    requiredText: ["birdie + waylon", birdieAvailableLabel, "week 7", "birth date", "october 21, 2026", "december 12-14, 2026", "$3,200", "20-25 lbs", "fredrich", "marmee", "laurie", "jo", "meg", "beth", "amy"],
     forbiddenText: ["to be announced", "available now", "pregnancy confirmed", "estimated birth", "expecting", "date to be confirmed", "7 puppies"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-image-gallery"],
-    litterDetailCheck: { expectedStatus: birdieAvailableLabel, expectedPuppies: birdiePuppies.length, expectedDescriptor: "Goldendoodles", expectedSize: "20-25 lbs", expectedGalleryImages: galleryCount("birdie-waylon-final-2026"), testParentBack: true }
+    // Laurie’s Week 7 title photo is prepended. The previous 37 gallery photos stay,
+    // matching the Week 5 update that kept earlier weeks.
+    litterDetailCheck: { expectedStatus: birdieAvailableLabel, expectedPuppies: birdiePuppies.length, expectedDescriptor: "Goldendoodles", expectedSize: "20-25 lbs", expectedGalleryImages: 38, testParentBack: true }
   },
   {
     route: "/parents/evie-nicks",
@@ -303,7 +308,7 @@ const routeExpectations = [
     const available = normalize(puppy.status) === "available";
     return {
       route: `/puppies/${puppy.slug}`,
-      requiredText: [puppy.name, "birdie + waylon", puppy.status, "week 3", "week 2", profileActionLabel(puppy)],
+      requiredText: [puppy.name, "birdie + waylon", puppy.status, ...(puppy.slug === "birdie-laurie" ? ["week 7"] : []), "week 5", "week 3", "week 2", profileActionLabel(puppy)],
       forbiddenText: ["availability to be confirmed", "reserve this puppy", ...(!available ? [`apply for ${puppy.name}`] : [])],
       requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group"]
     };
@@ -312,7 +317,7 @@ const routeExpectations = [
     const available = normalize(puppy.status) === "available";
     return {
       route: `/puppies/${puppy.slug}`,
-      requiredText: [puppy.name, "whitley + waylon", puppy.status, "week 3", profileActionLabel(puppy)],
+      requiredText: [puppy.name, "whitley + waylon", puppy.status, "week 4", "week 3", profileActionLabel(puppy)],
       forbiddenText: ["availability to be confirmed", "reserve this puppy", ...(!available ? [`apply for ${puppy.name}`] : [])],
       requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
     };
