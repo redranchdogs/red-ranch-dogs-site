@@ -1,5 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import { studCatalog, studDetails } from "../src/data/siteData.js";
+import { verifiedMerleResult } from "../src/embarkMerle.js";
+import { hasUnsupportedMerleClaim } from "./parent-merle-claims.mjs";
 
 const root = process.cwd();
 const blockers = [];
@@ -77,6 +80,22 @@ const app = read("src/App.jsx");
 const puppies = readJson("src/data/puppies.json");
 const litters = readJson("src/data/litters.json");
 const vercel = readJson("vercel.json");
+const parents = readJson("src/data/parents.json").filter(isPublicRecord);
+
+for (const parent of parents) {
+  const legacyPath = `/${parent.slug}`;
+  const legacyStud = studDetails[legacyPath];
+  const catalogCopy = studCatalog.flatMap(({ dogs }) => dogs.filter((entry) => entry[4] === legacyPath));
+  const publicCopy = JSON.stringify([parent, legacyStud, catalogCopy]);
+
+  if (parent.embarkMerle && !verifiedMerleResult(parent)) {
+    blockers.push(`${parent.slug} has an invalid Embark M locus source field.`);
+  }
+  if (hasUnsupportedMerleClaim(parent, publicCopy)) {
+    blockers.push(`${parent.slug} makes a clear-of-merle claim without a sourced Embark N/N result.`);
+  }
+}
+
 
 const deployGuardrailFiles = [
   "AGENTS.md",

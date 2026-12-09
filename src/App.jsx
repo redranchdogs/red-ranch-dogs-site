@@ -4,6 +4,7 @@ import PuppyDetailCard from "./PuppyDetailCard.jsx";
 import PuppyListingCard from "./PuppyListingCard.jsx";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
 import { publicPuppyLitterHref, publicParentProfileHref } from "./publicProfileLinks.js";
+import { verifiedMerleResult } from "./embarkMerle.js";
 import { PuppyGuideHome, PuppyGuideArticle } from "./PuppyGuide.jsx";
 import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyGuide.js";
 import { brand, localBusinessDetails, pickupAreaSummary } from "./data/brand.js";
@@ -3242,6 +3243,7 @@ function ParentCard({ parent }) {
 
 function StudCard({ stud }) {
   const testingStatus = stud.testing?.length ? "Testing noted" : "Records by request";
+  const merle = verifiedMerleResult(stud.parent);
   const facts = [
     stud.group,
     stud.weight,
@@ -3265,6 +3267,7 @@ function StudCard({ stud }) {
           {facts.map((fact, index) => <span key={`${fact}-${index}`}>{fact}</span>)}
         </div>
         {stud.genetics && <p className="stud-card-genetics">{stud.genetics}</p>}
+        {merle && <p className="stud-card-genetics">{merle.text}</p>}
         <Link href={stud.href} className="button small secondary parent-profile-link">View profile</Link>
       </div>
     </article>
@@ -3303,6 +3306,7 @@ function StudCatalogSection() {
                       type,
                       weight,
                       genetics,
+                      parent: publicParentProfiles.find((parent) => `/${parent.slug}` === href),
                       group: groupLabel,
                       image: stud.image,
                       fee: stud.fee,
@@ -3377,11 +3381,15 @@ function ParentRecordsCard({ parent }) {
     ...(parent.geneticTestingLinks || [])
   ].filter(Boolean)));
   const primaryRecordLink = recordLinks[0];
+  const merle = verifiedMerleResult(parent);
 
   return (
     <article className="text-card parent-records-card">
       <p className="eyebrow">Health, genetics & coat traits</p>
       <h3>{parent.name}&rsquo;s records</h3>
+      {merle && (
+        <p><strong>Merle (M locus)</strong> {merle.text} <a href={merle.sourceUrl} target="_blank" rel="noreferrer">View Embark trait result</a></p>
+      )}
       {primaryRecordLink ? (
         <>
           <p>

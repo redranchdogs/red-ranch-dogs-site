@@ -1,4 +1,4 @@
-import previousLitters from "./previousLitters.json";
+import previousLitters from "./previousLitters.json" with { type: "json" };
 const seed = "/images/seed";
 
 export const images = {
