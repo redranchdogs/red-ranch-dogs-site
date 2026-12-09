@@ -576,6 +576,10 @@ async function auditRoute(context, config, viewportName) {
     const response = await page.goto(`${baseUrl}${config.route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
     await page.locator(".premium-header").waitFor({ state: "visible", timeout: 15000 });
     await page.locator("main h1").first().waitFor({ state: "visible", timeout: 15000 });
+    const path = new URL(config.route, baseUrl).pathname;
+    if (path === "/puppy-guide" || path.startsWith("/puppy-guide/")) {
+      await page.locator(".site-main > .puppy-guide").waitFor({ state: "visible", timeout: 15000 });
+    }
     const status = response?.status() || 0;
     if (status >= 400 || status === 0) failures.push(`HTTP status ${status || "unknown"}`);
 
@@ -1180,6 +1184,13 @@ try {
     });
     const checks = [];
     try {
+      if (!useExternalServer) {
+        // Local smoke tests exercise navigation without calling the analytics provider.
+        await context.route("https://va.vercel-scripts.com/v1/script.debug.js", (route) => route.fulfill({
+          contentType: "application/javascript",
+          body: ""
+        }));
+      }
       for (const route of routeExpectations) {
         checks.push(await auditRoute(context, route, viewport.name));
       }
