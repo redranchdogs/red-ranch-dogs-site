@@ -59,7 +59,7 @@ function assert(condition, message) {
 }
 
 const basePayload = {
-  currentUrl: "https://red-ranch-dogs-site.vercel.app/codex-form-handler-test",
+  currentUrl: "https://test:fixture@red-ranch-dogs-site.vercel.app/codex-form-handler-test?email=private-query#private-fragment",
   email: "test@example.com",
   firstGclid: "first-test-gclid",
   firstGbraid: "first-test-gbraid",
@@ -216,6 +216,10 @@ assert(spamTrap.statusCode === 200, "honeypot submissions should return a soft s
 
 const malformedJson = await post("{");
 assert(malformedJson.statusCode === 400, "malformed JSON should fail");
+for (const nonObject of [null, "null", "42", "[]"]) {
+  const invalid = await post(nonObject);
+  assert(invalid.statusCode === 400, "a non-object JSON body should fail before reaching delivery");
+}
 
 const wrongMethod = await request("GET", {});
 assert(wrongMethod.statusCode === 405, "GET requests should fail with 405");
@@ -305,8 +309,8 @@ assert(
 );
 assert(webhookRequests[0].body.gclid === "last-test-gclid", "sheet webhook payload should preserve Google click ID");
 assert(
-  webhookRequests[0].body.firstLandingPage.includes("utm_source=google"),
-  "sheet webhook payload should preserve first landing page"
+  webhookRequests[0].body.firstLandingPage === "https://red-ranch-dogs-site.vercel.app/",
+  "sheet webhook payload should preserve the first landing path without the query"
 );
 assert(
   webhookRequests[0].body.firstUtmSource === "google",
@@ -368,6 +372,7 @@ assert(
   emailRequests[0].body.text.includes("How they heard about us: Instagram"),
   "notification email should include expanded detail fields"
 );
+assert(!/private-query|private-fragment|test:fixture@/.test(emailRequests[0].body.text), "email should exclude URL query, fragment and credentials");
 
 process.env.CRM_INTAKE_URL = "https://crm.example.test/api/intake/website-application";
 const crmWebsiteEventUrl = "https://crm.example.test/api/intake/website-event";
@@ -391,6 +396,7 @@ globalThis.fetch = async (url, options = {}) => {
     body: options.body || "",
     headers: options.headers || {},
     method: options.method,
+    redirect: options.redirect,
     signal: options.signal,
     url: String(url)
   });
@@ -412,6 +418,7 @@ assert(directIntakeRequests.length === 2, "application should preserve email and
 const crmRequest = directIntakeRequests.find((request) => request.url === crmWebsiteEventUrl);
 assert(crmRequest, "application should call the current CRM website-event endpoint");
 assert(crmRequest.method === "POST", "CRM intake should use POST");
+assert(crmRequest.redirect === "error", "signed intake must not forward a form body to a redirect destination");
 assert(crmRequest.signal, "CRM intake should use a bounded request signal");
 const crmTimestamp = crmRequest.headers["X-Red-Ranch-Timestamp"];
 const actualCrmSignature = globalThis.Buffer.from(crmRequest.headers["X-Red-Ranch-Signature"].replace(/^ed25519=/, ""), "base64");
@@ -421,6 +428,8 @@ assert(
 );
 const directApplicationPayload = JSON.parse(crmRequest.body);
 assert(directApplicationPayload.formType === "application", "CRM intake should receive the normalized application payload");
+assert(directApplicationPayload.currentUrl === "https://red-ranch-dogs-site.vercel.app/codex-form-handler-test", "legacy CRM URLs must keep only origin and path");
+assert(directApplicationPayload.lastLandingPage === "https://red-ranch-dogs-site.vercel.app/apply", "legacy landing URLs must drop the query");
 assert(
   directApplicationPayload.name === "=Dangerous CRM Name",
   "Sheet escaping must not alter the original CRM payload"
@@ -492,6 +501,12 @@ for (const payload of validPayloads) {
   assert(event.lastFbclid === "legacy-last-fb" && event.lastTtclid === "legacy-last-tt", "legacy last touch should survive");
   assert(event.firstCapturedAt === attribution.firstTouch.captured_at && event.lastCapturedAt === attribution.lastTouch.captured_at,
     "legacy capture timestamps should survive");
+  const notification = directIntakeRequests.find((request) => request.url === "https://api.resend.com/emails"
+    && request.headers["Idempotency-Key"] === submissionId);
+  assert(notification, "an unavailable Sheet should still use the existing email fallback");
+  const emailText = JSON.parse(notification.body).text;
+  assert(!/legacy-(?:first-|last-)?(?:fb|tt)|fixture-(?:fb|tt)|attribution: \[object Object\]|CapturedAt:/.test(emailText),
+    "email fallback should omit signed-intake-only attribution fields");
 }
 assert(!Object.hasOwn(directApplicationPayload, "attribution"), "old payloads without nested attribution must still be delivered");
 
@@ -588,13 +603,30 @@ globalThis.fetch = async (url, options) => {
 };
 const crmOnlyContact = await post({ ...validPayloads[0], submissionId: "fictional-crm-only", attribution });
 assert(crmOnlyContact.statusCode === 200, "a matching CRM receipt should confirm delivery on its own");
+const lostReceipts = [];
+globalThis.fetch = async (url, options) => {
+  assert(String(url) === crmWebsiteEventUrl, "a lost CRM response must not trigger an unrelated delivery");
+  lostReceipts.push(options);
+  return lostReceipts.length === 1
+    ? { ok: true, status: 201, json: async () => { throw new SyntaxError("Truncated fixture receipt"); } }
+    : confirmedCrmResponse(options, 200);
+};
+const recoveredCrmContact = await post({ ...validPayloads[0], submissionId: "fictional-lost-receipt", attribution });
+assert(recoveredCrmContact.statusCode === 200, "a retry should recover a lost response after the CRM recorded the event");
+assert(lostReceipts.length === 2 && lostReceipts[0].body === lostReceipts[1].body, "a lost response should retry once with the identical event");
+assert(lostReceipts[0].headers["X-Red-Ranch-Timestamp"] !== lostReceipts[1].headers["X-Red-Ranch-Timestamp"],
+  "a lost response should retry with a fresh signature");
 globalThis.fetch = async () => ({
   ok: true, status: 201, json: async () => ({
     ok: true, result: { status: "imported", eventId: "wrong-event", submissionId: "wrong-event", familyId: "fixture-family", leadId: "fixture-lead" }
   })
 });
 const unconfirmedCrmContact = await post({ ...validPayloads[0], submissionId: "fictional-wrong-receipt", attribution });
-assert(unconfirmedCrmContact.statusCode >= 400, "an HTTP success with a mismatched receipt must not confirm delivery");
+assert(unconfirmedCrmContact.statusCode === 502, "an HTTP success with a mismatched receipt should report a delivery failure");
+process.env.VERCEL_ENV = "preview";
+const unconfirmedPreviewContact = await post({ ...validPayloads[0], submissionId: "fictional-preview-receipt", attribution });
+assert(unconfirmedPreviewContact.statusCode === 502, "a configured CRM-only preview should also report a delivery failure");
+process.env.VERCEL_ENV = "production";
 delete process.env.CRM_INTAKE_URL;
 delete process.env.CRM_INTAKE_PRIVATE_KEY;
 delete process.env.RESEND_API_KEY;
@@ -687,7 +719,7 @@ assert(
 assert(websiteLeadValue("Google Click ID") === "last-test-gclid", "bridge row should include Google click ID");
 assert(websiteLeadValue("GBRAID") === "last-test-gbraid", "bridge row should include GBRAID");
 assert(websiteLeadValue("WBRAID") === "last-test-wbraid", "bridge row should include WBRAID");
-assert(websiteLeadValue("First Landing Page").includes("utm_source=google"), "bridge row should include first landing page");
+assert(websiteLeadValue("First Landing Page") === "https://red-ranch-dogs-site.vercel.app/", "bridge row should include a stripped first landing URL");
 assert(atomicRequest.body.leadQueueHeaders.includes("Next Action"), "lead queue header row should include workflow columns");
 assert(atomicRequest.body.leadQueueSheetName === "Lead Queue", "lead queue append should use the queue sheet");
 assert(atomicRequest.body.leadQueueRow[9] === "Puppy Alert Signup", "lead queue row should include lead type");
