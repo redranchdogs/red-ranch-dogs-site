@@ -10,7 +10,7 @@ import { brand, localBusinessDetails, pickupAreaSummary } from "./data/brand.js"
 import { hasActiveGallery } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
 import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
-import { listsAvailablePuppies, litterCardAvailability, litterCardPhoto, litterCardPrice } from "./litterCardAvailability.js";
+import { listWithoutDollarAmounts, listsAvailablePuppies, litterCardAvailability, litterCardPhoto, litterCardPrice, publicPuppyPrice, textWithoutDollarAmounts } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
 import { availableListingSummary } from "./availableListingSummary.js";
 import { claimFormStart, resetFormStarts } from "./formStart.js";
@@ -637,9 +637,10 @@ function seoFor(path) {
 
     const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
     if (litter) {
+      const summary = isPreviousLitter(litter) ? textWithoutDollarAmounts(litter.availabilitySummary) : litter.availabilitySummary;
       return {
         title: `${litter.name} | ${litter.breed} Litter | Red Ranch Dogs`,
-        description: litter.availabilitySummary
+        description: summary || `Archive details for the ${litter.name} ${litter.breed} litter from Red Ranch Dogs.`
       };
     }
   }
@@ -2543,14 +2544,19 @@ function PuppyCard({ puppy, variant = "default", photoLoading }) {
   const goHome = puppy.goHomeDate || puppy.goHome || "Go-home timing to be announced";
   const weight = puppy.estimatedAdultWeight || puppy.size || "Estimate to be announced";
   const birthDate = puppy.birthDate || puppy.born;
-  const price = puppy.price;
+  const litterRecord = litterProfileBySlug.get(puppy.litterSlug);
+  const hideLitterPrice = isPreviousLitter(litterRecord);
+  const price = publicPuppyPrice(puppy, litterRecord);
   const isLitterVariant = variant === "litter";
   const isAvailableVariant = variant === "available";
   const isDetailVariant = variant === "detail";
-  const puppyNote = puppy.personalityNote || puppy.description || "";
+  const puppyNote = hideLitterPrice
+    ? textWithoutDollarAmounts(puppy.personalityNote || puppy.description || "")
+    : (puppy.personalityNote || puppy.description || "");
+  const availabilityNote = hideLitterPrice ? textWithoutDollarAmounts(puppy.availabilityNote) : puppy.availabilityNote;
   const isPlaceholderPuppyNote = /personality notes (will|are)/i.test(puppyNote);
   const showPuppyNote = puppyNote && !isPlaceholderPuppyNote && !isLitterVariant;
-  const showAvailabilityNote = puppy.availabilityNote && !isLitterVariant && !isWaitlistMatchingPuppy(puppy);
+  const showAvailabilityNote = availabilityNote && !isLitterVariant && !isWaitlistMatchingPuppy(puppy);
   const videoHref = puppyVideoUrl(puppy);
   const videoLabel = puppyVideoLabel(puppy);
   if (isDetailVariant) {
@@ -2559,7 +2565,7 @@ function PuppyCard({ puppy, variant = "default", photoLoading }) {
       photo={photo} litterName={litterName}
       goHome={goHome} weight={weight} birthDate={birthDate} price={price}
       puppyNote={showPuppyNote ? puppyNote : ""}
-      availabilityNote={showAvailabilityNote ? puppy.availabilityNote : ""}
+      availabilityNote={showAvailabilityNote ? availabilityNote : ""}
       {...puppyProfileAction(puppy)} showAvailableLink={isReservedPuppy(puppy)}
       inquiryHref={isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026" ? `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry` : ""}
       litterRoute={litterRoute} videoHref={videoHref} videoLabel={videoLabel} Link={Link}
@@ -2575,7 +2581,7 @@ function PuppyCard({ puppy, variant = "default", photoLoading }) {
     profileHref={isAvailableVariant && puppy.slug ? route : ""}
     litterName={litterName} litterRoute={isAvailableVariant ? litterRoute : ""}
     puppyNote={showPuppyNote ? puppyNote : ""}
-    availabilityNote={showAvailabilityNote ? puppy.availabilityNote : ""}
+    availabilityNote={showAvailabilityNote ? availabilityNote : ""}
     inquiryHref={isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026" ? `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry` : ""}
     videoHref={videoHref} videoLabel={videoLabel} Link={Link}
   />;
@@ -2754,7 +2760,9 @@ function LitterCard({ litter, showAvailabilityNote = true }) {
   const litterPuppies = puppiesForLitter(litter);
   const availability = litterCardAvailability(litter, litterPuppies, litterAvailabilityLabel(litter, litterPuppies));
   const price = litterCardPrice(litter, litterPuppies);
-  const cardAvailabilityNote = showAvailabilityNote && !isCurrentLitter(litter) ? litter.availabilityNote : "";
+  const cardAvailabilityNote = showAvailabilityNote && !isCurrentLitter(litter)
+    ? (isPreviousLitter(litter) ? textWithoutDollarAmounts(litter.availabilityNote) : litter.availabilityNote)
+    : "";
   const actionLabel = isCurrentLitter(litter) && availability.tone === "reserved" ? "View Litter Updates" : isCurrentLitter(litter) ? "View Litter" : "View Pairing";
   const plannedLitter = isPlannedLitter(litter);
 
@@ -4137,8 +4145,10 @@ function LitterPage({ litter }) {
   const gallery = litter.weeklyUpdateGallery || [];
   const fallbackLitterImage = litter.parentPairingImage || litter.image || gallery[0];
   const hasParentPairing = mama?.mainPhoto && stud?.mainPhoto;
-  const hasAboutSection = litter.aboutThisLitter?.length || litter.geneticMakeup?.length || litter.aboutHighlights?.length;
-  const aboutParagraphs = litter.aboutThisLitter || [];
+  const aboutParagraphs = isArchived ? listWithoutDollarAmounts(litter.aboutThisLitter) : (litter.aboutThisLitter || []);
+  const geneticMakeup = isArchived ? listWithoutDollarAmounts(litter.geneticMakeup) : (litter.geneticMakeup || []);
+  const aboutHighlights = isArchived ? listWithoutDollarAmounts(litter.aboutHighlights) : (litter.aboutHighlights || []);
+  const hasAboutSection = aboutParagraphs.length || geneticMakeup.length || aboutHighlights.length;
   const currentWeek =
     puppies.flatMap((puppy) => puppy.weeklyPhotos?.map((update) => update.week) || [])[0] ||
     litter.weeklyUpdateStatus?.match(/Week\s+\d+/i)?.[0];
@@ -4310,21 +4320,21 @@ function LitterPage({ litter }) {
                   </div>
                 )}
               </div>
-              {(litter.geneticMakeup?.length || litter.aboutHighlights?.length) && (
+              {(geneticMakeup.length || aboutHighlights.length) && (
                 <aside className="litter-about-aside">
-                  {litter.geneticMakeup?.length && (
+                  {geneticMakeup.length > 0 && (
                     <div>
                       <h3>Genetic makeup</h3>
                       <ul className="clean-list">
-                        {litter.geneticMakeup.map((item) => <li key={item}>{item}</li>)}
+                        {geneticMakeup.map((item) => <li key={item}>{item}</li>)}
                       </ul>
                     </div>
                   )}
-                  {litter.aboutHighlights?.length && (
+                  {aboutHighlights.length > 0 && (
                     <div>
                       <h3>What to expect</h3>
                       <ul className="clean-list">
-                        {litter.aboutHighlights.map((item) => <li key={item}>{item}</li>)}
+                        {aboutHighlights.map((item) => <li key={item}>{item}</li>)}
                       </ul>
                     </div>
                   )}
@@ -6336,7 +6346,7 @@ function applicationInterestContext() {
       breedSlug: puppy.breedSlug,
       litterSlug: puppy.litterSlug,
       puppySlug: puppy.slug,
-      price: puppy.price,
+      price: publicPuppyPrice(puppy, litter),
       litterName: litter?.name,
       litterHref: litter ? `/litters/${litter.slug}` : "",
       detail: [puppy.breed, puppy.litter].filter(Boolean).join(" - "),

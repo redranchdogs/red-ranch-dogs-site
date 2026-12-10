@@ -114,12 +114,13 @@ try {
       await page.locator(".litter-browser-card").first().screenshot({ path: `${process.env.LITTER_CARDS_SCREENSHOT_DIR}/reserved-${width}.png` });
       await page.locator(".litter-browser-card.is-available").first().screenshot({ path: `${process.env.LITTER_CARDS_SCREENSHOT_DIR}/available-${width}.png` });
     }
-    const birdieExpectation = expected.find(([name]) => name === "Birdie + Waylon");
-    const birdieAction = birdieExpectation?.[2] === "reserved" ? "View litter updates" : "View litter";
-    const currentLink = page.locator(".litter-browser-card").filter({ has: page.getByRole("heading", { name: "Birdie + Waylon", exact: true }) }).getByRole("link", { name: birdieAction, exact: true });
-    assert.equal(await currentLink.getAttribute("href"), "/litters/birdie-waylon-final-2026");
+    const [currentName, , currentTone] = expected[0];
+    const currentLitter = publicLitters.find((litter) => litter.name === currentName && litter.status === "Current Litter" && litter.breedSlug === "goldendoodle-puppies");
+    const currentAction = currentTone === "reserved" ? "View litter updates" : "View litter";
+    const currentLink = page.locator(".litter-browser-card").filter({ has: page.getByRole("heading", { name: currentName, exact: true }) }).getByRole("link", { name: currentAction, exact: true });
+    assert.equal(await currentLink.getAttribute("href"), `/litters/${currentLitter.slug}`);
     await currentLink.click();
-    await page.waitForURL("**/litters/birdie-waylon-final-2026");
+    await page.waitForURL(`**/litters/${currentLitter.slug}`);
     await page.goBack();
     await page.getByRole("tab", { name: "Bernedoodles", exact: true }).click();
     await page.getByRole("tab", { name: "Bernedoodles", exact: true }).click();

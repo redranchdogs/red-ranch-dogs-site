@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { URL } from "node:url";
 import { chromium } from "playwright";
+import { publicPuppyPrice } from "../src/litterCardAvailability.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 
 const dataFile = "src/data/puppies.json";
@@ -96,8 +97,11 @@ try {
       }
       const facts = await card.locator(".puppy-profile-facts").innerText();
       for (const value of [puppy.litter || puppy.litterName || "Litter to be announced", puppy.goHomeDate || puppy.goHome || "Go-home timing to be announced", puppy.birthDate || puppy.born, puppy.collarColor].filter(Boolean)) assert(facts.includes(value), `${puppy.slug}: preserve ${value}`);
-      assert.equal(await card.locator(".puppy-profile-price").count(), puppy.price ? 1 : 0);
-      if (puppy.price) assert((await card.locator(".puppy-profile-price").innerText()).includes(puppy.price));
+      const puppyLitter = litters.find((litter) => litter.slug === puppy.litterSlug);
+      const visiblePrice = publicPuppyPrice(puppy, puppyLitter);
+      assert.equal(await card.locator(".puppy-profile-price").count(), visiblePrice ? 1 : 0);
+      if (visiblePrice) assert((await card.locator(".puppy-profile-price").innerText()).includes(visiblePrice));
+      if (/previous/i.test(puppyLitter?.status || "")) assert.doesNotMatch(await card.innerText(), /\$\s*\d/, `${puppy.slug}: previous litter profile shows a dollar amount`);
       const hasInquiry = isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026";
       assert.equal(await card.locator(".puppy-profile-inquiry").count(), hasInquiry ? 1 : 0);
       if (hasInquiry) assert.equal(await card.locator(".puppy-profile-inquiry").getAttribute("href"), `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry`);

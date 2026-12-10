@@ -247,4 +247,20 @@ fs.writeFileSync(path.join(root, "public", "sitemap.xml"), sitemap);
 fs.writeFileSync(path.join(root, "public", "llms.txt"), `${llms.trim()}\n`);
 fs.writeFileSync(path.join(root, "public", "llms-full.txt"), `${llmsFull.trim()}\n`);
 
+const publishedSummaries = {
+  "public/llms.txt": fs.readFileSync(path.join(root, "public", "llms.txt"), "utf8"),
+  "public/llms-full.txt": fs.readFileSync(path.join(root, "public", "llms-full.txt"), "utf8")
+};
+for (const litter of litters.filter((item) => /previous/i.test(item.status))) {
+  for (const [file, text] of Object.entries(publishedSummaries)) {
+    const pricedLine = text.split("\n").find((line) =>
+      (line.includes(`/litters/${litter.slug}`) || line.includes(litter.name)) && /\$\s*\d/.test(line)
+    );
+    if (pricedLine) {
+      console.error(`${file} lists a price for previous litter ${litter.slug}: ${pricedLine}`);
+      process.exit(1);
+    }
+  }
+}
+
 console.log(`Crawler files generated: ${routes.length} sitemap routes, public/llms.txt, public/llms-full.txt`);
