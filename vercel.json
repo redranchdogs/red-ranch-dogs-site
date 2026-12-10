@@ -446,6 +446,15 @@
       ]
     },
     {
+      "source": "/agreements/red-ranch-dogs-payment-plan-agreement-2026-12-10.pdf",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {
