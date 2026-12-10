@@ -86,12 +86,6 @@ async function launchBrowser() {
 
 const puppies = readJson("src/data/puppies.json").filter(isPublicRecord);
 const birdiePuppies = puppies.filter((puppy) => puppy.litterSlug === "birdie-waylon-final-2026");
-const birdieAvailableCount = birdiePuppies.filter((puppy) => normalize(puppy.status) === "available").length;
-const birdieAvailableLabel = birdieAvailableCount
-  ? `${birdieAvailableCount} available`
-  : birdiePuppies.length && birdiePuppies.every((puppy) => ["reserved", "matched"].includes(normalize(puppy.status)))
-    ? "Reserved"
-    : `${birdieAvailableCount} available`;
 const daisyPuppies = puppies.filter((puppy) => puppy.litterSlug === "daisy-waylon-october-2026");
 const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === "whitley-waylon-november-2026");
 const whitleyAvailableLabel = `${whitleyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
@@ -162,9 +156,9 @@ const routeExpectations = [
   },
   {
     route: "/puppies/current-litters?breed=goldendoodle-puppies",
-    expectedLitterOrder: ["Birdie + Waylon", "Whitley + Waylon"],
-    requiredText: ["current litters", "birdie + waylon", "whitley + waylon", "december 12-14, 2026", "december 30, 2026 - january 1, 2027", litterCardLabel("birdie-waylon-final-2026")],
-    forbiddenText: ["winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon"],
+    expectedLitterOrder: ["Whitley + Waylon"],
+    requiredText: ["current litters", "whitley + waylon", "december 30, 2026 - january 1, 2027", litterCardLabel("whitley-waylon-november-2026")],
+    forbiddenText: ["winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon", "birdie + waylon", "december 12-14, 2026"],
     requiredSelectors: [".litter-browser", ".litter-browser-card"],
     litterBrowserCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" },
     finderNavCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" }
@@ -245,8 +239,8 @@ const routeExpectations = [
   },
   {
     route: "/previous-litters-goldendoodles",
-    requiredText: ["daisy + waylon"],
-    requiredSelectors: ['a[href="/litters/daisy-waylon-october-2026"]']
+    requiredText: ["daisy + waylon", "birdie + waylon"],
+    requiredSelectors: ['a[href="/litters/daisy-waylon-october-2026"]', 'a[href="/litters/birdie-waylon-final-2026"]']
   },
   {
     route: "/litters/daisy-waylon-october-2026",
@@ -257,12 +251,12 @@ const routeExpectations = [
   },
   {
     route: "/litters/birdie-waylon-final-2026",
-    requiredText: ["birdie + waylon", birdieAvailableLabel, "week 7", "birth date", "october 21, 2026", "december 12-14, 2026", "$3,200", "20-25 lbs", "fredrich", "marmee", "laurie", "jo", "meg", "beth", "amy"],
-    forbiddenText: ["to be announced", "available now", "pregnancy confirmed", "estimated birth", "expecting", "date to be confirmed", "7 puppies"],
+    requiredText: ["birdie + waylon", "previous litter", "week 7", "birth date", "october 21, 2026", "20-25 lbs", "fredrich", "marmee", "laurie", "jo", "meg", "beth", "amy"],
+    forbiddenText: ["to be announced", "available now", "pregnancy confirmed", "estimated birth", "expecting", "date to be confirmed", "7 puppies", "$3,200", "apply for birdie"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-image-gallery"],
     // Laurie’s Week 7 title photo is prepended. The previous 37 gallery photos stay,
     // matching the Week 5 update that kept earlier weeks.
-    litterDetailCheck: { expectedStatus: birdieAvailableLabel, expectedPuppies: birdiePuppies.length, expectedDescriptor: "Goldendoodles", expectedSize: "20-25 lbs", expectedGalleryImages: 38, testParentBack: true }
+    litterDetailCheck: { expectedStatus: "Previous litter", archive: true, allowArchivedPuppies: true, expectedPuppies: birdiePuppies.length, expectedDescriptor: "Goldendoodles", expectedSize: "20-25 lbs", expectedGalleryImages: 38, testParentBack: true }
   },
   {
     route: "/parents/evie-nicks",
@@ -279,7 +273,7 @@ const routeExpectations = [
   },
   {
     route: "/litters/kylie-ranger-late-summer-2026",
-    requiredText: ["kylie + ranger", "multigen micro bernedoodles", "reserved", "$4,500", "~25 lbs", "birth date", "september 22, 2026", "november 14-15, 2026", "week 6", "october", "bram", "hugo poe", "ophelia shadow", "salem", "raven"],
+    requiredText: ["kylie + ranger", "multigen micro bernedoodles", "reserved", "~25 lbs", "birth date", "september 22, 2026", "november 14-15, 2026", "week 6", "october", "bram", "hugo poe", "ophelia shadow", "salem", "raven"],
     forbiddenText: ["around 25 lbs", "confirmed pregnant", "estimated birth", "september 20-21, 2026", "november 15-16, 2026"],
     requiredSelectors: [".litter-detail-hero", ".litter-primary-facts", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
     litterDetailCheck: {
@@ -579,6 +573,18 @@ async function auditRoute(context, config, viewportName) {
 
     missingText.forEach((phrase) => failures.push(`Missing text: ${phrase}`));
     forbiddenText.forEach((phrase) => failures.push(`Unexpected text: ${phrase}`));
+
+    const routePuppy = puppies.find((puppy) => config.route === `/puppies/${puppy.slug}`);
+    const routeLitter = litterBySlug.get(config.route.startsWith("/litters/") ? config.route.slice("/litters/".length) : routePuppy?.litterSlug);
+    if (routeLitter && normalize(routeLitter.status) === "previous litter") {
+      const description = await page.locator('meta[name="description"]').getAttribute("content") || "";
+      const schema = await page.locator('script[type="application/ld+json"]').allTextContents();
+      if (/\$\s*\d/.test(pageText)) failures.push("Previous litter page shows a dollar price.");
+      if (/\$\s*\d/.test(description)) failures.push("Previous litter meta description shows a dollar price.");
+      if (schema.some((block) => /\$\s*\d|\b(?:offers|priceCurrency|priceRange|aggregateOffer)\b/i.test(block))) {
+        failures.push("Previous litter structured data shows a price or offer.");
+      }
+    }
 
     for (const selector of config.requiredSelectors || []) {
       const count = await visibleCount(page, selector);

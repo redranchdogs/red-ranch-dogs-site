@@ -33,9 +33,31 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
   return { label: fallbackLabel || "Planning", tone: "neutral" };
 }
 
+const dollarAmount = /\$\s*\d/;
+
+export function textWithoutDollarAmounts(value) {
+  return String(value ?? "")
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence && !dollarAmount.test(sentence))
+    .join(" ");
+}
+
+export function listWithoutDollarAmounts(values) {
+  if (!Array.isArray(values)) return [];
+  return values.map((item) => textWithoutDollarAmounts(item)).filter(Boolean);
+}
+
+// Previous-litter pages keep the stored price and leave it off the public page.
+export function publicPuppyPrice(puppy, litter) {
+  if (normalize(litter?.status).includes("previous")) return "";
+  return String(puppy?.price ?? "").trim();
+}
+
 // Use known puppy prices or an explicitly confirmed litter price. A confirmed
 // upcoming litter can show its price while puppy availability is still pending.
 export function litterCardPrice(litter, puppies = []) {
+  if (normalize(litter?.status).includes("previous")) return null;
   const confirmedLitterPrice = puppies.length === 0 && litter?.litterPriceConfirmed === true;
   const confirmedUpcomingPrice = confirmedLitterPrice && litter.pregnancyConfirmed === true &&
     !litter.birthConfirmed && /planned|upcoming/.test(normalize(litter.status));

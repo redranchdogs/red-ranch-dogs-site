@@ -43,7 +43,14 @@ try {
       assert(links.every((link) => link.height >= 44 && link.scrollWidth <= link.width + 1), `Link target or clipping at ${width}px, ${query}`);
       if (query === "interest=layout-fixture") {
         assert.equal(await page.locator("h1").innerText(), "Apply for Layout Fixture");
-        assert.equal(await page.locator(".application-puppy-price strong").innerText(), fixture.price);
+        assert.equal(await page.locator(".application-puppy-price").count(), 0, "Previous-litter puppies do not show a price.");
+        if (width === 390) {
+          await page.goto(`${base}/apply?interest=whitley-ellis`);
+          await page.locator(".application-reserve-hero").waitFor();
+          assert.equal(await page.locator(".application-puppy-price strong").innerText(), "$3,200", "Current litter puppies keep their listed price.");
+          await page.goto(`${base}/apply?interest=layout-fixture`);
+          await page.locator(".application-reserve-hero").waitFor();
+        }
         const hero = await page.locator(".application-reserve-hero").boundingBox();
         const actions = await page.locator(".application-interest-links").boundingBox();
         if (width <= 430) assert(actions.width > hero.width * 0.8, "Mobile actions must use full card width.");

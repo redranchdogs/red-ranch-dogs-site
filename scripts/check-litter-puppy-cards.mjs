@@ -176,6 +176,11 @@ try {
     await page.locator("h1").waitFor();
     const expectedArchivedCards = litter.status === "Previous Litter" ? puppies.filter((puppy) => puppy.litterSlug === litter.slug).length : 0;
     assert.equal(await page.locator(".litter-puppy-profile").count(), expectedArchivedCards, "Archives with puppy profiles keep their cards");
+    if (litter.status === "Previous Litter") {
+      assert.equal(await page.locator(".litter-puppy-price,.litter-card-price").count(), 0, `${litter.slug}: previous litter hides puppy and litter prices`);
+      assert.equal(await page.locator(".litter-primary-facts dt").filter({ hasText: /^Price$/ }).count(), 0, `${litter.slug}: no price fact`);
+      assert.doesNotMatch(await page.locator("main").innerText(), /\$\s*\d/, `${litter.slug}: no public dollar amount`);
+    }
   }
   assert.deepEqual(errors, [], "No runtime or React warnings");
   files.forEach((file, index) => assert(fs.readFileSync(file).equals(before[index]), "Source data unchanged"));
