@@ -6596,7 +6596,7 @@
     "stud": "Waylon Jennings",
     "gender": "Male",
     "collarColor": "Orange",
-    "status": "Available",
+    "status": "Reserved",
     "estimatedAdultWeight": "25-30 lbs",
     "birthDate": "November 8, 2026",
     "goHomeDate": "Estimated December 30, 2026 - January 1, 2027",
@@ -6627,7 +6627,7 @@
       }
     ],
     "description": "Lennox is a male Multigen Mini Goldendoodle from Whitley + Waylon’s litter.",
-    "availabilityNote": "Available. Contact Red Ranch Dogs for details.",
+    "availabilityNote": "Lennox is reserved.",
     "personalityNote": "Personality notes will be updated as this puppy grows.",
     "youtube_video_url": "https://www.youtube.com/watch?v=39vGZhxBdkk",
     "featured_video_label": "Watch video"
