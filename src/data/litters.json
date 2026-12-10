@@ -884,7 +884,7 @@
     "visibility": "public",
     "status": "Current Litter",
     "birthConfirmed": true,
-    "featuredAvailable": true,
+    "featuredAvailable": false,
     "litterNumber": "",
     "mamaSlug": "birdie",
     "mama": "Birdie",
@@ -900,12 +900,12 @@
     "expectedCoatTraits": "",
     "priceRange": "$3,200",
     "availabilitySummary": "Birdie and Waylon’s puppies have arrived. We’re excited to celebrate Birdie’s final litter.",
-    "availabilityNote": "Puppies are available. Explore their profiles below or contact us for details.",
+    "availabilityNote": "All puppies from this litter are reserved.",
     "aboutTitle": "Celebrating Birdie’s final litter",
     "aboutThisLitter": [
       "Birdie is one of our sweetest F1 Goldendoodle mamas. She has given us incredible puppies, each so special, and we are especially excited to celebrate her final litter with Waylon.",
       "Based on both parents’ verified Embark breed results, the puppies’ projected breed mix averages approximately 58% Poodle and 42% Golden Retriever. This is an expected average for the pairing; individual puppies’ breed percentages can vary.",
-      "Birdie and Waylon’s puppies arrived October 21, 2026, and are expected to go home December 12-14, 2026. Their expected adult size is 20-25 pounds. Explore the individual puppy profiles below. Puppies are available."
+      "Birdie and Waylon’s puppies arrived October 21, 2026, and are expected to go home December 12-14, 2026. Their expected adult size is 20-25 pounds. Explore the individual puppy profiles below. All puppies are reserved."
     ],
     "geneticMakeup": [
       "Projected puppies: approximately 58% Poodle",
@@ -927,7 +927,7 @@
       "birdie-marmee"
     ],
     "photoFolderHint": "https://drive.google.com/drive/folders/19RqcMv9OAR8okpgvRo6IaGeLaQUUK6r-",
-    "weeklyUpdateStatus": "Meet Laurie, Fredrich, Jo, Beth, Amy, Marmee, and Meg. Week 7 photos are here for Laurie. Week 5 photos are here. Puppies are available.",
+    "weeklyUpdateStatus": "Meet Laurie, Fredrich, Jo, Beth, Amy, Marmee, and Meg. Week 7 photos are here for Laurie. Week 5 photos are here. All puppies are reserved.",
     "weeklyUpdateGallery": [
       "/images/puppies/2026-12-08-week-7/birdie/birdie-laurie-week-7-img-0137.jpg",
       "/images/puppies/2026-12-02-week-5/birdie/birdie-laurie-week-5-img-9743.jpg",
