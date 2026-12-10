@@ -114,7 +114,9 @@ try {
       await page.locator(".litter-browser-card").first().screenshot({ path: `${process.env.LITTER_CARDS_SCREENSHOT_DIR}/reserved-${width}.png` });
       await page.locator(".litter-browser-card.is-available").first().screenshot({ path: `${process.env.LITTER_CARDS_SCREENSHOT_DIR}/available-${width}.png` });
     }
-    const currentLink = page.locator(".litter-browser-card").filter({ has: page.getByRole("heading", { name: "Birdie + Waylon", exact: true }) }).getByRole("link", { name: "View litter", exact: true });
+    const birdieExpectation = expected.find(([name]) => name === "Birdie + Waylon");
+    const birdieAction = birdieExpectation?.[2] === "reserved" ? "View litter updates" : "View litter";
+    const currentLink = page.locator(".litter-browser-card").filter({ has: page.getByRole("heading", { name: "Birdie + Waylon", exact: true }) }).getByRole("link", { name: birdieAction, exact: true });
     assert.equal(await currentLink.getAttribute("href"), "/litters/birdie-waylon-final-2026");
     await currentLink.click();
     await page.waitForURL("**/litters/birdie-waylon-final-2026");
