@@ -86,7 +86,12 @@ async function launchBrowser() {
 
 const puppies = readJson("src/data/puppies.json").filter(isPublicRecord);
 const birdiePuppies = puppies.filter((puppy) => puppy.litterSlug === "birdie-waylon-final-2026");
-const birdieAvailableLabel = `${birdiePuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
+const birdieAvailableCount = birdiePuppies.filter((puppy) => normalize(puppy.status) === "available").length;
+const birdieAvailableLabel = birdieAvailableCount
+  ? `${birdieAvailableCount} available`
+  : birdiePuppies.length && birdiePuppies.every((puppy) => ["reserved", "matched"].includes(normalize(puppy.status)))
+    ? "Reserved"
+    : `${birdieAvailableCount} available`;
 const daisyPuppies = puppies.filter((puppy) => puppy.litterSlug === "daisy-waylon-october-2026");
 const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === "whitley-waylon-november-2026");
 const whitleyAvailableLabel = `${whitleyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
