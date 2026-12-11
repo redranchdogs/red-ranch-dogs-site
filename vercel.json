@@ -168,6 +168,21 @@
       "permanent": true
     },
     {
+      "source": "/litters/whitley-waylon-november-2026",
+      "destination": "/litters/whitley-wyatt-november-2026",
+      "permanent": true
+    },
+    {
+      "source": "/whitley-waylon-november-2026",
+      "destination": "/litters/whitley-wyatt-november-2026",
+      "permanent": true
+    },
+    {
+      "source": "/whitley-wyatt",
+      "destination": "/litters/whitley-wyatt-november-2026",
+      "permanent": true
+    },
+    {
       "source": "/ginnybutch",
       "destination": "/ginny-butch-spring-2026",
       "permanent": true

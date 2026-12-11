@@ -142,7 +142,7 @@ try {
   }
   assert.equal(await page.locator(".previous-litter-card").getByText("Ginny's Van Life Litter", { exact: true }).count(), 0, "Archive cards omit theme names");
   for (const [route, theme] of [
-    ["/litters/whitley-waylon-november-2026", "New Year's Litter"],
+    ["/litters/whitley-wyatt-november-2026", "New Year's Litter"],
     ["/litters/kylie-ranger-late-summer-2026", "Moonlit Manor"],
     ["/ginny-butch-spring-2026", "Ginny's Van Life Litter"],
     ["/litters/birdie-waylon-final-2026", null],
