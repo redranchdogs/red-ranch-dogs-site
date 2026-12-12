@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { CAMPAIGN_FIELDS } from "../src/lead-source.mjs";
 
 const rootDir = process.cwd();
 const appPath = path.join(rootDir, "src/App.jsx");
@@ -10,6 +11,7 @@ const testPath = path.join(rootDir, "scripts/test-form-api-handler.mjs");
 const packagePath = path.join(rootDir, "package.json");
 
 const appSource = fs.readFileSync(appPath, "utf8");
+const attributionSource = fs.readFileSync(path.join(rootDir, "src/attribution.js"), "utf8");
 const formSubmissionSource = fs.readFileSync(formSubmissionPath, "utf8");
 const apiSource = fs.readFileSync(apiPath, "utf8");
 const appsScriptSource = fs.readFileSync(appsScriptPath, "utf8");
@@ -125,15 +127,9 @@ apiFormTypes.forEach((formType) => {
 });
 
 const frontendTrackingMarkers = [
-  'utm_source: "utmSource"',
-  'utm_medium: "utmMedium"',
-  'utm_campaign: "utmCampaign"',
-  'utm_content: "utmContent"',
-  'utm_term: "utmTerm"',
-  'gclid: "gclid"',
-  'gbraid: "gbraid"',
-  'wbraid: "wbraid"',
-  "collectTrackingPayload()",
+  'import { captureCurrentAttribution, collectTrackingPayload } from "./attribution.js"',
+  "tracking = collectTrackingPayload()",
+  "Object.assign(payload, pendingSubmission.current)",
   "captureCurrentAttribution()",
   '<input type="hidden" name="source" value="red-ranch-dogs-site" />'
 ];
@@ -143,10 +139,25 @@ frontendTrackingMarkers.forEach((marker) => {
 });
 
 [
+  "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
+  "gclid", "gbraid", "wbraid", "fbclid", "ttclid"
+].forEach((field) => {
+  addBlocker(CAMPAIGN_FIELDS.includes(field), `The capture allowlist is missing ${field}.`);
+});
+addBlocker(attributionSource.includes("payload.attribution = { firstTouch, lastTouch }"), "The browser must send separate first and last touch objects.");
+addBlocker(apiSource.includes("payload.attribution = { firstTouch, lastTouch }"), "The form API must preserve first and last touch in the CRM payload.");
+[
+  "fbclid", "ttclid", "firstFbclid", "firstTtclid", "lastFbclid", "lastTtclid", "firstCapturedAt", "lastCapturedAt"
+].forEach((field) => {
+  addBlocker(apiSource.includes(`${field}: clean(body.${field})`), `The CRM event must preserve ${field}.`);
+  addBlocker(testSource.includes(field), `The form handler fixture must cover ${field}.`);
+});
+
+[
   'import { submitFormPayload } from "./formSubmission.js"',
-  "pendingSubmissionId.current ||= crypto.randomUUID()",
+  "submissionId: crypto.randomUUID()",
   "await submitFormPayload(payload)",
-  'pendingSubmissionId.current = ""'
+  "pendingSubmission.current = null"
 ].forEach((marker) => {
   addBlocker(appSource.includes(marker), `src/App.jsx is missing secure submission marker: ${marker}`);
 });
@@ -174,12 +185,16 @@ selectTags.forEach((selectTag) => {
   );
 });
 
+const attributionUrlFields = new Set([
+  "currentUrl", "landingPage", "referrer", "firstLandingPage", "firstReferrer", "lastLandingPage", "lastReferrer"
+]);
 attributionFields.forEach((field) => {
   addBlocker(
     apiSubmissionKeys.includes(field),
     `api/forms.js submissionHeaderKeys is missing ${field}.`
   );
-  addBlocker(apiSource.includes(`${field}: clean(body.${field})`) || field === "submittedAt", `api/forms.js payload is missing body.${field}.`);
+  const sanitizer = attributionUrlFields.has(field) ? "attributionPage" : "clean";
+  addBlocker(apiSource.includes(`${field}: ${sanitizer}(body.${field})`) || field === "submittedAt", `api/forms.js payload is missing sanitized body.${field}.`);
   addBlocker(
     appsScriptSource.includes(`payload.${field}`),
     `scripts/google-apps-script.js append row is missing payload.${field}.`
@@ -241,7 +256,7 @@ addBlocker(
 );
 addBlocker(
   apiSource.includes("sendLeadEventToCrm(payload)"),
-  "api/forms.js is missing direct CRM application and Puppy Alert delivery."
+  "api/forms.js is missing direct CRM delivery."
 );
 addBlocker(
   apiSource.includes('endpoint.pathname = "/api/intake/website-event"'),

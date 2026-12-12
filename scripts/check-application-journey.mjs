@@ -28,6 +28,15 @@ const applicationDeliveryFields = [
   "gclid",
   "gbraid",
   "wbraid",
+  "fbclid",
+  "ttclid",
+  "attribution",
+  "firstCapturedAt",
+  "lastCapturedAt",
+  "firstFbclid",
+  "firstTtclid",
+  "lastFbclid",
+  "lastTtclid",
   "firstLandingPage",
   "firstReferrer",
   "firstUtmSource",
@@ -55,6 +64,8 @@ function assertApplicationDeliveryFields(payload) {
     assert(Object.hasOwn(payload, field), `Application payload is missing ${field}.`);
   });
   assert(payload.formType === "application", "Application formType must stay application.");
+  assert(payload.attribution.firstTouch.landing_page === `${baseUrl}/apply`, "Application delivery must preserve the first landing page.");
+  assert(payload.attribution.lastTouch.landing_page === `${baseUrl}/apply`, "In-site navigation must preserve the last known acquisition.");
 }
 
 function startDevServer() {
@@ -111,6 +122,7 @@ async function waitForInquiryPuppy(page, slug) {
 }
 
 const server = startDevServer();
+const { promise: waitForPendingState, resolve: allowSuccessfulResponse } = Promise.withResolvers();
 let browser;
 
 try {
@@ -120,8 +132,8 @@ try {
   const submissions = [];
   let responseMode = "failure";
 
-  await page.route("https://www.googletagmanager.com/**", (route) => route.abort());
-  await page.route("**/api/forms", async (route) => {
+  await page.route("**/*", (route) => new URL(route.request().url()).origin === baseUrl ? route.continue() : route.abort());
+  await page.route(`${baseUrl}/api/forms`, async (route) => {
     submissions.push(route.request().postDataJSON());
     if (responseMode === "failure") {
       await route.fulfill({
@@ -132,7 +144,7 @@ try {
       return;
     }
 
-    await delay(250);
+    await waitForPendingState;
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -247,7 +259,8 @@ try {
   responseMode = "success";
   await fillRequiredApplication(litterForm, { breed: "Goldendoodle", name: "Litter Journey Test" });
   await litterForm.locator('button[type="submit"]').click();
-  await page.getByText("Sending...").waitFor();
+  await litterForm.getByRole("button", { name: "Sending...", exact: true }).waitFor();
+  allowSuccessfulResponse();
   await litterForm.locator(".form-success-panel").waitFor();
 
   const successText = await litterForm.innerText();
@@ -319,6 +332,7 @@ try {
 
   console.log("Application journey passed: edited interest matches payload and event, same-page puppy inquiry and Back preserve drafts, mobile litter context, general and breed buyer conversions, failure retention, loading, confirmed receipt, explicit openness, and duplicate prevention.");
 } finally {
+  allowSuccessfulResponse();
   if (browser) await browser.close();
   await stopDevServer(server);
 }

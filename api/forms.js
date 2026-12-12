@@ -1,4 +1,5 @@
 import { createPrivateKey, sign } from "node:crypto";
+import { attributionPage, sanitizeLeadTouch } from "../src/lead-source.mjs";
 
 const allowedForms = new Set(["application", "contact", "guardian", "newsletter", "stud", "waitlist"]);
 const defaultFormSheetId = "1872yXbOwwtio73bK5wlZJKEaBez4czsGuU0bcYaxriE";
@@ -317,7 +318,9 @@ function createSubmissionId() {
 }
 
 function submissionText(payload) {
+  const crmOnlyFields = ["attribution", "fbclid", "ttclid", "firstFbclid", "firstTtclid", "lastFbclid", "lastTtclid", "firstCapturedAt", "lastCapturedAt"];
   return Object.entries(payload)
+    .filter(([key]) => !crmOnlyFields.includes(key))
     .map(([key, value]) => `${key}: ${value}`)
     .join("\n");
 }
@@ -380,7 +383,7 @@ async function postBridge(payload) {
   try {
     body = JSON.parse(text);
   } catch {
-    throw new Error(`Bridge returned non-JSON response: ${text.slice(0, 120)}`);
+    throw new Error("Bridge returned a non-JSON response.");
   }
 
   if (!response.ok || !body.ok) {
@@ -585,9 +588,6 @@ async function sendEmail(payload) {
 }
 
 async function sendLeadEventToCrm(payload) {
-  if (!["application", "newsletter"].includes(payload.formType)) {
-    return { skipped: true };
-  }
   if (!process.env.CRM_INTAKE_URL || !process.env.CRM_INTAKE_PRIVATE_KEY) {
     return { skipped: true };
   }
@@ -616,10 +616,12 @@ async function sendLeadEventToCrm(payload) {
     const controller = new AbortController();
     const timeoutId = globalThis.setTimeout(() => controller.abort(), 1800);
     let response;
+    let receipt;
 
     try {
       response = await fetch(endpoint, {
         method: "POST",
+        redirect: "error",
         headers: {
           "Content-Type": "application/json",
           "X-Red-Ranch-Timestamp": timestamp,
@@ -628,16 +630,25 @@ async function sendLeadEventToCrm(payload) {
         body,
         signal: controller.signal
       });
+      if (response.ok) receipt = await response.json();
     } catch (error) {
       if (attempt < 2) {
         continue;
       }
-      throw error;
+      throw new Error("CRM intake request or receipt could not be read.", { cause: error });
     } finally {
       globalThis.clearTimeout(timeoutId);
     }
 
     if (response.ok) {
+      const result = receipt?.result;
+      if (receipt?.ok !== true || !["imported", "retried", "duplicate"].includes(result?.status)
+        || result.submissionId !== payload.submissionId || result.eventId !== payload.submissionId
+        || typeof result.familyId !== "string" || !result.familyId.trim()
+        || typeof result.leadId !== "string" || !result.leadId.trim()) {
+        if (attempt < 2) continue;
+        throw new Error("CRM intake returned an unconfirmed receipt.");
+      }
       return { skipped: false };
     }
 
@@ -696,6 +707,9 @@ export default async function handler(request, response) {
   } catch {
     return response.status(400).json({ message: "Invalid form payload." });
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return response.status(400).json({ message: "Invalid form payload." });
+  }
 
   if (clean(body.companyWebsite)) {
     return response.status(200).json({ message: "Thank you. We received your submission." });
@@ -721,35 +735,43 @@ export default async function handler(request, response) {
     recommendedNextStep: routing.nextStep,
     formTitle: clean(body.formTitle),
     page: clean(body.page),
-    currentUrl: clean(body.currentUrl),
-    landingPage: clean(body.landingPage),
-    referrer: clean(body.referrer),
+    currentUrl: attributionPage(body.currentUrl),
+    landingPage: attributionPage(body.landingPage),
+    referrer: attributionPage(body.referrer),
     utmSource: clean(body.utmSource),
     utmMedium: clean(body.utmMedium),
     utmCampaign: clean(body.utmCampaign),
     utmContent: clean(body.utmContent),
     utmTerm: clean(body.utmTerm),
     gclid: clean(body.gclid),
+    fbclid: clean(body.fbclid),
+    ttclid: clean(body.ttclid),
     gbraid: clean(body.gbraid),
     wbraid: clean(body.wbraid),
-    firstLandingPage: clean(body.firstLandingPage),
-    firstReferrer: clean(body.firstReferrer),
+    firstLandingPage: attributionPage(body.firstLandingPage),
+    firstReferrer: attributionPage(body.firstReferrer),
     firstUtmSource: clean(body.firstUtmSource),
     firstUtmMedium: clean(body.firstUtmMedium),
     firstUtmCampaign: clean(body.firstUtmCampaign),
     firstUtmContent: clean(body.firstUtmContent),
     firstUtmTerm: clean(body.firstUtmTerm),
     firstGclid: clean(body.firstGclid),
+    firstFbclid: clean(body.firstFbclid),
+    firstTtclid: clean(body.firstTtclid),
+    firstCapturedAt: clean(body.firstCapturedAt),
     firstGbraid: clean(body.firstGbraid),
     firstWbraid: clean(body.firstWbraid),
-    lastLandingPage: clean(body.lastLandingPage),
-    lastReferrer: clean(body.lastReferrer),
+    lastLandingPage: attributionPage(body.lastLandingPage),
+    lastReferrer: attributionPage(body.lastReferrer),
     lastUtmSource: clean(body.lastUtmSource),
     lastUtmMedium: clean(body.lastUtmMedium),
     lastUtmCampaign: clean(body.lastUtmCampaign),
     lastUtmContent: clean(body.lastUtmContent),
     lastUtmTerm: clean(body.lastUtmTerm),
     lastGclid: clean(body.lastGclid),
+    lastFbclid: clean(body.lastFbclid),
+    lastTtclid: clean(body.lastTtclid),
+    lastCapturedAt: clean(body.lastCapturedAt),
     lastGbraid: clean(body.lastGbraid),
     lastWbraid: clean(body.lastWbraid),
     userAgent: clean(body.userAgent),
@@ -796,6 +818,10 @@ export default async function handler(request, response) {
     message: clean(body.message)
   };
 
+  const firstTouch = sanitizeLeadTouch(body.attribution?.firstTouch);
+  const lastTouch = sanitizeLeadTouch(body.attribution?.lastTouch);
+  if (firstTouch || lastTouch) payload.attribution = { firstTouch, lastTouch };
+
   const validationMessage = validatePayload(payload);
   if (validationMessage) {
     return response.status(400).json({ message: validationMessage });
@@ -822,6 +848,7 @@ export default async function handler(request, response) {
     const sheetDelivered = sheetDelivery.status === "fulfilled" && !sheetResult.skipped;
 
     const [crmDelivery] = await Promise.allSettled([sendLeadEventToCrm(payload)]);
+    const crmDelivered = crmDelivery.status === "fulfilled" && !crmDelivery.value.skipped;
     let emailDelivery = { status: "fulfilled", value: { skipped: true } };
 
     if (!sheetDelivered || sheetResult.notificationFailed) {
@@ -855,7 +882,7 @@ export default async function handler(request, response) {
       });
     }
 
-    if (emailDelivered || sheetDelivered) {
+    if (emailDelivered || sheetDelivered || crmDelivered) {
       return response.status(200).json({
         message: "Thank you. We received your submission.",
         formType: payload.formType,
@@ -865,7 +892,7 @@ export default async function handler(request, response) {
       });
     }
 
-    if (emailDelivery.status === "rejected" || sheetDelivery.status === "rejected") {
+    if (emailDelivery.status === "rejected" || sheetDelivery.status === "rejected" || crmDelivery.status === "rejected") {
       return response.status(502).json({
         message: "Unable to submit right now. Please call or text us, and we can help."
       });

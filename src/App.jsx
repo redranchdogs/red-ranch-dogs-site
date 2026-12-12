@@ -16,6 +16,8 @@ import { availableListingSummary } from "./availableListingSummary.js";
 import { claimFormStart, resetFormStarts } from "./formStart.js";
 import { trackGa4Event, trackGa4PageView } from "./ga4.js";
 import { submitFormPayload } from "./formSubmission.js";
+import { captureCurrentAttribution, collectTrackingPayload } from "./attribution.js";
+import { attributionPage } from "./lead-source.mjs";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -5989,7 +5991,7 @@ function PrivacyPage() {
     },
     {
       title: "Where it goes",
-      copy: "Website form submissions may be sent to Red Ranch Dogs email notifications and stored in internal Google Sheets used by the Red Ranch Dogs team for follow-up and recordkeeping."
+      copy: "Website form submissions may be stored in our internal customer records and Google Sheets, and may be sent to our team by email for follow-up and recordkeeping."
     },
     {
       title: "What we do not do",
@@ -6006,7 +6008,7 @@ function PrivacyPage() {
         className="compact-page-hero"
       />
       <section className="content-section narrow privacy-intro-panel">
-        <p>Last updated: May 16, 2026</p>
+        <p>Last updated December 9, 2026</p>
         <p>
           Red Ranch Dogs is a family-run puppy program in Salado, Texas. We collect only the information needed to respond thoughtfully,
           manage our puppy and program workflows, and keep communication clear with families and approved breeder inquiries.
@@ -6021,6 +6023,12 @@ function PrivacyPage() {
         ))}
       </section>
       <section className="content-section narrow privacy-detail-panel">
+        <h2>How you found us</h2>
+        <p>
+          We save campaign tags, ad click IDs, referring pages, landing pages, and visit times in your browser to understand how people find us.
+          If you submit a form, we include this information with your submission and use only visits from the previous 90 days.
+          This feature respects Global Privacy Control and Do Not Track.
+        </p>
         <h2>Website analytics</h2>
         <p>
           We use Vercel Web Analytics and, when enabled, Google Analytics 4 to understand general website traffic, such as page visits,
@@ -6332,7 +6340,7 @@ function ApplicationProcessPage() {
 function applicationQueryValue(key) {
   if (typeof window === "undefined") return null;
 
-  return cleanTrackingValue(new window.URLSearchParams(window.location.search).get(key));
+  return new window.URLSearchParams(window.location.search).get(key)?.trim().slice(0, 512) || "";
 }
 
 function applicationPuppyFromUrl() {
@@ -7259,172 +7267,6 @@ function formatList(items) {
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
 
-const trackingParamKeys = {
-  utm_source: "utmSource",
-  utm_medium: "utmMedium",
-  utm_campaign: "utmCampaign",
-  utm_content: "utmContent",
-  utm_term: "utmTerm",
-  gclid: "gclid",
-  gbraid: "gbraid",
-  wbraid: "wbraid"
-};
-
-const attributionStorageKey = "rrdAttribution";
-const attributionMaxLength = 512;
-const trackingPayloadKeys = Object.values(trackingParamKeys);
-
-function cleanTrackingValue(value = "") {
-  return String(value || "").trim().slice(0, attributionMaxLength);
-}
-
-function readStoredAttribution() {
-  if (typeof window === "undefined") return {};
-
-  const stores = [];
-  try {
-    if (window.localStorage) stores.push(window.localStorage);
-  } catch {
-    // Storage access can throw before reads in restricted browsing modes.
-  }
-  try {
-    if (window.sessionStorage) stores.push(window.sessionStorage);
-  } catch {
-    // Storage access can throw before reads in restricted browsing modes.
-  }
-
-  for (const store of stores) {
-    try {
-      const parsed = JSON.parse(store.getItem(attributionStorageKey) || "{}");
-      if (parsed && typeof parsed === "object") return parsed;
-    } catch {
-      // Attribution should never block the public form flow.
-    }
-  }
-
-  return {};
-}
-
-function writeStoredAttribution(attribution) {
-  if (typeof window === "undefined") return;
-
-  const stores = [];
-  try {
-    if (window.localStorage) stores.push(window.localStorage);
-  } catch {
-    // Storage handles can throw before writes in restricted browsing modes.
-  }
-  try {
-    if (window.sessionStorage) stores.push(window.sessionStorage);
-  } catch {
-    // Storage handles can throw before writes in restricted browsing modes.
-  }
-
-  stores.forEach((store) => {
-    try {
-      store?.setItem(attributionStorageKey, JSON.stringify(attribution));
-    } catch {
-      // Storage can fail in private or restricted browsing modes.
-    }
-  });
-}
-
-function currentTrackingParams() {
-  if (typeof window === "undefined") return {};
-
-  const search = new window.URLSearchParams(window.location.search);
-  const tracking = {};
-
-  Object.entries(trackingParamKeys).forEach(([queryKey, payloadKey]) => {
-    const value = cleanTrackingValue(search.get(queryKey));
-    if (value) tracking[payloadKey] = value;
-  });
-
-  return tracking;
-}
-
-function hasTrackingParams(tracking) {
-  return Object.values(tracking).some(Boolean);
-}
-
-function captureCurrentAttribution() {
-  if (typeof window === "undefined") return {};
-
-  const existing = readStoredAttribution();
-  const params = currentTrackingParams();
-  const now = new Date().toISOString();
-  const currentUrl = cleanTrackingValue(window.location.href);
-  const referrer = cleanTrackingValue(document.referrer);
-  const nextAttribution = { ...existing };
-
-  if (!nextAttribution.firstLandingPage) {
-    nextAttribution.firstCapturedAt = now;
-    nextAttribution.firstLandingPage = currentUrl;
-    nextAttribution.firstReferrer = referrer;
-
-    Object.entries(params).forEach(([key, value]) => {
-      nextAttribution[`first${key[0].toUpperCase()}${key.slice(1)}`] = value;
-    });
-  }
-
-  if (hasTrackingParams(params) || !nextAttribution.lastLandingPage) {
-    nextAttribution.lastCapturedAt = now;
-    nextAttribution.lastLandingPage = currentUrl;
-    nextAttribution.lastReferrer = referrer;
-
-    trackingPayloadKeys.forEach((key) => {
-      delete nextAttribution[`last${key[0].toUpperCase()}${key.slice(1)}`];
-    });
-
-    Object.entries(params).forEach(([key, value]) => {
-      nextAttribution[`last${key[0].toUpperCase()}${key.slice(1)}`] = value;
-    });
-  }
-
-  writeStoredAttribution(nextAttribution);
-  return nextAttribution;
-}
-
-function collectTrackingPayload() {
-  if (typeof window === "undefined") return {};
-
-  const currentParams = currentTrackingParams();
-  const attribution = captureCurrentAttribution();
-
-  return {
-    landingPage: cleanTrackingValue(window.location.href),
-    referrer: cleanTrackingValue(document.referrer),
-    utmSource: currentParams.utmSource || attribution.lastUtmSource || attribution.firstUtmSource || "",
-    utmMedium: currentParams.utmMedium || attribution.lastUtmMedium || attribution.firstUtmMedium || "",
-    utmCampaign: currentParams.utmCampaign || attribution.lastUtmCampaign || attribution.firstUtmCampaign || "",
-    utmContent: currentParams.utmContent || attribution.lastUtmContent || attribution.firstUtmContent || "",
-    utmTerm: currentParams.utmTerm || attribution.lastUtmTerm || attribution.firstUtmTerm || "",
-    gclid: currentParams.gclid || attribution.lastGclid || attribution.firstGclid || "",
-    gbraid: currentParams.gbraid || attribution.lastGbraid || attribution.firstGbraid || "",
-    wbraid: currentParams.wbraid || attribution.lastWbraid || attribution.firstWbraid || "",
-    firstLandingPage: attribution.firstLandingPage || "",
-    firstReferrer: attribution.firstReferrer || "",
-    firstUtmSource: attribution.firstUtmSource || "",
-    firstUtmMedium: attribution.firstUtmMedium || "",
-    firstUtmCampaign: attribution.firstUtmCampaign || "",
-    firstUtmContent: attribution.firstUtmContent || "",
-    firstUtmTerm: attribution.firstUtmTerm || "",
-    firstGclid: attribution.firstGclid || "",
-    firstGbraid: attribution.firstGbraid || "",
-    firstWbraid: attribution.firstWbraid || "",
-    lastLandingPage: attribution.lastLandingPage || "",
-    lastReferrer: attribution.lastReferrer || "",
-    lastUtmSource: attribution.lastUtmSource || "",
-    lastUtmMedium: attribution.lastUtmMedium || "",
-    lastUtmCampaign: attribution.lastUtmCampaign || "",
-    lastUtmContent: attribution.lastUtmContent || "",
-    lastUtmTerm: attribution.lastUtmTerm || "",
-    lastGclid: attribution.lastGclid || "",
-    lastGbraid: attribution.lastGbraid || "",
-    lastWbraid: attribution.lastWbraid || ""
-  };
-}
-
 const studInquiryOptions = Array.from(
   new Set(Object.values(studDetails).map((stud) => stud.name).filter(Boolean))
 );
@@ -8055,7 +7897,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   const [statusType, setStatusType] = useState("");
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const pendingSubmissionId = useRef("");
+  const pendingSubmission = useRef(null);
   const submissionInFlight = useRef(false);
   const statusRef = useRef(null);
   const focusStatus = useRef(false);
@@ -8154,17 +7996,21 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     payload.formType = formType;
     payload.formTitle = title;
     payload.page = location.pathname;
-    payload.currentUrl = location.href;
-    payload.referrer = document.referrer;
+    payload.currentUrl = attributionPage(location.href);
     payload.userAgent = navigator.userAgent;
     payload.submittedAt = new Date().toISOString();
-    try {
-      Object.assign(payload, collectTrackingPayload());
-    } catch {
-      // Tracking should never block a family from sending a form.
+    if (!pendingSubmission.current) {
+      let tracking = {};
+      try {
+        tracking = collectTrackingPayload();
+      } catch {
+        // Tracking should never block a family from sending a form.
+      }
+      // Keep the same attribution fields when retrying an unconfirmed submission.
+      pendingSubmission.current = { ...tracking, submissionId: crypto.randomUUID() };
     }
 
-    payload.submissionId = pendingSubmissionId.current ||= crypto.randomUUID();
+    Object.assign(payload, pendingSubmission.current);
     try {
       const serverMessage = await submitFormPayload(payload);
       eventContext.submissionId = payload.submissionId;
@@ -8207,7 +8053,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       }}
       aria-busy={busy}
       onFocusCapture={onFormFocusCapture}
-      onReset={() => (pendingSubmissionId.current = "")}
+      onReset={() => (pendingSubmission.current = null)}
       onSubmit={onSubmit}
     >
       <h2>{title}</h2>
@@ -8404,7 +8250,7 @@ export default function App() {
 
   useEffect(() => {
     captureCurrentAttribution();
-  }, [path]);
+  }, []);
 
   useEffect(() => {
     const onTrackedClick = (event) => {
