@@ -1,15 +1,29 @@
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
+import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 
 const root = process.cwd();
 const reportPath = path.join(root, "docs", "WEBSITE_QA_AGENT_REPORT.md");
-const ecosystemRoot = path.join(root, "..", "red-ranch-ecosystem-architect");
 
 const read = (filePath) => fs.readFileSync(path.join(root, filePath), "utf8");
 const readIfExists = (filePath) => {
   const fullPath = path.isAbsolute(filePath) ? filePath : path.join(root, filePath);
   return fs.existsSync(fullPath) ? fs.readFileSync(fullPath, "utf8") : "";
 };
+
+function isPublicFile(href) {
+  if (!href.startsWith("/") || href.startsWith("//") || path.posix.normalize(href) !== href || /[\\%?]/.test(href)) return false;
+  const publicRoot = fs.realpathSync(path.join(root, "public"));
+  try {
+    const target = fs.realpathSync(path.join(publicRoot, href.slice(1)));
+    return target.startsWith(publicRoot + path.sep) && fs.statSync(target).isFile();
+  } catch (error) {
+    if (["ENOENT", "ENOTDIR"].includes(error.code)) return false;
+    throw error;
+  }
+}
+
 const readJson = (filePath) => JSON.parse(read(filePath));
 const normalizeStatus = (value = "") => String(value).trim().toLowerCase();
 const normalizePath = (href = "") => {
@@ -40,10 +54,15 @@ function routeSetFromStaticSources({ app, siteData, puppies, litters, previousLi
 
   return new Set([
     "/",
+    guidePath,
+    ...guideArticles.map(articlePath),
     ...[...app.matchAll(routeKeyPattern)].map((match) => normalizePath(match[1])),
     ...[...siteData.matchAll(routeKeyPattern)].map((match) => normalizePath(match[1])),
     ...puppies.filter(isPublicRecord).map(routeFor("puppies")).filter(Boolean),
     ...litters.filter(isPublicRecord).map(routeFor("litters")).filter(Boolean),
+    ...litters.filter(isPublicRecord)
+      .filter((litter) => litter.slug && Array.isArray(litter.pastPuppyGallery?.images) && litter.pastPuppyGallery.images.length)
+      .map((litter) => `/litters/${litter.slug}/past-puppies`),
     ...previousLitters.filter(isPublicRecord).map((item) => item.href).filter(Boolean),
     ...previousLitterArchiveRoutes,
     ...parents.filter(isPublicRecord).map(routeFor("parents")).filter(Boolean)
@@ -60,15 +79,16 @@ function routeReview({ app, siteData, sitemap, vercel, puppies, litters, previou
   const routeRedirects = redirects.filter((redirect) => !hostCanonicalRedirects.includes(redirect));
   const redirectSources = new Set(routeRedirects.map((redirect) => normalizePath(redirect.source || "")).filter(Boolean));
   const redirectDestinations = new Set(routeRedirects.map((redirect) => normalizePath(redirect.destination || "")).filter(Boolean));
+  const linkSources = [app, siteData, read("src/PuppyGuide.jsx"), read("src/data/puppyGuide.js")].join("\n");
   const hrefs = [
-    ...[...`${app}\n${siteData}`.matchAll(/href:\s*"([^"]+)"/g)].map((match) => match[1]),
-    ...[...`${app}\n${siteData}`.matchAll(/(?:href|to)=["']([^"']+)["']/g)].map((match) => match[1])
+    ...[...linkSources.matchAll(/href:\s*"([^"]+)"/g)].map((match) => match[1]),
+    ...[...linkSources.matchAll(/(?:href|to)=["']([^"']+)["']/g)].map((match) => match[1])
   ]
     .filter((href) => href && !href.startsWith("#") && !/^(https?:|mailto:|sms:|tel:)/.test(href))
     .map(normalizePath);
   const uniqueHrefs = [...new Set(hrefs)].sort();
   const missingSitemapRoutes = sitemapRoutes.filter((route) => !routeSet.has(route));
-  const missingInternalLinks = uniqueHrefs.filter((href) => !routeSet.has(href) && !redirectSources.has(href) && !redirectDestinations.has(href));
+  const missingInternalLinks = uniqueHrefs.filter((href) => !routeSet.has(href) && !redirectSources.has(href) && !redirectDestinations.has(href) && !isPublicFile(href));
   const missingRedirectDestinations = [...redirectDestinations].filter((destination) => !routeSet.has(destination));
 
   return {
@@ -85,32 +105,45 @@ function routeReview({ app, siteData, sitemap, vercel, puppies, litters, previou
   };
 }
 
-function controlDocReview({ agentRegistry, agents, approvalMatrix, dataMatrix, infrastructure, operatingModel }) {
-  const expectedReferences = [
-    "RED_RANCH_AGENT_OPERATING_MODEL.md",
-    "AGENT_REGISTRY.md",
-    "DATA_ACCESS_MATRIX.md",
-    "AUTOMATION_APPROVAL_MATRIX.md",
-    "WEEKLY_ECOSYSTEM_BRIEF_SPEC.md",
-    "INFRASTRUCTURE_AND_OPERATIONS_BASELINE.md",
-    "red-ranch-ecosystem/SKILL.md"
+// Never take arbitrary filesystem paths from repository text. Prefer one complete
+// source location and never fill gaps in a partial checkout from another copy.
+function controlDocReview(agents) {
+  const directory = "red-ranch-ecosystem-architect";
+  const sibling = path.resolve(root, "..", directory);
+  const homeProject = path.join(os.homedir(), "Documents", "New project", directory);
+  const checks = [
+    ["AGENT_REGISTRY.md", "Website QA Agent is registered", /^\|\s*Website QA Agent\s*\|\s*Website\s*\|/m],
+    ["DATA_ACCESS_MATRIX.md", "Data matrix preserves website ownership boundary", /^\|\s*Public website content\s*\|\s*Own\s*\|/m],
+    ["AUTOMATION_APPROVAL_MATRIX.md", "Approval matrix covers website publishing", /^\|\s*Publish website change\s*\|\s*Approval-required\s*\|\s*Website\s*\|/m],
+    ["INFRASTRUCTURE_AND_OPERATIONS_BASELINE.md", "Infrastructure baseline requires agent audit logs", /^#+\s+Agent Audit Logs\s*$/m],
+    ["RED_RANCH_AGENT_OPERATING_MODEL.md", "Operating model says no silent writes", /^No silent writes\.?\s*$/m],
+    ["WEEKLY_ECOSYSTEM_BRIEF_SPEC.md", "Weekly brief includes Website", /^#+\s+(?:\d+\.\s+)?Website\s*$/m],
+    ["BROWSER_TOOLING_POLICY.md", "Browser policy covers public website QA", /Codex in-app browser/]
   ];
-
-  return {
-    agentsDocReferences: expectedReferences.filter((reference) => agents.includes(reference)),
-    approvedWebsiteAgent: agentRegistry.includes("Website QA Agent"),
-    approvalMatrixCoversPublish: approvalMatrix.includes("Publish website change"),
-    dataMatrixWebsiteOwnsPublic: dataMatrix.includes("| Public website content | Own"),
-    infrastructureRequiresAuditLogs: infrastructure.includes("Agent Audit Logs"),
-    operatingModelRequiresNoSilentWrites: operatingModel.includes("No silent writes")
-  };
+  const references = [...checks.map(([file]) => `${directory}/${file}`), "red-ranch-ecosystem/SKILL.md"];
+  const missingReferences = references.filter((reference) => !agents.includes(reference));
+  const source = fs.existsSync(sibling) ? sibling
+    : agents.includes(homeProject + path.sep) && fs.existsSync(homeProject) ? homeProject : null;
+  const repositoryOnly = !source && process.argv.includes("--repository-only");
+  const results = checks.map(([file, label, expected]) => {
+    let status = repositoryOnly ? "NOT RUN" : "UNAVAILABLE";
+    if (source) {
+      try {
+        status = boolStatus(expected.test(fs.readFileSync(path.join(source, file), "utf8")));
+      } catch (error) {
+        if (!["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(error.code)) throw error;
+      }
+    }
+    return { file, label, status };
+  });
+  return { missingReferences, repositoryOnly, results };
 }
 
 function formReview({ app, forms }) {
   const allowedForms = [...forms.matchAll(/const allowedForms = new Set\(\[([^\]]+)\]\)/g)][0]?.[1]
     ?.match(/"([^"]+)"/g)
     ?.map((value) => value.replace(/"/g, "")) || [];
-  const renderedForms = [...app.matchAll(/<LeadForm\s+formType="([^"]+)"/g)].map((match) => match[1]);
+  const renderedForms = [...app.matchAll(/<LeadForm\b[^>]*\bformType="([^"]+)"/g)].map((match) => match[1]);
   const trackingFields = [
     "landingPage",
     "referrer",
@@ -185,18 +218,12 @@ const parents = readJson("src/data/parents.json");
 const waitlist = readJson("src/data/waitlist.json");
 const packageJson = readJson("package.json");
 const agents = readIfExists("AGENTS.md");
-const operatingModel = readIfExists(path.join(ecosystemRoot, "RED_RANCH_AGENT_OPERATING_MODEL.md"));
-const agentRegistry = readIfExists(path.join(ecosystemRoot, "AGENT_REGISTRY.md"));
-const dataMatrix = readIfExists(path.join(ecosystemRoot, "DATA_ACCESS_MATRIX.md"));
-const approvalMatrix = readIfExists(path.join(ecosystemRoot, "AUTOMATION_APPROVAL_MATRIX.md"));
-const weeklyBriefSpec = readIfExists(path.join(ecosystemRoot, "WEEKLY_ECOSYSTEM_BRIEF_SPEC.md"));
-const infrastructure = readIfExists(path.join(ecosystemRoot, "INFRASTRUCTURE_AND_OPERATIONS_BASELINE.md"));
 const operationsStatus = readIfExists("docs/OPERATIONS_STATUS.md");
 const sheetSyncReview = readIfExists("docs/SHEET_SYNC_REVIEW.md");
 const analyticsReview = readIfExists("docs/CONVERSION_ANALYTICS_REVIEW.md");
 
 const routeSummary = routeReview({ app, siteData, sitemap, vercel, puppies, litters, previousLitters, parents });
-const controls = controlDocReview({ agentRegistry, agents, approvalMatrix, dataMatrix, infrastructure, operatingModel });
+const controls = controlDocReview(agents);
 const formSummary = formReview({ app, forms });
 const dataSummary = publicDataReview({ litters, parents, previousLitters, puppies, waitlist });
 const reviewScripts = [
@@ -214,21 +241,24 @@ const missingReviewScripts = reviewScripts.filter((scriptName) => !packageJson.s
 
 const blockers = [
   !agents ? "AGENTS.md is missing for this website project." : "",
-  controls.agentsDocReferences.length < 7 ? "AGENTS.md does not reference every shared control document." : "",
-  !controls.approvedWebsiteAgent ? "Agent Registry does not include Website QA Agent." : "",
-  !controls.dataMatrixWebsiteOwnsPublic ? "Data Access Matrix does not identify website public-content ownership." : "",
+  controls.missingReferences.length ? `Missing AGENTS.md references: ${controls.missingReferences.join(", ")}.` : "",
+  ...controls.results.filter(({ status }) => status === "FAIL")
+    .map(({ file, label }) => `${file} does not confirm “${label}”.`),
   routeSummary.duplicateRoutes.length ? `Duplicate sitemap routes: ${routeSummary.duplicateRoutes.join(", ")}` : "",
   routeSummary.missingSitemapRoutes.length ? `Sitemap routes missing from known app/data routes: ${routeSummary.missingSitemapRoutes.join(", ")}` : "",
   routeSummary.missingInternalLinks.length ? `Internal links missing routes or redirects: ${routeSummary.missingInternalLinks.join(", ")}` : "",
   routeSummary.missingRedirectDestinations.length ? `Redirect destinations missing known routes: ${routeSummary.missingRedirectDestinations.join(", ")}` : "",
+  !formSummary.allowedForms.length ? "No allowed form types were detected in the API." : "",
   formSummary.missingRenderedForms.length ? `Allowed forms not rendered publicly: ${formSummary.missingRenderedForms.join(", ")}` : "",
   missingReviewScripts.length ? `Missing expected review scripts: ${missingReviewScripts.join(", ")}` : ""
 ].filter(Boolean);
 
+const unavailable = controls.results.filter(({ status }) => status === "UNAVAILABLE");
+const reportStatus = blockers.length ? "FAIL" : unavailable.length ? "WATCH" : "PASS";
+const scope = controls.repositoryOnly ? "Repository only. Shared documents require the local check." : "Repository and shared documents.";
+
 const warnings = [
-  !controls.infrastructureRequiresAuditLogs ? "Infrastructure baseline audit-log section was not found." : "",
-  !controls.operatingModelRequiresNoSilentWrites ? "Operating model no-silent-writes language was not found." : "",
-  !weeklyBriefSpec.includes("Website") ? "Weekly Ecosystem Brief spec may not include the Website section." : "",
+  ...unavailable.map(({ file }) => `${file} is unavailable. The shared check could not run.`),
   !app.includes("@vercel/analytics") ? "Vercel Analytics import not detected." : "",
   formSummary.trackingFieldsPresent.length < 8 ? "Website form tracking/UTM fields are incomplete." : "",
   statusFromDoc(operationsStatus) !== "PASS" ? "Latest docs/OPERATIONS_STATUS.md is not PASS or is missing." : "",
@@ -246,21 +276,17 @@ const report = [
   "Agent: **Website QA Agent**",
   "Permission level: **read_only**",
   "",
-  "This report is a local, read-only Website QA Agent pass. It inspects repository files and the latest generated review docs. It does not write to Google Sheets, Google Drive, Vercel, DNS, env vars, CRM, Breeding Ops, or live website data.",
+  `Scope: ${scope}`,
   "",
-  `Status: **${blockers.length ? "FAIL" : "PASS"}**`,
+  `Status: **${reportStatus}**`,
   "",
   "## Guardrail Alignment",
   "",
   "| Check | Status |",
   "| --- | --- |",
   `| AGENTS.md exists | ${boolStatus(Boolean(agents))} |`,
-  `| AGENTS.md references shared control docs | ${boolStatus(controls.agentsDocReferences.length === 7)} |`,
-  `| Website QA Agent is registered | ${boolStatus(controls.approvedWebsiteAgent)} |`,
-  `| Data matrix preserves website ownership boundary | ${boolStatus(controls.dataMatrixWebsiteOwnsPublic)} |`,
-  `| Approval matrix covers website publishing | ${boolStatus(controls.approvalMatrixCoversPublish)} |`,
-  `| Infrastructure baseline requires agent audit logs | ${boolStatus(controls.infrastructureRequiresAuditLogs)} |`,
-  `| Operating model says no silent writes | ${boolStatus(controls.operatingModelRequiresNoSilentWrites)} |`,
+  `| AGENTS.md references shared control docs | ${boolStatus(!controls.missingReferences.length)} |`,
+  ...controls.results.map(({ label, status }) => `| ${label} | ${status} |`),
   "",
   "## Public Site QA Snapshot",
   "",
@@ -336,9 +362,12 @@ fs.mkdirSync(path.dirname(reportPath), { recursive: true });
 fs.writeFileSync(reportPath, `${report}\n`);
 
 console.log(`Website QA Agent report written to ${path.relative(root, reportPath)}`);
-console.log(`Status: ${blockers.length ? "FAIL" : "PASS"}`);
+console.log(`Status: ${reportStatus}`);
+console.log(`Scope: ${scope}`);
+unavailable.forEach(({ file }) => console.log(`- Unavailable shared document: ${file}`));
 
 if (blockers.length) {
   blockers.forEach((item) => console.error(`- ${item}`));
   process.exit(1);
 }
+if (unavailable.length) process.exitCode = 2;

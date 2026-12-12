@@ -8,6 +8,8 @@ const reportPath = path.join(root, "docs", "WEBSITE_HEALTH_LIGHT_REPORT.md");
 const maxOutputLength = 3500;
 const baseUrl = (process.env.WEBSITE_HEALTH_LIGHT_BASE_URL || "https://www.redranchdogs.com").replace(/\/+$/, "");
 const liveRoutes = ["/", "/puppies/available", "/puppies/current-litters", "/apply"];
+// The hosted schedule runs the documented repository-only check, without private workspace files.
+const hosted = process.env.GITHUB_ACTIONS === "true";
 const checks = [
   {
     label: "Source-of-truth guardrails",
@@ -22,10 +24,11 @@ const checks = [
     urgent: true
   },
   {
-    label: "Website QA agent rollup",
+    label: hosted ? "Website QA agent rollup (repository)" : "Website QA agent rollup",
     command: "npm",
-    args: ["run", "agent:website-qa"],
-    urgent: false
+    args: ["run", "agent:website-qa", ...(hosted ? ["--", "--repository-only"] : [])],
+    urgent: false,
+    unavailableExitCode: 2
   },
   {
     label: "Buyer-flow guardrails",
@@ -75,6 +78,7 @@ function runCommand(check) {
     ...check,
     durationMs: Date.now() - started,
     ok: result.status === 0,
+    unavailable: result.status === check.unavailableExitCode,
     output: truncateOutput(`${result.stdout || ""}${result.stderr || ""}`),
     status: result.status,
   };
@@ -144,7 +148,7 @@ function writeReport({ commandResults, completedAt, liveResults }) {
     "",
     "| Check | Status | Duration | Command |",
     "| --- | --- | ---: | --- |",
-    ...commandResults.map((result) => `| ${result.label} | ${markdownStatus(result.ok)} | ${(result.durationMs / 1000).toFixed(1)}s | \`${commandLine(result)}\` |`),
+    ...commandResults.map((result) => `| ${result.label} | ${result.unavailable ? "UNAVAILABLE" : markdownStatus(result.ok)} | ${(result.durationMs / 1000).toFixed(1)}s | \`${commandLine(result)}\` |`),
     "",
     "## Urgent Issues",
     "",
@@ -160,6 +164,7 @@ function writeReport({ commandResults, completedAt, liveResults }) {
     "",
     "## Notes",
     "",
+    ...(hosted ? ["- GitHub checks repository files and shared document references. Run `npm run agent:website-qa` locally to verify the private documents."] : []),
     "- Daily Light Check is intentionally small and urgent-issue focused.",
     "- Use `npm run health:weekly` for the deeper full check.",
     "- Use the targeted `health:change:*` commands after major website changes.",
