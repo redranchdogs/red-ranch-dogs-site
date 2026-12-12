@@ -142,6 +142,19 @@ try {
     await page.goto(`${base}/puppies/available`);
     await page.locator(".available-puppy-browser").waitFor();
     await page.evaluate(() => document.fonts.ready);
+    const tabs = page.locator('.available-puppy-browser [role="tab"]');
+    assert.equal(await tabs.count(), 3);
+    for (const tab of await tabs.all()) {
+      const fits = await tab.evaluate((button) => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        const label = range.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        const left = box.left + button.clientLeft;
+        return label.left >= left - 0.5 && label.right <= left + button.clientWidth + 0.5;
+      });
+      assert(fits, `${await tab.textContent()} must fit inside its breed tab at ${width}px`);
+    }
     const listedUrls = await page.locator('script[data-schema="red-ranch-dogs-schema"]').evaluate((el) =>
       JSON.parse(el.textContent)["@graph"].find((entry) => entry["@type"] === "ItemList")?.itemListElement.map((item) => item.url) || []
     );

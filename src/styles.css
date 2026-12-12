@@ -9860,10 +9860,14 @@ summary {
 
 @media (max-width: 400px) {
   .litter-browser-tabs {
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
   }
 
   .litter-browser-tabs button {
+    flex: 1;
+    min-width: auto;
     padding-inline: 4px;
     letter-spacing: -0.01em;
   }
