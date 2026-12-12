@@ -13,6 +13,7 @@ const puppies = JSON.parse(fs.readFileSync("src/data/puppies.json", "utf8"));
 const puppy = puppies.find((item) => item.slug === "twain");
 assert.equal(puppy.status, "Reserved", "The real Twain record must remain reserved.");
 const fixture = { ...puppy, slug: "layout-fixture", name: "Layout Fixture", status: "Available" };
+const alternate = { ...fixture, slug: "alternate-fixture", name: "Alternate Fixture" };
 let browser;
 
 try {
@@ -32,7 +33,7 @@ try {
     await page.route("**/src/data/puppies.json*", (route) => route.fulfill({
       status: 200,
       contentType: "application/javascript",
-      body: `export default ${JSON.stringify([...puppies, fixture])};`
+      body: `export default ${JSON.stringify([...puppies, fixture, alternate])};`
     }));
     for (const query of ["interest=layout-fixture", `litter=${puppy.litterSlug}`, "breed=goldendoodle-puppies"]) {
       await page.goto(`${base}/apply?${query}`);
@@ -72,15 +73,30 @@ try {
     assert.equal(new URL(popup.url()).pathname, `/litters/${puppy.litterSlug}`);
     await popup.close();
     assert.equal(await page.getByRole("textbox", { name: "Full name", exact: true }).inputValue(), "Layout QA");
-    await page.getByRole("link", { name: "How our application process works", exact: true }).click();
-    await page.waitForURL("**/process/how-it-works");
-    await page.goBack();
-    await page.locator("#application-reserve-title").waitFor();
+    const specific = page.locator('input[name="specificInterest"]').first();
+    const original = await specific.inputValue();
+    await specific.fill(alternate.name);
+    assert.equal(await page.locator("#application-reserve-title").innerText(), "Apply for Alternate Fixture");
+    assert.equal(await page.locator('input[name="puppySlug"]').inputValue(), alternate.slug);
+    const helpPromise = page.waitForEvent("popup");
+    await page.getByRole("link", { name: "How our application process works (opens in a new tab)", exact: true }).click();
+    const help = await helpPromise;
+    await help.waitForLoadState("domcontentloaded");
+    assert.equal(new URL(help.url()).pathname, "/process/how-it-works");
+    await help.close();
+    assert.equal(await page.getByRole("textbox", { name: "Full name", exact: true }).inputValue(), "Layout QA");
+    assert.equal(await specific.inputValue(), alternate.name);
+    for (const unmatched of ["", puppy.name, "Either puppy"]) {
+      await specific.fill(unmatched);
+      assert.equal(await page.locator('input[name="puppySlug"], input[name="litterSlug"], .application-reserve-hero').count(), 0);
+    }
+    await specific.fill(original);
+    assert.equal(await page.locator('input[name="puppySlug"]').inputValue(), fixture.slug);
     assert.equal(await page.locator("#application-reserve-title").innerText(), "Apply for Layout Fixture");
     await page.close();
   }
   assert.deepEqual(errors, [], "Application routes should not throw browser errors.");
-  console.log("Application layout passed: 320–1440px puppy, litter and breed contexts; readable full-width mobile links; unchanged price; separate litter tab preserves form; process navigation and Back.");
+  console.log("Application layout passed: 320–1440px puppy, litter and breed contexts; readable full-width mobile links; unchanged price; litter and help tabs preserve the form; edited, cleared, reserved and restored interests.");
 } finally {
   await browser?.close();
   if (server && server.exitCode === null) {

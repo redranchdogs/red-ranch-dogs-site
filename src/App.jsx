@@ -5075,7 +5075,7 @@ function AvailablePuppyBrowser({ puppies }) {
     selectBreed(litterBrowserBreeds[nextIndex].slug, true);
   };
 
-  return (
+  const listing = (
     <section className="available-puppy-browser" aria-label="Available puppies by breed">
       <PuppyFinderRouteNav mode="available" breedSlug={selectedBreed.slug} />
       <PuppyBreedSelector
@@ -5098,7 +5098,7 @@ function AvailablePuppyBrowser({ puppies }) {
                     <span>{groupPuppies.length} available</span>
                     {goHome && <small>Go home {goHome}</small>}
                   </a>
-                  <Link href={`/apply?litter=${encodeURIComponent(slug)}`} className="button primary">Apply</Link>
+                  <Link href={`/apply?litter=${encodeURIComponent(slug)}`} className="button primary">Apply for this litter</Link>
                 </div>
               ))}
             </nav>
@@ -5128,6 +5128,17 @@ function AvailablePuppyBrowser({ puppies }) {
         )}
       </div>
     </section>
+  );
+
+  return (
+    <>
+      {listing}
+      {puppies.length > 0 && (
+        litterGroups.length === 1
+          ? <StickyApplyBar href={`/apply?litter=${encodeURIComponent(litterGroups[0].slug)}`} label="Apply for this litter" />
+          : <StickyApplyBar label="General application" />
+      )}
+    </>
   );
 }
 
@@ -5201,7 +5212,6 @@ function AvailablePuppiesPage() {
       note={listingSummary}
       actions={availableNow.length ? listingApplyAction : null}
       heroClassName="compact-page-hero buyer-page-hero litter-browser-hero puppy-finder-hero"
-      showMobileApply={availableNow.length > 0}
     >
       <AvailablePuppyBrowser puppies={availableNow} />
       {availableNow.length > 0 && (
@@ -6340,26 +6350,28 @@ function applicationLitterFromUrl() {
   return publicLitterProfiles.find((item) => item.slug === litterSlug) || null;
 }
 
+function puppyApplicationInterest(puppy) {
+  const litter = publicLitterProfiles.find((item) => item.slug === puppy.litterSlug);
+  return {
+    breed: applicationBreedInterest(puppy.breedSlug, puppy.breed),
+    breedSlug: puppy.breedSlug,
+    litterSlug: puppy.litterSlug,
+    puppySlug: puppy.slug,
+    price: publicPuppyPrice(puppy, litter),
+    litterName: litter?.name,
+    litterHref: litter ? `/litters/${litter.slug}` : "",
+    detail: [puppy.breed, puppy.litter].filter(Boolean).join(" - "),
+    label: [puppy.name, puppy.breed, puppy.litter].filter(Boolean).join(" - "),
+    name: puppy.name,
+    photo: puppy.mainPhoto || puppy.image,
+    title: `Apply for ${puppy.name}`,
+    type: "puppy"
+  };
+}
+
 function applicationInterestContext() {
   const puppy = applicationPuppyFromUrl();
-  if (puppy) {
-    const litter = publicLitterProfiles.find((item) => item.slug === puppy.litterSlug);
-    return {
-      breed: applicationBreedInterest(puppy.breedSlug, puppy.breed),
-      breedSlug: puppy.breedSlug,
-      litterSlug: puppy.litterSlug,
-      puppySlug: puppy.slug,
-      price: publicPuppyPrice(puppy, litter),
-      litterName: litter?.name,
-      litterHref: litter ? `/litters/${litter.slug}` : "",
-      detail: [puppy.breed, puppy.litter].filter(Boolean).join(" - "),
-      label: [puppy.name, puppy.breed, puppy.litter].filter(Boolean).join(" - "),
-      name: puppy.name,
-      photo: puppy.mainPhoto || puppy.image,
-      title: `Apply for ${puppy.name}`,
-      type: "puppy"
-    };
-  }
+  if (puppy) return puppyApplicationInterest(puppy);
 
   const litter = applicationLitterFromUrl();
   if (!litter) {
@@ -6412,14 +6424,31 @@ function ApplicationInterestHero({ interest }) {
             <ArrowUpRight size={20} aria-hidden="true" />
           </a>
         )}
-        <Link href="/process/how-it-works" className="application-inline-link"><span>How our application process works</span><ArrowRight size={18} aria-hidden="true" /></Link>
+        <a href="/process/how-it-works" className="application-inline-link" target="_blank" rel="noreferrer" aria-label="How our application process works (opens in a new tab)">
+          <span>How our application process works</span>
+          <ArrowUpRight size={18} aria-hidden="true" />
+        </a>
       </nav>
     </section>
   );
 }
 
+function editedApplicationInterest(original, text) {
+  if (text === null || text.trim() === original?.label) return original;
+
+  // Only an exact, unambiguous public name can replace the original selection.
+  // Free-form notes still reach the team without a stale puppy or litter ID.
+  const name = text.trim().toLowerCase();
+  if (!name) return null;
+  const matches = publicPuppyProfiles.filter((puppy) => puppy.name.toLowerCase() === name);
+  if (matches.length !== 1 || !isAvailablePuppy(matches[0])) return null;
+  return puppyApplicationInterest(matches[0]);
+}
+
 function ApplicationPage() {
-  const interest = applicationInterestContext();
+  const initialInterest = applicationInterestContext();
+  const [editedText, setEditedText] = useState(null);
+  const interest = editedApplicationInterest(initialInterest, editedText);
 
   return (
     <Layout>
@@ -6434,7 +6463,14 @@ function ApplicationPage() {
       )}
       <section className="form-shell application-form-shell" id="application-form">
         <p>An application does not hold a puppy. We’ll confirm availability and go over the next steps with you before requesting a non-refundable $500 deposit.</p>
-        <LeadForm compact formType="application" title="Application details" applicationInterest={interest} />
+        <LeadForm
+          compact
+          formType="application"
+          title="Application details"
+          applicationInterest={interest}
+          initialInterest={initialInterest}
+          onInterestChange={initialInterest?.litterSlug ? (event) => setEditedText(event.target.value) : undefined}
+        />
       </section>
     </Layout>
   );
@@ -7473,9 +7509,9 @@ function ApplicationOptionalDetails({ startOpen = false, children }) {
   );
 }
 
-function ApplicationFields({ applicationInterest = null }) {
-  const specificInterestDefault = applicationInterest?.label || "";
-  const breedInterestDefault = [applicationInterest?.breed].filter(Boolean);
+function ApplicationFields({ initialInterest, applicationInterest, onInterestChange }) {
+  const specificInterestDefault = initialInterest?.label || "";
+  const breedInterestDefault = [initialInterest?.breed].filter(Boolean);
 
   return (
     <div className="application-form-sections">
@@ -7508,14 +7544,14 @@ function ApplicationFields({ applicationInterest = null }) {
       <div className="application-form-note">
         {applicationInterest ? (
           <p className="application-interest-confirmation">
-            Starting with: <strong>{applicationInterest.type === "breed" ? applicationInterest.breed : specificInterestDefault}</strong>. You can edit this below.
+            Starting with: <strong>{applicationInterest.type === "breed" ? applicationInterest.breed : applicationInterest.label}</strong>. You can edit this below.
           </p>
         ) : (
           <>
             <p>You do not need to choose a puppy or litter before applying.</p>
             <div className="application-form-links" aria-label="Helpful application links">
               <Link href="/process/pricing">Pricing</Link>
-              <Link href="/process/how-it-works">How it works</Link>
+              <a href="/process/how-it-works" target="_blank" rel="noreferrer" aria-label="How it works (opens in a new tab)">How it works</a>
               <Link href="/puppy-guide">Puppy Guide</Link>
               <Link href="/process/faq">FAQ</Link>
             </div>
@@ -7538,7 +7574,7 @@ function ApplicationFields({ applicationInterest = null }) {
             defaultValues={breedInterestDefault}
           />
         </div>
-        <ApplicationOptionalDetails startOpen={applicationOptionalStartsOpen(applicationInterest)}>
+        <ApplicationOptionalDetails startOpen={applicationOptionalStartsOpen(initialInterest)}>
           <div className="field-grid">
           <label>
             <span className="field-label">Gender preference <OptionalMark /></span>
@@ -7571,10 +7607,11 @@ function ApplicationFields({ applicationInterest = null }) {
             <input
               name="specificInterest"
               defaultValue={specificInterestDefault}
+              onChange={onInterestChange}
               placeholder="Example: Ranger, Birdie + Waylon, Honey + Bram, or not sure yet"
             />
           </label>
-          {applicationInterest && applicationInterest.type !== "breed" && (
+          {initialInterest && initialInterest.type !== "breed" && (
             <label className="checkbox-line full application-openness-option">
               <input
                 name="specificInterest"
@@ -8013,7 +8050,7 @@ function GuardianFields() {
   );
 }
 
-function LeadForm({ formType, title, compact = false, newsletterOnly = false, guardianFields = false, applicationInterest = null, buyerInquiry = null }) {
+function LeadForm({ formType, title, compact = false, newsletterOnly = false, guardianFields = false, applicationInterest = null, initialInterest = applicationInterest, onInterestChange, buyerInquiry = null }) {
   const { location, navigator, crypto } = globalThis;
   const [status, setStatus] = useState("");
   const [statusType, setStatusType] = useState("");
@@ -8183,7 +8220,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
         Company website
         <input name="companyWebsite" tabIndex="-1" autoComplete="off" />
       </label>
-      {!submitted && !newsletterOnly && applicationFields && <ApplicationFields applicationInterest={applicationInterest} />}
+      {!submitted && !newsletterOnly && applicationFields && <ApplicationFields initialInterest={initialInterest} applicationInterest={applicationInterest} onInterestChange={onInterestChange} />}
       {!submitted && !newsletterOnly && contactFields && <ContactFields buyerInquiry={buyerInquiry} />}
       {!submitted && !newsletterOnly && studInquiryFields && <StudInquiryFields />}
       {!submitted && !newsletterOnly && guardianApplicationFields && <GuardianFields />}

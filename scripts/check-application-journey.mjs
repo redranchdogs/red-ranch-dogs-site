@@ -289,7 +289,30 @@ try {
     assert((await buyerApplicationEvents(page)).length === 1, "Duplicate prevention must also prevent a second buyer conversion.");
   }
 
-  console.log("Application journey passed: same-page puppy inquiry and Back preserve drafts, mobile litter context, general and breed buyer conversions, failure retention, loading, confirmed receipt, explicit openness, and duplicate prevention.");
+  const other = { ...fixturePuppy, slug: "journey-alternate", name: "Journey Alternate" };
+  await page.route("**/src/data/puppies.json*", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: `export default ${JSON.stringify([...puppyRecords, fixturePuppy, other])};`
+  }));
+  for (const text of [other.name, "Either puppy would be a fit"]) {
+    await page.goto(`${baseUrl}/apply?interest=${fixturePuppy.slug}`, { waitUntil: "networkidle" });
+    const form = page.locator('form[data-form-type="application"]');
+    assert(await form.locator('input[name="puppySlug"]').inputValue() === fixturePuppy.slug, "Expected the original selected puppy.");
+    await fillRequiredApplication(form, { breed: "Goldendoodle" });
+    await form.locator('input[name="specificInterest"]').first().fill(text);
+    const count = submissions.length;
+    await form.locator('button[type="submit"]').click();
+    await form.locator(".form-success-panel").waitFor();
+    const posted = submissions.at(-1);
+    const events = await buyerApplicationEvents(page);
+    const selected = text === other.name ? other : null;
+    assert(submissions.length === count + 1 && posted.specificInterest === text, "Keep the exact edit in a single application.");
+    assert((posted.puppySlug || "") === (selected?.slug || "") && (posted.litterSlug || "") === (selected?.litterSlug || ""), "No stale identifiers in the application.");
+    assert(events.length === 1 && (events[0].puppy_slug || "") === (selected?.slug || "") && (events[0].litter_slug || "") === (selected?.litterSlug || ""), "The conversion must match the edited application.");
+  }
+
+  console.log("Application journey passed: edited interest matches payload and event, same-page puppy inquiry and Back preserve drafts, mobile litter context, general and breed buyer conversions, failure retention, loading, confirmed receipt, explicit openness, and duplicate prevention.");
 } finally {
   if (browser) await browser.close();
   await stopDevServer(server);
