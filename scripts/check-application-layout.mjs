@@ -27,6 +27,17 @@ try {
   for (const width of [320, 390, 430, 768, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`${base}/apply`);
+    const name = page.getByRole("textbox", { name: "Full name", exact: true });
+    await name.fill("Layout QA");
+    for (const path of ["/process/pricing", "/process/how-it-works", "/puppy-guide", "/process/faq"]) {
+      const link = page.locator(`.application-form-links a[href="${path}"]`);
+      assert.equal(await link.getAttribute("target"), "_blank");
+      const [resource] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+      await resource.waitForURL(base + path);
+      await resource.close();
+      assert.equal(await name.inputValue(), "Layout QA", `Keep draft while reading ${path}`);
+    }
     await page.goto(`${base}/apply?interest=twain`);
     await page.locator("h1").waitFor();
     assert.equal(await page.locator(".application-reserve-hero").count(), 0, "A reserved puppy must not receive an available-puppy application hero.");

@@ -70,13 +70,22 @@ async function checkLitterJumps(page, selectedPuppies, sourceLitters = litters) 
       const heading = document.getElementById(id).getBoundingClientRect();
       return heading.top >= document.querySelector(".premium-header").getBoundingClientRect().bottom && heading.bottom <= window.innerHeight;
     }, target);
+    await page.keyboard.press("Tab");
+    assert(await group.locator("h3 a").first().evaluate((item) => item === document.activeElement), "Tab continues into this litter");
     if (page.viewportSize().width <= 430) {
+      const actions = group.locator(".litter-puppy-actions").first();
+      await actions.evaluate((node) => window.scrollBy({ top: node.getBoundingClientRect().top - window.innerHeight + 60, behavior: "instant" }));
+      await page.locator(".sticky-mobile-cta[inert]").waitFor({ state: "attached" });
+      assert(await actions.evaluate((node) => {
+        const link = node.querySelector("a");
+        const rect = link.getBoundingClientRect();
+        return link.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+      }), "The sticky bar must not cover the puppy action");
+      await actions.evaluate((node) => window.scrollBy({ top: node.getBoundingClientRect().bottom - window.innerHeight + 150, behavior: "instant" }));
       await page.locator(".sticky-mobile-cta.visible").waitFor();
       const box = await sticky.boundingBox();
       assert(box.y > page.viewportSize().height - 100 && box.y + box.height <= page.viewportSize().height, "Mobile application stays within the bottom of the viewport");
     }
-    await page.keyboard.press("Tab");
-    assert(await group.locator("h3 a").first().evaluate((item) => item === document.activeElement), "Tab continues into this litter");
   }
 }
 async function checkCard(page, puppy, width) {
@@ -161,6 +170,10 @@ try {
     assert.deepEqual(listedUrls.sort(), puppies.map((puppy) => `https://www.redranchdogs.com/puppies/${puppy.slug}`).sort(), "Structured availability matches every public listed profile");
     const goldendoodles = puppies.filter((puppy) => puppy.breedSlug === "goldendoodle-puppies");
     const cavapoos = puppies.filter((puppy) => puppy.breedSlug === "cavapoo-puppies");
+    if (width === 320 && new Set(goldendoodles.map((p) => p.litterSlug)).size === 1) {
+      const firstCard = page.locator(".available-puppy-card").first();
+      assert((await firstCard.boundingBox()).y < 450, "Show the first puppy on a short phone screen");
+    }
     await checkLitterJumps(page, goldendoodles);
     for (const puppy of goldendoodles) await checkCard(page, puppy, width);
     assert.equal(await page.locator(".available-puppy-card").count(), goldendoodles.length, "No reserved, unknown or private puppies listed");

@@ -1364,7 +1364,7 @@ const primaryNav = [
   { label: "Apply for a Puppy", href: "/apply", cta: true }
 ];
 
-const mobilePrimaryNav = primaryNav;
+const mobilePrimaryNav = primaryNav.filter((item) => !item.cta);
 
 function AccordionNav({ item, currentPath, onNavigate, index, openGroup, onToggle }) {
   const panelId = `mobile-nav-${item.label.toLowerCase().replace(/\W+/g, "-")}`;
@@ -1567,7 +1567,7 @@ function Header({ open, setOpen }) {
           ))}
         </nav>
         <div className="mobile-menu-ctas">
-          <Link href="/apply" className="button primary" onClick={closeMenu}>Apply for a Puppy</Link>
+          <Link href="/apply" className="button primary" aria-current={currentPath === "/apply" ? "page" : undefined} onClick={closeMenu}>Apply for a Puppy</Link>
           <Link href="/puppies/available" className="button secondary" onClick={closeMenu}>Available Puppies</Link>
           <a href={brand.sms} className="button text-button" onClick={closeMenu}>Text Us Now</a>
         </div>
@@ -2187,20 +2187,36 @@ function StickyMobileCtaLink({ href, className, children }) {
   return <a href={href} className={className}>{children}</a>;
 }
 
-function StickyMobileCta({
-  primaryHref,
-  primaryLabel,
-  secondaryHref = brand.sms,
-  secondaryLabel = "Text Us"
-}) {
+function useMobileBarVisibility(applyOnly) {
   const [visible, setVisible] = useState(false);
+  const barRef = useRef(null);
 
   useEffect(() => {
     const updateVisibility = () => {
+      const bar = barRef.current;
+      if (!bar?.offsetHeight) return setVisible(false);
+      const hero = applyOnly && document.querySelector(".page-hero");
+      const pastIntro = hero ? hero.getBoundingClientRect().bottom < 8 : window.scrollY > (applyOnly ? 320 : 420);
       const footer = document.querySelector(".premium-footer");
-      const pastIntro = window.scrollY > 420;
-      const nearFooter = footer ? footer.getBoundingClientRect().top < window.innerHeight + 80 : false;
-      setVisible(pastIntro && !nearFooter);
+      const nearFooter = footer && footer.getBoundingClientRect().top < window.innerHeight + (applyOnly ? -4 : 80);
+      const jumps = document.querySelector(".available-litter-jumps");
+      const inlineApplyVisible = jumps && jumps.getBoundingClientRect().bottom > (document.querySelector(".premium-header")?.getBoundingClientRect().bottom ?? 0);
+      if (!pastIntro || nearFooter || inlineApplyVisible) {
+        setVisible(false);
+        return;
+      }
+
+      // Measure the resting position, including the phone's safe area, even while hidden.
+      const zoneTop = window.innerHeight - bar.offsetHeight - parseFloat(window.getComputedStyle(bar).bottom) - 8;
+      const controls = document.querySelectorAll(
+        "form, .image-gallery, .litter-gallery-section, .puppy-weekly-photo-section, .video-facade, .litter-puppy-actions, .puppy-profile-actions, .home-ready-puppy-body .button, .cookie-banner, [data-cookie-consent], .consent-banner"
+      );
+      const blocked = Array.from(controls).some((node) => {
+        if (footer?.contains(node)) return false;
+        const rect = node.getBoundingClientRect();
+        return rect.right > 0 && rect.left < window.innerWidth && rect.bottom > zoneTop && rect.top < window.innerHeight;
+      });
+      setVisible(!blocked);
     };
 
     updateVisibility();
@@ -2212,10 +2228,20 @@ function StickyMobileCta({
       window.removeEventListener("resize", updateVisibility);
       window.removeEventListener("pageshow", updateVisibility);
     };
-  }, []);
+  }, [applyOnly]);
 
+  return { barRef, visible };
+}
+
+function StickyMobileCta({
+  primaryHref,
+  primaryLabel,
+  secondaryHref = brand.sms,
+  secondaryLabel = "Text Us"
+}) {
+  const { barRef, visible } = useMobileBarVisibility(false);
   return (
-    <div className={`sticky-mobile-cta ${visible ? "visible" : ""}`} inert={visible ? undefined : ""}>
+    <div ref={barRef} className={`sticky-mobile-cta ${visible ? "visible" : ""}`} inert={visible ? undefined : ""}>
       <StickyMobileCtaLink href={primaryHref} className="button primary">{primaryLabel}</StickyMobileCtaLink>
       <StickyMobileCtaLink href={secondaryHref} className="button secondary">{secondaryLabel}</StickyMobileCtaLink>
     </div>
@@ -2223,36 +2249,9 @@ function StickyMobileCta({
 }
 
 function StickyApplyBar({ href = "/apply", label = "Apply" }) {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const updateVisibility = () => {
-      const hero = document.querySelector(".page-hero");
-      const heroGone = hero ? hero.getBoundingClientRect().bottom < 8 : window.scrollY > 320;
-      const footer = document.querySelector(".premium-footer");
-      const footerEntered = footer ? footer.getBoundingClientRect().top < window.innerHeight - 4 : false;
-      const barZoneTop = window.innerHeight - 96;
-      const blocked = footerEntered || [...document.querySelectorAll("form, .image-gallery, .litter-gallery-section, .puppy-weekly-photo-section, .cookie-banner, [data-cookie-consent], .consent-banner")].some((node) => {
-        if (footer?.contains(node)) return false;
-        const rect = node.getBoundingClientRect();
-        return rect.bottom > barZoneTop && rect.top < window.innerHeight;
-      });
-      setVisible(heroGone && !blocked);
-    };
-
-    updateVisibility();
-    window.addEventListener("scroll", updateVisibility, { passive: true });
-    window.addEventListener("resize", updateVisibility);
-    window.addEventListener("pageshow", updateVisibility);
-    return () => {
-      window.removeEventListener("scroll", updateVisibility);
-      window.removeEventListener("resize", updateVisibility);
-      window.removeEventListener("pageshow", updateVisibility);
-    };
-  }, []);
-
+  const { barRef, visible } = useMobileBarVisibility(true);
   return (
-    <div className={`sticky-mobile-cta ${visible ? "visible" : ""}`} inert={visible ? undefined : ""}>
+    <div ref={barRef} className={`sticky-mobile-cta ${visible ? "visible" : ""}`} inert={visible ? undefined : ""}>
       <Link href={href} className="button primary">{label}</Link>
     </div>
   );
@@ -2953,7 +2952,7 @@ function PreviousLitterPairingMedia({ litter, large = false }) {
               {image ? (
                 <img src={image} alt={`${displayName} - parent for ${litter.name}`} loading="lazy" />
               ) : (
-                <ImagePlaceholder label={`${displayName} parent photo`} />
+                <div className="image-placeholder" aria-hidden="true" />
               )}
               <figcaption>{displayName}</figcaption>
             </>
@@ -7550,10 +7549,10 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
           <>
             <p>You do not need to choose a puppy or litter before applying.</p>
             <div className="application-form-links" aria-label="Helpful application links">
-              <Link href="/process/pricing">Pricing</Link>
+              <a href="/process/pricing" target="_blank" rel="noreferrer" aria-label="Pricing (opens in a new tab)" onClick={() => trackNavigationIntent("/process/pricing")}>Pricing</a>
               <a href="/process/how-it-works" target="_blank" rel="noreferrer" aria-label="How it works (opens in a new tab)">How it works</a>
-              <Link href="/puppy-guide">Puppy Guide</Link>
-              <Link href="/process/faq">FAQ</Link>
+              <a href="/puppy-guide" target="_blank" rel="noreferrer" aria-label="Puppy Guide (opens in a new tab)">Puppy Guide</a>
+              <a href="/process/faq" target="_blank" rel="noreferrer" aria-label="FAQ (opens in a new tab)">FAQ</a>
             </div>
           </>
         )}

@@ -227,7 +227,12 @@ try {
   assert((await litterApply.getAttribute("href")) === "/apply?litter=beatrix-enzo-planned-2026", "Litter Apply must carry the verified litter slug.");
   const stickyLitterApply = page.locator(".sticky-mobile-cta a.button.primary");
   assert((await stickyLitterApply.getAttribute("href")) === "/apply?litter=beatrix-enzo-planned-2026", "The mobile litter Apply must also preserve the litter slug.");
-  await page.evaluate(() => window.scrollTo(0, 800));
+  // A real input interaction cancels in-progress Back navigation scroll restoration.
+  await inquiryForm.locator('input[name="name"]').click();
+  await inquiryForm.evaluate((form) => form.scrollIntoView({ block: "start", behavior: "instant" }));
+  await page.locator(".sticky-mobile-cta[inert]").waitFor({ state: "attached" });
+  assert(!(await stickyLitterApply.isVisible()), "A floating action must not cover the inquiry form.");
+  await page.evaluate(() => window.scrollTo({ top: 800, behavior: "instant" }));
   await page.locator(".sticky-mobile-cta.visible").waitFor();
   await stickyLitterApply.click();
   await page.waitForURL(`${baseUrl}/apply?litter=beatrix-enzo-planned-2026`);

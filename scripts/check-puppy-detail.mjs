@@ -155,6 +155,9 @@ try {
   const menuButton = page.locator(".premium-menu-button");
   await menuButton.click();
   await assertStickyUnreachable(page, "Open mobile menu");
+  const menuApply = page.locator('#mobile-primary-menu a[href="/apply"]');
+  assert.equal(await menuApply.count(), 1, "Show Apply only once in the mobile menu");
+  assert(await menuApply.isVisible());
   await page.keyboard.press("Tab");
   assert(await page.evaluate(() => !!document.activeElement.closest(".premium-header")), "Tab stays inside open mobile navigation");
   await page.keyboard.press("Escape");
