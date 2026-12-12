@@ -42,13 +42,18 @@ function browserRoute(mode, breed) {
     .filter((litter) => litter.breedSlug === breed.slug);
   const allCurrentEmpty = mode === "current" && currentLitters.length === 0;
   const sameBreedUpcoming = plannedLitters.some((litter) => litter.breedSlug === breed.slug);
+  const sameBreedCurrent = currentLitters.some((litter) => litter.breedSlug === breed.slug);
   const publicUpcomingBreeds = [...new Set(plannedLitters.map((litter) => litter.breedSlug))];
-  const emptyHrefs = allCurrentEmpty
+  const primaryEmptyHrefs = allCurrentEmpty
     ? (publicUpcomingBreeds.length ? publicUpcomingBreeds : [breed.slug])
       .map((slug) => `/puppies/upcoming-litters?breed=${slug}`)
     : mode === "current" && sameBreedUpcoming
     ? [`/puppies/upcoming-litters?breed=${breed.slug}`]
     : ["/process/application-and-waitlist"];
+  const emptyActionHrefs = [primaryEmptyHrefs];
+  if (mode === "upcoming" && sameBreedCurrent) {
+    emptyActionHrefs.push([`/puppies/current-litters?breed=${breed.slug}`]);
+  }
 
   return {
     route: `/puppies/${mode === "current" ? "current-litters" : "upcoming-litters"}?breed=${breed.slug}`,
@@ -61,7 +66,7 @@ function browserRoute(mode, breed) {
       `#litter-panel-${mode}`,
       records.length ? ".litter-browser-list .litter-browser-card" : ".litter-browser-empty",
     ],
-    browser: { mode, breed, records, emptyHrefs, allCurrentEmpty },
+    browser: { mode, breed, records, emptyActionHrefs, allCurrentEmpty },
   };
 }
 
@@ -243,7 +248,7 @@ async function auditRoute(page, routeConfig) {
   if (consoleErrors.length) warnings.push(`Console errors: ${consoleErrors.slice(0, 3).join("; ")}`);
 
   if (routeConfig.browser) {
-    const { mode, breed, records, emptyHrefs, allCurrentEmpty } = routeConfig.browser;
+    const { mode, breed, records, emptyActionHrefs, allCurrentEmpty } = routeConfig.browser;
     const panel = page.locator(`#litter-panel-${mode}`);
     const selectedTab = page.locator(`#litter-tab-${mode}-${breed.slug}`);
     const cardLinks = await panel.locator(".litter-browser-card-action").evaluateAll((links) =>
@@ -258,15 +263,21 @@ async function auditRoute(page, routeConfig) {
       blockers.push(`Visible litter links differ from public ${breed.name} ${mode} records: ${cardLinks.join(", ") || "none"}.`);
     }
     if (!records.length) {
-      const actionSelector = allCurrentEmpty ? ".litter-browser-empty-link" : ".litter-browser-next-link";
-      const action = panel.locator(actionSelector);
-      const actionCount = await action.count();
-      if (actionCount !== 1 || await visibleCount(page, `#litter-panel-${mode} ${actionSelector}`) !== 1) {
-        blockers.push(`Expected one visible empty-state action ${actionSelector}; found ${actionCount}.`);
+      const actionClass = allCurrentEmpty ? ".litter-browser-empty-link" : ".litter-browser-next-link";
+      const actionSelector = `#litter-panel-${mode} ${actionClass}`;
+      const actionCount = await page.locator(actionSelector).count();
+      if (actionCount !== emptyActionHrefs.length) {
+        blockers.push(`Expected ${emptyActionHrefs.length} empty-state action(s) ${actionClass}; found ${actionCount}.`);
       }
-      const actionHref = actionCount === 1 ? await action.getAttribute("href") : null;
-      if (!emptyHrefs.includes(actionHref)) {
-        blockers.push(`Empty-state destination ${actionHref || "missing"} is not an applicable public route: ${emptyHrefs.join(", ")}.`);
+      for (const allowedHrefs of emptyActionHrefs) {
+        const matchingActions = allowedHrefs
+          .map((href) => `#litter-panel-${mode} .litter-browser-empty a${actionClass}[href=${JSON.stringify(href)}]`)
+          .join(", ");
+        const visible = await visibleCount(page, matchingActions);
+        selectorResults.push({ selector: `Link to ${allowedHrefs.join(" or ")}`, count: visible });
+        if (visible !== 1) {
+          blockers.push(`Expected one visible empty-state action to ${allowedHrefs.join(" or ")}; found ${visible}.`);
+        }
       }
     }
 
