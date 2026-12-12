@@ -41,6 +41,12 @@ async function checkLitterJumps(page, selectedPuppies, sourceLitters = litters) 
   assert.equal(await jumps.locator('a[href^="#"]').count(), slugs.length);
   assert.equal(await jumps.locator('a[href^="/apply?litter="]').count(), slugs.length);
   assert.equal(await page.locator(".available-litter-group").count(), slugs.length);
+  const sticky = page.locator(".sticky-mobile-cta a.button.primary");
+  if (slugs.length || await sticky.count()) {
+    const single = slugs.length === 1;
+    assert.equal(await sticky.getAttribute("href"), single ? `/apply?litter=${encodeURIComponent(slugs[0])}` : "/apply");
+    assert.equal(await sticky.textContent(), single ? "Apply for this litter" : "General application");
+  }
   for (const slug of slugs) {
     const litter = sourceLitters.find((item) => item.slug === slug);
     const members = selectedPuppies.filter((puppy) => puppy.litterSlug === slug);
@@ -48,7 +54,9 @@ async function checkLitterJumps(page, selectedPuppies, sourceLitters = litters) 
     const link = jumps.locator(`a[href="#${target}"]`);
     const timing = litter.goHomeDate || litter.goHome;
     assert.equal((await link.innerText()).split(/\n+/).join(" "), [litter.name, `${members.length} available`, timing && `Go home ${timing}`].filter(Boolean).join(" "));
-    assert.equal(await jumps.locator(`a[href="/apply?litter=${encodeURIComponent(slug)}"]`).count(), 1);
+    const apply = jumps.locator(`a[href="/apply?litter=${encodeURIComponent(slug)}"]`);
+    assert.equal(await apply.count(), 1);
+    assert.equal(await apply.textContent(), "Apply for this litter");
     assert((await link.boundingBox()).height >= 44);
     const group = page.getByRole("region", { name: litter.name, exact: true });
     const heading = group.getByRole("heading", { level: 2, name: litter.name, exact: true });
@@ -62,6 +70,11 @@ async function checkLitterJumps(page, selectedPuppies, sourceLitters = litters) 
       const heading = document.getElementById(id).getBoundingClientRect();
       return heading.top >= document.querySelector(".premium-header").getBoundingClientRect().bottom && heading.bottom <= window.innerHeight;
     }, target);
+    if (page.viewportSize().width <= 430) {
+      await page.locator(".sticky-mobile-cta.visible").waitFor();
+      const box = await sticky.boundingBox();
+      assert(box.y > page.viewportSize().height - 100 && box.y + box.height <= page.viewportSize().height, "Mobile application stays within the bottom of the viewport");
+    }
     await page.keyboard.press("Tab");
     assert(await group.locator("h3 a").first().evaluate((item) => item === document.activeElement), "Tab continues into this litter");
   }
