@@ -1552,7 +1552,7 @@ body.menu-locked .sticky-mobile-cta.visible {
     min-height: 56px;
     padding-top: 4px;
     padding-bottom: 4px;
-    background: rgba(255, 250, 242, 0.74);
+    background: var(--premium-bg);
     border-color: rgba(95, 69, 45, 0.18);
     box-shadow: 0 8px 28px rgba(33, 29, 23, 0.08);
     backdrop-filter: blur(18px);
@@ -3496,7 +3496,7 @@ textarea {
 
 .previous-puppy-photo-card h3 {
   margin: 0;
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(2.2rem, 4vw, 3rem);
   font-weight: 400;
   line-height: 0.92;
@@ -3671,27 +3671,11 @@ textarea {
   background: rgba(156, 31, 22, 0.05);
 }
 
-.available-puppy-list {
-  width: min(1040px, calc(100% - 36px));
-  gap: 20px;
-  padding-top: 18px;
-}
-
 .available-puppy-card {
   grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
   gap: 20px;
   padding: 14px;
   align-items: stretch;
-}
-
-.available-puppy-card .compact-details {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 4px 0;
-}
-
-.available-puppy-card .small-note {
-  margin: 0;
-  font-size: 0.9rem;
 }
 
 .litter-puppy-list {
@@ -3796,7 +3780,7 @@ textarea {
   background: rgba(36, 31, 28, 0.78);
   border: 1px solid rgba(255, 250, 242, 0.28);
   border-radius: 999px;
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
+  font-family: var(--font-display);
   font-size: 1.1rem;
   line-height: 1;
 }
@@ -4766,7 +4750,7 @@ textarea {
 
 .generation-card-topline span {
   color: var(--brand-red);
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
+  font-family: var(--font-display);
   font-size: 3.4rem;
   line-height: 0.84;
 }
@@ -5375,6 +5359,13 @@ summary {
 
   .previous-puppy-photo-card div {
     padding: 10px 11px 12px;
+    container-type: inline-size;
+  }
+
+  .previous-puppy-photo-card h3 {
+    font-size: min(2.2rem, 18cqi);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
   }
 
   .previous-milestone-panel {
@@ -6168,6 +6159,10 @@ summary {
 
   html {
     scroll-padding-top: 88px;
+  }
+
+  html:has(.sticky-mobile-cta) {
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 
   main {
@@ -8045,7 +8040,8 @@ summary {
   }
 
   .breed-program-body h2 {
-    font-size: clamp(2.95rem, 14vw, 4.05rem);
+    font-size: min(12.5vw, 4.05rem);
+    overflow-wrap: anywhere;
   }
 
   .breed-quick-facts div {
@@ -10071,6 +10067,15 @@ summary {
   .generation-card-topline p {
     max-width: 150px;
   }
+
+  .doodle-generation-card.featured .generation-card-topline {
+    flex-wrap: wrap;
+  }
+
+  .doodle-generation-card.featured .generation-card-topline p {
+    max-width: none;
+    text-align: left;
+  }
 }
 
 .compact-filter-strip {
@@ -10306,11 +10311,6 @@ summary {
   margin-inline: auto;
 }
 
-.available-puppy-groups.listing-content-section {
-  padding-top: 8px;
-  padding-bottom: 24px;
-}
-
 .available-puppy-card-list {
   display: grid;
   gap: 18px;
@@ -10367,36 +10367,59 @@ summary {
   outline-offset: 3px;
 }
 
-.content-section.available-puppy-empty-note {
-  padding-top: 0;
-  padding-bottom: 18px;
+@media (max-width: 640px) {
+  /* The litter links already show the count, timing and a specific application. */
+  .page-hero.puppy-finder-hero:has(.actions) {
+    padding-block: 12px 6px;
+  }
+
+  .page-hero.puppy-finder-hero:has(.actions) .hero-copy h1 {
+    max-width: none;
+    font-size: min(10vw, 2.75rem);
+  }
+
+  .puppy-finder-hero:has(.actions) :is(.eyebrow, .lead, .actions),
+  .available-litter-jumps:has(> div:only-of-type) h2 {
+    display: none;
+  }
+
+  .available-puppy-browser .puppy-finder-route-nav {
+    margin-bottom: 6px;
+  }
+
+  .available-puppy-browser .litter-browser-panel {
+    padding-top: 7px;
+  }
+
+  .available-puppy-browser .puppy-breed-selector {
+    gap: 4px;
+  }
+
+  .available-puppy-browser .puppy-breed-selector h2 {
+    font-size: 1.125rem;
+  }
+
+  .available-litter-jumps .button {
+    display: flex;
+    justify-content: center;
+    margin-top: 6px;
+  }
+
+  .available-litter-group > h2 {
+    scroll-margin-top: 0;
+    margin: 34px 0 8px;
+  }
+
+  /* A single litter is already named above. Keep its heading for jump navigation. */
+  .available-litter-group:only-of-type > h2:not(:target):not(:focus) {
+    height: 1px;
+    margin: 12px 0 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
-.available-puppy-empty-note .group-panel {
-  padding: 20px;
-}
-
-.available-puppy-empty-note h2 {
-  max-width: 18ch;
-  margin: 0;
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
-  font-size: clamp(2.5rem, 4.6vw, 3.8rem);
-  font-weight: 400;
-  line-height: 0.94;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-.available-puppy-empty-note p {
-  max-width: 54ch;
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: clamp(1rem, 1.5vw, 1.12rem);
-  line-height: 1.45;
-}
-
-.content-section.available-puppy-path-cta,
-.content-section.available-puppy-empty-cta {
+.content-section.available-puppy-path-cta {
   padding-top: 0;
 }
 
@@ -10405,19 +10428,6 @@ summary {
   gap: 16px;
   padding-top: clamp(28px, 4vw, 42px);
   padding-bottom: clamp(44px, 5vw, 64px);
-}
-
-.availability-empty-panel.available-puppy-empty-state {
-  padding-top: 10px;
-}
-
-.availability-empty-panel.zero-inventory-empty-state {
-  padding-bottom: 18px;
-}
-
-.zero-inventory-upcoming-path.listing-content-section {
-  padding-top: 6px;
-  padding-bottom: 32px;
 }
 
 .availability-empty-panel > .eyebrow {
@@ -10670,23 +10680,9 @@ summary {
     overflow-wrap: break-word;
   }
 
-  .available-puppy-list {
-    gap: 16px;
-    padding-top: 10px;
-  }
-
   .available-puppy-card {
     gap: 10px;
     padding: 10px;
-  }
-
-  .available-puppy-card .compact-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 10px;
-  }
-
-  .available-puppy-card .compact-details div {
-    padding: 6px 0;
   }
 
   .process-step-cards {
@@ -12995,7 +12991,7 @@ summary {
 }
 
 .litter-primary-fact-emphasis dd {
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(3rem, 7.5vw, 5rem);
   line-height: 0.9;
 }
@@ -13209,8 +13205,9 @@ summary {
   }
 
   .litter-primary-fact-emphasis dd {
-    font-size: clamp(2.15rem, 10vw, 3rem);
-    line-height: 0.92;
+    font-size: min(8.5vw, 3rem);
+    line-height: 1;
+    overflow-wrap: anywhere;
   }
 
   .litter-detail-overview .litter-pairing-card {

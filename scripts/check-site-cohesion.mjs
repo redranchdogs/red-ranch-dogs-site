@@ -29,6 +29,10 @@ async function visit(page, route) {
   await page.locator("h1").waitFor();
   await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((_, reject) => window.setTimeout(() => reject(new Error("Timed out loading page fonts")), 15000))]));
   assert.equal(await page.locator("h1").count(), 1, `${route}: one page title`);
+  const overflow = await page.locator(".guide-article-header h1, .breed-program-body h2, .previous-puppy-photo-card h3, .litter-primary-fact dd, .generation-card-topline").evaluateAll((items) =>
+    items.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.innerText)
+  );
+  assert.deepEqual(overflow, [], `${route}: names and facts fit their own containers`);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `${route}: no horizontal page overflow`);
   assert.equal(await page.getByRole("heading", { name: /get you back on track/i }).count(), 0, `${route}: real page, not fallback`);
   checks += 1;
@@ -152,6 +156,11 @@ try {
     assert.equal(await card.count(), theme ? 1 : 0, `${route}: show only a verified theme`);
     if (theme) assert.equal(await card.locator("strong").innerText(), theme);
   }
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const route of ["/puppies/doodle-generations", "/litters/sylvee-rooster-2026", "/birdie-leo", "/phoebe-fynn-2"]) {
+    await visit(page, route);
+  }
+  await page.setViewportSize({ width: 390, height: 900 });
   const archiveHrefs = [...new Set(puppies.filter((p) => !litters.some((l) => l.slug === p.litterSlug)).map((p) => `/${p.litterSlug}`).filter((href) => archives.some((a) => a.href === href)))];
   assert.equal(archiveHrefs.length, 5, "Regression covers all five repaired archives");
   for (const archive of archives) {
