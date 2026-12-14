@@ -5,24 +5,12 @@ export function listsAvailablePuppies(litter) {
     (litter?.availableDisplayMode === "current-litters" && normalize(litter.status) === "current litter");
 }
 
-export function isCurrentListingStatus(status) {
-  const normalized = normalize(status);
-  return normalized === "available" || normalized === "reserved" || normalized === "matched";
-}
-
-// Current-litter puppies stay on the homepage, litter page, and available page
-// after they are reserved. Hidden, private, and unlisted litters stay off.
-export function listsOnCurrentPuppySurfaces(puppy, litter) {
-  return isCurrentListingStatus(puppy?.status) && listsAvailablePuppies(litter);
-}
-
-export function listedPuppyCountLabel(puppies = []) {
-  const available = puppies.filter((puppy) => normalize(puppy.status) === "available").length;
-  const reserved = puppies.filter((puppy) => ["reserved", "matched"].includes(normalize(puppy.status))).length;
-  const parts = [];
-  if (available) parts.push(`${available} available`);
-  if (reserved) parts.push(`${reserved} reserved`);
-  return parts.join(", ") || `${puppies.length} listed`;
+// Homepage and Available Puppies read puppy.status. A record appears on those
+// pages only when that status is available and its litter is approved for the
+// list. Reserved, matched, sold, and gone-home puppies drop off both pages.
+// Litter pages and profile links do not use this filter.
+export function listsOnAvailablePuppyPages(puppy, litter) {
+  return normalize(puppy?.status) === "available" && listsAvailablePuppies(litter);
 }
 
 export function litterCardPhoto(litter) {

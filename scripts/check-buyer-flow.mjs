@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
+import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 
 const root = process.cwd();
 const blockers = [];
@@ -76,7 +76,7 @@ const publicPuppies = puppies.filter(isPublicRecord);
 const availablePuppies = publicPuppies.filter((puppy) => normalize(puppy.status) === "available");
 const publicLitters = litters.filter(isPublicRecord);
 const publicLitterBySlug = new Map(publicLitters.map((litter) => [litter.slug, litter]));
-const listedPuppies = availablePuppies.filter((puppy) => listsAvailablePuppies(publicLitterBySlug.get(puppy.litterSlug)));
+const listedPuppies = publicPuppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, publicLitterBySlug.get(puppy.litterSlug)));
 const unsortedCurrentLitters = publicLitters.filter((litter) => normalize(litter.status).includes("current"));
 const currentLitters = publicLitters
   .filter((litter) => normalize(litter.status).includes("current"))

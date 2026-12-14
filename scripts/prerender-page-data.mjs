@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { listsOnCurrentPuppySurfaces } from "../src/litterCardAvailability.js";
+import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { publicPuppyLitterHref } from "../src/publicProfileLinks.js";
 import { articleForPath, articlePath, guideArticles, guidePath } from "../src/data/puppyGuide.js";
 import { brand, localBusinessDetails, pickupAreaSummary } from "../src/data/brand.js";
@@ -215,7 +215,7 @@ const entriesForLitters = (records) => records.map((litter) => entry(litterPath(
 function collectionList(route) {
   let entries;
   if (route === "/puppies/available") {
-    entries = puppyEntries(puppies.filter((puppy) => listsOnCurrentPuppySurfaces(puppy, litterByPath.get(`/litters/${puppy.litterSlug}`))));
+    entries = puppyEntries(puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterByPath.get(`/litters/${puppy.litterSlug}`))));
   } else if (["/puppies/current-litters", "/puppies/upcoming-litters"].includes(route)) {
     entries = entriesForLitters(litters.filter((litter) => litterSection(litter) === route));
   } else if (route === guidePath) {

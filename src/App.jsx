@@ -10,7 +10,7 @@ import { brand, localBusinessDetails, pickupAreaSummary } from "./data/brand.js"
 import { hasActiveGallery } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
 import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
-import { listWithoutDollarAmounts, listedPuppyCountLabel, listsOnCurrentPuppySurfaces, litterCardAvailability, litterCardPhoto, litterCardPrice, publicPuppyPrice, textWithoutDollarAmounts } from "./litterCardAvailability.js";
+import { listWithoutDollarAmounts, listsOnAvailablePuppyPages, litterCardAvailability, litterCardPhoto, litterCardPrice, publicPuppyPrice, textWithoutDollarAmounts } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
 import { availableListingSummary } from "./availableListingSummary.js";
 import { claimFormStart, resetFormStarts } from "./formStart.js";
@@ -2009,25 +2009,19 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
                   {puppy.price && <p className="home-ready-puppy-price">{puppy.price}</p>}
                   <p className="home-ready-puppy-meta">{breedLabel}</p>
                   <p>{[litterName, puppy.estimatedAdultWeight || puppy.size, gender].filter(Boolean).join(" • ")}</p>
-                  {isReservedPuppy(puppy) ? (
-                    <Link href={puppy.slug ? `/puppies/${puppy.slug}` : "/puppies/available"} className="button small secondary">
-                      {`View ${puppy.name}`}
-                    </Link>
-                  ) : (
-                    <Link
-                      href={puppyApplyHref(puppy)}
-                      className="button small"
-                      onClick={() => {
-                        trackSiteEvent("cta_reserve_click", {
-                          source: "home_ready_strip",
-                          puppy: puppy.slug || puppy.name,
-                          from: "/"
-                        });
-                      }}
-                    >
-                      {`Apply for ${puppy.name}`}
-                    </Link>
-                  )}
+                  <Link
+                    href={puppyApplyHref(puppy)}
+                    className="button small"
+                    onClick={() => {
+                      trackSiteEvent("cta_reserve_click", {
+                        source: "home_ready_strip",
+                        puppy: puppy.slug || puppy.name,
+                        from: "/"
+                      });
+                    }}
+                  >
+                    {`Apply for ${puppy.name}`}
+                  </Link>
                   {puppyVideoUrl(puppy) && <a href={puppyVideoUrl(puppy)} className="button small secondary puppy-video-link" target="_blank" rel="noreferrer">Watch video</a>}
                 </div>
               </article>
@@ -2545,7 +2539,6 @@ function PuppyCard({ puppy, variant = "default", photoLoading }) {
   const gender = puppy.gender || puppy.sex || "To be announced";
   const status = puppy.status || "Status to be announced";
   const isAvailable = isAvailablePuppy(puppy);
-  const isReserved = isReservedPuppy(puppy);
   const route = puppy.slug ? `/puppies/${puppy.slug}` : puppy.litterHref;
   const litterRoute = publicPuppyLitterHref(puppy, publicLitterProfiles, previousLitterDetails);
   const photo = puppy.mainPhoto || puppy.image;
@@ -2585,8 +2578,8 @@ function PuppyCard({ puppy, variant = "default", photoLoading }) {
     photoLoading={photoLoading}
     goHome={goHome} weight={weight} price={price} variant={variant}
     birthDate={variant === "default" ? birthDate : ""}
-    primaryHref={isAvailableVariant ? (isAvailable ? puppyApplyHref(puppy) : isReserved && route ? route : "/apply") : route}
-    primaryLabel={isAvailableVariant ? (isAvailable ? `Apply for ${puppy.name}` : isReserved ? `View ${puppy.name}` : "Join Waitlist") : isLitterVariant ? `View ${puppy.name}` : "View Puppy"}
+    primaryHref={isAvailableVariant ? (isAvailable ? puppyApplyHref(puppy) : "/apply") : route}
+    primaryLabel={isAvailableVariant ? (isAvailable ? `Apply for ${puppy.name}` : "Join Waitlist") : isLitterVariant ? `View ${puppy.name}` : "View Puppy"}
     profileHref={isAvailableVariant && puppy.slug ? route : ""}
     litterName={litterName} litterRoute={isAvailableVariant ? litterRoute : ""}
     puppyNote={showPuppyNote ? puppyNote : ""}
@@ -3527,7 +3520,7 @@ const isWaitlistMatchingPuppy = (puppy) => statusMatches(puppy, "waitlist matchi
 const litterDateSortValue = (litter) => sortableLitterDate(litter?.goHomeDate || litter?.goHome || litter?.birthDate || "");
 const noAvailabilityTitle = "Explore our upcoming litters";
 const listedAvailablePuppies = () => puppyData
-  .filter((puppy) => listsOnCurrentPuppySurfaces(puppy, litterProfileBySlug.get(puppy.litterSlug)))
+  .filter((puppy) => listsOnAvailablePuppyPages(puppy, litterProfileBySlug.get(puppy.litterSlug)))
   .sort((first, second) => {
     const firstLitter = litterProfileBySlug.get(first.litterSlug);
     const secondLitter = litterProfileBySlug.get(second.litterSlug);
@@ -5101,7 +5094,7 @@ function AvailablePuppyBrowser({ puppies }) {
                 <div key={id}>
                   <a href={`#${id}`}>
                     <strong>{name}</strong>
-                    <span>{listedPuppyCountLabel(groupPuppies)}</span>
+                    <span>{groupPuppies.length} available</span>
                     {goHome && <small>Go home {goHome}</small>}
                   </a>
                   <Link href={`/apply?litter=${encodeURIComponent(slug)}`} className="button primary">Apply for this litter</Link>
@@ -5214,7 +5207,7 @@ function AvailablePuppiesPage() {
     <BuyerPageTemplate
       eyebrow="Available Puppies"
       title="Find Your Puppy"
-      copy={availableNow.length ? "These puppies are looking for their families now. Browse puppies currently open for reservation. Reserved puppies stay listed here with a Reserved label." : "Start with current availability, growing litters, or upcoming pairings."}
+      copy={availableNow.length ? "These puppies are looking for their families now. Browse puppies currently open for reservation." : "Start with current availability, growing litters, or upcoming pairings."}
       note={listingSummary}
       actions={availableNow.length ? listingApplyAction : null}
       heroClassName="compact-page-hero buyer-page-hero litter-browser-hero puppy-finder-hero"

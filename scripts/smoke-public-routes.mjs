@@ -1,4 +1,4 @@
-import { listsOnCurrentPuppySurfaces, litterCardAvailability } from "../src/litterCardAvailability.js";
+import { listsOnAvailablePuppyPages, litterCardAvailability } from "../src/litterCardAvailability.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -97,10 +97,9 @@ const galleryCount = (slug) => litterBySlug.get(slug).weeklyUpdateGallery.length
 const availablePuppies = puppies.filter((puppy) => normalize(puppy.status) === "available");
 const featuredAvailablePuppies = availablePuppies.filter((puppy) => litterBySlug.get(puppy.litterSlug)?.featuredAvailable === true);
 const litterCardLabel = (slug) => litterCardAvailability(litterBySlug.get(slug), puppies.filter((puppy) => puppy.litterSlug === slug)).label;
-const listedCurrentPuppies = puppies.filter((puppy) => listsOnCurrentPuppySurfaces(puppy, litterBySlug.get(puppy.litterSlug)));
-const listedAvailablePuppies = listedCurrentPuppies.filter((puppy) => normalize(puppy.status) === "available");
-const defaultListedBreed = ["goldendoodle-puppies", "cavapoo-puppies", "bernedoodle-puppies"].find((slug) => listedCurrentPuppies.some((puppy) => puppy.breedSlug === slug));
-const defaultListedPuppies = listedCurrentPuppies.filter((puppy) => puppy.breedSlug === defaultListedBreed);
+const listedAvailablePuppies = puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug)));
+const defaultListedBreed = ["goldendoodle-puppies", "cavapoo-puppies", "bernedoodle-puppies"].find((slug) => listedAvailablePuppies.some((puppy) => puppy.breedSlug === slug));
+const defaultListedPuppies = listedAvailablePuppies.filter((puppy) => puppy.breedSlug === defaultListedBreed);
 const openGuardianNames = puppies
   .filter((puppy) => normalize(puppy.guardianOpportunity?.status) === "open")
   .map((puppy) => puppy.name);
@@ -113,7 +112,7 @@ const routeExpectations = [
   ...guideArticles.map((article) => ({ route: articlePath(article), requiredText: [article.title, "sources & further reading", article.takeaway || article.intro], requiredSelectors: [".guide-contents", ".guide-article-body"] })),
   {
     route: "/",
-    requiredText: ["red ranch dogs", "available puppies", ...listedCurrentPuppies.map((puppy) => puppy.name), "apply"],
+    requiredText: ["red ranch dogs", "available puppies", ...listedAvailablePuppies.map((puppy) => puppy.name), "apply"],
     forbiddenText: ["hugo poe"],
     requiredSelectors: [".premium-header", "main", ".premium-footer"],
     homeLitterCheck: {
@@ -129,10 +128,10 @@ const routeExpectations = [
   ].map((state) => ({ route: `/?fixture=${state.fixture}`, requiredSelectors: ["main"], homeLitterCheck: state })),
   {
     route: "/puppies/available",
-    requiredText: listedCurrentPuppies.length ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
-    requiredSelectors: listedCurrentPuppies.length ? [".puppy-finder-route-nav", ".available-puppy-browser", ".available-puppy-card"] : [".puppy-finder-route-nav", ".available-empty-hub", ".available-empty-path-card"],
-    finderNavCheck: { mode: "available", history: !listedCurrentPuppies.length },
-    previewCaptionCheck: !listedCurrentPuppies.length
+    requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
+    requiredSelectors: listedAvailablePuppies.length ? [".puppy-finder-route-nav", ".available-puppy-browser", ".available-puppy-card"] : [".puppy-finder-route-nav", ".available-empty-hub", ".available-empty-path-card"],
+    finderNavCheck: { mode: "available", history: !listedAvailablePuppies.length },
+    previewCaptionCheck: !listedAvailablePuppies.length
   },
   {
     route: "/puppies/available?breed=bernedoodle-puppies",
@@ -681,21 +680,18 @@ async function auditRoute(context, config, viewportName) {
         status: card.querySelector(".litter-puppy-status")?.textContent?.trim(),
         priceFollowsName: card.querySelector("h3")?.nextElementSibling?.classList.contains("home-ready-puppy-price")
       })));
-      for (const puppy of listedCurrentPuppies) {
+      for (const puppy of listedAvailablePuppies) {
         const card = homePrices.find((item) => item.name === puppy.name);
         if (!card || card.price !== puppy.price || !card.priceFollowsName) failures.push(`Homepage price is missing, misplaced, or differs from the individual record for ${puppy.name}.`);
         const expectedBreed = puppy.slug === "bram" ? "Micro Chocolate Bernedoodle" : puppy.breed;
         if (!card || card.breed !== expectedBreed) failures.push(`Homepage breed is missing or incorrect for ${puppy.name}.`);
       }
-      const expectedProfiles = listedCurrentPuppies.map((puppy) => `/puppies/${puppy.slug}`).sort();
+      const expectedProfiles = listedAvailablePuppies.map((puppy) => `/puppies/${puppy.slug}`).sort();
       const actualProfiles = homePrices.map((card) => card.profileHref).sort();
       if (JSON.stringify(actualProfiles) !== JSON.stringify(expectedProfiles)) failures.push("Homepage carousel membership differs from Available Now.");
       for (const card of homePrices) {
-        const puppy = listedCurrentPuppies.find((item) => `/puppies/${item.slug}` === card.profileHref);
-        const reserved = ["reserved", "matched"].includes(normalize(puppy?.status));
-        if (reserved && (card.applyHref || card.status !== "Reserved")) {
-          failures.push(`Homepage carousel should label ${puppy.name} Reserved and leave the application link off.`);
-        } else if (puppy && !reserved && (card.applyHref !== `/apply?interest=${puppy.slug}` || card.status !== "Available")) {
+        const puppy = listedAvailablePuppies.find((item) => `/puppies/${item.slug}` === card.profileHref);
+        if (puppy && (card.applyHref !== `/apply?interest=${puppy.slug}` || card.status !== "Available")) {
           failures.push(`Homepage carousel status or application link differs for ${puppy.name}.`);
         }
       }
@@ -721,7 +717,7 @@ async function auditRoute(context, config, viewportName) {
     if (config.route === "/puppies/available") {
       const actual = await page.locator(".available-puppy-card h3 a").evaluateAll((links) => links.map((link) => link.getAttribute("href")).sort());
       const expected = defaultListedPuppies.map((puppy) => `/puppies/${puppy.slug}`).sort();
-      if (JSON.stringify(actual) !== JSON.stringify(expected)) failures.push("Available cards must match the exact public available and reserved profiles for the selected breed.");
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) failures.push("Available cards must match the exact public, available profiles for the selected breed.");
     }
 
     if (config.homeLitterCheck) {
@@ -734,7 +730,7 @@ async function auditRoute(context, config, viewportName) {
       if (await heroUpcoming.count() !== Number(expected.showUpcoming)) failures.push("Homepage alternate Upcoming Litters link does not match available litter categories.");
       const breedBrowse = page.locator(".home-doodles-section").getByRole("link", { name: expected.label, exact: true });
       if (await breedBrowse.count() !== 1 || await breedBrowse.getAttribute("href") !== expected.href) failures.push("Homepage breed-section litter action differs from hero.");
-      if (!listedCurrentPuppies.length) {
+      if (!listedAvailablePuppies.length) {
         const options = page.locator(".home-litter-options");
         const primary = options.getByRole("link", { name: expected.label, exact: true });
         if (await primary.count() !== 1 || await primary.getAttribute("href") !== expected.href) failures.push("Homepage lower litter action differs from hero.");
