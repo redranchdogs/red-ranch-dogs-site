@@ -649,7 +649,7 @@ async function auditRoute(context, config, viewportName) {
       if (!agreementResponse.ok()) failures.push(`Health guarantee PDF returned ${agreementResponse.status()}.`);
       if (!agreementResponse.headers()["content-type"]?.includes("application/pdf")) failures.push(`Health guarantee link did not return a PDF: ${agreementResponse.headers()["content-type"] || "missing content type"}`);
       const agreementHash = createHash("sha256").update(await agreementResponse.body()).digest("hex");
-      if (agreementHash !== "184c1a2186ab4a4a6e655b30bc0172c9a209e4c14497ab2d2e754a31562aa729") failures.push(`Unexpected health guarantee PDF hash: ${agreementHash}`);
+      if (agreementHash !== "32d3c2f9b28f4df5936d945100cba0c2a9dcb41132677637c661f9febcc7278a") failures.push(`Unexpected health guarantee PDF hash: ${agreementHash}`);
     }
 
     const puppyListingChecks = await page.locator(".puppy-listing-card,.home-ready-puppy-card,.puppy-profile-card").evaluateAll((cards) => cards.map((card) => {
