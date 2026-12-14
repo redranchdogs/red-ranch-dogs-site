@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { URL } from "node:url";
 import { chromium } from "playwright";
-import { listsOnCurrentPuppySurfaces } from "../src/litterCardAvailability.js";
+import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 
@@ -13,7 +13,7 @@ const sourceFiles = ["puppies", "litters", "parents", "previousLitters", "breeds
 const before = sourceFiles.map((file) => fs.readFileSync(file));
 const [puppies, litters, parents, archives, breeds] = before.map((data) => JSON.parse(data).filter(isPublic));
 const available = puppies.filter((p) => String(p.status).trim().toLowerCase() === "available");
-const listed = puppies.filter((p) => listsOnCurrentPuppySurfaces(p, litters.find((l) => l.slug === p.litterSlug)));
+const listed = puppies.filter((p) => listsOnAvailablePuppyPages(p, litters.find((l) => l.slug === p.litterSlug)));
 const parentRoutes = ["/parents", "/parents/mamas", "/parents/studs", "/parents/goldendoodle-parents", "/parents/cavapoo-parents", "/parents/bernedoodle-parents"];
 const port = Number(process.env.SITE_COHESION_PORT || 5352);
 const base = process.env.SITE_COHESION_BASE_URL || `http://127.0.0.1:${port}`;
@@ -76,21 +76,13 @@ try {
     assert.equal(await page.locator(".home-ready-puppy-card").count(), listed.length);
     for (const puppy of listed) {
       const card = page.locator(".home-ready-puppy-card").filter({ has: page.getByRole("heading", { name: puppy.name, exact: true }) });
-      const reserved = ["reserved", "matched"].includes(String(puppy.status).trim().toLowerCase());
-      assert.equal(await card.locator(".litter-puppy-status").innerText(), reserved ? "RESERVED" : "AVAILABLE");
+      assert.equal(await card.locator(".litter-puppy-status").innerText(), "AVAILABLE");
       await cardSurface(card);
       await fullPhoto(card, ".home-ready-puppy-photo img", puppy);
-      if (reserved) {
-        const view = card.getByRole("link", { name: `View ${puppy.name}`, exact: true });
-        assert.equal(await view.getAttribute("href"), `/puppies/${puppy.slug}`);
-        assert.equal(await card.locator('a[href^="/apply"]').count(), 0, `${puppy.slug}: reserved homepage card has no application link`);
-        assert((await view.boundingBox()).height >= 48);
-      } else {
-        const apply = card.getByRole("link", { name: `Apply for ${puppy.name}`, exact: true });
-        assert.equal(await apply.getAttribute("href"), `/apply?interest=${encodeURIComponent(puppy.slug)}`);
-        assert((await apply.boundingBox()).height >= 48);
-        assert.equal(await apply.evaluate((el) => window.getComputedStyle(el).backgroundColor), "rgb(148, 31, 23)");
-      }
+      const apply = card.getByRole("link", { name: `Apply for ${puppy.name}`, exact: true });
+      assert.equal(await apply.getAttribute("href"), `/apply?interest=${encodeURIComponent(puppy.slug)}`);
+      assert((await apply.boundingBox()).height >= 48);
+      assert.equal(await apply.evaluate((el) => window.getComputedStyle(el).backgroundColor), "rgb(148, 31, 23)");
       assert.equal(await card.locator(".home-ready-puppy-photo").getAttribute("href"), `/puppies/${puppy.slug}`);
       assert.equal(await card.locator(".home-ready-puppy-price").innerText(), puppy.price);
     }
