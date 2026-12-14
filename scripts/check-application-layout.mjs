@@ -12,6 +12,10 @@ const server = process.env.APPLICATION_LAYOUT_BASE_URL ? null : spawn(process.ex
 const puppies = JSON.parse(fs.readFileSync("src/data/puppies.json", "utf8"));
 const puppy = puppies.find((item) => item.slug === "twain");
 assert.equal(puppy.status, "Reserved", "The real Twain record must remain reserved.");
+const currentLitterPuppy = puppies.find((item) =>
+  item.litterSlug === "whitley-wyatt-november-2026" && item.status === "Available" && item.price === "$3,200"
+);
+assert.ok(currentLitterPuppy, "An available Whitley + Wyatt puppy must keep the $3,200 price for this check.");
 const fixture = { ...puppy, slug: "layout-fixture", name: "Layout Fixture", status: "Available" };
 const alternate = { ...fixture, slug: "alternate-fixture", name: "Alternate Fixture" };
 let browser;
@@ -57,7 +61,7 @@ try {
         assert.equal(await page.locator("h1").innerText(), "Apply for Layout Fixture");
         assert.equal(await page.locator(".application-puppy-price").count(), 0, "Previous-litter puppies do not show a price.");
         if (width === 390) {
-          await page.goto(`${base}/apply?interest=whitley-ellis`);
+          await page.goto(`${base}/apply?interest=${currentLitterPuppy.slug}`);
           await page.locator(".application-reserve-hero").waitFor();
           assert.equal(await page.locator(".application-puppy-price strong").innerText(), "$3,200", "Current litter puppies keep their listed price.");
           await page.goto(`${base}/apply?interest=layout-fixture`);
