@@ -61,7 +61,7 @@ import {
 import breedProfiles from "./data/breeds.json";
 import puppyProfiles from "./data/puppies.json";
 import litterProfiles from "./data/litters.json";
-import { resolveImageReferences } from "./imageVersions.js";
+import { resolveImageReferences, resolveImageUrl } from "./imageVersions.js";
 import parentProfileData from "./data/parents.json";
 import testimonialProfiles from "./data/testimonials.json";
 import faqProfiles from "./data/faqs.json";
@@ -1599,8 +1599,8 @@ function PageHero({ eyebrow, title, copy, note, image = null, imageAlt, actions,
         {actions && <div className="actions">{actions}</div>}
       </div>
       {image && (
-        <div className="hero-image">
-          <img src={image} alt={imageAlt || `${title} - Red Ranch Dogs`} />
+        <div className="hero-image" style={image === mabelPortrait ? mabelBackdrop : undefined}>
+          <img src={image} alt={imageAlt || `${title} - Red Ranch Dogs`} style={portraitStyleFor(image)} />
         </div>
       )}
     </section>
@@ -2382,7 +2382,7 @@ function ImageGallery({ images: gallery = [], label = "Gallery image", className
               setActiveIndex(index);
             }}
           >
-            <img src={image.src} alt={image.alt} loading="lazy" />
+            <img src={image.src} alt={image.alt} loading="lazy" style={portraitStyleFor(image.src)} />
           </button>
         ))}
       </div>
@@ -2747,7 +2747,11 @@ function LitterCardPrice({ price }) {
   );
 }
 
-const mabelPortraitStyle = { objectFit: "contain", objectPosition: "center", background: "#f5f5f5" };
+const mabelPortrait = resolveImageUrl("/images/dams/mabel-red-ranch-dogs.webp");
+const mabelBackdrop = { background: "#fff" };
+const mabelPortraitStyle = { ...mabelBackdrop, objectFit: "contain", objectPosition: "center" };
+const mabelCaptionStyle = { top: 7, bottom: "auto", right: "auto", left: 7 };
+const portraitStyleFor = (src) => src === mabelPortrait ? mabelPortraitStyle : undefined;
 
 function LitterCard({ litter, showAvailabilityNote = true }) {
   const route = litter.slug ? `/litters/${litter.slug}` : litter.href;
@@ -2777,7 +2781,7 @@ function LitterCard({ litter, showAvailabilityNote = true }) {
         <figure className="pairing-photo-grid" aria-label={`${litter.name} parent pairing`}>
           <div>
             <img src={mama.mainPhoto} alt={`${mama.name} - mama for ${litter.name}`} loading="lazy" style={mama.slug === "mabel" ? mabelPortraitStyle : undefined} />
-            <figcaption>{mama.name}</figcaption>
+            <figcaption style={mama.slug === "mabel" ? mabelCaptionStyle : undefined}>{mama.name}</figcaption>
           </div>
           <div>
             <img src={stud.mainPhoto} alt={`${stud.name} - stud for ${litter.name}`} loading="lazy" />
@@ -3221,7 +3225,7 @@ function ParentCard({ parent }) {
   return (
     <article className="text-card parent-card parent-profile-card">
       <figure className={`parent-card-media ${parent.mainPhoto ? "" : "is-placeholder"}`.trim()}>
-        {parent.mainPhoto ? <img src={parent.mainPhoto} alt={parent.name} loading="lazy" /> : <ImagePlaceholder label="Parent dog photo" />}
+        {parent.mainPhoto ? <img src={parent.mainPhoto} alt={parent.name} loading="lazy" style={portraitStyleFor(parent.mainPhoto)} /> : <ImagePlaceholder label="Parent dog photo" />}
         <span className="parent-role-badge">{roleLabel}</span>
       </figure>
       <div className="parent-card-body">
@@ -3369,7 +3373,7 @@ function BreedParentsCTA({ breed, parents = [] }) {
           {parentPhotos.length > 0 && (
             <div className="parent-preview-photos" aria-label={`${breed.name} parent photo preview`}>
               {parentPhotos.map((parent) => (
-                <img src={parent.mainPhoto} alt={parent.name} key={parent.slug} loading="lazy" />
+                <img src={parent.mainPhoto} alt={parent.name} key={parent.slug} loading="lazy" style={portraitStyleFor(parent.mainPhoto)} />
               ))}
             </div>
           )}
@@ -4117,7 +4121,7 @@ function PuppyDetailPage({ puppy }) {
 function LitterParentPortrait({ parent, role, litterName, cropPortrait = false }) {
   const href = publicParentProfileHref(parent, publicParentProfiles);
   const Wrapper = href ? Link : "div";
-  const photo = <img src={parent.mainPhoto} alt={`${parent.name} - ${role.toLowerCase()} for ${litterName}`} loading="eager" />;
+  const photo = <img src={parent.mainPhoto} alt={`${parent.name} - ${role.toLowerCase()} for ${litterName}`} loading="eager" style={portraitStyleFor(parent.mainPhoto)} />;
   return (
     <Wrapper {...(href ? { href, "aria-label": `View ${parent.name}, ${role.toLowerCase()} profile` } : {})} className={`litter-parent-portrait${href ? " litter-parent-portrait-link" : ""}`}>
       {cropPortrait ? <span className="maisie-litter-portrait-crop maisie-litter-detail-crop">{photo}</span> : photo}
@@ -5171,7 +5175,7 @@ function AvailablePuppyEmptyHub() {
         </article>
         <article className="available-empty-path-card">
           <figure className="available-empty-pairing">
-            {mama?.mainPhoto && <img src={mama.mainPhoto} alt={`${mama.name}, mama for ${upcomingPairing.name}`} {...mama.listingPhotoSize} loading={historicalPuppy?.mainPhoto ? "lazy" : "eager"} style={{ "--preview-position": litterBrowserParentFocalPoints[mama.slug] }} />}
+            {mama?.mainPhoto && <img src={mama.mainPhoto} alt={`${mama.name}, mama for ${upcomingPairing.name}`} {...mama.listingPhotoSize} loading={historicalPuppy?.mainPhoto ? "lazy" : "eager"} style={{ "--preview-position": litterBrowserParentFocalPoints[mama.slug], ...(mama.slug === "mabel" ? mabelPortraitStyle : {}) }} />}
             {stud?.mainPhoto && <img src={stud.mainPhoto} alt={`${stud.name}, stud for ${upcomingPairing.name}`} {...stud.listingPhotoSize} loading={historicalPuppy?.mainPhoto || mama?.mainPhoto ? "lazy" : "eager"} style={{ "--preview-position": litterBrowserParentFocalPoints[stud.slug] }} />}
             <figcaption>{upcomingPairing?.name || "Upcoming pairing"}</figcaption>
           </figure>
@@ -5264,7 +5268,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter, mama, stud, image
       <LitterAvailabilityBanner availability={availability} />
       {mama?.mainPhoto && stud?.mainPhoto ? (
         <figure className="litter-browser-pairing" aria-label={`${litter.name} parent pairing`}>
-          <div className={isMaisieWyatt && mama.slug === "maisie" ? "maisie-litter-portrait-crop" : undefined}><img src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} {...mama.listingPhotoSize} loading={photoLoading} style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%", ...(mama.slug === "mabel" ? mabelPortraitStyle : {}) }} /><figcaption>{mama.name}</figcaption></div>
+          <div className={isMaisieWyatt && mama.slug === "maisie" ? "maisie-litter-portrait-crop" : undefined}><img src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} {...mama.listingPhotoSize} loading={photoLoading} style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%", ...(mama.slug === "mabel" ? mabelPortraitStyle : {}) }} /><figcaption style={mama.slug === "mabel" ? mabelCaptionStyle : undefined}>{mama.name}</figcaption></div>
           <div><img src={stud.mainPhoto} alt={`${stud.name}, stud for ${litter.name}`} {...stud.listingPhotoSize} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[stud.slug] || "50% 35%" }} /><figcaption>{stud.name}</figcaption></div>
         </figure>
       ) : image ? (

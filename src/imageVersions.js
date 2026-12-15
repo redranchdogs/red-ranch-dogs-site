@@ -1,5 +1,6 @@
 // Logical image paths remain stable for source sheets; these aliases avoid stale browser caches.
 export const imageVersions = Object.freeze({
+  "/images/dams/mabel-red-ranch-dogs.webp": "/images/dams/mabel-red-ranch-dogs-v29256ebc6f5c.webp",
   "/images/previous-litters/birdie-waylon-jennings.webp": "/images/previous-litters/birdie-waylon-jennings-vd1857c611808.webp",
   "/images/studs/waylon-jennings-mini-goldendoodle-stud-red-ranch-dogs.jpg": "/images/studs/waylon-jennings-red-ranch-dogs-v08e2c6544597.webp",
   "/images/studs/waylon-jennings-red-ranch-dogs.webp": "/images/studs/waylon-jennings-red-ranch-dogs-v08e2c6544597.webp",
