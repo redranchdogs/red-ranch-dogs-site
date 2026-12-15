@@ -899,5 +899,18 @@
     ],
     "photoFolderHint": "Original Dog Breeder Pro parent portrait",
     "description": "Maisie is an F1 Cavapoo mama with a silky-soft coat and a gentle, affectionate nature."
+  },
+  {
+    "slug": "mabel",
+    "name": "Mabel",
+    "visibility": "private",
+    "role": "mama",
+    "breedSlug": "goldendoodle-puppies",
+    "breed": "Goldendoodle",
+    "weight": "To be confirmed",
+    "status": "Active",
+    "relatedLitters": [
+      "mabel-bram-december-2026"
+    ]
   }
 ]
