@@ -156,8 +156,8 @@ const routeExpectations = [
   },
   {
     route: "/puppies/current-litters?breed=goldendoodle-puppies",
-    expectedLitterOrder: ["Whitley + Wyatt"],
-    requiredText: ["current litters", "whitley + wyatt", "wyatt earp", "december 30, 2026 - january 1, 2027", litterCardLabel("whitley-wyatt-november-2026")],
+    expectedLitterOrder: ["Whitley + Wyatt", "Luna Rose + Sundance"],
+    requiredText: ["current litters", "whitley + wyatt", "luna rose + sundance", "wyatt earp", "december 30, 2026 - january 1, 2027", litterCardLabel("whitley-wyatt-november-2026"), litterCardLabel("luna-rose-sundance-december-2026")],
     forbiddenText: ["winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon", "birdie + waylon", "december 12-14, 2026"],
     requiredSelectors: [".litter-browser", ".litter-browser-card"],
     litterBrowserCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" },
