@@ -2783,7 +2783,7 @@ function LitterCard({ litter, showAvailabilityNote = true }) {
           </div>
         </figure>
       ) : image ? (
-        <img src={image} alt={litter.name} loading="lazy" />
+        <img src={image} alt={litter.imageAlt || litter.name} loading="lazy" />
       ) : (
         <ImagePlaceholder label="Litter photo" />
       )}
@@ -4283,7 +4283,7 @@ function LitterPage({ litter }) {
               <LitterParentPortrait parent={stud} role="Sire" litterName={litter.name} />
             </div>
           ) : fallbackLitterImage ? (
-            <img className="litter-feature-photo" src={fallbackLitterImage} alt={`${litter.name} parent pairing`} loading="eager" />
+            <img className="litter-feature-photo" src={fallbackLitterImage} alt={litter.imageAlt || `${litter.name} parent pairing`} loading="eager" />
           ) : (
             <ImagePlaceholder label="Litter pairing photo" tall />
           )}
@@ -5265,7 +5265,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter, mama, stud, image
           <div><img src={stud.mainPhoto} alt={`${stud.name}, stud for ${litter.name}`} {...stud.listingPhotoSize} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[stud.slug] || "50% 35%" }} /><figcaption>{stud.name}</figcaption></div>
         </figure>
       ) : image ? (
-        <img className="litter-browser-image" src={image} alt={`${litter.name} parent pairing`} {...litter.listingPhotoSize} loading={photoLoading} />
+        <img className="litter-browser-image" src={image} alt={litter.imageAlt || `${litter.name} parent pairing`} {...litter.listingPhotoSize} loading={photoLoading} />
       ) : (
         <ImagePlaceholder label="Litter photo" />
       )}
