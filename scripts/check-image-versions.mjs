@@ -9,7 +9,7 @@ import { imageVersions, resolveImageReferences, resolveImageUrl } from "../src/i
 
 const entries = Object.entries(imageVersions);
 const ids = [8603, 8607, 8609, 8614, 8615, 8620, 8630, 8634, 8667, 8669, 8688, 8691, 8693, 8696, 8698, 8747, 8749, 8789, 8790, 8793, 8804, 8805];
-assert.equal(entries.length, 25);
+assert.equal(entries.length, 26);
 const collageFallback = "/images/previous-litters/birdie-waylon-jennings.webp";
 const legacyWaylon = "/images/studs/waylon-jennings-mini-goldendoodle-stud-red-ranch-dogs.jpg";
 const puppyEntries = entries.filter(([source]) => source.startsWith("/images/puppies/"));
@@ -73,7 +73,7 @@ try {
   }
   assert(ready, "Image version preview server did not become ready.");
   browser = await chromium.launch({ headless: true });
-  const routes = ["/puppies/columbo", "/puppies/merryweather", "/puppies/posy", "/puppies/evie-orange-collar-boy", "/litters/birdie-waylon-final-2026", "/litters/daisy-waylon-october-2026", "/parents/waylon-jennings", "/parents/studs", "/georgia-waylon-may-2026", "/whitley-waylon-april-2026", "/birdie-waylon-spring-2026", "/birdie-waylon-jennings"];
+  const routes = ["/parents/mabel", "/puppies/columbo", "/puppies/merryweather", "/puppies/posy", "/puppies/evie-orange-collar-boy", "/litters/birdie-waylon-final-2026", "/litters/daisy-waylon-october-2026", "/parents/waylon-jennings", "/parents/studs", "/georgia-waylon-may-2026", "/whitley-waylon-april-2026", "/birdie-waylon-spring-2026", "/birdie-waylon-jennings"];
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     // The prerendered fallback has a main element before React renders the image galleries.
@@ -110,4 +110,4 @@ try {
     if (server.exitCode === null) server.kill("SIGKILL");
   }
 }
-console.log("Image versions passed: 25 mappings, canonical/alias/build bytes, mobile and desktop rendered URLs, unchanged Twain, and generated link previews.");
+console.log("Image versions passed: 26 mappings, canonical/alias/build bytes, mobile and desktop rendered URLs, unchanged Twain, and generated link previews.");
