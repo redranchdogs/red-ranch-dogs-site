@@ -32,6 +32,8 @@ const maxWeek3PortraitBatchBytes = 8 * 1024 * 1024;
 const dec8PortraitPrefix = "/images/puppies/2026-12-08-week-";
 const maxDec8PortraitBytes = 250 * 1024;
 const maxDec8PortraitBatchBytes = 8 * 1024 * 1024;
+const mabelPortraitPath = "/images/dams/mabel-red-ranch-dogs.webp";
+const maxMabelPortraitBytes = 96 * 1024;
 const warningImageBytes = 250 * 1024;
 const referencedImages = new Set();
 
@@ -126,6 +128,7 @@ let nov25PortraitBytes = 0;
 let week5PortraitBytes = 0;
 let week3PortraitBytes = 0;
 let dec8PortraitBytes = 0;
+let mabelPortraitBytes = 0;
 
 for (const imagePath of [...referencedImages].sort()) {
   const localPath = path.join(publicRoot, imagePath.replace(/^\//, ""));
@@ -141,14 +144,15 @@ for (const imagePath of [...referencedImages].sort()) {
   const isWeek5Portrait = imagePath.startsWith(week5PortraitPrefix);
   const isWeek3Portrait = imagePath.startsWith(week3PortraitPrefix);
   const isDec8Portrait = imagePath.startsWith(dec8PortraitPrefix);
-  if (isDec8Portrait) dec8PortraitBytes += bytes;
+  if (imagePath === mabelPortraitPath) mabelPortraitBytes += bytes;
+  else if (isDec8Portrait) dec8PortraitBytes += bytes;
   else if (isWeek3Portrait) week3PortraitBytes += bytes;
   else if (isWeek5Portrait) week5PortraitBytes += bytes;
   else if (isNov25Portrait) nov25PortraitBytes += bytes;
   else if (isDaisyWeek3Photo) daisyWeek3Bytes += bytes;
   else if (isOptionCPhoto) optionCBytes += bytes;
   else totalBytes += bytes;
-  const perFileLimit = isDec8Portrait
+  const perFileLimit = imagePath === mabelPortraitPath ? maxMabelPortraitBytes : isDec8Portrait
     ? maxDec8PortraitBytes
     : isWeek3Portrait
       ? maxWeek3PortraitBytes
@@ -216,4 +220,4 @@ if (dec8PortraitBytes > maxDec8PortraitBatchBytes) {
   process.exit(1);
 }
 
-console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes + week5PortraitBytes + week3PortraitBytes + dec8PortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, ${formatBytes(nov25PortraitBytes)} in the November 25 portraits, ${formatBytes(week5PortraitBytes)} in the December 2 Week 5 portraits, ${formatBytes(week3PortraitBytes)} in the December 2 Week 3 portraits, and ${formatBytes(dec8PortraitBytes)} in the December 8 portraits.`);
+console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes + week5PortraitBytes + week3PortraitBytes + dec8PortraitBytes + mabelPortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, ${formatBytes(nov25PortraitBytes)} in the November 25 portraits, ${formatBytes(week5PortraitBytes)} in the December 2 Week 5 portraits, ${formatBytes(week3PortraitBytes)} in the December 2 Week 3 portraits, and ${formatBytes(dec8PortraitBytes)} in the December 8 portraits.`);

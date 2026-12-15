@@ -903,14 +903,27 @@
   {
     "slug": "mabel",
     "name": "Mabel",
-    "visibility": "private",
+    "visibility": "public",
     "role": "mama",
     "breedSlug": "goldendoodle-puppies",
-    "breed": "Goldendoodle",
-    "weight": "To be confirmed",
+    "breed": "Multigen Mini Goldendoodle",
+    "weight": "About 16 lbs",
+    "color": "Red with white markings",
+    "coat": "Silky-soft, wavy and furnished",
     "status": "Active",
+    "mainPhoto": "/images/dams/mabel-red-ranch-dogs.webp",
+    "photos": [
+      "/images/dams/mabel-red-ranch-dogs.webp"
+    ],
+    "healthTestingLinks": [
+      "https://app.embarkvet.com/pet/c3c0d6f6-c2a4-416f-9ddd-85b3a58da744/about"
+    ],
+    "geneticTestingLinks": [],
     "relatedLitters": [
       "mabel-bram-december-2026"
-    ]
+    ],
+    "photoFolderHint": "Red Ranch Dogs / Melody “Mabel” - Mini Goldendoodle (Phoebe 3 + Waylon)",
+    "description": "Mabel is a 16-pound cuddle bug with a silky-soft red coat and a little splash of white. If there’s an open lap, she’ll find it.",
+    "geneticsSummary": "Embark ancestry: 60.1% Small Poodle, 12.7% Standard Poodle, 27.2% Golden Retriever. Coat traits: wavy (CC), furnished (FF), carries brown (Bb) and white spotting (Ssp). Embark also reports a 6% genetic coefficient of inbreeding and one copy of the Golden Retriever ICH1 variant."
   }
 ]
