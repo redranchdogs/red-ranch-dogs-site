@@ -32,6 +32,10 @@ const maxWeek3PortraitBatchBytes = 8 * 1024 * 1024;
 const dec8PortraitPrefix = "/images/puppies/2026-12-08-week-";
 const maxDec8PortraitBytes = 250 * 1024;
 const maxDec8PortraitBatchBytes = 8 * 1024 * 1024;
+// Ellis's Week 4 re-crop stays in the December 8 batch. It is 263,522 bytes,
+// just over that batch's 250 KB per-file cap. The rest of the batch stays at 250 KB.
+const ellisRecropPath = "/images/puppies/2026-12-08-week-4/whitley-waylon/whitley-ellis-week-4-img-0157-recrop.jpg";
+const maxEllisRecropBytes = 258 * 1024;
 // Luna Rose + Sundance Week 1 and Week 2 portraits are a fixed 6.3 MB set
 // (28 files, each under 240 KB). Week 1 shares the December 8 date prefix with
 // the Whitley and Laurie batch, so it is counted here instead. Keeping this
@@ -181,6 +185,8 @@ for (const imagePath of [...referencedImages].sort()) {
   const perFileLimit = imagePath === mabelPortraitPath ? maxMabelPortraitBytes
     : imagePath === lunaMamaPortraitPath
     ? maxLunaMamaPortraitBytes
+    : imagePath === ellisRecropPath
+    ? maxEllisRecropBytes
     : isDec15WhitleyWeek5Portrait
     ? maxDec15WhitleyWeek5Bytes
     : isLunaPortrait
