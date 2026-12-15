@@ -42,6 +42,12 @@ const lunaPortraitPrefixes = [
 ];
 const maxLunaPortraitBytes = 250 * 1024;
 const maxLunaPortraitBatchBytes = 7 * 1024 * 1024;
+// December 15 Whitley Week 5 portraits are a fixed 2.5 MB set
+// (11 files, each under 240 KB). Keeping them out of the 98 MB archive cap
+// preserves that cap without recompressing the files.
+const dec15WhitleyWeek5Prefix = "/images/puppies/2026-12-15-week-5/";
+const maxDec15WhitleyWeek5Bytes = 250 * 1024;
+const maxDec15WhitleyWeek5BatchBytes = 3 * 1024 * 1024;
 const mabelPortraitPath = resolveImageUrl("/images/dams/mabel-red-ranch-dogs.webp");
 const maxMabelPortraitBytes = 96 * 1024;
 const lunaMamaPortraitPath = "/images/dams/luna-rose-red-ranch-dogs.webp";
@@ -142,6 +148,7 @@ let week3PortraitBytes = 0;
 let dec8PortraitBytes = 0;
 let lunaPortraitBytes = 0;
 let lunaMamaPortraitBytes = 0;
+let dec15WhitleyWeek5Bytes = 0;
 let mabelPortraitBytes = 0;
 
 for (const imagePath of [...referencedImages].sort()) {
@@ -159,8 +166,10 @@ for (const imagePath of [...referencedImages].sort()) {
   const isWeek3Portrait = imagePath.startsWith(week3PortraitPrefix);
   const isDec8Portrait = imagePath.startsWith(dec8PortraitPrefix);
   const isLunaPortrait = lunaPortraitPrefixes.some((prefix) => imagePath.startsWith(prefix));
+  const isDec15WhitleyWeek5Portrait = imagePath.startsWith(dec15WhitleyWeek5Prefix);
   if (imagePath === mabelPortraitPath) mabelPortraitBytes += bytes;
   else if (imagePath === lunaMamaPortraitPath) lunaMamaPortraitBytes += bytes;
+  else if (isDec15WhitleyWeek5Portrait) dec15WhitleyWeek5Bytes += bytes;
   else if (isLunaPortrait) lunaPortraitBytes += bytes;
   else if (isDec8Portrait) dec8PortraitBytes += bytes;
   else if (isWeek3Portrait) week3PortraitBytes += bytes;
@@ -172,6 +181,8 @@ for (const imagePath of [...referencedImages].sort()) {
   const perFileLimit = imagePath === mabelPortraitPath ? maxMabelPortraitBytes
     : imagePath === lunaMamaPortraitPath
     ? maxLunaMamaPortraitBytes
+    : isDec15WhitleyWeek5Portrait
+    ? maxDec15WhitleyWeek5Bytes
     : isLunaPortrait
     ? maxLunaPortraitBytes
     : isDec8Portrait
@@ -247,9 +258,14 @@ if (lunaPortraitBytes > maxLunaPortraitBatchBytes) {
   process.exit(1);
 }
 
+if (dec15WhitleyWeek5Bytes > maxDec15WhitleyWeek5BatchBytes) {
+  console.error(`December 15 Whitley Week 5 portraits total ${formatBytes(dec15WhitleyWeek5Bytes)}, over the ${formatBytes(maxDec15WhitleyWeek5BatchBytes)} limit.`);
+  process.exit(1);
+}
+
 if (lunaMamaPortraitBytes > maxLunaMamaPortraitBytes) {
   console.error(`Luna Rose mama portrait is ${formatBytes(lunaMamaPortraitBytes)}, over the ${formatBytes(maxLunaMamaPortraitBytes)} limit.`);
   process.exit(1);
 }
 
-console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes + week5PortraitBytes + week3PortraitBytes + dec8PortraitBytes + lunaPortraitBytes + lunaMamaPortraitBytes + mabelPortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, ${formatBytes(nov25PortraitBytes)} in the November 25 portraits, ${formatBytes(week5PortraitBytes)} in the December 2 Week 5 portraits, ${formatBytes(week3PortraitBytes)} in the December 2 Week 3 portraits, ${formatBytes(dec8PortraitBytes)} in the December 8 portraits, and ${formatBytes(lunaPortraitBytes + lunaMamaPortraitBytes)} in the Luna Rose + Sundance portraits.`);
+console.log(`Referenced image budget passed: ${referencedImages.size} images, ${formatBytes(totalBytes + optionCBytes + daisyWeek3Bytes + nov25PortraitBytes + week5PortraitBytes + week3PortraitBytes + dec8PortraitBytes + lunaPortraitBytes + lunaMamaPortraitBytes + dec15WhitleyWeek5Bytes + mabelPortraitBytes)} total, including ${formatBytes(optionCBytes)} in the original Option C batch and ${formatBytes(daisyWeek3Bytes)} in Daisy Week 3, ${formatBytes(nov25PortraitBytes)} in the November 25 portraits, ${formatBytes(week5PortraitBytes)} in the December 2 Week 5 portraits, ${formatBytes(week3PortraitBytes)} in the December 2 Week 3 portraits, ${formatBytes(dec8PortraitBytes)} in the December 8 portraits, ${formatBytes(lunaPortraitBytes + lunaMamaPortraitBytes)} in the Luna Rose + Sundance portraits, and ${formatBytes(dec15WhitleyWeek5Bytes)} in the December 15 Whitley Week 5 portraits.`);
