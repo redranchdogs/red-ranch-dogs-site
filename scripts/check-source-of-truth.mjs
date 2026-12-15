@@ -236,9 +236,12 @@ litters.filter(isPublicRecord).forEach((litter) => {
     );
   }
 
-  if (litter.featuredAvailable !== true && availableCount > 0 && litter.availableDisplayMode !== "current-litters") {
+  // featuredAvailable false is the off switch for Home and Available Puppies.
+  // Available status, the litter page, and Current Litters stay as published.
+  // availableDisplayMode "current-litters" is the separate opt-in that still lists them.
+  if (typeof litter.featuredAvailable !== "boolean" && availableCount > 0 && litter.availableDisplayMode !== "current-litters") {
     blockers.push(
-      `${litter.litterName || litterSlug} has ${availableCount} public Available ${availableCount === 1 ? "puppy" : "puppies"}, but featuredAvailable is not true.`
+      `${litter.litterName || litterSlug} has ${availableCount} public Available ${availableCount === 1 ? "puppy" : "puppies"} and no featuredAvailable setting. Set it true to list them on Home and Available Puppies, or false to keep them off those pages.`
     );
   }
 

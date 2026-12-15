@@ -1,4 +1,5 @@
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
+import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -118,7 +119,8 @@ const upcomingLitters = litters.filter((litter) => {
   const status = String(litter.status || "").toLowerCase();
   return status.includes("planned") || status.includes("upcoming");
 });
-const availablePuppies = puppies.filter((puppy) => String(puppy.status || "").toLowerCase() === "available");
+const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
+const availablePuppies = puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug)));
 
 const llms = `# Red Ranch Dogs
 
