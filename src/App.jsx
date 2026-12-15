@@ -2747,6 +2747,8 @@ function LitterCardPrice({ price }) {
   );
 }
 
+const mabelPortraitStyle = { objectFit: "contain", objectPosition: "center", background: "#f5f5f5" };
+
 function LitterCard({ litter, showAvailabilityNote = true }) {
   const route = litter.slug ? `/litters/${litter.slug}` : litter.href;
   const pastLitterHrefs = pastLitterHrefsFor(litter);
@@ -2774,7 +2776,7 @@ function LitterCard({ litter, showAvailabilityNote = true }) {
       {hasPairingPhotos ? (
         <figure className="pairing-photo-grid" aria-label={`${litter.name} parent pairing`}>
           <div>
-            <img src={mama.mainPhoto} alt={`${mama.name} - mama for ${litter.name}`} loading="lazy" />
+            <img src={mama.mainPhoto} alt={`${mama.name} - mama for ${litter.name}`} loading="lazy" style={mama.slug === "mabel" ? mabelPortraitStyle : undefined} />
             <figcaption>{mama.name}</figcaption>
           </div>
           <div>
@@ -5262,7 +5264,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter, mama, stud, image
       <LitterAvailabilityBanner availability={availability} />
       {mama?.mainPhoto && stud?.mainPhoto ? (
         <figure className="litter-browser-pairing" aria-label={`${litter.name} parent pairing`}>
-          <div className={isMaisieWyatt && mama.slug === "maisie" ? "maisie-litter-portrait-crop" : undefined}><img src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} {...mama.listingPhotoSize} loading={photoLoading} style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%" }} /><figcaption>{mama.name}</figcaption></div>
+          <div className={isMaisieWyatt && mama.slug === "maisie" ? "maisie-litter-portrait-crop" : undefined}><img src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} {...mama.listingPhotoSize} loading={photoLoading} style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%", ...(mama.slug === "mabel" ? mabelPortraitStyle : {}) }} /><figcaption>{mama.name}</figcaption></div>
           <div><img src={stud.mainPhoto} alt={`${stud.name}, stud for ${litter.name}`} {...stud.listingPhotoSize} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[stud.slug] || "50% 35%" }} /><figcaption>{stud.name}</figcaption></div>
         </figure>
       ) : image ? (
