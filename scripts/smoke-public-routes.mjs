@@ -98,6 +98,9 @@ const availablePuppies = puppies.filter((puppy) => normalize(puppy.status) === "
 const featuredAvailablePuppies = availablePuppies.filter((puppy) => litterBySlug.get(puppy.litterSlug)?.featuredAvailable === true);
 const litterCardLabel = (slug) => litterCardAvailability(litterBySlug.get(slug), puppies.filter((puppy) => puppy.litterSlug === slug)).label;
 const listedAvailablePuppies = puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug)));
+const hiddenAvailablePuppies = availablePuppies.filter((puppy) => !listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug)));
+const lunaRosePuppies = puppies.filter((puppy) => puppy.litterSlug === "luna-rose-sundance-december-2026");
+const lunaRoseAvailableLabel = `${lunaRosePuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
 const defaultListedBreed = ["goldendoodle-puppies", "cavapoo-puppies", "bernedoodle-puppies"].find((slug) => listedAvailablePuppies.some((puppy) => puppy.breedSlug === slug));
 const defaultListedPuppies = listedAvailablePuppies.filter((puppy) => puppy.breedSlug === defaultListedBreed);
 const openGuardianNames = puppies
@@ -113,7 +116,7 @@ const routeExpectations = [
   {
     route: "/",
     requiredText: ["red ranch dogs", "available puppies", ...listedAvailablePuppies.map((puppy) => puppy.name), "apply"],
-    forbiddenText: ["hugo poe"],
+    forbiddenText: ["hugo poe", ...hiddenAvailablePuppies.map((puppy) => puppy.name)],
     requiredSelectors: [".premium-header", "main", ".premium-footer"],
     homeLitterCheck: {
       label: litters.some((litter) => normalize(litter.status) === "current litter") ? "Current Litters" : "Upcoming Litters",
@@ -129,6 +132,7 @@ const routeExpectations = [
   {
     route: "/puppies/available",
     requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
+    forbiddenText: hiddenAvailablePuppies.map((puppy) => puppy.name),
     requiredSelectors: listedAvailablePuppies.length ? [".puppy-finder-route-nav", ".available-puppy-browser", ".available-puppy-card"] : [".puppy-finder-route-nav", ".available-empty-hub", ".available-empty-path-card"],
     finderNavCheck: { mode: "available", history: !listedAvailablePuppies.length },
     previewCaptionCheck: !listedAvailablePuppies.length
@@ -235,6 +239,12 @@ const routeExpectations = [
     // Week 3 was 9 title photos. Week 4 prepended 9 more (18). Week 5 prepends
     // title photos for Sutton, Liberty, and Astor only, so the gallery is 21.
     litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 21, expectedDescriptor: "F1B Petite Mini Goldendoodles", expectedSize: "15-20 lbs", testParentBack: true, expectedAboutText: ["Wyatt Earp is the sire", "47.6% Small Poodle", "52.4% Golden Retriever", "100% Small Poodle", "73.8% Small Poodle", "26.2% Golden Retriever", "half of each parent's breed mix", "in essence F1B Goldendoodles", "F1 Goldendoodle bred to Wyatt Earp, a purebred Toy Poodle", "15-20 pounds full grown", "wavy to curly", "Individual puppies can inherit different proportions", "listed with our current litters"] }
+  },
+  {
+    route: "/litters/luna-rose-sundance-december-2026",
+    requiredText: ["luna rose + sundance", "multigen mini goldendoodles", lunaRoseAvailableLabel, "birth date", "december 1, 2026", "timing to be announced", "$3,500", "week 2", ...lunaRosePuppies.map((puppy) => puppy.name), "available"],
+    requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
+    litterDetailCheck: { expectedStatus: lunaRoseAvailableLabel, expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "To be confirmed", testParentBack: true }
   },
   {
     route: "/previous-litters-goldendoodles",
@@ -355,7 +365,7 @@ const routeExpectations = [
     })),
   {
     route: "/puppies/goldendoodle-puppies",
-    requiredText: ["goldendoodle", ...featuredAvailablePuppies.filter((puppy) => puppy.breedSlug === "goldendoodle-puppies").slice(0, 1).map((puppy) => puppy.name), "how big will they get", "how to compare goldendoodle puppies", "most red ranch goldendoodles are multigen"],
+    requiredText: ["goldendoodle", ...availablePuppies.filter((puppy) => puppy.breedSlug === "goldendoodle-puppies").slice(0, 1).map((puppy) => puppy.name), "how big will they get", "how to compare goldendoodle puppies", "most red ranch goldendoodles are multigen"],
     requiredSelectors: [".breed-program-card", ".breed-size-guide-asset", ".breed-priority-section"]
   },
   {
@@ -751,7 +761,7 @@ async function auditRoute(context, config, viewportName) {
       }
     }
 
-    if (config.availableAccordionCheck && featuredAvailablePuppies.length) {
+    if (config.availableAccordionCheck && listedAvailablePuppies.length) {
       const initiallyOpenPanels = await visibleCount(page, ".available-puppy-panel");
       const initiallyVisibleCards = await visibleCount(page, ".available-puppy-card");
       const toggles = page.locator(".available-puppy-breed-group .upcoming-breed-toggle");
@@ -760,7 +770,7 @@ async function auditRoute(context, config, viewportName) {
       if (initiallyOpenPanels !== 0) failures.push(`Available puppy accordions should start closed, found ${initiallyOpenPanels} open panels.`);
       if (initiallyVisibleCards !== 0) failures.push(`Available puppy cards should be hidden until a breed group opens, found ${initiallyVisibleCards} visible cards.`);
       const summaryText = normalize(await page.locator(".available-puppy-summary").allTextContents().then((items) => items.join(" ")));
-      const missingSummaryNames = featuredAvailablePuppies
+      const missingSummaryNames = listedAvailablePuppies
         .map((puppy) => puppy.name)
         .filter((name) => !includesText(summaryText, name));
       if (missingSummaryNames.length) failures.push(`Closed available-puppy summaries are missing: ${missingSummaryNames.join(", ")}`);
