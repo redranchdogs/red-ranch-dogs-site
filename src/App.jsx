@@ -3392,6 +3392,7 @@ function ParentRecordsCard({ parent }) {
     <article className="text-card parent-records-card">
       <p className="eyebrow">Health, genetics & coat traits</p>
       <h3>{parent.name}&rsquo;s records</h3>
+      {parent.geneticsSummary && <p>{parent.geneticsSummary}</p>}
       {primaryRecordLink ? (
         <>
           <p>
