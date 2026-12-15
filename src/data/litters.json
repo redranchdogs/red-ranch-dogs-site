@@ -1237,7 +1237,7 @@
     "status": "Current Litter",
     "birthConfirmed": true,
     "publicListingStage": "puppy-profiles-live",
-    "featuredAvailable": true,
+    "featuredAvailable": false,
     "litterNumber": "",
     "mamaSlug": "luna-rose",
     "mama": "Luna Rose",
