@@ -13979,6 +13979,7 @@ summary {
 .litter-parent-portrait-link:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 4px; }
 
 /* Keep Mabel’s approved full-body portrait intact in the compact pairing card. */
+.litter-browser-pairing img[src*="/mabel-red-ranch-dogs.webp"],
 .pairing-photo-grid img[src*="/mabel-red-ranch-dogs.webp"] {
   object-fit: contain;
   object-position: center;
