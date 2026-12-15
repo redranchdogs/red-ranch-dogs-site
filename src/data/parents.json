@@ -925,5 +925,28 @@
     "photoFolderHint": "Red Ranch Dogs / Melody “Mabel” - Mini Goldendoodle (Phoebe 3 + Waylon)",
     "description": "Mabel is a 16-pound cuddle bug with a silky-soft red coat and a little splash of white. If there’s an open lap, she’ll find it.",
     "geneticsSummary": "Embark ancestry: 60.1% Small Poodle, 12.7% Standard Poodle, 27.2% Golden Retriever. Coat traits: wavy (CC), furnished (FF), carries brown (Bb) and white spotting (Ssp). Embark also reports a 6% genetic coefficient of inbreeding and one copy of the Golden Retriever ICH1 variant."
+  },
+  {
+    "slug": "luna-rose",
+    "name": "Luna Rose",
+    "visibility": "public",
+    "role": "mama",
+    "breedSlug": "goldendoodle-puppies",
+    "breed": "To be confirmed",
+    "weight": "To be confirmed",
+    "color": "Red",
+    "coat": "To be confirmed",
+    "status": "Active",
+    "mainPhoto": "/images/dams/luna-rose-red-ranch-dogs.webp",
+    "photos": [
+      "/images/dams/luna-rose-red-ranch-dogs.webp"
+    ],
+    "healthTestingLinks": [],
+    "geneticTestingLinks": [],
+    "relatedLitters": [
+      "luna-rose-sundance-december-2026"
+    ],
+    "photoFolderHint": "Website Hub / Photos / Parents / Mamas / Luna Rose",
+    "description": "Luna Rose is a Red Ranch Dogs mama."
   }
 ]

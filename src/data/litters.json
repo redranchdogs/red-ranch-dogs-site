@@ -1226,5 +1226,73 @@
     "theme": "New Year's Litter",
     "litterPriceConfirmed": true,
     "videoPlaylistUrl": "https://www.youtube.com/playlist?list=PLVkn_h6uv0tU"
+  },
+  {
+    "slug": "luna-rose-sundance-december-2026",
+    "name": "Luna Rose + Sundance",
+    "visibility": "public",
+    "status": "Current Litter",
+    "birthConfirmed": true,
+    "publicListingStage": "puppy-profiles-live",
+    "featuredAvailable": true,
+    "litterNumber": "",
+    "mamaSlug": "luna-rose",
+    "mama": "Luna Rose",
+    "studSlug": "sundance",
+    "stud": "Sundance",
+    "breedSlug": "goldendoodle-puppies",
+    "breed": "Multigen Mini Goldendoodle",
+    "birthDate": "December 1, 2026",
+    "goHomeDate": "Timing to be announced",
+    "expectedSize": "To be confirmed",
+    "expectedTiming": "Puppies born December 1, 2026",
+    "expectedColors": "Red chocolate",
+    "expectedCoatTraits": "Straight coats",
+    "priceRange": "$3,500",
+    "availabilitySummary": "Meet Luna Rose and Sundance’s Princess Bride litter, born December 1, 2026. Puppies are available.",
+    "availabilityNote": "Puppies are available. Explore the puppy profiles below or contact us for details.",
+    "litterAvailabilityConfirmed": false,
+    "litterPriceConfirmed": true,
+    "aboutTitle": "Sire: Sundance. A multigen mini Goldendoodle litter. Expected mix: about 68% poodle and 32% golden retriever.",
+    "aboutThisLitter": [
+      "Meet Luna Rose and Sundance’s Princess Bride litter, born December 1, 2026! We have beautiful red chocolates with straight coats with this litter, and we are so excited to introduce all five sweet pups.",
+      "Sundance is a 13 lb multigen mini Goldendoodle who is 22% golden retriever. Based on both parents, these pups are expected to be about 32% golden retriever and 68% poodle, though individual puppies can vary.",
+      "Check back each week for new photos as they grow!"
+    ],
+    "geneticMakeup": [
+      "Sundance: 22% Golden Retriever",
+      "Expected pups: about 32% Golden Retriever and 68% Poodle",
+      "Multigen mini Goldendoodles",
+      "Based on both parents; individual puppies may vary"
+    ],
+    "aboutHighlights": [
+      "Beautiful red chocolates with straight coats",
+      "Sundance is a 13 lb multigen mini Goldendoodle",
+      "Expected about 32% golden retriever and 68% poodle",
+      "Born December 1, 2026"
+    ],
+    "puppySlugs": [
+      "luna-rose-westley",
+      "luna-rose-fezzik",
+      "luna-rose-inigo",
+      "luna-rose-buttercup",
+      "luna-rose-valerie"
+    ],
+    "photoFolderHint": "",
+    "weeklyUpdateStatus": "Meet Westley, Fezzik, Inigo, Buttercup, and Valerie. Week 2 photos are here.",
+    "weeklyUpdateGallery": [
+      "/images/puppies/2026-12-15-week-2/luna-rose-sundance/luna-rose-westley-week-2-img-0461.jpg",
+      "/images/puppies/2026-12-15-week-2/luna-rose-sundance/luna-rose-fezzik-week-2-img-0450.jpg",
+      "/images/puppies/2026-12-15-week-2/luna-rose-sundance/luna-rose-inigo-week-2-img-0480.jpg",
+      "/images/puppies/2026-12-15-week-2/luna-rose-sundance/luna-rose-buttercup-week-2-img-0491.jpg",
+      "/images/puppies/2026-12-15-week-2/luna-rose-sundance/luna-rose-valerie-week-2-img-0510.jpg",
+      "/images/puppies/2026-12-08-week-1/luna-rose-sundance/luna-rose-westley-week-1-img-0371.jpg",
+      "/images/puppies/2026-12-08-week-1/luna-rose-sundance/luna-rose-fezzik-week-1-img-0354.jpg",
+      "/images/puppies/2026-12-08-week-1/luna-rose-sundance/luna-rose-inigo-week-1-img-0365.jpg",
+      "/images/puppies/2026-12-08-week-1/luna-rose-sundance/luna-rose-buttercup-week-1-img-0388.jpg",
+      "/images/puppies/2026-12-08-week-1/luna-rose-sundance/luna-rose-valerie-week-1-img-0398.jpg"
+    ],
+    "theme": "Princess Bride",
+    "image": "/images/dams/luna-rose-red-ranch-dogs.webp"
   }
 ]
