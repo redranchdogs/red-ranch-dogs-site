@@ -5076,7 +5076,7 @@ summary {
   max-width: none;
 }
 
-.waitlist-card ol {
+.waitlist-card ul {
   padding-left: 22px;
 }
 
@@ -5125,7 +5125,7 @@ summary {
   white-space: nowrap;
 }
 
-.public-waitlist-card ol {
+.public-waitlist-card ul {
   display: grid;
   gap: 8px;
   margin: 0;
@@ -5135,8 +5135,7 @@ summary {
 
 .public-waitlist-card li {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   min-height: 42px;
   padding: 6px 0;
@@ -5145,18 +5144,6 @@ summary {
 
 .public-waitlist-card li:last-child {
   border-bottom: 0;
-}
-
-.public-waitlist-card li span {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  color: var(--brand-red);
-  background: rgba(156, 31, 22, 0.08);
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 900;
 }
 
 .public-waitlist-card li strong {
