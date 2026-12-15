@@ -6525,14 +6525,13 @@ function WaitlistPage() {
                 <p className="eyebrow">{list.breed}</p>
                 <span>{list.rows.length} spots</span>
               </div>
-              <ol>
+              <ul>
                 {list.rows.map((row) => (
                   <li key={`${list.breed}-${row.position}-${row.display_name}`}>
-                    <span>{row.position}</span>
                     <strong>{row.display_name}</strong>
                   </li>
                 ))}
-              </ol>
+              </ul>
             </article>
           ))}
         </div>

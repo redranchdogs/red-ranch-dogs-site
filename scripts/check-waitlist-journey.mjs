@@ -67,7 +67,9 @@ try {
   await held.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fixture) });
   await page.getByText("Fixture Q.", { exact: true }).waitFor();
   assert.equal(await page.locator(".public-waitlist-card li").count(), 1);
-  assert.equal(await page.locator(".public-waitlist-card li span").innerText(), "7");
+  assert.equal(await page.locator(".public-waitlist-card ol").count(), 0, "Waitlist names render in an unnumbered list");
+  assert.equal((await page.locator(".public-waitlist-card li").innerText()).trim(), "Fixture Q.");
+  assert.equal(await page.locator(".public-waitlist-card li span").count(), 0, "Position numbers must not render beside waitlist names");
   assert.equal(requests - beforeRetry, 1, "Retry should make one fresh GET");
   assert.equal(await page.getByText("Elise M.", { exact: true }).count(), 0);
 
