@@ -7,8 +7,8 @@ export function listsAvailablePuppies(litter) {
 
 // Homepage and Available Puppies read puppy.status. A record appears on those
 // pages only when that status is available and its litter is approved for the
-// list. Reserved, matched, sold, and gone-home puppies drop off both pages.
-// Litter pages and profile links do not use this filter.
+// list. Reserved, matched, waitlist pending, sold, and gone-home puppies drop
+// off both pages. Litter pages and profile links do not use this filter.
 export function listsOnAvailablePuppyPages(puppy, litter) {
   return normalize(puppy?.status) === "available" && listsAvailablePuppies(litter);
 }
@@ -26,6 +26,9 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
   if (available) return { label: `${available} ${available === 1 ? "puppy" : "puppies"} available`, tone: "available" };
   if (puppies.some((puppy) => normalize(puppy.status) === "waitlist matching")) {
     return { label: "Waitlist matching", tone: "neutral" };
+  }
+  if (puppies.length && puppies.every((puppy) => normalize(puppy.status) === "waitlist pending")) {
+    return { label: "Waitlist Pending", tone: "neutral" };
   }
   if (status.includes("current") && litter?.birthConfirmed && litter?.litterAvailabilityConfirmed && puppies.length === 0) {
     return { label: "Puppies available", tone: "available" };

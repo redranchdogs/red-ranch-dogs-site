@@ -3524,6 +3524,7 @@ const statusMatches = (puppy, status) => normalizedStatus(puppy?.status) === nor
 const isAvailablePuppy = (puppy) => statusMatches(puppy, "available");
 const isReservedPuppy = (puppy) => ["reserved", "matched"].includes(normalizedStatus(puppy?.status));
 const isWaitlistMatchingPuppy = (puppy) => statusMatches(puppy, "waitlist matching");
+const isWaitlistPendingPuppy = (puppy) => statusMatches(puppy, "waitlist pending");
 const litterDateSortValue = (litter) => sortableLitterDate(litter?.goHomeDate || litter?.goHome || litter?.birthDate || "");
 const noAvailabilityTitle = "Explore our upcoming litters";
 const listedAvailablePuppies = () => puppyData
@@ -3548,12 +3549,14 @@ const pluralizeLitterBreed = (breed = "puppies") => {
 const litterAvailabilityLabel = (litter, litterPuppies = puppiesForLitter(litter)) => {
   const availableCount = litterPuppies.filter(isAvailablePuppy).length;
   const waitlistCount = litterPuppies.filter(isWaitlistMatchingPuppy).length;
+  const waitlistPendingCount = litterPuppies.filter(isWaitlistPendingPuppy).length;
   const reservedCount = litterPuppies.filter(isReservedPuppy).length;
 
   if (isPreviousLitter(litter)) return "Previous litter";
   if (availableCount) return `${availableCount} available`;
   if (waitlistCount) return "Waitlist matching";
   if (litterPuppies.length && reservedCount === litterPuppies.length) return "Reserved";
+  if (litterPuppies.length && waitlistPendingCount === litterPuppies.length) return "Waitlist Pending";
   if (isCurrentLitter(litter) && litter?.litterAvailabilityConfirmed) return "Puppies available";
   if (litter?.birthConfirmed) return "Puppies born";
   if (litter?.pregnancyConfirmed && isPlannedLitter(litter)) return "Pregnancy confirmed";
@@ -4150,6 +4153,7 @@ function LitterPage({ litter }) {
   const availablePuppies = puppies.filter(isAvailablePuppy);
   const reservedPuppies = puppies.filter(isReservedPuppy);
   const waitlistMatchingPuppies = puppies.filter(isWaitlistMatchingPuppy);
+  const waitlistPendingPuppies = puppies.filter(isWaitlistPendingPuppy);
   const isFullyReservedLitter = puppies.length > 0 && reservedPuppies.length === puppies.length;
   const gallery = litter.weeklyUpdateGallery || [];
   const fallbackLitterImage = litter.parentPairingImage || litter.image || gallery[0];
@@ -4200,6 +4204,11 @@ function LitterPage({ litter }) {
       : waitlistMatchingPuppies.length
       ? {
           copy: `Family selections proceed through the ${waitlistName} waitlist. Individual availability is confirmed after matching. Apply to join the waitlist or ask about this litter.`,
+          primaryLabel: "Join the Waitlist"
+        }
+      : waitlistPendingPuppies.length
+      ? {
+          copy: `Family selections proceed through the ${waitlistName} waitlist. Apply to join the waitlist or ask about this litter.`,
           primaryLabel: "Join the Waitlist"
         }
       : isPlannedLitter(litter) && isLitterWaitlistFull
