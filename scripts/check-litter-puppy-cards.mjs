@@ -11,6 +11,7 @@ const statusCases = [
   ["Available", "Available", "available"], [" available ", "Available", "available"],
   ["Reserved", "Reserved", "reserved"], ["Matched", "Reserved", "reserved"],
   ["Pending", "Pending", "neutral"], ["Waitlist matching", "Waitlist matching", "neutral"],
+  ["Waitlist Pending", "Waitlist Pending", "neutral"], [" waitlist pending ", "Waitlist Pending", "neutral"],
   ["Availability to be confirmed", "Availability to be confirmed", "neutral"],
   ["", "Availability to be confirmed", "neutral"], [null, "Availability to be confirmed", "neutral"]
 ];

@@ -100,7 +100,6 @@ const litterCardLabel = (slug) => litterCardAvailability(litterBySlug.get(slug),
 const listedAvailablePuppies = puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug)));
 const hiddenAvailablePuppies = availablePuppies.filter((puppy) => !listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug)));
 const lunaRosePuppies = puppies.filter((puppy) => puppy.litterSlug === "luna-rose-sundance-december-2026");
-const lunaRoseAvailableLabel = `${lunaRosePuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
 const defaultListedBreed = ["goldendoodle-puppies", "cavapoo-puppies", "bernedoodle-puppies"].find((slug) => listedAvailablePuppies.some((puppy) => puppy.breedSlug === slug));
 const defaultListedPuppies = listedAvailablePuppies.filter((puppy) => puppy.breedSlug === defaultListedBreed);
 const openGuardianNames = puppies
@@ -116,7 +115,7 @@ const routeExpectations = [
   {
     route: "/",
     requiredText: ["red ranch dogs", "available puppies", ...listedAvailablePuppies.map((puppy) => puppy.name), "apply"],
-    forbiddenText: ["hugo poe", ...hiddenAvailablePuppies.map((puppy) => puppy.name)],
+    forbiddenText: ["hugo poe", ...hiddenAvailablePuppies.map((puppy) => puppy.name), ...lunaRosePuppies.map((puppy) => puppy.name)],
     requiredSelectors: [".premium-header", "main", ".premium-footer"],
     homeLitterCheck: {
       label: litters.some((litter) => normalize(litter.status) === "current litter") ? "Current Litters" : "Upcoming Litters",
@@ -132,7 +131,7 @@ const routeExpectations = [
   {
     route: "/puppies/available",
     requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
-    forbiddenText: hiddenAvailablePuppies.map((puppy) => puppy.name),
+    forbiddenText: [...hiddenAvailablePuppies.map((puppy) => puppy.name), ...lunaRosePuppies.map((puppy) => puppy.name)],
     requiredSelectors: listedAvailablePuppies.length ? [".puppy-finder-route-nav", ".available-puppy-browser", ".available-puppy-card"] : [".puppy-finder-route-nav", ".available-empty-hub", ".available-empty-path-card"],
     finderNavCheck: { mode: "available", history: !listedAvailablePuppies.length },
     previewCaptionCheck: !listedAvailablePuppies.length
@@ -161,8 +160,8 @@ const routeExpectations = [
   {
     route: "/puppies/current-litters?breed=goldendoodle-puppies",
     expectedLitterOrder: ["Whitley + Wyatt", "Luna Rose + Sundance"],
-    requiredText: ["current litters", "whitley + wyatt", "luna rose + sundance", "wyatt earp", "december 30, 2026 - january 1, 2027", litterCardLabel("whitley-wyatt-november-2026"), litterCardLabel("luna-rose-sundance-december-2026")],
-    forbiddenText: ["winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon", "birdie + waylon", "december 12-14, 2026"],
+    requiredText: ["current litters", "whitley + wyatt", "luna rose + sundance", "wyatt earp", "december 30, 2026 - january 1, 2027", "estimated january 23 - 24, 2027", litterCardLabel("whitley-wyatt-november-2026"), litterCardLabel("luna-rose-sundance-december-2026")],
+    forbiddenText: ["winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon", "birdie + waylon", "december 12-14, 2026", "timing to be announced", ...lunaRosePuppies.map((puppy) => puppy.name)],
     requiredSelectors: [".litter-browser", ".litter-browser-card"],
     litterBrowserCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" },
     finderNavCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" }
@@ -242,10 +241,17 @@ const routeExpectations = [
   },
   {
     route: "/litters/luna-rose-sundance-december-2026",
-    requiredText: ["luna rose + sundance", "multigen mini goldendoodles", lunaRoseAvailableLabel, "birth date", "december 1, 2026", "timing to be announced", "$3,500", "week 2", ...lunaRosePuppies.map((puppy) => puppy.name), "available"],
+    requiredText: ["luna rose + sundance", "multigen mini goldendoodles", "waitlist pending", "birth date", "december 1, 2026", "january 23 - 24, 2027", "$3,500", "week 2", "join the waitlist", ...lunaRosePuppies.map((puppy) => puppy.name)],
+    forbiddenText: ["timing to be announced", "this litter is currently reserved", "puppies are available", "5 available"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    litterDetailCheck: { expectedStatus: lunaRoseAvailableLabel, expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "To be confirmed", testParentBack: true }
+    litterDetailCheck: { expectedStatus: "Waitlist Pending", expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Multigen Mini Goldendoodles", expectedSize: "To be confirmed", testParentBack: true }
   },
+  ...lunaRosePuppies.map((puppy) => ({
+    route: `/puppies/${puppy.slug}`,
+    requiredText: [puppy.name, "luna rose + sundance", "waitlist pending", "january 23 - 24, 2027", "$3,500", "waitlist pending. contact red ranch dogs for details.", profileActionLabel(puppy), "week 2"],
+    forbiddenText: ["timing to be announced", "available. contact", `apply for ${puppy.name}`, "this litter is currently reserved"],
+    requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
+  })),
   {
     route: "/previous-litters-goldendoodles",
     requiredText: ["daisy + waylon", "birdie + waylon"],
@@ -366,6 +372,7 @@ const routeExpectations = [
   {
     route: "/puppies/goldendoodle-puppies",
     requiredText: ["goldendoodle", ...availablePuppies.filter((puppy) => puppy.breedSlug === "goldendoodle-puppies").slice(0, 1).map((puppy) => puppy.name), "how big will they get", "how to compare goldendoodle puppies", "most red ranch goldendoodles are multigen"],
+    forbiddenText: lunaRosePuppies.map((puppy) => puppy.name),
     requiredSelectors: [".breed-program-card", ".breed-size-guide-asset", ".breed-priority-section"]
   },
   {
