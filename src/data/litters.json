@@ -975,7 +975,7 @@
   {
     "slug": "mabel-bram-december-2026",
     "name": "Mabel + Bram",
-    "visibility": "public",
+    "visibility": "hidden",
     "status": "Planned Litter",
     "pregnancyConfirmed": true,
     "featuredAvailable": false,
