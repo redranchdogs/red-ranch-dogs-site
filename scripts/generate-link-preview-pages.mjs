@@ -1,3 +1,5 @@
+import { snapshotEnabled } from "../lib/website-snapshot.js";
+import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { guidePath, guideMeta, guideArticles, articlePath, articleForPath } from "../src/data/puppyGuide.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { getPageContent } from "./prerender-page-data.mjs";
@@ -52,7 +54,8 @@ function routeUrl(route) {
 
 const breeds = readJson("src/data/breeds.json").filter(isPublic);
 const puppies = readJson("src/data/puppies.json").filter(isPublic);
-const litters = readJson("src/data/litters.json").filter(isPublic);
+const liveAvailability = snapshotEnabled();
+const litters = readJson("src/data/litters.json").filter(isPublic).map(litter => liveAvailability ? withoutStaticAvailability(litter) : litter);
 const parents = readJson("src/data/parents.json").filter(isPublic);
 const previousLitters = readJson("src/data/previousLitters.json").filter(isPublic);
 

@@ -59,6 +59,8 @@ import {
   teamMembers
 } from "./data/siteData.js";
 import breedProfiles from "./data/breeds.json";
+import { gatedProfile, needsReview, reviewMessage, useSnapshotPage } from "./puppyAvailability.js";
+import { withoutStaticAvailability } from "./snapshotCopy.js";
 import puppyProfiles from "./data/puppies.json";
 import litterProfiles from "./data/litters.json";
 import { resolveImageReferences, resolveImageUrl } from "./imageVersions.js";
@@ -1001,6 +1003,7 @@ function listItemForRecord(item, index, url, image) {
 }
 
 function itemListSchemaForPath(path) {
+  if (import.meta.env.CRM_SNAPSHOT && (path === "/puppies/available" || breedProfiles.some(item => item.route === path))) return null;
   const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
   let name = "";
   let records = [];
@@ -1956,7 +1959,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
     return (
       <CTASection
         title={browseAction.title}
-        copy={browseAction.copy}
+        copy={import.meta.env.CRM_SNAPSHOT && needsReview() ? reviewMessage : browseAction.copy}
         primaryHref={browseAction.href}
         primaryLabel={browseAction.label}
         secondaryHref="/apply"
@@ -3427,8 +3430,12 @@ function publicRecords(records = []) {
   return records.filter((record) => !["hidden", "private"].includes(normalizedStatus(record?.visibility || "public")));
 }
 
-const publicPuppyProfiles = resolveImageReferences(publicRecords(puppyProfiles));
-const publicLitterProfiles = resolveImageReferences(publicRecords(litterProfiles));
+const publicPuppyProfiles = import.meta.env.CRM_SNAPSHOT
+  ? resolveImageReferences(publicRecords(puppyProfiles)).map(gatedProfile)
+  : resolveImageReferences(publicRecords(puppyProfiles));
+const publicLitterProfiles = import.meta.env.CRM_SNAPSHOT
+  ? resolveImageReferences(publicRecords(litterProfiles)).map(withoutStaticAvailability)
+  : resolveImageReferences(publicRecords(litterProfiles));
 const publicParentProfiles = publicRecords(parentProfiles);
 const puppyData = publicPuppyProfiles;
 const litterProfileBySlug = new Map(publicLitterProfiles.map((litter) => [litter.slug, litter]));
@@ -4040,7 +4047,7 @@ function BreedPageTemplate({ breed }) {
       </section>
       <section className="card-list breed-puppy-card-list">
         <SectionHeader eyebrow="Available Puppies" title={`Available ${breed.name} puppies`} copy="Only puppies truly open for an approved family appear here. Reserved puppies stay on their litter pages." />
-        {availableBreedPuppies.length ? availableBreedPuppies.map((puppy) => <PuppyCard puppy={puppy} key={puppy.slug || puppy.name} />) : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
+        {availableBreedPuppies.length ? availableBreedPuppies.map((puppy) => <PuppyCard puppy={puppy} key={puppy.slug || puppy.name} />) : import.meta.env.CRM_SNAPSHOT && needsReview() ? <p className="small-note">{reviewMessage}</p> : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
       </section>
       <section className="card-list">
         <SectionHeader eyebrow="Litters" title={`${breed.name} litters`} copy="Current and planned pairings live here so families can follow timing, parent dogs, and weekly updates without crowding the Available Puppies page." />
@@ -4609,7 +4616,7 @@ function PuppiesOverviewPage() {
       />
       <ListingStatusStrip
         items={[
-          { value: availableNow.length, label: `${availableNow.length === 1 ? "puppy" : "puppies"} available now` },
+          import.meta.env.CRM_SNAPSHOT && needsReview() ? { value: "Availability", label: "Being confirmed" } : { value: availableNow.length, label: `${availableNow.length === 1 ? "puppy" : "puppies"} available now` },
           { value: currentLitterProfiles.length, label: `${currentLitterProfiles.length === 1 ? "current litter" : "current litters"} growing now` },
           { value: "Waitlist", label: "families contacted first" }
         ]}
@@ -5135,7 +5142,9 @@ function AvailablePuppyBrowser({ puppies }) {
           </>
         ) : (
           <div className="litter-browser-empty">
-            <h2>No {selectedBreed.breedName} puppies are listed as available right now.</h2>
+            {import.meta.env.CRM_SNAPSHOT && needsReview()
+              ? <h2>{reviewMessage}</h2>
+              : <h2>No {selectedBreed.breedName} puppies are listed as available right now.</h2>}
             <p>You’re viewing {selectedBreed.label}. Explore another breed below.</p>
             <OtherBreedActions mode="available" selectedBreed={selectedBreed} />
             <Link className="litter-browser-next-link" href={litterBrowserHref("upcoming", selectedBreed.slug)}>View upcoming {selectedBreed.breedName} litters <ChevronRight aria-hidden="true" size={18} /></Link>
@@ -5166,7 +5175,7 @@ function AvailablePuppyEmptyHub() {
 
   return (
     <section className="available-empty-hub">
-      <p className="available-empty-statement">No puppies are listed as available right now.</p>
+      <p className="available-empty-statement">{import.meta.env.CRM_SNAPSHOT && needsReview() ? reviewMessage : "No puppies are listed as available right now."}</p>
       <div className="available-empty-heading">
         <p className="eyebrow">Keep exploring</p>
         <h2>Two ways to explore</h2>
@@ -5206,7 +5215,7 @@ function AvailablePuppyEmptyHub() {
 const listingApplyAction = <Link href="/apply" className="button primary">Apply</Link>;
 
 function AvailablePuppiesPage() {
-  const fixturePuppy = import.meta.env.DEV && new window.URLSearchParams(window.location.search).get("fixture") === "populated"
+  const fixturePuppy = import.meta.env.DEV && !import.meta.env.CRM_SNAPSHOT && new window.URLSearchParams(window.location.search).get("fixture") === "populated"
     ? publicPuppyProfiles.find((puppy) => puppy.name === "Ridge")
     : null;
   const availableNow = fixturePuppy ? [{
@@ -8486,7 +8495,8 @@ export default function App() {
     trackGa4PageView(path);
   }, [path]);
 
-  const page = useMemo(() => {
+  // Vite selects one hook at build time. The static build retains its original memoized pages.
+  const page = (import.meta.env.CRM_SNAPSHOT ? useSnapshotPage : useMemo)(() => {
     const routes = {
       "/": <HomePage />,
       "/home-maple": <HomePage />,

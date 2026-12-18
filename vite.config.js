@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
 import { readFileSync } from "node:fs";
+import { snapshotEnabled } from "./lib/website-snapshot.js";
 import sharp from "sharp";
 import retiredLitterMedia, { retiredLitterMediaPath } from "./api/retired-litter-media.js";
 import { resolveImageUrl } from "./src/imageVersions.js";
@@ -100,6 +101,7 @@ function galleryChunkUrl() {
 }
 
 export default defineConfig({
+  define: { "import.meta.env.CRM_SNAPSHOT": JSON.stringify(snapshotEnabled()) },
   plugins: [publicLitterData(), listingPhotoSizes(), retiredMediaRoute(), galleryChunkUrl()],
   build: {
     rolldownOptions: {
