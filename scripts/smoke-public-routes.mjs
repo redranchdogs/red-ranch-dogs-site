@@ -188,26 +188,23 @@ const routeExpectations = [
   },
   {
     route: "/puppies/upcoming-litters?breed=goldendoodle-puppies",
-    requiredText: ["upcoming litters", "choose a breed", "no upcoming goldendoodle litters are listed right now.", "you’re viewing goldendoodles", "view current goldendoodle litters", "see the goldendoodle waitlist process"],
-    forbiddenText: ["mabel + bram", "estimated december 16", "estimated february 10", "lulu + bram", "evie + waylon", "birdie + waylon", "daisy + waylon", "whitley + waylon", "due any day", "expected early october", "october 11-16"],
-    requiredSelectors: [".litter-browser", ".litter-browser-empty", 'a[href="/puppies/current-litters?breed=goldendoodle-puppies"]'],
-    forbiddenSelectors: [".litter-browser-card", 'a[href="/litters/mabel-bram-december-2026"]'],
+    expectedLitterOrder: ["Mabel + Bram"],
+    requiredText: ["upcoming litters", "choose a breed", "mabel + bram", "micro goldendoodle", "birth date", "december 16, 2026"],
+    forbiddenText: ["no upcoming goldendoodle litters are listed right now.", "estimated december 16–20", "lulu + bram", "evie + waylon", "birdie + waylon", "daisy + waylon", "whitley + waylon", "due any day", "expected early october", "october 11-16"],
+    requiredSelectors: [".litter-browser", ".litter-browser-card", '.litter-browser-card a[href="/litters/mabel-bram-december-2026"]'],
     litterBrowserCheck: { mode: "upcoming", selectedBreed: "goldendoodle-puppies" },
     finderNavCheck: { mode: "upcoming", selectedBreed: "goldendoodle-puppies" }
   },
   {
     route: "/litters/mabel-bram-december-2026",
-    requiredText: ["let's get you back on track", "this page may have moved"],
-    forbiddenText: ["mabel + bram", "micro goldendoodle", "december 16", "february 10", "pregnancy confirmed", "expecting"],
-    requiredSelectors: [".not-found-link-grid"],
-    forbiddenSelectors: [".litter-detail-hero", ".litter-browser-card", 'a[href="/litters/mabel-bram-december-2026"]']
+    requiredText: ["mabel + bram", "micro goldendoodle", "puppies born", "december 16, 2026"],
+    forbiddenText: ["let's get you back on track", "pregnancy confirmed", "estimated december 16–20"],
+    requiredSelectors: [".litter-detail-hero"]
   },
   {
     route: "/parents/mabel",
-    requiredText: ["mabel", "16-pound", "silky-soft", "ask us about current, planned, or previous pairings"],
-    forbiddenText: ["mabel + bram", "december 16", "february 10"],
-    requiredSelectors: ["main"],
-    forbiddenSelectors: ['a[href="/litters/mabel-bram-december-2026"]', ".litter-card"]
+    requiredText: ["mabel", "16-pound", "silky-soft", "mabel + bram"],
+    requiredSelectors: ["main", 'a[href="/litters/mabel-bram-december-2026"]']
   },
   {
     route: "/puppies/upcoming-litters?breed=cavapoo-puppies",
@@ -386,7 +383,7 @@ const routeExpectations = [
   {
     route: "/puppies/goldendoodle-puppies",
     requiredText: ["goldendoodle", ...availablePuppies.filter((puppy) => puppy.breedSlug === "goldendoodle-puppies").slice(0, 1).map((puppy) => puppy.name), "how big will they get", "how to compare goldendoodle puppies", "most red ranch goldendoodles are multigen"],
-    forbiddenText: ["mabel + bram", ...lunaRosePuppies.map((puppy) => puppy.name)],
+    forbiddenText: lunaRosePuppies.map((puppy) => puppy.name),
     requiredSelectors: [".breed-program-card", ".breed-size-guide-asset", ".breed-priority-section"]
   },
   {
