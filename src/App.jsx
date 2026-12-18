@@ -4183,6 +4183,8 @@ function LitterPage({ litter }) {
   const isLitterWaitlistFull = /waitlist is full/i.test(litter.availabilityNote || "");
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
   const litterStatusLabel = isPlannedLitter(litter) && litter.birthConfirmed ? "Puppies born" : isPlannedLitter(litter) && litter.pregnancyConfirmed ? "Pregnancy confirmed" : statusLabel;
+  const inlineTheme = litter.slug === "luna-rose-sundance-december-2026" && litter.theme?.trim();
+  const statusBadge = <span className="status-badge litter-detail-status">{litterStatusLabel}</span>;
   const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
   const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
   const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
@@ -4288,8 +4290,17 @@ function LitterPage({ litter }) {
         <div className="litter-detail-title-block">
           <h1>{litter.name}</h1>
           <p>{litterDescriptor}</p>
-          <span className="status-badge litter-detail-status">{litterStatusLabel}</span>
-          <LitterThemeCard theme={litter.theme} />
+          {inlineTheme ? (
+            <div className="luna-theme">
+              <span>{inlineTheme}</span>
+              {statusBadge}
+            </div>
+          ) : (
+            <>
+              {statusBadge}
+              <LitterThemeCard theme={litter.theme} />
+            </>
+          )}
         </div>
       </section>
       <section className="litter-detail-overview">

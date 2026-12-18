@@ -12890,6 +12890,26 @@ summary {
   text-align: center;
 }
 
+.luna-theme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+}
+
+.luna-theme > span:first-child {
+  color: var(--muted);
+  font-size: clamp(0.875rem, 2.5vw, 1rem);
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.luna-theme .litter-detail-status {
+  margin-top: 0;
+}
+
 .litter-theme-card {
   display: grid;
   gap: 3px;

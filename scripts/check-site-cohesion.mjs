@@ -156,6 +156,20 @@ try {
     assert.equal(await card.count(), theme ? 1 : 0, `${route}: show only a verified theme`);
     if (theme) assert.equal(await card.locator("strong").innerText(), theme);
   }
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await visit(page, "/litters/luna-rose-sundance-december-2026");
+    const row = page.locator(".litter-detail-title-block .luna-theme");
+    const theme = row.locator("span:first-child");
+    const badge = row.locator(".litter-detail-status");
+    assert.equal(await theme.textContent(), "Princess Bride");
+    assert.equal(await badge.textContent(), "Waitlist Pending");
+    assert.equal(await page.locator(".litter-theme-card").count(), 0);
+    const a = await theme.boundingBox(), b = await badge.boundingBox();
+    assert(a.x >= 0 && a.x + a.width < b.x && b.x + b.width <= width &&
+      Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 2,
+      `Princess Bride fits to the left of the status at ${width}px`);
+  }
   await page.setViewportSize({ width: 320, height: 568 });
   for (const route of ["/puppies/doodle-generations", "/litters/sylvee-rooster-2026", "/birdie-leo", "/phoebe-fynn-2"]) {
     await visit(page, route);
