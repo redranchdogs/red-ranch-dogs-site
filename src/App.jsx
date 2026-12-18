@@ -5308,7 +5308,7 @@ function LitterBrowseCard({ availabilityOverride = "", litter, mama, stud, image
         <dl className="litter-browser-facts">
           {timing && <div><dt>{litter.birthConfirmed ? "Birth Date" : isPlannedLitter(litter) ? "Expected" : "Timing"}</dt><dd>{timing}</dd></div>}
           {goHome && <div><dt>Go home</dt><dd>{goHome}</dd></div>}
-          {isMaisieWyatt && litter.expectedSize && <div><dt>Expected adult size</dt><dd>{litter.expectedSize}</dd></div>}
+          {(isMaisieWyatt || litter.slug === "luna-rose-sundance-december-2026") && litter.expectedSize && <div><dt>Expected adult size</dt><dd>{litter.expectedSize}</dd></div>}
         </dl>
         <Link href={route} className="button primary litter-browser-card-action">{availability.tone === "reserved" ? "View litter updates" : "View litter"}</Link>
       </div>
