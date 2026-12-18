@@ -169,7 +169,7 @@ try {
       const inline = a.x + a.width <= b.x && Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 2;
       const fits = await page.locator(".litter-status-line").evaluate((line) => {
         const needed = Array.from(line.children).reduce((sum, el) => sum + el.getBoundingClientRect().width, 0);
-        return needed + parseFloat(getComputedStyle(line).columnGap) <= line.getBoundingClientRect().width;
+        return needed + parseFloat(window.getComputedStyle(line).columnGap) <= line.getBoundingClientRect().width;
       });
       const wrapped = !fits && a.y + a.height <= b.y;
       assert(inline || (wrapped && theme !== "Princess Bride"),
