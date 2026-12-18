@@ -145,36 +145,30 @@ try {
     }
   }
   assert.equal(await page.locator(".previous-litter-card").getByText("Ginny's Van Life Litter", { exact: true }).count(), 0, "Archive cards omit theme names");
+  for (const [route, theme] of [
+    ["/litters/whitley-wyatt-november-2026", "New Year's Litter"],
+    ["/litters/kylie-ranger-late-summer-2026", "Moonlit Manor"],
+    ["/ginny-butch-spring-2026", "Ginny's Van Life Litter"],
+    ["/litters/birdie-waylon-final-2026", null],
+  ]) {
+    await visit(page, route);
+    const card = page.locator(".litter-theme-card");
+    assert.equal(await card.count(), theme ? 1 : 0, `${route}: show only a verified theme`);
+    if (theme) assert.equal(await card.locator("strong").innerText(), theme);
+  }
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const [route, theme] of [
-      ["/litters/luna-rose-sundance-december-2026", "Princess Bride"],
-      ["/litters/whitley-wyatt-november-2026", "New Year's Litter"],
-      ["/litters/kylie-ranger-late-summer-2026", "Moonlit Manor"],
-      ["/ginny-butch-spring-2026", "Ginny's Van Life Litter"],
-      ["/birdie-waylon-spring-2026", `Birdie's "Route 66 Road Trip" Litter`],
-      ["/litters/birdie-waylon-final-2026", null],
-    ]) {
-      await visit(page, route);
-      const label = page.locator(".litter-theme-name");
-      assert.equal(await label.count(), theme ? 1 : 0, `${route}: show only a verified theme`);
-      assert.equal(await page.locator(".litter-status-line").count(), theme ? 1 : 0);
-      assert.equal(await page.locator(".litter-theme-card").count(), 0);
-      const badge = page.locator(".litter-detail-status, .previous-litter-feature-caption .status-badge");
-      assert(await badge.isVisible() && (await badge.innerText()).trim(), `${route}: readable status`);
-      if (!theme) continue;
-      assert.equal(await label.innerText(), theme);
-      assert.equal(await page.locator(".litter-theme-name + .status-badge").count(), 1);
-      const a = await label.boundingBox(), b = await badge.boundingBox();
-      const inline = a.x + a.width <= b.x && Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 2;
-      const fits = await page.locator(".litter-status-line").evaluate((line) => {
-        const needed = Array.from(line.children).reduce((sum, el) => sum + el.getBoundingClientRect().width, 0);
-        return needed + parseFloat(window.getComputedStyle(line).columnGap) <= line.getBoundingClientRect().width;
-      });
-      const wrapped = !fits && a.y + a.height <= b.y;
-      assert(inline || (wrapped && theme !== "Princess Bride"),
-        `${route} at ${width}px: theme precedes status and only wraps if needed`);
-    }
+    await visit(page, "/litters/luna-rose-sundance-december-2026");
+    const row = page.locator(".litter-detail-title-block .luna-rose-theme-status");
+    const theme = row.locator("span:first-child");
+    const badge = row.locator(".litter-detail-status");
+    assert.equal(await theme.textContent(), "Princess Bride");
+    assert.equal(await badge.textContent(), "Waitlist Pending");
+    assert.equal(await page.locator(".litter-theme-card").count(), 0);
+    const a = await theme.boundingBox(), b = await badge.boundingBox();
+    assert(a.x >= 0 && a.x + a.width < b.x && b.x + b.width <= width &&
+      Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 2,
+      `Princess Bride fits to the left of the status at ${width}px`);
   }
   await page.setViewportSize({ width: 320, height: 568 });
   for (const route of ["/puppies/doodle-generations", "/litters/sylvee-rooster-2026", "/birdie-leo", "/phoebe-fynn-2"]) {

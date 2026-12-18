@@ -4140,14 +4140,14 @@ function LitterParentPortrait({ parent, role, litterName, cropPortrait = false }
   );
 }
 
-function LitterStatusLine({ theme, children }) {
-  if (!theme?.trim()) return children;
+function LitterThemeCard({ theme }) {
+  if (!theme?.trim()) return null;
 
   return (
-    <span className="litter-status-line">
-      <span className="litter-theme-name">{theme.trim()}</span>
-      {children}
-    </span>
+    <div className="litter-theme-card">
+      <span className="eyebrow">Litter theme</span>
+      <strong>{theme}</strong>
+    </div>
   );
 }
 
@@ -4183,6 +4183,8 @@ function LitterPage({ litter }) {
   const isLitterWaitlistFull = /waitlist is full/i.test(litter.availabilityNote || "");
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
   const litterStatusLabel = isPlannedLitter(litter) && litter.birthConfirmed ? "Puppies born" : isPlannedLitter(litter) && litter.pregnancyConfirmed ? "Pregnancy confirmed" : statusLabel;
+  const inlineTheme = litter.slug === "luna-rose-sundance-december-2026" && litter.theme?.trim();
+  const statusBadge = <span className="status-badge litter-detail-status">{litterStatusLabel}</span>;
   const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
   const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
   const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
@@ -4288,9 +4290,17 @@ function LitterPage({ litter }) {
         <div className="litter-detail-title-block">
           <h1>{litter.name}</h1>
           <p>{litterDescriptor}</p>
-          <LitterStatusLine theme={litter.theme}>
-            <span className="status-badge litter-detail-status">{litterStatusLabel}</span>
-          </LitterStatusLine>
+          {inlineTheme ? (
+            <div className="luna-rose-theme-status">
+              <span>{inlineTheme}</span>
+              {statusBadge}
+            </div>
+          ) : (
+            <>
+              {statusBadge}
+              <LitterThemeCard theme={litter.theme} />
+            </>
+          )}
         </div>
       </section>
       <section className="litter-detail-overview">
@@ -5706,13 +5716,12 @@ function PreviousLitterDetailPage({ litter, href }) {
   return (
     <Layout>
       <PageHero eyebrow="Previous Litter" title={litter.name} copy={litter.breed} />
+      <LitterThemeCard theme={litter.theme} />
       <section className="previous-litter-detail-shell">
         <article className="previous-litter-feature-card group-panel">
           <PreviousLitterPairingMedia litter={litter} large />
           <div className="previous-litter-feature-caption">
-            <LitterStatusLine theme={litter.theme}>
-              <span className="status-badge">Past litter</span>
-            </LitterStatusLine>
+            <span className="status-badge">Past litter</span>
             <strong>{litter.parents}</strong>
           </div>
         </article>
@@ -5790,9 +5799,8 @@ function PreviousLitterDetailPage({ litter, href }) {
 function LitterDetailPage({ litter }) {
   return (
     <Layout>
-      <PageHero eyebrow="Litter Detail" title={litter.name} copy={litter.breed} image={litter.image}
-        note={litter.theme?.trim() && <span className="litter-theme-name">{litter.theme}</span>}
-      />
+      <PageHero eyebrow="Litter Detail" title={litter.name} copy={litter.breed} image={litter.image} />
+      <LitterThemeCard theme={litter.theme} />
       <section className="content-section">
         <article className="group-panel">
           <h2>Overview</h2>
