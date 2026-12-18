@@ -154,6 +154,10 @@ const validPayloads = [
 
 for (const payload of validPayloads) {
   const result = await post(payload);
+  if (payload.formType === "application") {
+    assert(result.statusCode === 503 && result.body.message.includes("same answers"), "no unverified application success");
+    continue;
+  }
   assert(result.statusCode === 200, `${payload.formType} should pass validation, received ${result.statusCode}`);
   assert(result.body.submissionId === payload.submissionId, `${payload.formType} response should return submission ID`);
   assert(result.body.formType === payload.formType, `${payload.formType} response should return form type`);
@@ -269,7 +273,7 @@ const richApplication = await post({
   specificInterest: "Birdie + Waylon",
   timing: "Ready now"
 });
-assert(richApplication.statusCode === 200, "configured production application should submit successfully");
+assert(richApplication.statusCode === 503, "a Sheet alone cannot confirm application intake");
 assert(webhookRequests.length === 1, "configured sheet logging should send one webhook request");
 assert(webhookRequests[0].method === "POST", "sheet webhook should use POST");
 assert(webhookRequests[0].headers["Content-Type"] === "application/json", "sheet webhook should send JSON");
@@ -353,10 +357,10 @@ const emailOnlyApplication = await post({
   processAgreement: "Understands process, pricing, deposit policy, and spay/neuter agreement",
   signature: "Codex Form Test"
 });
-assert(emailOnlyApplication.statusCode === 200, "email-only configured application should submit successfully");
+assert(emailOnlyApplication.statusCode === 503, "email alone cannot confirm application intake");
 assert(emailRequests.length === 1, "email-only path should send one email request");
 assert(
-  emailRequests[0].headers["Idempotency-Key"] === emailOnlyApplication.body.submissionId,
+  emailRequests[0].headers["Idempotency-Key"] === basePayload.submissionId,
   "Resend fallback should use submissionId as its Idempotency-Key"
 );
 assert(
@@ -374,6 +378,14 @@ process.env.CRM_INTAKE_URL = "https://crm.example.test/api/intake/website-applic
 const crmWebsiteEventUrl = "https://crm.example.test/api/intake/website-event";
 const crmIntakeTestKeys = generateKeyPairSync("ed25519");
 process.env.CRM_INTAKE_PRIVATE_KEY = crmIntakeTestKeys.privateKey.export({ type: "pkcs8", format: "der" }).toString("base64");
+function applicationReceipt(body, status = "imported") {
+  const { eventId, submissionId, formType } = JSON.parse(body);
+  return globalThis.Response.json({
+    ok: true,
+    result: { eventId, submissionId, formType, status, familyId: "fixture-family", leadId: "fixture-lead" }
+  }, { status: status === "duplicate" ? 200 : 201 });
+}
+
 const directIntakeRequests = [];
 globalThis.fetch = async (url, options = {}) => {
   directIntakeRequests.push({
@@ -383,6 +395,7 @@ globalThis.fetch = async (url, options = {}) => {
     signal: options.signal,
     url: String(url)
   });
+  if (String(url) === crmWebsiteEventUrl) return applicationReceipt(options.body);
   return { ok: true, status: 200 };
 };
 
@@ -468,7 +481,7 @@ for (const payload of validPayloads) {
   const evidence = formType === "contact"
     ? { contactConsent: false, smsConsent: "No", emailConsent: true, marketingConsent: "declined" } : {};
   const result = await post({ ...payload, submissionId, ...evidence });
-  assert(result.statusCode === 200 && notifications.length === 1, formType + " retains fallback delivery");
+  assert(result.statusCode === (formType === "application" ? 503 : 200) && notifications.length === 1, formType + " retains fallback notification");
   assert(requests.length === 2 && requests[0].body === requests[1].body, formType + " retries identical bytes");
   for (const { headers, body } of requests) {
     const signature = headers["X-Red-Ranch-Signature"];
@@ -498,7 +511,7 @@ globalThis.fetch = async (url, options = {}) => {
     });
     return transientCrmRequests.length === 1
       ? { ok: false, status: 503 }
-      : { ok: true, status: 201 };
+      : applicationReceipt(options.body);
   }
   transientNotificationRequests.push(requestUrl);
   return { ok: true, status: 200 };
@@ -564,8 +577,8 @@ const crmFailureEmailSuccess = await post({
   signature: "Codex Form Test"
 });
 assert(
-  crmFailureEmailSuccess.statusCode === 200,
-  "CRM intake failure must not reject an application delivered through existing email"
+  crmFailureEmailSuccess.statusCode === 503,
+  "CRM intake failure must not return a false application confirmation"
 );
 assert(failedCrmRequests.length === 2, "persistent transient CRM failure should stop after one retry");
 assert(
@@ -757,6 +770,7 @@ globalThis.fetch = async (url, options = {}) => {
   }
 
   duplicateSideEffects.push(requestUrl);
+  if (requestUrl === crmWebsiteEventUrl) return applicationReceipt(options.body, "duplicate");
   return { ok: true, status: 200 };
 };
 const exactDuplicate = await post({
@@ -927,8 +941,9 @@ process.env.RESEND_API_KEY = "test-resend-key";
 process.env.FORM_TO_EMAIL = "team@example.test";
 process.env.FORM_FROM_EMAIL = "Red Ranch Dogs <forms@example.test>";
 const legacyDuplicateRequests = [];
-globalThis.fetch = async (url) => {
+globalThis.fetch = async (url, options) => {
   legacyDuplicateRequests.push(String(url));
+  if (String(url) === crmWebsiteEventUrl) return applicationReceipt(options.body);
   return {
     ok: true,
     text: async () => JSON.stringify({ ok: true, duplicate: true })
