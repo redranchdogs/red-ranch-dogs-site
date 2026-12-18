@@ -167,8 +167,13 @@ try {
       assert.equal(await page.locator(".litter-theme-name + .status-badge").count(), 1);
       const a = await label.boundingBox(), b = await badge.boundingBox();
       const inline = a.x + a.width <= b.x && Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 2;
-      assert(inline || (width === 320 && theme.length > 24 && a.y + a.height <= b.y),
-        `${route} at ${width}px: theme precedes status without overlap`);
+      const fits = await page.locator(".litter-status-line").evaluate((line) => {
+        const needed = Array.from(line.children).reduce((sum, el) => sum + el.getBoundingClientRect().width, 0);
+        return needed + parseFloat(getComputedStyle(line).columnGap) <= line.getBoundingClientRect().width;
+      });
+      const wrapped = !fits && a.y + a.height <= b.y;
+      assert(inline || (wrapped && theme !== "Princess Bride"),
+        `${route} at ${width}px: theme precedes status and only wraps if needed`);
     }
   }
   await page.setViewportSize({ width: 320, height: 568 });
