@@ -255,7 +255,7 @@ const routeExpectations = [
     requiredText: ["luna rose + sundance", "petite mini multigen goldendoodles", "waitlist pending", "birth date", "december 1, 2026", "january 23 - 24, 2027", "$3,500", "week 2", "join the waitlist", ...lunaRosePuppies.map((puppy) => puppy.name)],
     forbiddenText: ["timing to be announced", "this litter is currently reserved", "puppies are available", "5 available"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    litterDetailCheck: { expectedStatus: "Waitlist Pending", expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Petite Mini Multigen Goldendoodles", expectedSize: "15–20 pounds", expectedAboutText: ["red chocolate", "straight coats", "TT shedding genotype"], testParentBack: true }
+    litterDetailCheck: { expectedStatus: "Waitlist Pending", expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Petite Mini Multigen Goldendoodles", expectedSize: "15–20 pounds", expectedAboutText: ["red chocolate", "B locus", "chocolate pigment", "straight coats", "TT shedding genotype"], testParentBack: true }
   },
   ...lunaRosePuppies.map((puppy) => ({
     route: `/puppies/${puppy.slug}`,

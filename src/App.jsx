@@ -4140,14 +4140,14 @@ function LitterParentPortrait({ parent, role, litterName, cropPortrait = false }
   );
 }
 
-function LitterThemeCard({ theme }) {
-  if (!theme?.trim()) return null;
+function LitterStatusLine({ theme, children }) {
+  if (!theme?.trim()) return children;
 
   return (
-    <div className="litter-theme-card">
-      <span className="eyebrow">Litter theme</span>
-      <strong>{theme}</strong>
-    </div>
+    <span className="litter-status-line">
+      <span className="litter-theme-name">{theme.trim()}</span>
+      {children}
+    </span>
   );
 }
 
@@ -4288,8 +4288,9 @@ function LitterPage({ litter }) {
         <div className="litter-detail-title-block">
           <h1>{litter.name}</h1>
           <p>{litterDescriptor}</p>
-          <span className="status-badge litter-detail-status">{litterStatusLabel}</span>
-          <LitterThemeCard theme={litter.theme} />
+          <LitterStatusLine theme={litter.theme}>
+            <span className="status-badge litter-detail-status">{litterStatusLabel}</span>
+          </LitterStatusLine>
         </div>
       </section>
       <section className="litter-detail-overview">
@@ -5705,12 +5706,13 @@ function PreviousLitterDetailPage({ litter, href }) {
   return (
     <Layout>
       <PageHero eyebrow="Previous Litter" title={litter.name} copy={litter.breed} />
-      <LitterThemeCard theme={litter.theme} />
       <section className="previous-litter-detail-shell">
         <article className="previous-litter-feature-card group-panel">
           <PreviousLitterPairingMedia litter={litter} large />
           <div className="previous-litter-feature-caption">
-            <span className="status-badge">Past litter</span>
+            <LitterStatusLine theme={litter.theme}>
+              <span className="status-badge">Past litter</span>
+            </LitterStatusLine>
             <strong>{litter.parents}</strong>
           </div>
         </article>
@@ -5788,8 +5790,9 @@ function PreviousLitterDetailPage({ litter, href }) {
 function LitterDetailPage({ litter }) {
   return (
     <Layout>
-      <PageHero eyebrow="Litter Detail" title={litter.name} copy={litter.breed} image={litter.image} />
-      <LitterThemeCard theme={litter.theme} />
+      <PageHero eyebrow="Litter Detail" title={litter.name} copy={litter.breed} image={litter.image}
+        note={litter.theme?.trim() && <span className="litter-theme-name">{litter.theme}</span>}
+      />
       <section className="content-section">
         <article className="group-panel">
           <h2>Overview</h2>
