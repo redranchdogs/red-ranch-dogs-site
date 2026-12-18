@@ -975,7 +975,7 @@
   {
     "slug": "mabel-bram-december-2026",
     "name": "Mabel + Bram",
-    "visibility": "hidden",
+    "visibility": "public",
     "status": "Planned Litter",
     "pregnancyConfirmed": true,
     "featuredAvailable": false,
@@ -985,28 +985,30 @@
     "stud": "Bram",
     "breedSlug": "goldendoodle-puppies",
     "breed": "Micro Goldendoodle",
-    "birthDate": "Estimated December 16–20, 2026",
-    "expectedTiming": "Estimated December 16–20, 2026",
+    "birthDate": "December 16, 2026",
+    "expectedTiming": "Born December 16, 2026",
     "goHomeDate": "Estimated February 10–14, 2027",
     "expectedSize": "10–15 lbs full grown",
     "litterPriceConfirmed": false,
     "priceRange": "To be announced",
     "image": "/images/dams/mabel-red-ranch-dogs.webp",
     "imageAlt": "Mabel, mama of the upcoming Mabel and Bram litter",
-    "availabilitySummary": "Mabel and Bram are expecting Micro Goldendoodles. Estimated delivery is December 16–20, 2026.",
-    "availabilityNote": "Go-home timing is estimated at about eight weeks after delivery.",
-    "aboutTitle": "Mabel and Bram are expecting Micro Goldendoodles",
+    "availabilitySummary": "Mabel and Bram’s Micro Goldendoodle puppies have arrived. Puppy photos and details will be shared when they’re ready.",
+    "availabilityNote": "Individual puppy profiles are not posted yet.",
+    "aboutTitle": "Mabel and Bram’s Micro Goldendoodles",
     "aboutThisLitter": [
-      "Mabel’s pregnancy is confirmed. The current estimated delivery window is December 16–20, 2026.",
+      "Mabel and Bram’s Micro Goldendoodle puppies arrived December 16, 2026. We’ll share puppy photos and details when they’re ready.",
       "Mabel is a sweet, cuddly mama with a silky-soft red coat. She weighs about 16 pounds.",
-      "Go-home timing is tentatively February 10–14, 2027, about eight weeks after the estimated delivery window. We’ll confirm timing once the puppies are here and we know when they’re ready.",
+      "Go-home timing is tentative. We’ll confirm pickup details with families closer to go-home.",
       "Based on both parents’ Embark breed results, the expected litter average is 66.45% Poodle and 33.55% Golden Retriever. Individual puppies’ DNA results may vary."
     ],
     "geneticMakeup": [
       "Mabel’s Embark results: 72.8% Poodle and 27.2% Golden Retriever",
       "Bram’s Embark results: 60.1% Poodle and 39.9% Golden Retriever"
     ],
-    "puppySlugs": []
+    "puppySlugs": [],
+    "birthConfirmed": true,
+    "publicListingStage": "awaiting-puppy-profiles"
   },
   {
     "slug": "maisie-wyatt-2026",
