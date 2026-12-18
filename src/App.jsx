@@ -4291,7 +4291,7 @@ function LitterPage({ litter }) {
           <h1>{litter.name}</h1>
           <p>{litterDescriptor}</p>
           {inlineTheme ? (
-            <div className="luna-rose-theme-status">
+            <div className="luna-theme">
               <span>{inlineTheme}</span>
               {statusBadge}
             </div>

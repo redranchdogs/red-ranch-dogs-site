@@ -12890,7 +12890,7 @@ summary {
   text-align: center;
 }
 
-.luna-rose-theme-status {
+.luna-theme {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -12898,7 +12898,7 @@ summary {
   gap: 6px 12px;
 }
 
-.luna-rose-theme-status > span:first-child {
+.luna-theme > span:first-child {
   color: var(--muted);
   font-size: clamp(0.875rem, 2.5vw, 1rem);
   font-weight: 400;
@@ -12906,7 +12906,7 @@ summary {
   overflow-wrap: anywhere;
 }
 
-.luna-rose-theme-status .litter-detail-status {
+.luna-theme .litter-detail-status {
   margin-top: 0;
 }
 

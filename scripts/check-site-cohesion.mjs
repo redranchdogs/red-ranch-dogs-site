@@ -159,7 +159,7 @@ try {
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await visit(page, "/litters/luna-rose-sundance-december-2026");
-    const row = page.locator(".litter-detail-title-block .luna-rose-theme-status");
+    const row = page.locator(".litter-detail-title-block .luna-theme");
     const theme = row.locator("span:first-child");
     const badge = row.locator(".litter-detail-status");
     assert.equal(await theme.textContent(), "Princess Bride");
