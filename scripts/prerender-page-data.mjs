@@ -1,3 +1,5 @@
+import { snapshotEnabled } from "../lib/website-snapshot.js";
+import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { readFileSync } from "node:fs";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { publicPuppyLitterHref } from "../src/publicProfileLinks.js";
@@ -36,7 +38,8 @@ const localBusiness = {
 const publicVisibility = (record) => !["hidden", "private"].includes(String(record.visibility ?? "public").trim().toLowerCase());
 const readPublicData = (name) => JSON.parse(readFileSync(new globalThis.URL(`../src/data/${name}.json`, import.meta.url), "utf8")).filter(publicVisibility);
 const puppies = readPublicData("puppies");
-const litters = readPublicData("litters");
+const liveAvailability = snapshotEnabled();
+const litters = readPublicData("litters").map(litter => liveAvailability ? withoutStaticAvailability(litter) : litter);
 const archives = readPublicData("previousLitters");
 const parents = readPublicData("parents");
 const breeds = readPublicData("breeds");
@@ -215,6 +218,7 @@ const entriesForLitters = (records) => records.map((litter) => entry(litterPath(
 function collectionList(route) {
   let entries;
   if (route === "/puppies/available") {
+    if (liveAvailability) return null;
     entries = puppyEntries(puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterByPath.get(`/litters/${puppy.litterSlug}`))));
   } else if (["/puppies/current-litters", "/puppies/upcoming-litters"].includes(route)) {
     entries = entriesForLitters(litters.filter((litter) => litterSection(litter) === route));

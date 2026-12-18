@@ -1,3 +1,5 @@
+import { snapshotEnabled } from "../lib/website-snapshot.js";
+import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import fs from "node:fs";
@@ -42,7 +44,8 @@ function sectionList(items, render) {
 
 const breedProfiles = readJson("src/data/breeds.json").filter(isPublic);
 const puppies = readJson("src/data/puppies.json").filter(isPublic);
-const litters = readJson("src/data/litters.json").filter(isPublic);
+const liveAvailability = snapshotEnabled();
+const litters = readJson("src/data/litters.json").filter(isPublic).map(litter => liveAvailability ? withoutStaticAvailability(litter) : litter);
 const parents = readJson("src/data/parents.json").filter(isPublic);
 const previousLitters = readJson("src/data/previousLitters.json").filter(isPublic);
 const faqs = readJson("src/data/faqs.json").filter((faq) => faq.question && faq.answer);
@@ -165,7 +168,7 @@ Apply: ${siteOrigin}/apply
 
 ## Current public status summary
 
-- Available puppy records: ${availablePuppies.length}
+- Available puppy records: ${liveAvailability ? "Check the Available Puppies page" : availablePuppies.length}
 - Current litters: ${currentLitters.length}
 - Upcoming or planned litters: ${upcomingLitters.length}
 - Public parent dog profiles: ${parents.length}
@@ -214,7 +217,7 @@ ${sectionList(
 
 ## Available Puppies
 
-${sectionList(
+${liveAvailability ? `- Check ${siteOrigin}/puppies/available for current availability.` : sectionList(
   availablePuppies,
   (puppy) =>
     `- ${puppy.name}: ${routeUrl(`/puppies/${puppy.slug}`)}. ${puppy.gender} ${puppy.breed}. Litter: ${puppy.litter}. Go-home: ${puppy.goHomeDate}.`

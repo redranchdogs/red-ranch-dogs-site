@@ -584,8 +584,21 @@ async function sendEmail(payload) {
   return { skipped: false };
 }
 
-async function sendLeadEventToCrm(payload) {
-  if (!["application", "newsletter"].includes(payload.formType)) {
+// Forward explicit evidence only on the signed path. Reply preferences and
+// program agreements are not permission to contact or market to a visitor.
+function consentEvidence(body) {
+  const evidence = {};
+  for (const key of ["contactConsent", "emailConsent", "smsConsent", "marketingConsent"]) {
+    const value = body[key];
+    if (typeof value === "boolean" || value === 0 || value === 1) evidence[key] = value;
+    else if (clean(value)) evidence[key] = clean(value);
+  }
+  return evidence;
+}
+
+async function sendLeadEventToCrm(payload, form) {
+  const extended = process.env.WEBSITE_CRM_EXTENDED_INTAKE_ENABLED === "true";
+  if (!extended && !["application", "newsletter"].includes(payload.formType)) {
     return { skipped: true };
   }
   if (!process.env.CRM_INTAKE_URL || !process.env.CRM_INTAKE_PRIVATE_KEY) {
@@ -599,6 +612,7 @@ async function sendLeadEventToCrm(payload) {
 
   const body = JSON.stringify({
     ...payload,
+    ...(extended ? consentEvidence(form) : {}),
     eventId: payload.submissionId
   });
   const privateKey = createPrivateKey({
@@ -626,6 +640,7 @@ async function sendLeadEventToCrm(payload) {
           "X-Red-Ranch-Signature": `ed25519=${signature}`
         },
         body,
+        ...(extended ? { redirect: "error" } : {}),
         signal: controller.signal
       });
     } catch (error) {
@@ -821,7 +836,7 @@ export default async function handler(request, response) {
     const sheetResult = sheetDelivery.status === "fulfilled" ? sheetDelivery.value : { skipped: true };
     const sheetDelivered = sheetDelivery.status === "fulfilled" && !sheetResult.skipped;
 
-    const [crmDelivery] = await Promise.allSettled([sendLeadEventToCrm(payload)]);
+    const [crmDelivery] = await Promise.allSettled([sendLeadEventToCrm(payload, body)]);
     let emailDelivery = { status: "fulfilled", value: { skipped: true } };
 
     if (!sheetDelivered || sheetResult.notificationFailed) {
@@ -849,9 +864,7 @@ export default async function handler(request, response) {
 
     if (crmDelivery.status === "rejected") {
       console.error("Form CRM intake delivery failed safely; email and Sheets remain authoritative fallbacks.", {
-        error: crmDelivery.reason?.message || String(crmDelivery.reason),
-        formType: payload.formType,
-        submissionId: payload.submissionId
+        formType: payload.formType
       });
     }
 

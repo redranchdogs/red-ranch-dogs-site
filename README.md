@@ -65,6 +65,16 @@ This checks the local form API handler without sending emails or writing externa
 
 The legacy live webhook is retired and is not part of `/api/forms` delivery. Its old test script remains only as historical tooling; do not run it or re-enable the public Apps Script deployment.
 
+## Optional CRM integration
+
+Both switches default to off. Keep all configuration server-side.
+
+- `WEBSITE_CRM_SNAPSHOT_ENABLED` requires `WEBSITE_CRM_SNAPSHOT_URL` (the full HTTPS CRM public-snapshot endpoint) and `WEBSITE_CRM_SNAPSHOT_TOKEN` at build time and runtime. Vite emits only the enabled decision. Changing modes requires rebuilding. The browser requests `/api/puppy-availability` without caching. The function reads CRM on demand and sends only approved slugs, freshness limits and a review indicator.
+- Each existing, publicly listed puppy needs both static approval and a unique exact canonical URL match marked `available`. Both listing pages omit unconfirmed puppies. Failures show a review message. Profile routes and the sitemap stay intact. The server keeps published breed totals in `readSnapshot().counts` on success. They do not determine positions or change the public waitlist.
+- `WEBSITE_CRM_EXTENDED_INTAKE_ENABLED` adds contact, guardian, stud and waitlist to the existing signed application and newsletter path using `CRM_INTAKE_URL` and `CRM_INTAKE_PRIVATE_KEY`. Only explicit consent fields travel as evidence. Reply preferences remain separate. The same submission ID identifies both signed attempts. CRM failure leaves the existing delivery paths in control of the visitor response.
+
+Run `npm run test:snapshot` and `npm run test:forms` with local fixtures.
+
 ## Deployment
 
 This project is configured for Vercel:
