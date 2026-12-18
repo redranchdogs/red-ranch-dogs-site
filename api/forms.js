@@ -596,6 +596,15 @@ function consentEvidence(body) {
   return evidence;
 }
 
+function linkedApplicationReceipt(response, envelope, id) {
+  const result = envelope?.result;
+  return envelope?.ok === true && result?.formType === "application" &&
+    result.eventId === id && result.submissionId === id &&
+    Boolean(clean(result.familyId) && clean(result.leadId)) &&
+    ((response.status === 200 && result.status === "duplicate") ||
+      (response.status === 201 && ["imported", "retried"].includes(result.status)));
+}
+
 async function sendLeadEventToCrm(payload, form) {
   const extended = process.env.WEBSITE_CRM_EXTENDED_INTAKE_ENABLED === "true";
   if (!extended && !["application", "newsletter"].includes(payload.formType)) {
@@ -640,9 +649,16 @@ async function sendLeadEventToCrm(payload, form) {
           "X-Red-Ranch-Signature": `ed25519=${signature}`
         },
         body,
-        ...(extended ? { redirect: "error" } : {}),
+        ...(extended || payload.formType === "application" ? { redirect: "error" } : {}),
         signal: controller.signal
       });
+      if (response.ok && payload.formType === "application") {
+        const receipt = await response.json();
+        if (!linkedApplicationReceipt(response, receipt, payload.submissionId)) {
+          throw new Error("Unverified application receipt.");
+        }
+        return { skipped: false, linked: true };
+      }
     } catch (error) {
       if (attempt < 2) {
         continue;
@@ -660,7 +676,9 @@ async function sendLeadEventToCrm(payload, form) {
       continue;
     }
 
-    throw new Error(`CRM intake delivery failed with status ${response.status || "unknown"}.`);
+    const error = new Error(`CRM intake delivery failed with status ${response.status || "unknown"}.`);
+    error.status = response.status;
+    throw error;
   }
 
   throw new Error("CRM intake delivery failed.");
@@ -720,6 +738,12 @@ export default async function handler(request, response) {
 
   if (!allowedForms.has(formType)) {
     return response.status(400).json({ message: "Unknown form type." });
+  }
+
+  // Match the signed receiver's ID bound. Never mint a new ID on an application retry.
+  const application = formType === "application";
+  if (application && (!clean(body.submissionId) || clean(body.submissionId).length > 180)) {
+    return response.status(400).json({ message: "We couldn’t verify this application. Please call or text us for help." });
   }
 
   const routing = formType === "contact" && clean(body.inquiryType) === "Available puppy"
@@ -826,7 +850,9 @@ export default async function handler(request, response) {
     } catch (error) {
       if (error?.code === "SUBMISSION_ID_CONFLICT") {
         return response.status(400).json({
-          message: "This submission ID was already used for different form details. Please refresh and try again."
+          message: application
+            ? "This application’s details have changed. Please call or text us before submitting again."
+            : "This submission ID was already used for different form details. Please refresh and try again."
         });
       }
 
@@ -840,7 +866,13 @@ export default async function handler(request, response) {
     let emailDelivery = { status: "fulfilled", value: { skipped: true } };
 
     if (!sheetDelivered || sheetResult.notificationFailed) {
-      [emailDelivery] = await Promise.allSettled([sendEmail(payload)]);
+      // A bridge or mail error can arrive after delivery. Another provider
+      // cannot deduplicate that notification. Hold ambiguous sends for review.
+      if (application && (sheetDelivery.status === "rejected" || sheetResult.notificationFailed)) {
+        console.error("Application notification needs review.", { submissionId: payload.submissionId });
+      } else {
+        [emailDelivery] = await Promise.allSettled([sendEmail(payload)]);
+      }
     }
 
     const emailResult = emailDelivery.status === "fulfilled" ? emailDelivery.value : { skipped: true };
@@ -863,9 +895,22 @@ export default async function handler(request, response) {
     }
 
     if (crmDelivery.status === "rejected") {
-      console.error("Form CRM intake delivery failed safely; email and Sheets remain authoritative fallbacks.", {
+      console.error(application ? "Application receipt unconfirmed." : "Form CRM intake delivery failed safely; email and Sheets remain authoritative fallbacks.", {
         formType: payload.formType
       });
+    }
+
+    if (application) {
+      if (crmDelivery.status === "rejected" && crmDelivery.reason?.status === 409) {
+        return response.status(409).json({
+          message: "We couldn’t match this application to the original. Please call or text us before submitting again."
+        });
+      }
+      if (crmDelivery.status !== "fulfilled" || !crmDelivery.value.linked || !(emailDelivered || sheetDelivered)) {
+        return response.status(503).json({
+          message: "We couldn’t confirm your application. Keep this page open and retry with the same answers. If that doesn’t work, please call or text us."
+        });
+      }
     }
 
     if (emailDelivered || sheetDelivered) {
