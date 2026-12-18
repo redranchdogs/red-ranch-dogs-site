@@ -434,24 +434,6 @@
   ],
   "headers": [
     {
-      "source": "/litters/mabel-bram-december-2026",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, follow"
-        }
-      ]
-    },
-    {
-      "source": "/litters/mabel-bram-december-2026/:path*",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, follow"
-        }
-      ]
-    },
-    {
       "source": "/litters/winnie-wyatt-spring-2026/:path*",
       "headers": [
         {
