@@ -2,6 +2,7 @@ import { generateKeyPairSync, verify } from "node:crypto";
 import handler from "../api/forms.js";
 
 const externalEnvKeys = [
+  "WEBSITE_CRM_EXTENDED_INTAKE_ENABLED",
   "FORM_WEBHOOK_URL",
   "FORM_SHEET_ID",
   "FORM_SHEET_NAME",
@@ -443,6 +444,47 @@ assert(
   directIntakeRequests.filter((request) => request.url === "https://api.resend.com/emails").length === 2,
   "application and Puppy Alert should each retain one existing email-notification request"
 );
+
+for (const payload of validPayloads.filter(({ formType }) => !["application", "newsletter"].includes(formType))) {
+  await post(payload);
+}
+assert(directIntakeRequests.filter(({ url }) => url === crmWebsiteEventUrl).length === 2,
+  "extra form types must remain off by default");
+
+process.env.WEBSITE_CRM_EXTENDED_INTAKE_ENABLED = "true";
+for (const payload of validPayloads) {
+  const requests = [];
+  const notifications = [];
+  globalThis.fetch = async (url, options) => {
+    if (String(url) === crmWebsiteEventUrl) {
+      requests.push(options);
+      return { ok: false, status: 503 };
+    }
+    notifications.push(options);
+    return { ok: true, status: 200 };
+  };
+  const { formType } = payload;
+  const submissionId = globalThis.crypto.randomUUID();
+  const evidence = formType === "contact"
+    ? { contactConsent: false, smsConsent: "No", emailConsent: true, marketingConsent: "declined" } : {};
+  const result = await post({ ...payload, submissionId, ...evidence });
+  assert(result.statusCode === 200 && notifications.length === 1, formType + " retains fallback delivery");
+  assert(requests.length === 2 && requests[0].body === requests[1].body, formType + " retries identical bytes");
+  for (const { headers, body } of requests) {
+    const signature = headers["X-Red-Ranch-Signature"];
+    const timestamp = headers["X-Red-Ranch-Timestamp"];
+    assert(signature.startsWith("ed25519=") && verify(null, globalThis.Buffer.from(timestamp + "." + body),
+      crmIntakeTestKeys.publicKey, globalThis.Buffer.from(signature.slice(8), "base64")), formType + " signed retry");
+    const event = JSON.parse(body);
+    assert(event.formType === formType && event.eventId === submissionId && event.submissionId === submissionId,
+      formType + " stable CRM identity");
+    assert(event.preferredContactMethod === payload.preferredContactMethod, "retain reply preference");
+    for (const key of ["contactConsent", "smsConsent", "emailConsent", "marketingConsent"]) {
+      assert(event[key] === evidence[key], formType + " preserves only explicit " + key);
+    }
+  }
+}
+delete process.env.WEBSITE_CRM_EXTENDED_INTAKE_ENABLED;
 
 const transientCrmRequests = [];
 const transientNotificationRequests = [];

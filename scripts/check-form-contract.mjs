@@ -240,7 +240,7 @@ addBlocker(
   'package.json publish:check must run "npm run check:form-contract".'
 );
 addBlocker(
-  apiSource.includes("sendLeadEventToCrm(payload)"),
+  apiSource.includes("sendLeadEventToCrm(payload, body)") && apiSource.includes("WEBSITE_CRM_EXTENDED_INTAKE_ENABLED"),
   "api/forms.js is missing direct CRM application and Puppy Alert delivery."
 );
 addBlocker(
