@@ -4344,7 +4344,7 @@ function LitterPage({ litter }) {
                   </div>
                 )}
               </div>
-              {(geneticMakeup.length || aboutHighlights.length) && (
+              {(geneticMakeup.length > 0 || aboutHighlights.length > 0) && (
                 <aside className="litter-about-aside">
                   {geneticMakeup.length > 0 && (
                     <div>
