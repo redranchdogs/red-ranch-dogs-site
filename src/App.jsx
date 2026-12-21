@@ -4146,7 +4146,7 @@ function LitterParentPortrait({ parent, role, litterName, cropPortrait = false }
 function LitterTheme({ theme }) {
   if (!theme?.trim()) return null;
 
-  return <p className="litter-theme"><span>Our litter theme:</span> <strong>{theme}</strong></p>;
+  return <div className="litter-theme"><span>Our litter theme:</span> <strong>{theme}</strong></div>;
 }
 
 function LitterPage({ litter }) {
