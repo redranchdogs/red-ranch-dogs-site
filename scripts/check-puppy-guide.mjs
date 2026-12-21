@@ -12,7 +12,8 @@ const requiredSlugs = [
   "what-to-ask-on-a-puppy-video-call",
   "what-happens-after-you-apply-for-a-puppy",
   "first-ride-home",
-  "puppy-crate-training-first-nights"
+  "puppy-crate-training-first-nights",
+  "first-puppy-harness-and-collar"
 ];
 for (const slug of requiredSlugs) {
   assert.ok(guideArticles.some((article) => article.slug === slug), `Published guide retained: ${slug}`);

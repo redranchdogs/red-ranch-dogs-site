@@ -340,6 +340,55 @@ export const guideArticles = [
       { label: "VCA Animal Hospitals: Crate training and confinement", href: "https://vcahospitals.com/know-your-pet/crate-training-your-dog" },
       { label: "Dogs Trust: How to crate train a puppy or adult dog", href: "https://www.dogstrust.org.uk/dog-advice/training/home/crate-training" }
     ]
+  },
+  {
+    slug: "first-puppy-harness-and-collar",
+    category: "Bringing Puppy Home",
+    title: "How to fit your puppy’s first harness and collar",
+    subtitle: "Measure your puppy, not the size on the tag",
+    description: "Use two simple measurements to choose a first puppy harness and collar and check that they fit comfortably as your puppy grows.",
+    intro: "It’s tempting to order the tiny harness as soon as you see your puppy’s photo. We get it. But an XS in one brand can fit like a small in another, and your puppy’s weight doesn’t tell you how wide their chest is. When in doubt, wait for actual measurements.",
+    image: "/images/home/red-ranch-dogs-goldendoodle-home-card.jpg",
+    imageAlt: "A Goldendoodle puppy from Red Ranch Dogs",
+    readTime: "3 min read",
+    sections: [
+      {
+        id: "take-two-measurements",
+        title: "Take two measurements while your puppy is standing",
+        items: [
+          "For the harness, measure around the widest part of the rib cage, usually just behind the front legs. Check whether the brand also asks for a neck measurement.",
+          "For the collar, measure around the neck where the collar will sit.",
+          "Use a soft tape. No tape? Use a piece of string and measure it against a ruler afterward."
+        ],
+        paragraphs: ["Compare the numbers with that brand’s chart. If you’re shopping before pickup, ask us whether a current measurement is available, or choose something you can exchange. A puppy can outgrow an old measurement fast."]
+      },
+      {
+        id: "check-the-fit",
+        title: "Try it on indoors before heading out",
+        paragraphs: [
+          "Look for a harness that adjusts and lets your puppy take normal steps. The straps should sit snugly without pinching the skin or rubbing behind the front legs. With a collar, you should be able to slide two fingers under it without leaving enough room for it to slip over the head.",
+          "In a secure room, check that your puppy can walk, sit and turn comfortably. Gently check whether the harness shifts or could slide off if they back up. If it slips even at the smallest setting, wait until it fits or exchange it for a smaller size."
+        ]
+      },
+      {
+        id: "little-practice",
+        title: "Keep the first try short",
+        paragraphs: [
+          "Let your puppy sniff the gear and pair putting it on with a treat. A short, relaxed practice indoors is plenty at first. Take it off again when you’re done and recheck the fit regularly as they grow, especially after a haircut.",
+          "A walking harness is not automatically a car restraint. Use equipment designed for travel on the ride home."
+        ],
+        links: [
+          { label: "Plan your puppy’s first ride home", href: "/puppy-guide/first-ride-home" },
+          { label: "See our new-puppy checklist", href: "/puppy-guide/new-puppy-checklist" }
+        ]
+      }
+    ],
+    takeaway: "Measure first, try it on indoors, and buy for the puppy you’re bringing home, not the dog they’ll grow into.",
+    sources: [
+      { label: "American Kennel Club: Measuring your dog for gear", href: "https://www.akc.org/expert-advice/lifestyle/measure-dog-gear/" },
+      { label: "American Kennel Club: Choosing and fitting a harness", href: "https://www.akc.org/expert-advice/gear/choosing-the-right-dog-harness/" },
+      { label: "American Kennel Club: Leash training for puppies", href: "https://www.akc.org/expert-advice/dog-training/articles/teach-puppy-walk-leash/" }
+    ]
   }
 ];
 export const articlePath = (article) => `${guidePath}/${article.slug}`;
