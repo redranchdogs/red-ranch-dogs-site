@@ -86,6 +86,12 @@ function retiredMediaRoute() {
 // Serve a real HTTP 404 for unknown preview routes instead of the SPA index fallback.
 function previewNotFoundPages() {
   const distRoot = fileURLToPath(new URL("./dist", import.meta.url));
+  const vercelConfig = JSON.parse(readFileSync(fileURLToPath(new URL("./vercel.json", import.meta.url)), "utf8"));
+  const previewRedirects = new Map(
+    (vercelConfig.redirects || [])
+      .filter((redirect) => !(redirect.has || []).some((condition) => condition.type === "host"))
+      .map((redirect) => [redirect.source, redirect])
+  );
   const sendNotFound = (response) => {
     const notFoundPage = path.join(distRoot, "404.html");
     if (!existsSync(notFoundPage)) return false;
@@ -114,6 +120,13 @@ function previewNotFoundPages() {
         if (request.method !== "GET" && request.method !== "HEAD") return next();
         const pathname = decodeURIComponent(new URL(request.url, "http://preview.local").pathname);
         if (pathname.startsWith("/api/")) return next();
+        const redirect = previewRedirects.get(pathname);
+        if (redirect) {
+          response.statusCode = redirect.permanent ? 308 : 307;
+          response.setHeader("Location", redirect.destination);
+          response.end();
+          return;
+        }
         if (pathname === "/" || existingFile(pathname)) return next();
         if (sendNotFound(response)) return;
         response.statusCode = 404;

@@ -88,6 +88,36 @@
       "permanent": true
     },
     {
+      "source": "/doodle-generations",
+      "destination": "/puppies/doodle-generations",
+      "permanent": true
+    },
+    {
+      "source": "/home-maple",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/puppies-1",
+      "destination": "/puppies",
+      "permanent": true
+    },
+    {
+      "source": "/parents-1",
+      "destination": "/parents",
+      "permanent": true
+    },
+    {
+      "source": "/application-1",
+      "destination": "/process",
+      "permanent": true
+    },
+    {
+      "source": "/studservices",
+      "destination": "/stud-services",
+      "permanent": true
+    },
+    {
       "source": "/dams",
       "destination": "/parents/mamas",
       "permanent": true
