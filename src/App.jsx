@@ -7558,7 +7558,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
 
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 4</p>
+          <p className="eyebrow">Step 3</p>
           <h3>Review and Send</h3>
           <p>Confirm the required agreement and signature.</p>
         </div>
