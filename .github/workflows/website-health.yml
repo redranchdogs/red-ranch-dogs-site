@@ -14,6 +14,11 @@ on:
         options:
           - daily
           - weekly
+          - served-html
+      sitemap_url:
+        description: Public preview sitemap URL for the served-html check (optional)
+        required: false
+        type: string
   push:
     branches:
       - main
@@ -30,6 +35,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  served-html:
+    name: Served HTML SEO
+    if: github.event_name == 'pull_request' || github.event.schedule == '15 12 * * *' || (github.event_name == 'workflow_dispatch' && inputs.check == 'served-html')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the served HTML audit
+        run: python3 -m unittest discover -s scripts -p 'test_served_html_seo.py'
+      - name: Fetch sitemap pages without JavaScript
+        if: ${{ !cancelled() }}
+        env:
+          SITEMAP_URL: ${{ inputs.sitemap_url }}
+        run: |
+          args=(--report "$RUNNER_TEMP/served-html-seo-report.md")
+          if [[ -n "$SITEMAP_URL" ]]; then
+            args+=(--sitemap-url="$SITEMAP_URL")
+          fi
+          python3 scripts/check-served-html-seo.py "${args[@]}"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-served-html-seo
+          path: ${{ runner.temp }}/served-html-seo-report.md
+
   daily:
     if: github.event.schedule == '15 12 * * *' || (github.event_name == 'workflow_dispatch' && inputs.check == 'daily')
     # Playwright 1.60 supports Ubuntu 24.04; ubuntu-latest can advance independently.

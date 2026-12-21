@@ -138,6 +138,18 @@ npm run health:weekly
 
 GitHub Actions runs the repository-only weekly check with `npm run health:weekly:ci`. The local `health:weekly` command remains the full operational check because it includes the authenticated, read-only Website Hub sheet comparison.
 
+## Served HTML SEO
+
+The check fetches every sitemap page over HTTP without running JavaScript. It checks for a title, meta description, canonical link, `og:title`, `og:description`, `og:type`, `og:url`, and `og:image`. It also checks the JSON-LD syntax and node structure and detects numeric dollar amounts in served text, metadata, and JSON-LD. A failed page fails the check. The Markdown report lists every page and its findings without quoting page content.
+
+Run locally with Python 3.9 or later.
+
+```bash
+python3 scripts/check-served-html-seo.py --report served-html-seo-report.md
+```
+
+To audit an existing public preview, pass its full sitemap URL using `--sitemap-url`. The audit requests the production paths listed in its sitemap from the preview host and reports protected previews as HTTP failures. In GitHub Actions, open **Website Health**, choose **Run workflow**, select `served-html`, and enter the preview sitemap URL in `sitemap_url`. A blank URL checks production. Download `website-served-html-seo` from the run to see the report even when the audit fails.
+
 ## Scheduled Checks
 
 `.github/workflows/website-health.yml` runs:
@@ -145,6 +157,7 @@ GitHub Actions runs the repository-only weekly check with `npm run health:weekly
 - Daily Light Check every morning.
 - Weekly repository health check every Monday morning.
 - After-change checks on pushes to `main` or `codex/launch-candidate` and pull requests to `main`.
+- Served HTML SEO on the daily schedule and on pull requests to `main`. Both use the live sitemap.
 
 GitHub artifacts retain the generated health reports. The workflow does not deploy, write sheets, or require production credentials.
 
