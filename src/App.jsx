@@ -3728,7 +3728,7 @@ function usePublicWaitlistData() {
             typeof row.breed !== "string" || !row.breed.trim() ||
             typeof row.display_name !== "string" || !row.display_name.trim() ||
             typeof row.status !== "string" || typeof row.show_publicly !== "string" ||
-            !Number.isInteger(Number(row.position)) || Number(row.position) < 1)) {
+            Object.prototype.hasOwnProperty.call(row, "position"))) {
           throw new Error("Public waitlist feed unreadable.");
         }
         if (active) setResult({ status: "ready", data });
@@ -3767,17 +3767,14 @@ function groupPublicWaitlistRows(rows = []) {
       accumulator[breed] = [];
     }
 
-    accumulator[breed].push({
-      ...row,
-      position: Number(row.position) || accumulator[breed].length + 1
-    });
+    accumulator[breed].push(row);
     return accumulator;
   }, {});
 
   return Object.entries(grouped)
     .map(([breed, breedRows]) => ({
       breed,
-      rows: breedRows.sort((first, second) => first.position - second.position)
+      rows: breedRows
     }))
     .sort((first, second) => {
       const firstIndex = waitlistBreedOrder.indexOf(first.breed);
@@ -4149,6 +4146,18 @@ function LitterTheme({ theme }) {
   return <div className="litter-theme"><span>Our litter theme:</span> <strong>{theme}</strong></div>;
 }
 
+function latestLitterWeekLabel(puppies, litter) {
+  const weekNumbers = puppies.flatMap((puppy) =>
+    (puppy.weeklyPhotos || []).map((update) => {
+      const match = String(update.week || "").match(/week\s+(\d+)/i);
+      return match ? Number(match[1]) : 0;
+    })
+  );
+  const latestWeek = Math.max(0, ...weekNumbers);
+  if (latestWeek) return `Week ${latestWeek}`;
+  return litter.weeklyUpdateStatus?.match(/Week\s+\d+/i)?.[0];
+}
+
 function LitterPage({ litter }) {
   const isArchived = isPreviousLitter(litter);
   const isBeatrixOffer = !isArchived && litter.slug === "beatrix-enzo-planned-2026";
@@ -4167,9 +4176,7 @@ function LitterPage({ litter }) {
   const geneticMakeup = isArchived ? listWithoutDollarAmounts(litter.geneticMakeup) : (litter.geneticMakeup || []);
   const aboutHighlights = isArchived ? listWithoutDollarAmounts(litter.aboutHighlights) : (litter.aboutHighlights || []);
   const hasAboutSection = aboutParagraphs.length || geneticMakeup.length || aboutHighlights.length;
-  const currentWeek =
-    puppies.flatMap((puppy) => puppy.weeklyPhotos?.map((update) => update.week) || [])[0] ||
-    litter.weeklyUpdateStatus?.match(/Week\s+\d+/i)?.[0];
+  const currentWeek = latestLitterWeekLabel(puppies, litter);
   const statusLabel = litterAvailabilityLabel(litter, puppies);
   const pastLitterHrefs = pastLitterHrefsFor(litter);
   const pastLitterHref = pastLitterHrefs[0] || "";
@@ -6546,8 +6553,8 @@ function WaitlistPage() {
                 <span>{list.rows.length} spots</span>
               </div>
               <ul>
-                {list.rows.map((row) => (
-                  <li key={`${list.breed}-${row.position}-${row.display_name}`}>
+                {list.rows.map((row, index) => (
+                  <li key={`${list.breed}-${row.display_name}-${index}`}>
                     <strong>{row.display_name}</strong>
                   </li>
                 ))}

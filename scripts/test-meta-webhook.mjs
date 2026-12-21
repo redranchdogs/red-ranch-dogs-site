@@ -538,8 +538,6 @@ test("vercel.json does not let the SPA rewrite swallow /api/*", () => {
   const spaIndex = sources.indexOf("/(.*)");
 
   assert.notEqual(apiIndex, -1);
-  assert.notEqual(spaIndex, -1);
-  assert.ok(apiIndex < spaIndex);
+  assert.equal(spaIndex, -1, "Unknown routes must return HTTP 404 instead of rewriting to index.html");
   assert.equal(config.rewrites[apiIndex].destination, "/api/$1");
-  assert.equal(config.rewrites[spaIndex].destination, "/index.html");
 });

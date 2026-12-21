@@ -84,7 +84,8 @@ async function readWaitlistRows() {
   return values
     .slice(1)
     .map((row) => normalizePublicRow(rowToMap(headers, row)))
-    .filter(isPublicRow);
+    .filter(isPublicRow)
+    .map(({ position, ...publicRow }) => publicRow);
 }
 
 export default async function handler(request, response) {

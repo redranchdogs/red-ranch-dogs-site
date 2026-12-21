@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
-import { readFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 import { snapshotEnabled } from "./lib/website-snapshot.js";
 import sharp from "sharp";
 import retiredLitterMedia, { retiredLitterMediaPath } from "./api/retired-litter-media.js";
@@ -82,6 +83,46 @@ function retiredMediaRoute() {
   return { name: "retired-litter-media", configureServer: configure, configurePreviewServer: configure };
 }
 
+// Serve a real HTTP 404 for unknown preview routes instead of the SPA index fallback.
+function previewNotFoundPages() {
+  const distRoot = fileURLToPath(new URL("./dist", import.meta.url));
+  const sendNotFound = (response) => {
+    const notFoundPage = path.join(distRoot, "404.html");
+    if (!existsSync(notFoundPage)) return false;
+    response.statusCode = 404;
+    response.setHeader("Content-Type", "text/html; charset=utf-8");
+    createReadStream(notFoundPage).pipe(response);
+    return true;
+  };
+  const existingFile = (pathname) => {
+    const relative = pathname.replace(/^\/+/, "");
+    const candidates = [
+      path.join(distRoot, relative),
+      path.join(distRoot, relative, "index.html"),
+      path.extname(relative) ? null : path.join(distRoot, `${relative}.html`)
+    ].filter(Boolean);
+    return candidates.find((file) => {
+      const resolved = path.resolve(file);
+      return (resolved === distRoot || resolved.startsWith(`${distRoot}${path.sep}`)) && existsSync(resolved) && statSync(resolved).isFile();
+    });
+  };
+
+  return {
+    name: "preview-not-found-pages",
+    configurePreviewServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (request.method !== "GET" && request.method !== "HEAD") return next();
+        const pathname = decodeURIComponent(new URL(request.url, "http://preview.local").pathname);
+        if (pathname.startsWith("/api/")) return next();
+        if (pathname === "/" || existingFile(pathname)) return next();
+        if (sendNotFound(response)) return;
+        response.statusCode = 404;
+        response.end();
+      });
+    }
+  };
+}
+
 // Expose the built viewer URL so retries can bypass a browser-cached import failure.
 function galleryChunkUrl() {
   const publicId = "virtual:gallery-chunk-url";
@@ -102,7 +143,7 @@ function galleryChunkUrl() {
 
 export default defineConfig({
   define: { "import.meta.env.CRM_SNAPSHOT": JSON.stringify(snapshotEnabled()) },
-  plugins: [publicLitterData(), listingPhotoSizes(), retiredMediaRoute(), galleryChunkUrl()],
+  plugins: [publicLitterData(), listingPhotoSizes(), retiredMediaRoute(), previewNotFoundPages(), galleryChunkUrl()],
   build: {
     rolldownOptions: {
       output: {
