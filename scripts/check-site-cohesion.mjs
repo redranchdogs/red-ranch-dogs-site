@@ -162,7 +162,7 @@ try {
     const theme = page.locator(".litter-detail-title-block .litter-theme");
     const badge = page.locator(".litter-detail-title-block .litter-detail-status");
     assert.equal(await theme.innerText(), "Our litter theme: Princess Bride");
-    assert.equal(await badge.innerText(), "Waitlist Pending");
+    assert.equal(await badge.textContent(), "Waitlist Pending");
     const a = await theme.boundingBox(), b = await badge.boundingBox();
     assert(a.x >= 0 && a.x + a.width <= width && a.y + a.height <= b.y,
       `Princess Bride has a separate line above the status at ${width}px`);
