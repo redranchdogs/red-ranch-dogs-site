@@ -513,7 +513,7 @@ const clientRedirects = Object.fromEntries([
   ["/available-puppies", "/puppies/available"],
   ["/current-litters", "/puppies/current-litters"],
   ["/upcoming-litters", "/puppies/upcoming-litters"],
-  ["/litters/sylvee-rooster-2026", "/puppies/upcoming-litters?breed=bernedoodle-puppies"],
+  ["/litters/sylvee-rooster-2026", "/puppies/upcoming-litters"],
   ["/join-our-waitlist", "/process/application-and-waitlist"],
   ["/application-process", "/process/how-it-works"],
   ["/waitlist", "/process/waitlist"],

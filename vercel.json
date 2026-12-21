@@ -24,7 +24,7 @@
     },
     {
       "source": "/litters/sylvee-rooster-2026",
-      "destination": "/puppies/upcoming-litters?breed=bernedoodle-puppies",
+      "destination": "/puppies/upcoming-litters",
       "permanent": true
     },
     {
