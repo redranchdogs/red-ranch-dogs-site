@@ -8,7 +8,7 @@ const origin = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { stdio: "ignore" });
 let browser;
 const body = (publicRows) => ({ source: { mode: "public-safe" }, updatedAt: "2026-10-02", publicRows });
-const fixture = body([{ breed: "Bernedoodle", position: 7, display_name: "Fixture Q.", status: "Active", show_publicly: "Yes" }]);
+const fixture = body([{ breed: "Bernedoodle", display_name: "Fixture Q.", status: "Active", show_publicly: "Yes" }]);
 
 try {
   let ready = false;
@@ -31,7 +31,7 @@ try {
       requests += 1;
       if (mode === "hold") { held = route; return; }
       if (mode === "network") return route.abort();
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mode === "empty" ? body([]) : mode === "malformed" ? {} : mode === "invalid-row" ? body([{ breed: "Bernedoodle", display_name: {}, position: 7 }]) : fixture) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mode === "empty" ? body([]) : mode === "malformed" ? {} : mode === "invalid-row" ? body([{ breed: "Bernedoodle", display_name: {} }]) : fixture) });
     }
     if (route.request().method() !== "GET") throw new Error("Unexpected write request");
     return route.continue();

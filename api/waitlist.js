@@ -84,7 +84,12 @@ async function readWaitlistRows() {
   return values
     .slice(1)
     .map((row) => normalizePublicRow(rowToMap(headers, row)))
-    .filter(isPublicRow);
+    .filter(isPublicRow)
+    .map((row) => {
+      const publicRow = { ...row };
+      delete publicRow.position;
+      return publicRow;
+    });
 }
 
 export default async function handler(request, response) {
