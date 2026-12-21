@@ -23,6 +23,11 @@
       "permanent": true
     },
     {
+      "source": "/litters/sylvee-rooster-2026",
+      "destination": "/puppies/upcoming-litters",
+      "permanent": true
+    },
+    {
       "source": "/available-puppies",
       "destination": "/puppies/available",
       "permanent": true

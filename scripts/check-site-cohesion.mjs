@@ -152,26 +152,24 @@ try {
     ["/litters/birdie-waylon-final-2026", null],
   ]) {
     await visit(page, route);
-    const card = page.locator(".litter-theme-card");
+    const card = page.locator(".litter-theme");
     assert.equal(await card.count(), theme ? 1 : 0, `${route}: show only a verified theme`);
     if (theme) assert.equal(await card.locator("strong").innerText(), theme);
   }
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await visit(page, "/litters/luna-rose-sundance-december-2026");
-    const row = page.locator(".litter-detail-title-block .luna-theme");
-    const theme = row.locator("span:first-child");
-    const badge = row.locator(".litter-detail-status");
-    assert.equal(await theme.textContent(), "Princess Bride");
+    const theme = page.locator(".litter-detail-title-block .litter-theme");
+    const badge = page.locator(".litter-detail-title-block .litter-detail-status");
+    assert.equal(await theme.innerText(), "Our litter theme: Princess Bride");
     assert.equal(await badge.textContent(), "Waitlist Pending");
-    assert.equal(await page.locator(".litter-theme-card").count(), 0);
     const a = await theme.boundingBox(), b = await badge.boundingBox();
-    assert(a.x >= 0 && a.x + a.width < b.x && b.x + b.width <= width &&
-      Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 2,
-      `Princess Bride fits to the left of the status at ${width}px`);
+    assert(a.x >= 0 && a.x + a.width <= width && a.y + a.height <= b.y,
+      `Princess Bride has a separate line above the status at ${width}px`);
+    assert.equal(await page.locator(".litter-primary-fact-emphasis").count(), 2, "Price and size stay prominent");
   }
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const route of ["/puppies/doodle-generations", "/litters/sylvee-rooster-2026", "/birdie-leo", "/phoebe-fynn-2"]) {
+  for (const route of ["/puppies/doodle-generations", "/birdie-leo", "/phoebe-fynn-2"]) {
     await visit(page, route);
   }
   await page.setViewportSize({ width: 390, height: 900 });
