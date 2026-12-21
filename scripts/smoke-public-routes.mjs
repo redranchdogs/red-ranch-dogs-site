@@ -243,7 +243,7 @@ const routeExpectations = [
   },
   {
     route: "/litters/whitley-wyatt-november-2026",
-    requiredText: ["whitley + wyatt", "sire: wyatt earp", "in essence, f1b goldendoodles", "73.8% small poodle and 26.2% golden retriever", "f1b petite mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "15-20 lbs", "apply for a puppy", "week 4", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
+    requiredText: ["whitley + wyatt", "sire: wyatt earp", "in essence, f1b goldendoodles", "73.8% small poodle and 26.2% golden retriever", "f1b petite mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "15-20 lbs", "apply for a puppy", "week 5", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
     forbiddenText: ["waylon", "pregnancy confirmed", "estimated birth", "fully reserved", "to be announced", "availability pending", "~25 lbs", "25-30 lbs", "57.6%", "poodle (small)"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
     // Week 3 was 9 title photos. Week 4 prepended 9 more (18). Week 5 prepends

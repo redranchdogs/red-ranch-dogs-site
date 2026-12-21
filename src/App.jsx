@@ -4176,7 +4176,10 @@ function LitterPage({ litter }) {
   const geneticMakeup = isArchived ? listWithoutDollarAmounts(litter.geneticMakeup) : (litter.geneticMakeup || []);
   const aboutHighlights = isArchived ? listWithoutDollarAmounts(litter.aboutHighlights) : (litter.aboutHighlights || []);
   const hasAboutSection = aboutParagraphs.length || geneticMakeup.length || aboutHighlights.length;
-  const currentWeek = latestLitterWeekLabel(puppies, litter);
+  const currentWeek = isCurrentLitter(litter)
+    ? latestLitterWeekLabel(puppies, litter)
+    : puppies.flatMap((puppy) => puppy.weeklyPhotos?.map((update) => update.week) || [])[0] ||
+      litter.weeklyUpdateStatus?.match(/Week\s+\d+/i)?.[0];
   const statusLabel = litterAvailabilityLabel(litter, puppies);
   const pastLitterHrefs = pastLitterHrefsFor(litter);
   const pastLitterHref = pastLitterHrefs[0] || "";
