@@ -317,7 +317,9 @@
       "https://my.embarkvet.com/dog/tilly2092"
     ],
     "geneticTestingLinks": [],
-    "relatedLitters": [],
+    "relatedLitters": [
+      "tilly-cash"
+    ],
     "photoFolderHint": "Website Hub / Photos / Parents / Mamas / Tilly",
     "description": "Ultra Bernedoodle mama with sturdy structure and a steady family temperament."
   },
@@ -340,9 +342,7 @@
       "https://my.embarkvet.com/dog/sylvee5"
     ],
     "geneticTestingLinks": [],
-    "relatedLitters": [
-      "sylvee-rooster-2026"
-    ],
+    "relatedLitters": [],
     "photoFolderHint": "Website Hub / Photos / Parents / Mamas / Sylvee",
     "description": "F1b Bernedoodle mama with a gentle, people-oriented personality."
   },
@@ -716,7 +716,9 @@
       "https://my.embarkvet.com/dog/cash485"
     ],
     "geneticTestingLinks": [],
-    "relatedLitters": [],
+    "relatedLitters": [
+      "tilly-cash"
+    ],
     "photoFolderHint": "Website Hub / Photos / Parents / Studs / Johnny Cash",
     "description": "AKC Toy Poodle stud for select small Cavapoo and doodle pairings.",
     "genetics": "Ee kyky ayat Bb Ssp +/+ FF; 5:5 Red Intensity"
@@ -869,11 +871,9 @@
       "https://my.embarkvet.com/dog/roosterutahdoodles"
     ],
     "geneticTestingLinks": [],
-    "relatedLitters": [
-      "sylvee-rooster-2026"
-    ],
+    "relatedLitters": [],
     "photoFolderHint": "Outside Studs / Rooster",
-    "description": "Rooster is a 28-pound Mini Bernedoodle outside stud from Utah Doodles, paired with Sylvee for an upcoming Bernedoodle litter."
+    "description": "Rooster is a 28-pound Mini Bernedoodle outside stud from Utah Doodles."
   },
   {
     "slug": "maisie",
