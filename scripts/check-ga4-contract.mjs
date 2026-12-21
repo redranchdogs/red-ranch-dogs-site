@@ -121,13 +121,16 @@ async function runBrowserContract() {
     await waitForServer();
     browser = await launchBrowser();
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const formPayloads = [];
 
+    await page.route("**/*", (route) => new globalThis.URL(route.request().url()).origin === baseUrl ? route.continue() : route.abort());
     await page.route("https://www.googletagmanager.com/gtag/js**", (route) => {
       route.fulfill({ status: 200, contentType: "application/javascript", body: "" });
     });
 
-    await page.route("**/api/forms", (route) => {
+    await page.route(`${baseUrl}/api/forms`, (route) => {
       const payload = route.request().postDataJSON();
+      formPayloads.push(payload);
       if (payload.formType !== "application") {
         route.fulfill({
           status: 500,
@@ -151,7 +154,7 @@ async function runBrowserContract() {
       });
     });
 
-    await page.goto(`${baseUrl}/?gclid=test-gclid&gbraid=test-gbraid&wbraid=test-wbraid&utm_source=google&utm_medium=cpc&utm_campaign=puppies&utm_content=ad-1&utm_term=goldendoodle&email=secret@example.com&interest=amy`);
+    await page.goto(`${baseUrl}/?gclid=test-gclid&gbraid=test-gbraid&wbraid=test-wbraid&utm_source=google&utm_medium=cpc&utm_campaign=puppies&utm_content=ad-1&utm_term=goldendoodle&fbclid=fixture-fb&ttclid=fixture-tt&email=secret@example.com&interest=amy`);
     await waitForEventCount(page, "page_view", 1);
     const firstView = (await gaEvents(page)).find((event) => event.name === "page_view");
     const pageLocation = firstView?.params?.page_location || "";
@@ -168,6 +171,7 @@ async function runBrowserContract() {
       assert(pageLocation.includes(part), `First page_view page_location is missing ${part}. Saw ${pageLocation}`);
     });
     assert(!pageLocation.includes("email") && !pageLocation.includes("secret") && !pageLocation.includes("interest"), `First page_view page_location included a non-allowlisted param: ${pageLocation}`);
+    assert(!pageLocation.includes("fbclid") && !pageLocation.includes("ttclid"), "Social click IDs must stay out of GA4.");
     assert(firstView?.params?.page_path === "/", `page_path should stay clean. Saw ${firstView?.params?.page_path}`);
 
     const gaScriptCount = await page.locator('script[data-red-ranch-ga4="G-REDRANCHTEST"]').count();
@@ -222,6 +226,12 @@ async function runBrowserContract() {
     await applicationForm.locator('input[name="signature"]').fill("Application Test Family");
     await applicationForm.locator('button[type="submit"]').click();
     await waitForEventCount(page, "form_submit_success", 1);
+    for (const payload of formPayloads) {
+      const { firstTouch, lastTouch } = payload.attribution;
+      assert(firstTouch.gclid === "test-gclid" && lastTouch.gclid === "test-gclid", "Navigation must preserve Google click attribution in CRM form data.");
+      assert(firstTouch.fbclid === "fixture-fb" && lastTouch.ttclid === "fixture-tt", "The form payload must carry social click IDs separately from GA4.");
+      assert(firstTouch.landing_page === `${baseUrl}/`, "Landing attribution must exclude arbitrary URL parameters.");
+    }
 
     await page.evaluate(() => {
       const sms = document.createElement("a");
