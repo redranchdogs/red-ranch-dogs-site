@@ -1,17 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 
 const root = process.cwd();
 const outputDir = path.join(root, "outputs", "content-sheet-exports");
-const normalizedStatus = (value = "") => String(value).trim().toLowerCase();
 const litterData = JSON.parse(fs.readFileSync(path.join(root, "src/data/litters.json"), "utf8"));
-const featuredAvailableLitterSlugs = new Set(
-  litterData
-    .filter((litter) => litter.featuredAvailable === true)
-    .map((litter) => litter.slug)
-);
-const shouldDisplayOnHomepage = (puppy) =>
-  normalizedStatus(puppy.status) === "available" && featuredAvailableLitterSlugs.has(puppy.litterSlug);
+const littersBySlug = new Map(litterData.map((litter) => [litter.slug, litter]));
+const shouldListAvailablePuppy = (puppy) =>
+  puppy.visibility === "public" && listsOnAvailablePuppyPages(puppy, littersBySlug.get(puppy.litterSlug));
 
 const SHEETS = {
   puppies: {
@@ -59,8 +55,8 @@ const SHEETS = {
       estimated_adult_weight: puppy.estimatedAdultWeight,
       price: puppy.price,
       availability_status: puppy.status,
-      display_on_available_puppies: shouldDisplayOnHomepage(puppy) ? "Yes" : "No",
-      display_on_homepage: shouldDisplayOnHomepage(puppy) ? "Yes" : "No",
+      display_on_available_puppies: shouldListAvailablePuppy(puppy) ? "Yes" : "No",
+      display_on_homepage: shouldListAvailablePuppy(puppy) ? "Yes" : "No",
       matched_family_display: puppy.matchedFamilyDisplay || "",
       main_photo_file: fileName(puppy.mainPhoto),
       gallery_folder: photoFolder(puppy.weeklyPhotos),
@@ -235,7 +231,7 @@ const FIELD_NOTES = {
   estimated_adult_weight: "Estimated adult weight range.",
   availability_status: "Public status such as Available, Pending, Reserved, Matched, or Guardian Candidate.",
   display_on_available_puppies: "Yes only when the puppy should appear on the Available Puppies page.",
-  display_on_homepage: "Optional homepage feature flag. Default No.",
+  display_on_homepage: "Yes when the puppy appears in the homepage Available Puppies carousel.",
   matched_family_display: "Optional public first-name display for reserved or matched puppies.",
   main_photo_file: "Primary public image file name.",
   gallery_folder: "Google Drive folder where this puppy's working photo set lives.",
