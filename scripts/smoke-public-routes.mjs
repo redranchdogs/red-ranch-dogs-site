@@ -243,23 +243,22 @@ const routeExpectations = [
   },
   {
     route: "/litters/whitley-wyatt-november-2026",
-    requiredText: ["whitley + wyatt", "sire: wyatt earp", "in essence, f1b goldendoodles", "73.8% small poodle and 26.2% golden retriever", "f1b petite mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "15-20 lbs", "apply for a puppy", "week 5", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
+    requiredText: ["whitley + wyatt", "sire: wyatt earp", "in essence, f1b goldendoodles", "73.8% small poodle and 26.2% golden retriever", "f1b petite mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "15-20 lbs", "apply for a puppy", "week 6", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
     forbiddenText: ["waylon", "pregnancy confirmed", "estimated birth", "fully reserved", "to be announced", "availability pending", "~25 lbs", "25-30 lbs", "57.6%", "poodle (small)"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    // Week 3 was 9 title photos. Week 4 prepended 9 more (18). Week 5 prepends
-    // title photos for Sutton, Liberty, and Astor only, so the gallery is 21.
-    litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 21, expectedDescriptor: "F1B Petite Mini Goldendoodles", expectedSize: "15-20 lbs", testParentBack: true, expectedAboutText: ["Wyatt Earp is the sire", "47.6% Small Poodle", "52.4% Golden Retriever", "100% Small Poodle", "73.8% Small Poodle", "26.2% Golden Retriever", "half of each parent's breed mix", "in essence F1B Goldendoodles", "F1 Goldendoodle bred to Wyatt Earp, a purebred Toy Poodle", "15-20 pounds full grown", "wavy to curly", "Individual puppies can inherit different proportions", "listed with our current litters"] }
+    // Weeks 3 and 4 each have nine covers, Week 5 has three, and Week 6 adds nine.
+    litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 30, expectedDescriptor: "F1B Petite Mini Goldendoodles", expectedSize: "15-20 lbs", testParentBack: true, expectedAboutText: ["Wyatt Earp is the sire", "47.6% Small Poodle", "52.4% Golden Retriever", "100% Small Poodle", "73.8% Small Poodle", "26.2% Golden Retriever", "half of each parent's breed mix", "in essence F1B Goldendoodles", "F1 Goldendoodle bred to Wyatt Earp, a purebred Toy Poodle", "15-20 pounds full grown", "wavy to curly", "Individual puppies can inherit different proportions", "listed with our current litters"] }
   },
   {
     route: "/litters/luna-rose-sundance-december-2026",
-    requiredText: ["luna rose + sundance", "petite mini multigen goldendoodles", "waitlist pending", "birth date", "december 1, 2026", "january 23 - 24, 2027", "$3,500", "week 2", "join the waitlist", ...lunaRosePuppies.map((puppy) => puppy.name)],
+    requiredText: ["luna rose + sundance", "petite mini multigen goldendoodles", "waitlist pending", "birth date", "december 1, 2026", "january 23 - 24, 2027", "$3,500", "week 3", "join the waitlist", ...lunaRosePuppies.map((puppy) => puppy.name)],
     forbiddenText: ["timing to be announced", "this litter is currently reserved", "puppies are available", "5 available"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
     litterDetailCheck: { expectedStatus: "Waitlist Pending", expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Petite Mini Multigen Goldendoodles", expectedSize: "15–20 pounds", expectedAboutText: ["beautiful red chocolates", "B locus", "chocolate pigment", "straight coats", "TT shedding genotype"], testParentBack: true }
   },
   ...lunaRosePuppies.map((puppy) => ({
     route: `/puppies/${puppy.slug}`,
-    requiredText: [puppy.name, "luna rose + sundance", "petite mini multigen goldendoodle", "15–20 pounds", "waitlist pending", "january 23 - 24, 2027", "$3,500", "waitlist pending. contact red ranch dogs for details.", profileActionLabel(puppy), "week 2"],
+    requiredText: [puppy.name, "luna rose + sundance", "petite mini multigen goldendoodle", "15–20 pounds", "waitlist pending", "january 23 - 24, 2027", "$3,500", "waitlist pending. contact red ranch dogs for details.", profileActionLabel(puppy), "week 3", "week 2"],
     forbiddenText: ["timing to be announced", "available. contact", `apply for ${puppy.name}`, "this litter is currently reserved"],
     requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
   })),
@@ -343,7 +342,7 @@ const routeExpectations = [
     const hasWeek5 = ["whitley-astor", "whitley-liberty", "whitley-sutton"].includes(puppy.slug);
     return {
       route: `/puppies/${puppy.slug}`,
-      requiredText: [puppy.name, "whitley + wyatt", puppy.status, ...(hasWeek5 ? ["week 5"] : []), "week 4", "week 3", "15-20 lbs", profileActionLabel(puppy)],
+      requiredText: [puppy.name, "whitley + wyatt", puppy.status, "week 6", ...(hasWeek5 ? ["week 5"] : []), "week 4", "week 3", "15-20 lbs", profileActionLabel(puppy)],
       forbiddenText: ["availability to be confirmed", "reserve this puppy", ...(!available ? [`apply for ${puppy.name}`] : [])],
       requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
     };
