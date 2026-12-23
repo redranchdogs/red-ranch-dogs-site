@@ -7831,11 +7831,17 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   const [missingSummary, setMissingSummary] = useState([]);
 
   useLayoutEffect(() => {
-    if (status && focusStatus.current) {
-      statusRef.current?.focus();
-      focusStatus.current = false;
+    if (!status || !focusStatus.current) return;
+    focusStatus.current = false;
+    const message = statusRef.current;
+    if (submitted && formType === "application") {
+      // WebKit can retain the old scroll offset when the long form collapses.
+      message?.focus({ preventScroll: true });
+      message?.scrollIntoView({ block: "start", behavior: "instant" });
+    } else {
+      message?.focus();
     }
-  }, [status, busy]);
+  }, [status, busy, submitted, formType]);
 
   useEffect(() => {
     if (!invalidField) return undefined;

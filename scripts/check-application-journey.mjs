@@ -263,6 +263,13 @@ try {
   allowSuccessfulResponse();
   await litterForm.locator(".form-success-panel").waitFor();
 
+  const receiptVisible = await litterForm.locator(".form-status.success").evaluate((message) => {
+    const rect = message.getBoundingClientRect();
+    const header = document.querySelector(".premium-header");
+    return message === document.activeElement && rect.top >= header.getBoundingClientRect().bottom
+      && rect.bottom <= window.innerHeight && message.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  });
+  assert(receiptVisible, "The application receipt must remain focused and visible after the long form collapses.");
   const successText = await litterForm.innerText();
   assert(successText.toLowerCase().includes("application received"), `Confirmed delivery should show the received state. Saw: ${successText}`);
   assert(successText.includes("does not reserve a puppy or create a waitlist position"), "Confirmation must distinguish an application from a reservation.");

@@ -2938,6 +2938,10 @@ textarea {
   line-height: 1.35;
 }
 
+.lead-form[data-form-type="application"] .form-status.success {
+  scroll-margin-top: 112px;
+}
+
 .form-status.success {
   border-color: rgba(65, 99, 62, 0.26);
   color: var(--sage-dark);
