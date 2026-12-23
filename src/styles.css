@@ -13432,7 +13432,12 @@ summary {
   .puppy-profile-breed { margin-top: 6px; font-size: 1rem; }
   .puppy-profile-summary { margin-top: 2px; }
   .puppy-profile-facts { margin-top: 13px; gap: 12px; }
-  .puppy-profile-timing dd { font-size: 1.02rem; }
+  .puppy-profile-timing dd {
+    max-width: 16em;
+    text-wrap: wrap;
+    font-size: clamp(.97rem, 4.45vw, 1.07rem);
+    letter-spacing: -.012em;
+  }
   .puppy-profile-notes, .puppy-profile-actions { margin-top: 14px; }
   .puppy-profile-actions { gap: 6px; }
   .application-interest-links { gap: 0; padding-top: 0; }
@@ -13527,6 +13532,9 @@ summary {
   .available-litter-jumps > div:only-of-type a.button.primary { max-width: 6.5rem; min-width: 0; text-align: center; padding-inline: 8px 0; white-space: normal; }
   .available-litter-jumps > div:only-of-type a:first-child { grid-template-columns: 1fr auto; column-gap: 4px; padding: 2px 0; overflow-wrap: anywhere; }
   .available-litter-jumps > div { padding-block: 3px 8px; }
+  .available-litter-jumps small { text-wrap: wrap; font-weight: 600; }
+  .available-litter-jumps small span { display: block; max-width: 16em; font-weight: 400; }
+  .available-litter-jumps small span::before { content: none; }
   .available-puppy-card > .litter-puppy-title-row { padding: 6px 14px; }
   .available-puppy-card h3 a { font-size: 2.25rem; }
   .available-puppy-browser .litter-browser-tabs button { min-height: 44px; padding-block: 6px; }
