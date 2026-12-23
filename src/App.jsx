@@ -1,4 +1,4 @@
-import { breedSeo, buyerPageSeo, litterSeo, puppySeo } from "./buyerSeo.js";
+import { breedSeo, buyerPageSeo, litterSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
@@ -263,111 +263,7 @@ const localGeo = {
 
 const architectureSeo = {
   ...buyerPageSeo,
-  "/puppy-guide": guideMeta,
-  "/puppies": {
-    title: "Puppies | Red Ranch Dogs",
-    description: "Browse Red Ranch Dogs puppy availability, upcoming litters, breed pages, and puppy care resources."
-  },
-  "/puppies/previous-litters": {
-    title: "Previous Litters | Red Ranch Dogs",
-    description: "Browse past Red Ranch Dogs litters by breed, pairing, puppy photo history, size, coat, and color."
-  },
-  "/puppies/what-comes-with-your-puppy": {
-    title: "What Comes With Your Puppy | Red Ranch Dogs",
-    description: "Review what Red Ranch Dogs puppies come home with, including care, socialization, records, and transition support."
-  },
-  "/puppies/coat-traits": {
-    title: "Coat Traits | Red Ranch Dogs",
-    description: "Learn about Red Ranch Dogs doodle coat colors, markings, textures, and lower-shedding trait planning."
-  },
-  "/puppies/doodle-generations": {
-    title: "Doodle Generations Explained | Red Ranch Dogs",
-    description: "Understand F1, F1B, F1BB, and multigen doodles, and how Red Ranch Dogs plans for coat, health, temperament, and family fit."
-  },
-  "/parents": {
-    title: "Parent Dogs | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs mamas and studs with structured profiles, photos, traits, and related litters."
-  },
-  "/parents/mamas": {
-    title: "Mamas | Red Ranch Dogs",
-    description: "Meet the Red Ranch Dogs mamas organized by breed, weight, coat, status, and related litters."
-  },
-  "/parents/studs": {
-    title: "Studs | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs studs organized for puppy families and breeder service inquiries."
-  },
-  "/parents/goldendoodle-parents": {
-    title: "Goldendoodle Parents | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs Goldendoodle program parents with structured photos, traits, testing links, and related litters."
-  },
-  "/parents/cavapoo-parents": {
-    title: "Cavapoo Parents | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs Cavapoo program parents with structured photos, traits, testing links, and related litters."
-  },
-  "/parents/bernedoodle-parents": {
-    title: "Bernedoodle Parents | Red Ranch Dogs",
-    description: "Meet Red Ranch Dogs Bernedoodle program parents with structured photos, traits, testing links, and related litters."
-  },
-  "/process/how-it-works": {
-    title: "How It Works | Red Ranch Dogs",
-    description: "Review the Red Ranch Dogs process from application and deposit through puppy selection and go-home day."
-  },
-  "/process/waitlist": {
-    title: "Current Waitlist | Red Ranch Dogs",
-    description: "View current public Red Ranch Dogs waitlist positions for Goldendoodles, Cavapoos, and Bernedoodles."
-  },
-  "/process/faq": {
-    title: "FAQ | Red Ranch Dogs",
-    description: "Answers to common Red Ranch Dogs questions about process, pricing, waitlists, and breed fit."
-  },
-  "/process/pickup-and-delivery": {
-    title: "Puppy Pickup & Delivery | Red Ranch Dogs",
-    description: "Learn how Red Ranch Dogs pickup, delivery, and go-home preparation will be organized."
-  },
-  "/stud-services": {
-    title: "Stud Services | Red Ranch Dogs",
-    description: "Browse Red Ranch Dogs stud services, reproductive education, timing, and breeder inquiry information."
-  },
-  "/stud-services/our-studs": {
-    title: "Our Studs | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs stud profiles and service information."
-  },
-  "/stud-services/reproductive-services": {
-    title: "Reproductive Services | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs reproductive service information for stud service inquiries."
-  },
-  "/stud-services/reproductive-education": {
-    title: "Reproductive Education | Red Ranch Dogs",
-    description: "Educational breeding timing and progesterone resources from Red Ranch Dogs."
-  },
-  "/guardian-program": {
-    title: "Guardian Program | Red Ranch Dogs",
-    description: "Learn about the Red Ranch Dogs guardian family program, application, opportunities, and FAQs."
-  },
-  "/guardian-program/application": {
-    title: "Guardian Application | Red Ranch Dogs",
-    description: "Apply to become a Red Ranch Dogs guardian family near Salado, Texas."
-  },
-  "/guardian-program/current-guardian-opportunities": {
-    title: "Guardian Opportunities | Red Ranch Dogs",
-    description: "Review current Red Ranch Dogs guardian opportunities as they become available."
-  },
-  "/guardian-program/faq": {
-    title: "Guardian FAQ | Red Ranch Dogs",
-    description: "Frequently asked questions about the Red Ranch Dogs guardian family program."
-  },
-  "/about/our-family": {
-    title: "Our Family | Red Ranch Dogs",
-    description: "Read the family story behind Red Ranch Dogs in Salado, Texas."
-  },
-  "/about/meet-the-team": {
-    title: "Meet the Team | Red Ranch Dogs",
-    description: "Meet the Red Ranch Dogs team behind daily puppy care and family communication."
-  },
-  "/privacy": {
-    title: "Privacy Policy | Red Ranch Dogs",
-    description: "Review how Red Ranch Dogs collects, uses, and protects information submitted through website forms and everyday communication."
-  }
+  [guidePath]: guideMeta
 };
 
 const staticSeo = {
@@ -410,10 +306,6 @@ const staticSeo = {
   "/upcoming-litters": {
     title: "Upcoming Litters | Red Ranch Dogs",
     description: "See planned upcoming Goldendoodle, Bernedoodle, and Cavapoo litters from Red Ranch Dogs."
-  },
-  "/previous-litters": {
-    title: "Previous Litters | Red Ranch Dogs",
-    description: "Browse Red Ranch Dogs previous Goldendoodle, Bernedoodle, Cavapoo, and Poodle litters."
   },
   "/coat-traits": {
     title: "Coat Traits Guide | Red Ranch Dogs",
@@ -586,12 +478,7 @@ function seoFor(path) {
   }
   if (path.startsWith("/litters/")) {
     const galleryLitter = litterForPastPuppyGalleryPath(path);
-    if (galleryLitter) {
-      return {
-        title: `Past Puppies From ${galleryLitter.name} | Red Ranch Dogs`,
-        description: `See recent photos of puppies from a previous ${galleryLitter.name} litter as they approach their adult look.`
-      };
-    }
+    if (galleryLitter) return pastPuppiesSeo(galleryLitter);
 
     const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
     if (litter) return litterSeo(litter);

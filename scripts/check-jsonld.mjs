@@ -188,6 +188,10 @@ function sampleVideo(week) {
 assert.equal(sampleVideo({ uploadDate: sampleDate }), null);
 assert.equal(sampleVideo({ youtube_video_url: watch, date: sampleDate }), null);
 assert.equal(sampleVideo({ youtube_video_url: watch, uploadDate: "unknown" }), null);
+assert.equal(sampleVideo({ youtube_video_url: watch, uploadDate: "2026-02-30" }), null);
+assert.equal(sampleVideo({ youtube_video_url: watch, uploadDate: "2026-01-02T10:15:00" }), null);
+assert.equal(sampleVideo({ youtube_video_url: watch, upload_date: "2026-01-02" }).uploadDate, "2026-01-02");
+assert.equal(sampleVideo({ youtube_video_url: watch.replace("abc", "xyz"), uploadDate: sampleDate }), null);
 const matchedVideo = sampleVideo({ youtube_video_url: watch, uploadDate: sampleDate });
 assert.equal(matchedVideo.uploadDate, sampleDate);
 assert.equal(matchedVideo.embedUrl, "https://www.youtube-nocookie.com/embed/abcdefghijk");
@@ -237,7 +241,9 @@ for (const route of routes) {
   const video = find("VideoObject");
   const matched = puppy.weeklyPhotos?.find((week) => week.youtube_video_url === puppy.youtube_video_url);
   const published = matched?.uploadDate || matched?.upload_date;
-  const dated = typeof published === "string" && /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(published) && Number.isFinite(Date.parse(published));
+  const day = typeof published === "string" && published.slice(0, 10);
+  const dated = day && Number.isFinite(Date.parse(published)) && Number.isFinite(Date.parse(day))
+    && new Date(day).toISOString().startsWith(day) && (published === day || /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(published));
   assert.equal(Boolean(video), Boolean(videoId && photos.length && dated), `${route}: only describe a dated video with a matching source and thumbnail`);
   if (video) {
     assert.equal(new URL(video.embedUrl).pathname, `/embed/${videoId}`, `${route}: wrong video embed URL`);

@@ -62,41 +62,14 @@ const previousLitters = readJson("src/data/previousLitters.json").filter(isPubli
 
 const staticMeta = new Map([
   [guidePath, [guideMeta.title, guideMeta.description]],
-  ...guideArticles.map((article) => [articlePath(article), [`${article.title} | Red Ranch Dogs`, article.description]]),
-  ["/puppies", ["Puppies | Red Ranch Dogs", "Browse available puppies, current litters, upcoming pairings, previous litters, and breed pages from Red Ranch Dogs."]],
-  ["/puppies/previous-litters", ["Previous Litters | Red Ranch Dogs", "Browse previous Red Ranch Dogs litters by breed and pairing."]],
-  ["/puppies/what-comes-with-your-puppy", ["What Comes With Your Puppy | Red Ranch Dogs", "Review what comes home with each Red Ranch Dogs puppy, including records, starter guidance, and go-home basics."]],
-  ["/puppies/coat-traits", ["Coat Traits | Red Ranch Dogs", "Learn common doodle coat colors, patterns, markings, and traits used by Red Ranch Dogs families."]],
-  ["/puppies/doodle-generations", ["Doodle Generations Explained | Red Ranch Dogs", "Understand F1, F1B, F1BB, and multigen doodles, and why pairing choices matter at Red Ranch Dogs."]],
-  ["/parents", ["Parent Dogs | Red Ranch Dogs", "Meet the Red Ranch Dogs mamas and studs behind current and future Goldendoodle, Cavapoo, and Bernedoodle litters."]],
-  ["/parents/mamas", ["Mamas | Red Ranch Dogs", "Meet the Red Ranch Dogs mamas in the Goldendoodle, Cavapoo, and Bernedoodle programs."]],
-  ["/parents/studs", ["Studs | Red Ranch Dogs", "Meet the Red Ranch Dogs studs and outside studs used in current and future pairings."]],
-  ["/parents/goldendoodle-parents", ["Goldendoodle Parents | Red Ranch Dogs", "Meet the Red Ranch Dogs parent dogs connected to Goldendoodle litters."]],
-  ["/parents/cavapoo-parents", ["Cavapoo Parents | Red Ranch Dogs", "Meet the Red Ranch Dogs parent dogs connected to Cavapoo litters."]],
-  ["/parents/bernedoodle-parents", ["Bernedoodle Parents | Red Ranch Dogs", "Meet the Red Ranch Dogs parent dogs connected to Bernedoodle litters."]],
-  ["/process/how-it-works", ["How It Works | Red Ranch Dogs", "See the Red Ranch Dogs puppy process from application through waitlist matching, puppy picks, and go-home day."]],
-  ["/process/waitlist", ["Current Waitlist | Red Ranch Dogs", "See public Red Ranch Dogs waitlist guidance and how families are contacted for breed matches."]],
-  ["/process/faq", ["FAQ | Red Ranch Dogs", "Read common Red Ranch Dogs questions about puppies, timing, pickup, and the waitlist."]],
-  ["/process/pickup-and-delivery", ["Puppy Pickup & Delivery | Red Ranch Dogs", "Review Red Ranch Dogs puppy pickup, travel, and go-home guidance."]],
-  ["/stud-services", ["Stud Services | Red Ranch Dogs", "Explore Red Ranch Dogs stud services and breeder-support resources."]],
-  ["/stud-services/our-studs", ["Our Studs | Red Ranch Dogs", "Meet the Red Ranch Dogs studs used for in-house and breeder-support pairings."]],
-  ["/stud-services/reproductive-services", ["Reproductive Services | Red Ranch Dogs", "Review Red Ranch Dogs reproductive service support for breeders."]],
-  ["/stud-services/reproductive-education", ["Reproductive Education | Red Ranch Dogs", "Read breeder education resources from Red Ranch Dogs."]],
-  ["/guardian-program", ["Guardian Program | Red Ranch Dogs", "Learn about the Red Ranch Dogs guardian family program near Salado, Texas."]],
-  ["/guardian-program/application", ["Guardian Application | Red Ranch Dogs", "Start the Red Ranch Dogs guardian family application."]],
-  ["/guardian-program/current-guardian-opportunities", ["Guardian Opportunities | Red Ranch Dogs", "See current Red Ranch Dogs guardian family opportunities."]],
-  ["/guardian-program/faq", ["Guardian FAQ | Red Ranch Dogs", "Read common questions about the Red Ranch Dogs guardian family program."]],
-  ["/about/our-family", ["Our Family | Red Ranch Dogs", "Meet the family behind Red Ranch Dogs in Salado, Texas."]],
-  ["/about/meet-the-team", ["Meet the Team | Red Ranch Dogs", "Meet the people helping keep puppy care, parent dog care, communication, and updates moving at Red Ranch Dogs."]],
-  ["/privacy", ["Privacy Policy | Red Ranch Dogs", "Read the Red Ranch Dogs website privacy policy."]],
-  ["/previous-litters", ["Previous Litters | Red Ranch Dogs", "Browse previous Red Ranch Dogs litters and past pairings."]],
+  ...guideArticles.map((article) => [articlePath(article), [`${article.title} | Red Ranch Dogs`, article.description]])
 ]);
 
 function recordMeta(route) {
   const breed = breeds.find((item) => item.route === route);
   if (breed) return breedSeo(breed);
   const puppy = puppies.find((item) => `/puppies/${item.slug}` === route);
-  if (puppy) return puppySeo(puppy);
+  if (puppy) return puppySeo(liveAvailability ? { ...puppy, status: "" } : puppy);
   const litter = litters.find((item) => `/litters/${item.slug}` === route);
   if (litter) return litterSeo(litter);
   return null;

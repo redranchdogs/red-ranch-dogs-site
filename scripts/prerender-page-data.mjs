@@ -1,4 +1,4 @@
-import { buyerPageSeo } from "../src/buyerSeo.js";
+import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { readFileSync } from "node:fs";
@@ -131,8 +131,11 @@ export function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
   // A gallery week or a photo date cannot establish when a video was published.
   const update = puppy.weeklyPhotos?.find((week) => week.youtube_video_url === puppy.youtube_video_url);
   const uploadDate = update?.uploadDate || update?.upload_date;
-  if (typeof uploadDate !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(uploadDate)
+  if (typeof uploadDate !== "string"
+    || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(uploadDate)
     || !Number.isFinite(Date.parse(uploadDate))) return null;
+  const calendarDay = uploadDate.slice(0, 10);
+  if (new Date(calendarDay).toISOString().slice(0, 10) !== calendarDay) return null;
 
   return {
     "@type": "VideoObject",
@@ -191,8 +194,8 @@ function detailContent(route, metadata) {
     const litterEntry = entry(litterPath(galleryLitter), galleryLitter.name);
     return {
       name,
-      title: `Past Puppies From ${galleryLitter.name} | Red Ranch Dogs`,
-      description: cleanPublicText(gallery.summary),
+      ...pastPuppiesSeo(galleryLitter),
+      bodyDescription: cleanPublicText(gallery.summary),
       images: realPhotoUrls(gallery.images).slice(0, 1),
       parents: [entry(section, sectionLabels[section]), litterEntry],
       links: [litterEntry]
