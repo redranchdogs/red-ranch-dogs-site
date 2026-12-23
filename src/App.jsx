@@ -1,3 +1,4 @@
+import { breedSeo, buyerPageSeo, litterSeo, puppySeo } from "./buyerSeo.js";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
@@ -261,22 +262,11 @@ const localGeo = {
 };
 
 const architectureSeo = {
+  ...buyerPageSeo,
   "/puppy-guide": guideMeta,
   "/puppies": {
     title: "Puppies | Red Ranch Dogs",
     description: "Browse Red Ranch Dogs puppy availability, upcoming litters, breed pages, and puppy care resources."
-  },
-  "/puppies/available": {
-    title: "Available Puppies in Texas | Red Ranch Dogs",
-    description: "See Red Ranch Dogs Goldendoodle, Cavapoo, and Bernedoodle puppies available in Texas, with current status, breed, and go-home timing."
-  },
-  "/puppies/current-litters": {
-    title: "Current Doodle Litters in Texas | Red Ranch Dogs",
-    description: "Follow current Red Ranch Dogs Goldendoodle, Cavapoo, and Bernedoodle litters in Central Texas with puppy photos and go-home timing."
-  },
-  "/puppies/upcoming-litters": {
-    title: "Upcoming Doodle Litters in Texas | Red Ranch Dogs",
-    description: "See planned Goldendoodle, Cavapoo, and Bernedoodle litters from Red Ranch Dogs for families across Austin and major Texas metros."
   },
   "/puppies/previous-litters": {
     title: "Previous Litters | Red Ranch Dogs",
@@ -318,21 +308,9 @@ const architectureSeo = {
     title: "Bernedoodle Parents | Red Ranch Dogs",
     description: "Meet Red Ranch Dogs Bernedoodle program parents with structured photos, traits, testing links, and related litters."
   },
-  "/process": {
-    title: "Getting Your Puppy | Red Ranch Dogs",
-    description: "Follow the Red Ranch Dogs puppy journey from application and pricing through the waitlist, go-home preparation, pickup, and delivery."
-  },
   "/process/how-it-works": {
     title: "How It Works | Red Ranch Dogs",
     description: "Review the Red Ranch Dogs process from application and deposit through puppy selection and go-home day."
-  },
-  "/process/pricing": {
-    title: "Puppy Pricing in Texas | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs Goldendoodle, Cavapoo, and Bernedoodle pricing, deposits, and what is included with each puppy."
-  },
-  "/process/application-and-waitlist": {
-    title: "How the Puppy Waitlist Works | Red Ranch Dogs",
-    description: "Understand Red Ranch Dogs deposits, breed waitlist order, litter updates, puppy picks, passing, and current public positions."
   },
   "/process/waitlist": {
     title: "Current Waitlist | Red Ranch Dogs",
@@ -378,10 +356,6 @@ const architectureSeo = {
     title: "Guardian FAQ | Red Ranch Dogs",
     description: "Frequently asked questions about the Red Ranch Dogs guardian family program."
   },
-  "/about": {
-    title: "About | Red Ranch Dogs",
-    description: "Learn about the Red Ranch Dogs family, team, reviews, and contact information."
-  },
   "/about/our-family": {
     title: "Our Family | Red Ranch Dogs",
     description: "Read the family story behind Red Ranch Dogs in Salado, Texas."
@@ -390,14 +364,6 @@ const architectureSeo = {
     title: "Meet the Team | Red Ranch Dogs",
     description: "Meet the Red Ranch Dogs team behind daily puppy care and family communication."
   },
-  "/about/reviews": {
-    title: "Red Ranch Dogs Reviews | Texas Doodle Families",
-    description: "Read Red Ranch Dogs reviews and family testimonials from Goldendoodle, Cavapoo, and Bernedoodle puppy families."
-  },
-  "/apply": {
-    title: "Apply for a Puppy | Red Ranch Dogs",
-    description: "Submit a Red Ranch Dogs puppy application for Goldendoodle, Cavapoo, and Bernedoodle availability in Texas."
-  },
   "/privacy": {
     title: "Privacy Policy | Red Ranch Dogs",
     description: "Review how Red Ranch Dogs collects, uses, and protects information submitted through website forms and everyday communication."
@@ -405,10 +371,6 @@ const architectureSeo = {
 };
 
 const staticSeo = {
-  "/": {
-    title: "Red Ranch Dogs | Goldendoodle, Cavapoo & Bernedoodle Puppies in Texas",
-    description: "Country-raised Goldendoodle, Cavapoo, and Bernedoodle puppies from Red Ranch Dogs in Salado, Texas."
-  },
   "/home-maple": {
     title: "Red Ranch Dogs | Goldendoodle, Cavapoo & Bernedoodle Puppies in Texas",
     description: "Country-raised Goldendoodle, Cavapoo, and Bernedoodle puppies from Red Ranch Dogs in Salado, Texas."
@@ -420,10 +382,6 @@ const staticSeo = {
   "/faq": {
     title: "Puppy FAQ | Red Ranch Dogs",
     description: "Answers about Red Ranch Dogs pricing, waitlists, puppy visits, health testing, go-home supplies, and doodle generations."
-  },
-  "/contact": {
-    title: "Contact Red Ranch Dogs | Salado, Texas",
-    description: "Contact Red Ranch Dogs in Salado, Texas by phone, text, email, or online form."
   },
   "/meet-our-team": {
     title: "Meet Our Team | Red Ranch Dogs",
@@ -488,10 +446,6 @@ const staticSeo = {
   "/guardian-application": {
     title: "Guardian Application | Red Ranch Dogs",
     description: "Apply to become a Red Ranch Dogs guardian family near Salado, Texas."
-  },
-  "/stop-the-marking": {
-    title: "Stop Indoor Marking Guide | Red Ranch Dogs",
-    description: "A practical Red Ranch Dogs marking reset guide for preventing indoor marks and rebuilding an outdoor potty routine."
   },
   "/join-our-waitlist": {
     title: "Join the Waitlist | Red Ranch Dogs",
@@ -625,20 +579,10 @@ function seoFor(path) {
   if (article) return { title: `${article.title} | Red Ranch Dogs`, description: article.description };
   if (architectureSeo[path]) return architectureSeo[path];
   const breed = breedProfiles.find((item) => item.route === path);
-  if (breed) {
-    return {
-      title: `${breed.pluralName} in Texas | Red Ranch Dogs`,
-      description: breedSeoDescription(breed)
-    };
-  }
+  if (breed) return breedSeo(breed);
   if (path.startsWith("/puppies/")) {
     const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
-    if (puppy) {
-      return {
-        title: `${puppy.name} | ${puppy.breed} Puppy | Red Ranch Dogs`,
-        description: `${puppy.name} is a ${puppy.gender} ${puppy.breed} puppy from the ${puppy.litter} litter.`
-      };
-    }
+    if (puppy) return puppySeo(puppy);
   }
   if (path.startsWith("/litters/")) {
     const galleryLitter = litterForPastPuppyGalleryPath(path);
@@ -650,13 +594,7 @@ function seoFor(path) {
     }
 
     const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
-    if (litter) {
-      const summary = isPreviousLitter(litter) ? textWithoutDollarAmounts(litter.availabilitySummary) : litter.availabilitySummary;
-      return {
-        title: `${litter.name} | ${litter.breed} Litter | Red Ranch Dogs`,
-        description: summary || `Archive details for the ${litter.name} ${litter.breed} litter from Red Ranch Dogs.`
-      };
-    }
+    if (litter) return litterSeo(litter);
   }
   if (path.startsWith("/parents/")) {
     const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
@@ -718,16 +656,6 @@ function seoFor(path) {
     };
   }
   return notFoundSeo;
-}
-
-function breedSeoDescription(breed) {
-  const descriptions = {
-    "goldendoodle-puppies": "Goldendoodle puppies raised by Red Ranch Dogs for families in Austin, San Antonio, Dallas-Fort Worth, Houston, and Central Texas.",
-    "cavapoo-puppies": "Cavapoo puppies raised by Red Ranch Dogs for families in Austin, San Antonio, Dallas-Fort Worth, Houston, and Central Texas.",
-    "bernedoodle-puppies": "Bernedoodle puppies raised by Red Ranch Dogs for families in Austin, San Antonio, Dallas-Fort Worth, Houston, and Central Texas."
-  };
-
-  return descriptions[breed.slug] || `${breed.pluralName} raised by Red Ranch Dogs in Central Texas.`;
 }
 
 function upsertMeta(selector, createTag, attributes) {
@@ -1279,7 +1207,7 @@ function applySeo(path) {
   const meta = {
     title: routeMeta.title,
     description: containsPriceText(routeMeta.description)
-      ? prerenderedDescription || staticSeo["/"].description
+      ? prerenderedDescription || buyerPageSeo["/"].description
       : routeMeta.description
   };
   const socialImage = socialImageFor(path);
