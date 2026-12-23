@@ -11,10 +11,15 @@ export default function PuppyDetailCard({
 }) {
   return (
     <article className="detail-puppy-card puppy-profile-card">
+      {showAvailableLink && (
+        <Link className="profile-browse-link" href="/puppies/available">
+          See available puppies <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      )}
       <figure className="puppy-profile-photo">
         <PuppyStatusBar status={status} />
         {photo ? (
-          <img src={photo} alt={`${puppy.name} - ${breed}`} />
+          <img src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize} {...{ fetchpriority: "high" }} />
         ) : (
           <div className="puppy-profile-photo-placeholder" role="img" aria-label={`${puppy.name} puppy photo coming soon`}>
             Photo coming soon
@@ -51,11 +56,10 @@ export default function PuppyDetailCard({
             {primaryLabel}<ArrowRight size={22} aria-hidden="true" />
           </Link>
           {inquiryHref && <Link href={inquiryHref} className="puppy-profile-inquiry">Ask about {puppy.name}<ArrowRight size={18} aria-hidden="true" /></Link>}
-          {(videoHref || litterRoute || showAvailableLink) && (
+          {(videoHref || litterRoute) && (
             <div className="puppy-profile-secondary">
               {videoHref && <a href={videoHref} target="_blank" rel="noreferrer"><CirclePlay size={20} aria-hidden="true" />{videoLabel}</a>}
               {litterRoute && <Link href={litterRoute}>View Litter<ArrowRight size={20} aria-hidden="true" /></Link>}
-              {showAvailableLink && <Link href="/puppies/available">See available puppies<ArrowRight size={20} aria-hidden="true" /></Link>}
             </div>
           )}
         </div>

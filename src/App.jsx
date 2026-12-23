@@ -1662,10 +1662,10 @@ function HomeHero({ browseAction }) {
         <p>Lovingly raised in Central Texas.</p>
         <div className="actions hero-actions">
           <Link href="/puppies/available" className="button primary">
-            See available puppies
+            See available puppies <ArrowRight size={18} aria-hidden="true" />
           </Link>
           <Link href={browseAction.href} className="button secondary">
-            {browseAction.label}
+            {browseAction.label}<ArrowRight className="home-browse-arrow" size={15} aria-hidden="true" />
           </Link>
         </div>
         {browseAction.showUpcoming && <Link href="/puppies/upcoming-litters" className="home-upcoming-link">Upcoming Litters <ArrowRight size={15} aria-hidden="true" /></Link>}
@@ -1676,6 +1676,7 @@ function HomeHero({ browseAction }) {
           <img
             src={homeHeroImage.src}
             alt={homeHeroImage.alt}
+            {...{ fetchpriority: "high" }}
             width="1365"
             height="2048"
             decoding="async"
@@ -2049,7 +2050,7 @@ function HomeTestimonials() {
           <div className="testimonial-card-list">
             {reviews.slice(0, 3).map((review) => (
               <article className="premium-testimonial-card" key={review.name}>
-                <div className="testimonial-stars" aria-label="Five-star Google review">
+                <div className="testimonial-stars" role="img" aria-label="Five-star Google review">
                   {[1, 2, 3, 4, 5].map((star) => <Star size={14} fill="currentColor" key={star} />)}
                 </div>
                 <p>&quot;{review.quote}&quot;</p>
@@ -3385,6 +3386,16 @@ const isPlannedLitter = (litter) => {
   return status.includes("planned") || status.includes("upcoming");
 };
 
+function litterTiming(litter) {
+  const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
+  const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
+  const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
+  const goHomeLabel = goHomeIsEstimated ? "Estimated Go-Home" : "Go-Home";
+  const displayBirthDate = (litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
+  const displayGoHomeDate = (litter.goHomeDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
+  return { birthLabel, goHomeLabel, displayBirthDate, displayGoHomeDate };
+}
+
 function sortableLitterDate(value = "") {
   const text = String(value).trim();
   const rangeMatch = text.match(/^([A-Za-z]+)\s+(\d{1,2})(?:-\d{1,2})?,\s*(\d{4})$/);
@@ -3823,10 +3834,45 @@ function breedPriorityGuideFor(breed) {
   ];
 }
 
+function BreedNextStep({ breed }) {
+  const openings = listedAvailablePuppies().filter((item) => item.breedSlug === breed.slug);
+  const current = currentLitterProfiles.filter((item) => item.breedSlug === breed.slug);
+  const upcoming = plannedLitterProfiles.filter((item) => item.breedSlug === breed.slug);
+  const pairings = current.length ? current : upcoming;
+  const mode = current.length ? "current" : "upcoming";
+  const puppy = openings.length === 1 ? openings[0] : null;
+  const litter = !openings.length && pairings.length === 1 ? pairings[0] : null;
+  const stage = current.length ? "Current" : "Upcoming";
+  const size = puppy?.estimatedAdultWeight || puppy?.size || litter?.expectedSize;
+  const timing = puppy?.goHomeDate || puppy?.goHome || litter?.goHomeDate;
+  const amount = puppy ? publicPuppyPrice(puppy, litterProfileBySlug.get(puppy.litterSlug))
+    : litter && litterCardPrice(litter, puppiesForLitter(litter))?.value;
+  const waitlist = "/process/application-and-waitlist";
+  const href = puppy ? `/puppies/${puppy.slug}`
+    : openings.length ? `/puppies/available?breed=${encodeURIComponent(breed.slug)}`
+      : litter ? `/litters/${litter.slug}` : pairings.length ? litterBrowserHref(mode, breed.slug) : waitlist;
+  const label = puppy ? `Meet ${puppy.name}` : openings.length ? `See available ${breed.name} puppies`
+    : litter?.name || (pairings.length ? `${stage} ${breed.name} litters` : "How the waitlist works");
+  return (
+    <div className="breed-next-step">
+      <p className="eyebrow">{openings.length ? "Available now" : litter ? `${stage} litter` : "Next steps"}</p>
+      <Link href={href} className="breed-next-link">{label}<ArrowRight size={23} aria-hidden="true" /></Link>
+      {(size || amount) && <p className="breed-next-facts">
+        {size && <span>Est. adult size <strong>{size}</strong></span>}
+        {amount && <strong>{amount}</strong>}
+      </p>}
+      {timing && <p className="breed-next-timing">Go-home timing · {timing}</p>}
+      {href !== waitlist && !openings.length && <Link href={waitlist} className="breed-waitlist-link">How the waitlist works</Link>}
+    </div>
+  );
+}
+
 function BreedPageTemplate({ breed }) {
   const puppies = puppyData.filter((puppy) => puppy.breedSlug === breed.slug);
   const availableBreedPuppies = puppies.filter(isAvailablePuppy);
-  const litters = publicLitterProfiles.filter((litter) => litter.breedSlug === breed.slug);
+  const litters = publicLitterProfiles
+    .filter((litter) => litter.breedSlug === breed.slug)
+    .sort((first, second) => Number(isPreviousLitter(first)) - Number(isPreviousLitter(second)));
   const parents = publicParentProfiles.filter((parent) => parent.breedSlug === breed.slug);
   const breedImage = breedProgramImageFor(breed);
   const traitChips = breedProgramTraits[breed.slug] || ["Family-ready", "Thoughtfully paired", "Raised with care"];
@@ -3846,6 +3892,7 @@ function BreedPageTemplate({ breed }) {
   return (
     <BuyerPageTemplate
       eyebrow="Breed Program"
+      heroClassName="compact-page-hero buyer-page-hero breed-intro"
       title={breed.heroTitle}
       copy={breed.intro}
       cta={{
@@ -3853,8 +3900,8 @@ function BreedPageTemplate({ breed }) {
         copy: "Apply now and we will help you understand current availability, upcoming litters, and the best next step for your family.",
         primaryLabel: "Apply for a Puppy",
         primaryHref: `/apply?breed=${encodeURIComponent(breed.slug)}`,
-        secondaryHref: "/puppies/current-litters",
-        secondaryLabel: "View Current Litters"
+        secondaryHref: litterBrowserHref(litters.some(isCurrentLitter) ? "current" : "upcoming", breed.slug),
+        secondaryLabel: litters.some(isCurrentLitter) ? "View Current Litters" : "View Upcoming Litters"
       }}
     >
       <section className="breed-program-snapshot">
@@ -3864,6 +3911,7 @@ function BreedPageTemplate({ breed }) {
               <img
                 src={breedImage.image}
                 alt={breedImage.imageAlt || `${breed.name} puppy from Red Ranch Dogs`}
+                {...{ fetchpriority: "high" }}
                 loading="eager"
                 style={breedImage.imagePosition ? { objectPosition: breedImage.imagePosition } : undefined}
               />
@@ -3872,7 +3920,7 @@ function BreedPageTemplate({ breed }) {
             )}
           </figure>
           <div className="breed-program-body">
-            <p className="eyebrow">Breed Snapshot</p>
+            <BreedNextStep breed={breed} />
             <h2>{breed.name} puppies at a glance</h2>
             <p>{breed.positioning || breed.intro}</p>
             <div className="breed-trait-chips" aria-label={`${breed.name} traits`}>
@@ -3986,7 +4034,7 @@ function BreedPageTemplate({ breed }) {
         {availableBreedPuppies.length ? availableBreedPuppies.map((puppy) => <PuppyCard puppy={puppy} key={puppy.slug || puppy.name} />) : import.meta.env.CRM_SNAPSHOT && needsReview() ? <p className="small-note">{reviewMessage}</p> : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
       </section>
       <section className="card-list">
-        <SectionHeader eyebrow="Litters" title={`${breed.name} litters`} copy="Current and planned pairings live here so families can follow timing, parent dogs, and weekly updates without crowding the Available Puppies page." />
+        <SectionHeader eyebrow="Litters" title={`${breed.name} litters`} copy="Explore pairings, meet the parents and look back at past litters." />
         {litters.length ? litters.map((litter) => <LitterCard litter={litter} key={litter.slug || litter.name} />) : <p className="small-note">Litter plans for this breed will be shared as pairings and timing are confirmed.</p>}
       </section>
       <BreedParentsCTA breed={breed} parents={parents} />
@@ -4128,12 +4176,7 @@ function LitterPage({ litter }) {
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
   const litterStatusLabel = isPlannedLitter(litter) && litter.birthConfirmed ? "Puppies born" : isPlannedLitter(litter) && litter.pregnancyConfirmed ? "Pregnancy confirmed" : statusLabel;
   const statusBadge = <span className="status-badge litter-detail-status">{litterStatusLabel}</span>;
-  const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
-  const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
-  const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
-  const goHomeLabel = goHomeIsEstimated ? "Estimated Go-Home" : "Go-Home";
-  const displayBirthDate = (litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
-  const displayGoHomeDate = (litter.goHomeDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
+  const { birthLabel, goHomeLabel, displayBirthDate, displayGoHomeDate } = litterTiming(litter);
   const displaySize = (litter.expectedSize || "Size estimate to be announced")
     .replace(/\s+full[- ]grown$/i, "")
     .replace(/^(?:around|approximately|approx\.?)\s+/i, "~");
@@ -5063,7 +5106,7 @@ function AvailablePuppyBrowser({ puppies }) {
                   <a href={`#${id}`}>
                     <strong>{name}</strong>
                     <span>{groupPuppies.length} available</span>
-                    {goHome && <small>Go home {goHome}</small>}
+                    {goHome && <small>Go home <span>{goHome}</span></small>}
                   </a>
                   <Link href={`/apply?litter=${encodeURIComponent(slug)}`} className="button primary">Apply for this litter</Link>
                 </div>
@@ -6366,15 +6409,25 @@ function applicationInterestContext() {
     };
   }
 
+  const previous = isPreviousLitter(litter);
+  const price = litterCardPrice(litter, puppiesForLitter(litter));
+  const timing = litterTiming(litter);
   return {
     breed: applicationBreedInterest(litter.breedSlug, litter.breed),
     breedSlug: litter.breedSlug,
     litterSlug: litter.slug,
-    detail: [litter.displayDescriptor || litter.breed, litter.expectedTiming].filter(Boolean).join(" - "),
+    litterName: litter.name,
+    litterHref: `/litters/${litter.slug}`,
+    detail: litter.displayDescriptor || litter.breed,
+    size: !previous && litter.expectedSize,
+    birth: !previous && litter.birthDate && `${timing.birthLabel} · ${timing.displayBirthDate}`,
+    goHome: !previous && litter.goHomeDate && `${timing.goHomeLabel} · ${timing.displayGoHomeDate}`,
+    price: price?.value,
+    priceLabel: price?.label,
     label: [litter.name, litter.displayDescriptor || litter.breed].filter(Boolean).join(" - "),
     name: litter.name,
     photo: litter.weeklyUpdateGallery?.[0] || "",
-    title: isPreviousLitter(litter) ? "Apply for a Similar Litter" : `Apply for ${litter.name}`,
+    title: previous ? "Apply for a Similar Litter" : `Apply for ${litter.name}`,
     type: "litter"
   };
 }
@@ -6392,7 +6445,10 @@ function ApplicationInterestHero({ interest }) {
         </div>
         <div className="application-interest-details">
           {interest.detail && <p>{interest.detail}</p>}
-          {interest.price && <p className="application-puppy-price"><span>Puppy price</span><strong>{interest.price}</strong></p>}
+          {interest.size && <p>Est. adult size · {interest.size}</p>}
+          {interest.birth && <p>{interest.birth}</p>}
+          {interest.goHome && <p>{interest.goHome}</p>}
+          {interest.price && <p className="application-puppy-price"><span>{interest.priceLabel || "Puppy price"}</span><strong>{interest.price}</strong></p>}
         </div>
       </div>
       <nav className="application-interest-links" aria-label="Before you apply">
@@ -7245,7 +7301,7 @@ function ChoiceGroup({ legend, name, options, required = false, optional = false
   const selectedValues = new Set(defaultValues.filter(Boolean));
 
   return (
-    <fieldset className="choice-group" aria-required={required ? "true" : undefined}>
+    <fieldset className="choice-group">
       <legend>
         {legend}
         {required && <span className="required-mark">Required</span>}
@@ -8026,7 +8082,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       onReset={() => (pendingSubmission.current = null)}
       onSubmit={onSubmit}
     >
-      <h2>{title}</h2>
+      <h2 className={applicationFields ? "application-heading" : undefined}>{title}</h2>
       <input type="hidden" name="source" value="red-ranch-dogs-site" />
       {applicationInterest?.breedSlug && <input type="hidden" name="breedSlug" value={applicationInterest.breedSlug} />}
       {applicationInterest?.litterSlug && <input type="hidden" name="litterSlug" value={applicationInterest.litterSlug} />}

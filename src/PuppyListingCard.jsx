@@ -1,4 +1,4 @@
-import { ArrowRight, CirclePlay } from "lucide-react";
+import { ArrowRight, ChevronRight, CirclePlay } from "lucide-react";
 import { litterPuppyStatus } from "./litterPuppyStatus.js";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
 
@@ -13,20 +13,31 @@ export default function PuppyListingCard({
   const showLitterFacts = variant !== "litter";
   const NameHeading = variant === "available" ? "h3" : "h2";
   const variantClass = variant === "available" ? "available-puppy-card" : variant === "litter" ? "litter-puppy-card" : "breed-puppy-card";
+  const titleRow = (
+    <div className="litter-puppy-title-row">
+      <NameHeading>{profileHref ? <Link href={profileHref}>{puppy.name}<ChevronRight size={22} aria-hidden="true" /></Link> : puppy.name}</NameHeading>
+      {price && <p className="litter-puppy-price"><span className="sr-only">Price: </span>{price}</p>}
+    </div>
+  );
+  const portrait = photo && (
+    <img src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize}
+      loading={photoLoading} decoding={photoLoading === "eager" ? "auto" : "async"}
+      {...{ fetchpriority: photoLoading === "eager" ? "high" : "low" }} />
+  );
   return (
     <article className={`puppy-listing-card ${variantClass} litter-puppy-profile is-${tone}`}>
+      {profileHref && titleRow}
       <figure className="litter-puppy-portrait">
         <PuppyStatusBar status={puppy.status} />
-        {photo ? <img src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize} loading={photoLoading} decoding={photoLoading === "eager" ? "auto" : "async"} {...(photoLoading === "eager" ? {} : { fetchpriority: "low" })} /> : (
+        {portrait && profileHref ? (
+          <Link href={profileHref} className="puppy-portrait-link" aria-label={`View ${puppy.name}’s profile and photos`}>{portrait}</Link>
+        ) : portrait || (
           <div className="litter-puppy-photo-placeholder" role="img" aria-label={`${puppy.name} puppy photo coming soon`}>Photo coming soon</div>
         )}
       </figure>
       <div className="litter-puppy-body">
         <header>
-          <div className="litter-puppy-title-row">
-            <NameHeading>{profileHref ? <Link href={profileHref}>{puppy.name}</Link> : puppy.name}</NameHeading>
-            {price && <p className="litter-puppy-price"><span className="sr-only">Price: </span>{price}</p>}
-          </div>
+          {!profileHref && titleRow}
           <p className="litter-puppy-breed">{breed}</p>
           <p className="litter-puppy-summary">
             <span>{gender}</span><span aria-hidden="true"> · </span>
