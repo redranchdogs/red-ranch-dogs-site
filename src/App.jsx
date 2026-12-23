@@ -1801,7 +1801,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
         className="home-litter-options"
       >
         {currentMamas.length > 0 && (
-          <div className="home-mama-preview" aria-label="Mamas with current litters">
+          <div className="home-mama-preview" role="group" aria-label="Mamas with current litters">
             {currentMamas.map(({ litter, mama, breedLabel }) => (
               <Link href={`/litters/${litter.slug}`} className="home-mama-link" key={mama.slug}>
                 <img src={mama.mainPhoto} alt={mama.name} width="130" height="110" loading="lazy" decoding="async" />
@@ -1954,7 +1954,7 @@ function HomeTestimonials() {
               </article>
             ))}
           </div>
-          <div className="testimonial-proof-panel" aria-label="Red Ranch Dogs review highlights">
+          <div className="testimonial-proof-panel" role="group" aria-label="Red Ranch Dogs review highlights">
             <div className="testimonial-proof-stats">
               {homeReviewProofStats.map(([value, label]) => (
                 <div key={label}>
@@ -2846,7 +2846,7 @@ function PreviousLitterCard({ litter, href }) {
           <h2>{litter.name}</h2>
           <h3>{litter.breed}</h3>
         </div>
-        <div className="previous-litter-card-summary" aria-label={`${litter.name} archive summary`}>
+        <div className="previous-litter-card-summary" role="group" aria-label={`${litter.name} archive summary`}>
           <span>{date}</span>
           {puppyCount > 0 && <span>{puppyCount} puppies</span>}
           <span>{photoLabel}</span>
@@ -3005,7 +3005,7 @@ function SmartEmptyState({ eyebrow = "Update", title, copy, steps = [], primaryH
       <h2>{title}</h2>
       {copy && <p>{copy}</p>}
       {steps.length > 0 && (
-        <div className="availability-empty-steps" aria-label="Best next steps">
+        <div className="availability-empty-steps" role="group" aria-label="Best next steps">
           {steps.map((step, index) => (
             <article key={step}>
               <span>{String(index + 1).padStart(2, "0")}</span>
@@ -3078,7 +3078,7 @@ function ParentCard({ parent }) {
             </div>
           ))}
         </dl>
-        <div className="parent-card-meta" aria-label={`${parent.name} status details`}>
+        <div className="parent-card-meta" role="group" aria-label={`${parent.name} status details`}>
           {parent.status && <span>{parent.status}</span>}
           {publicRelatedCount ? <span>{publicRelatedCount} related litter{publicRelatedCount === 1 ? "" : "s"}</span> : null}
         </div>
@@ -3113,7 +3113,7 @@ function StudCard({ stud }) {
           <h2>{stud.name}</h2>
           <p>{stud.type}</p>
         </div>
-        <div className="parent-card-meta stud-card-facts" aria-label={`${stud.name} quick stud details`}>
+        <div className="parent-card-meta stud-card-facts" role="group" aria-label={`${stud.name} quick stud details`}>
           {facts.map((fact, index) => <span key={`${fact}-${index}`}>{fact}</span>)}
         </div>
         {stud.genetics && <p className="stud-card-genetics">{stud.genetics}</p>}
@@ -3207,7 +3207,7 @@ function BreedParentsCTA({ breed, parents = [] }) {
         </div>
         <div className="breed-parent-preview-actions">
           {parentPhotos.length > 0 && (
-            <div className="parent-preview-photos" aria-label={`${breed.name} parent photo preview`}>
+            <div className="parent-preview-photos" role="group" aria-label={`${breed.name} parent photo preview`}>
               {parentPhotos.map((parent) => (
                 <img src={parent.mainPhoto} alt={parent.name} key={parent.slug} loading="lazy" style={portraitStyleFor(parent.mainPhoto)} />
               ))}
@@ -3827,7 +3827,7 @@ function BreedPageTemplate({ breed }) {
           <div className="breed-program-body">
             <h2>{breed.name} puppies at a glance</h2>
             <p>{breed.positioning || breed.intro}</p>
-            <div className="breed-trait-chips" aria-label={`${breed.name} traits`}>
+            <div className="breed-trait-chips" role="group" aria-label={`${breed.name} traits`}>
               {traitChips.map((trait) => <span key={trait}>{trait}</span>)}
             </div>
             <dl className="breed-quick-facts">
@@ -3891,7 +3891,7 @@ function BreedPageTemplate({ breed }) {
                   ))}
                 </div>
               </div>
-              <div className="breed-size-guide" aria-label={`Red Ranch Dogs ${breed.name} size ranges`}>
+              <div className="breed-size-guide" role="group" aria-label={`Red Ranch Dogs ${breed.name} size ranges`}>
                 {sizeGuide.map((item) => (
                   <article className="breed-size-card" key={item.label}>
                     <div>
@@ -4933,7 +4933,7 @@ function PuppyBreedSelector({ selectedBreed, selectBreed, handleKeyDown, tabRefs
 
 function OtherBreedActions({ mode, selectedBreed }) {
   return (
-    <div className="litter-browser-other-breeds" aria-label="Explore other breeds">
+    <div className="litter-browser-other-breeds" role="group" aria-label="Explore other breeds">
       {litterBrowserBreeds.filter((breed) => breed.slug !== selectedBreed.slug).map((breed) => (
         <Link
           className="button secondary litter-browser-breed-action"
@@ -5993,7 +5993,7 @@ function TeamPage() {
             alt="Callie, Nicole, and Adam from the Red Ranch Dogs team"
             className="team-collage-banner"
           />
-          <div className="team-collage-labels" aria-label="Team members shown in the banner">
+          <div className="team-collage-labels" role="group" aria-label="Team members shown in the banner">
             {featuredTeam.map((member) => (
               <div className="team-collage-label" key={member.name}>
                 <strong>{member.name}</strong>
@@ -6002,7 +6002,7 @@ function TeamPage() {
             ))}
           </div>
           <p className="team-collective-copy">{teamSummary}</p>
-          <div className="team-support-rows" aria-label="Additional puppy care support">
+          <div className="team-support-rows" role="group" aria-label="Additional puppy care support">
             {supportTeam.map((member) => (
               <div className="team-support-row" key={member.name}>
                 <div>
@@ -7320,7 +7320,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
         ) : (
           <>
             <p>You do not need to choose a puppy or litter before applying.</p>
-            <div className="application-form-links" aria-label="Helpful application links">
+            <div className="application-form-links" role="group" aria-label="Helpful application links">
               <a href="/process/pricing" target="_blank" rel="noreferrer" aria-label="Pricing (opens in a new tab)" onClick={() => trackNavigationIntent("/process/pricing")}>Pricing</a>
               <a href="/process/how-it-works" target="_blank" rel="noreferrer" aria-label="How it works (opens in a new tab)">How it works</a>
               <a href="/puppy-guide" target="_blank" rel="noreferrer" aria-label="Puppy Guide (opens in a new tab)">Puppy Guide</a>
@@ -7570,7 +7570,7 @@ function StudInquiryFields() {
     <div className="application-form-sections">
       <div className="application-form-note">
         <p>Stud inquiries are for breeding programs. A short note is enough to start the conversation.</p>
-        <div className="application-form-links" aria-label="Helpful stud service links">
+        <div className="application-form-links" role="group" aria-label="Helpful stud service links">
           <Link href="/stud-services/our-studs">View studs</Link>
           <Link href="/stud-services/reproductive-services">Service details</Link>
         </div>
