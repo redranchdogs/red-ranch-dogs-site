@@ -1,5 +1,10 @@
 // Logical image paths remain stable for source sheets; these aliases avoid stale browser caches.
 export const imageVersions = Object.freeze({
+  "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-sutton-week-6-img-0689.jpg": "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-sutton-week-6-img-0689-vd110a5659a9b.jpg",
+  "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-liberty-week-6-img-0720.jpg": "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-liberty-week-6-img-0720-v4d054009afde.jpg",
+  "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-crosby-week-6-img-0782.jpg": "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-crosby-week-6-img-0782-v00a68e25b1fb.jpg",
+  "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-astor-week-6-img-0804.jpg": "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-astor-week-6-img-0804-vef4a27d7a53c.jpg",
+  "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-macy-week-6-img-0728.jpg": "/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-macy-week-6-img-0728-v8ecf90dab827.jpg",
   "/images/dams/mabel-red-ranch-dogs.webp": "/images/dams/mabel-red-ranch-dogs-v29256ebc6f5c.webp",
   "/images/previous-litters/birdie-waylon-jennings.webp": "/images/previous-litters/birdie-waylon-jennings-vd1857c611808.webp",
   "/images/studs/waylon-jennings-mini-goldendoodle-stud-red-ranch-dogs.jpg": "/images/studs/waylon-jennings-red-ranch-dogs-v08e2c6544597.webp",

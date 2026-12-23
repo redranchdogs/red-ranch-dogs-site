@@ -9,10 +9,15 @@ import { imageVersions, resolveImageReferences, resolveImageUrl } from "../src/i
 
 const entries = Object.entries(imageVersions);
 const ids = [8603, 8607, 8609, 8614, 8615, 8620, 8630, 8634, 8667, 8669, 8688, 8691, 8693, 8696, 8698, 8747, 8749, 8789, 8790, 8793, 8804, 8805];
-assert.equal(entries.length, 26);
+const whitleyCovers = { sutton: "0689", liberty: "0720", crosby: "0782", astor: "0804", macy: "0728" };
+const whitleyPaths = Object.entries(whitleyCovers).map(([name, id]) =>
+  `/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-${name}-week-6-img-${id}.jpg`
+);
+assert.equal(entries.length, 26 + whitleyPaths.length);
+for (const source of whitleyPaths) assert(imageVersions[source], `Missing Whitley cover: ${source}`);
 const collageFallback = "/images/previous-litters/birdie-waylon-jennings.webp";
 const legacyWaylon = "/images/studs/waylon-jennings-mini-goldendoodle-stud-red-ranch-dogs.jpg";
-const puppyEntries = entries.filter(([source]) => source.startsWith("/images/puppies/"));
+const puppyEntries = entries.filter(([source]) => source.startsWith("/images/puppies/") && !whitleyPaths.includes(source));
 assert.deepEqual(puppyEntries.map(([source]) => Number(source.match(/img-(\d+)\.webp$/)?.[1])).sort((a, b) => a - b), ids);
 const sourceData = ["puppies", "litters", "parents", "previousLitters"].map((name) => JSON.parse(readFileSync(`src/data/${name}.json`, "utf8")));
 const sourceText = JSON.stringify(sourceData);
@@ -25,7 +30,7 @@ for (const [source, alias] of entries) {
   const canonical = readFileSync(path.join("public", source === legacyWaylon ? "/images/studs/waylon-jennings-red-ranch-dogs.webp" : source));
   const versioned = readFileSync(path.join("public", alias));
   assert.deepEqual(versioned, canonical, `Canonical and versioned image bytes differ: ${source}`);
-  assert(alias.endsWith(`-v${hash(canonical).slice(0, 12)}.webp`), `Alias must identify its content: ${alias}`);
+  assert(alias.endsWith(`-v${hash(canonical).slice(0, 12)}${whitleyPaths.includes(source) ? ".jpg" : ".webp"}`), `Alias must identify its content: ${alias}`);
   assert.deepEqual(readFileSync(path.join("dist", source)), readFileSync(path.join("public", source)), `Built canonical image differs: ${source}`);
   assert.deepEqual(readFileSync(path.join("dist", alias)), canonical, `Built versioned image differs: ${alias}`);
 }
@@ -74,6 +79,7 @@ try {
   assert(ready, "Image version preview server did not become ready.");
   browser = await chromium.launch({ headless: true });
   const routes = ["/parents/mabel", "/puppies/columbo", "/puppies/merryweather", "/puppies/posy", "/puppies/evie-orange-collar-boy", "/litters/birdie-waylon-final-2026", "/litters/daisy-waylon-october-2026", "/parents/waylon-jennings", "/parents/studs", "/georgia-waylon-may-2026", "/whitley-waylon-april-2026", "/birdie-waylon-spring-2026", "/birdie-waylon-jennings"];
+  routes.push("/litters/whitley-wyatt-november-2026", ...Object.keys(whitleyCovers).map((name) => `/puppies/whitley-${name}`));
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     // The prerendered fallback has a main element before React renders the image galleries.
@@ -110,4 +116,4 @@ try {
     if (server.exitCode === null) server.kill("SIGKILL");
   }
 }
-console.log("Image versions passed: 26 mappings, canonical/alias/build bytes, mobile and desktop rendered URLs, unchanged Twain, and generated link previews.");
+console.log(`Image versions passed: ${entries.length} mappings, canonical/alias/build bytes, mobile and desktop rendered URLs, unchanged Twain, and generated link previews.`);
