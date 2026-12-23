@@ -1,3 +1,4 @@
+import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { videoForPuppy } from "./prerender-page-data.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -6,6 +7,7 @@ import { URL } from "node:url";
 import { brand, pickupAreas } from "../src/data/brand.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 
+const availabilityFromSnapshot = snapshotEnabled();
 const siteOrigin = "https://www.redranchdogs.com";
 const schemaContext = "https://schema.org";
 const forbiddenPrice = /[$€£]\s*\d|\b(?:price|offers|priceCurrency|priceRange|hasOfferCatalog|OfferCatalog)\b/i;
@@ -230,8 +232,9 @@ for (const route of routes) {
     continue;
   }
 
-  const reserved = /^(reserved|matched)$/i.test(String(puppy.status).trim());
+  const reserved = !availabilityFromSnapshot && /^(reserved|matched)$/i.test(String(puppy.status).trim());
   assert.equal(/<title>[^<]*\(Reserved\)/i.test(page.html), reserved, `${route}: reservation mismatch in search title`);
+  assert.equal(webpage.description.startsWith(`${puppy.name} is reserved.`), reserved, `${route}: wrong reservation in description`);
   assert.ok(internal.includes("/puppies/available"), `${route}: missing link back to available puppies`);
   const photos = expectedPuppyPhotos(puppy);
   assert.deepEqual(webpage.image || [], photos, `${route}: expected main and weekly puppy photos`);

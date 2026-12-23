@@ -179,9 +179,11 @@ export function puppySeo(puppy) {
   const identity = [puppy.gender?.toLowerCase(), puppy.breed, "puppy"].filter(Boolean).join(" ");
   const pairing = puppy.litter ? ` from ${puppy.litter}` : "";
   return {
-    title: `${puppy.name}${reserved ? " (Reserved)" : ""} | ${puppy.breed} Puppy | Red Ranch Dogs`,
+    title: reserved
+      ? `${puppy.name} (Reserved) | ${puppy.breed} | Red Ranch Dogs`
+      : `${puppy.name} | ${puppy.breed} Puppy | Red Ranch Dogs`,
     description: reserved
-      ? `${puppy.name} is reserved. See photos of this ${identity}${pairing} or browse available puppies at Red Ranch Dogs in Salado, Texas.`
+      ? `${puppy.name} is reserved. See photos of this ${identity}${pairing} or browse available puppies in Salado, Texas.`
       : `Meet ${puppy.name}, a ${identity}${pairing}. Check the latest status and see photos at Red Ranch Dogs in Salado, Texas.`
   };
 }
