@@ -6534,7 +6534,7 @@ summary {
 
 .breed-program-card {
   display: grid;
-  grid-template-columns: minmax(280px, 0.86fr) minmax(0, 1.14fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   overflow: hidden;
   background: rgba(255, 250, 242, 0.9);
   border: 1px solid var(--premium-line);
@@ -6543,34 +6543,46 @@ summary {
 }
 
 .breed-program-media {
-  min-height: 100%;
+  align-self: center;
+  position: relative;
   margin: 0;
-  background: var(--soft-tan);
 }
 
 .breed-program-media img,
 .breed-program-media .image-placeholder {
+  display: block;
   width: 100%;
-  height: 100%;
-  min-height: 460px;
-  object-fit: cover;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+
+.breed-program-media figcaption {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: rgb(32 22 13 / 82%);
+  color: white;
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font-size: .78rem;
 }
 
 .breed-program-body {
   display: grid;
-  align-content: center;
-  gap: 18px;
-  padding: clamp(26px, 4.2vw, 52px);
+  grid-column: 1 / -1;
+  gap: 14px;
+  padding: 32px 38px;
+  border-top: 1px solid var(--line);
 }
 
 .breed-program-body h2 {
-  max-width: 620px;
-  font-size: clamp(3rem, 7vw, 5.4rem);
-  line-height: 0.88;
+  font-size: clamp(2rem, 3.35vw, 3rem);
+  line-height: 1.04;
+  overflow-wrap: anywhere;
 }
 
 .breed-program-body > p:not(.eyebrow) {
-  max-width: 650px;
   margin: 0;
   color: var(--premium-muted);
   font-size: clamp(1.02rem, 1.6vw, 1.18rem);
@@ -7577,13 +7589,6 @@ summary {
     grid-template-columns: 1fr;
   }
 
-  .breed-program-media img,
-  .breed-program-media .image-placeholder {
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 4 / 3;
-  }
-
   .breed-quick-facts {
     grid-template-columns: 1fr;
   }
@@ -7598,13 +7603,7 @@ summary {
   }
 
   .breed-program-body {
-    gap: 14px;
-    padding: 24px 20px;
-  }
-
-  .breed-program-body h2 {
-    font-size: min(12.5vw, 4.05rem);
-    overflow-wrap: anywhere;
+    padding: 18px;
   }
 
   .breed-quick-facts div {
@@ -13342,7 +13341,7 @@ summary {
   height: 1px;
   background: currentColor;
 }
-.breed-next-step { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+.breed-next-step { align-self: center; padding: 18px; }
 .breed-next-step p { margin: 0; }
 .breed-next-link, .profile-browse-link, .breed-waitlist-link {
   display: flex;
@@ -13376,10 +13375,14 @@ summary {
 .breed-next-facts > strong { font-size: 1.16rem; }
 .breed-next-step .breed-next-timing { margin-top: 4px; font-size: .94rem; color: var(--premium-muted); }
 .breed-waitlist-link { margin: 4px 0 -8px; width: fit-content; }
-.breed-program-body:has(.breed-next-step) h2 { font-size: clamp(2rem, 3.35vw, 3rem); line-height: 1.04; }
-.breed-program-media { position: relative; }
 @media (min-width: 901px) {
-  .breed-program-media > img { position: absolute; inset: 0; max-height: 100%; object-fit: cover; }
+  .breed-next-step { padding: clamp(22px,4vw,48px); }
+  .breed-next-link {
+    margin-block: 12px 18px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--line);
+    font-size: clamp(2.5rem,4vw,3.3rem);
+  }
 }
 
 .available-litter-jumps > div {
@@ -13410,10 +13413,9 @@ summary {
 .puppy-profile-card:has(.profile-browse-link) { row-gap: 0; }
 .puppy-profile-price, .litter-puppy-price { font-variant-numeric: tabular-nums; }
 .puppy-profile-facts .puppy-profile-timing { padding: 12px 0; }
-.puppy-profile-timing dd { text-wrap: balance; line-height: 1.35; }
+.puppy-profile-timing dd { text-wrap: pretty; line-height: 1.35; }
 @media (max-width: 760px) {
   .breed-intro.page-hero .hero-copy h1 { max-width: none; font-size: clamp(2.25rem, 11.4vw, 3.5rem); text-wrap: balance; }
-  .breed-program-body:has(.breed-next-step) { padding: 18px; gap: 18px; }
   .breed-next-link { margin-block: 2px 4px; }
   .breed-next-step .eyebrow { font-size: .74rem; }
   .breed-next-facts, .breed-next-step .breed-next-timing { font-size: .91rem; }
@@ -13518,12 +13520,10 @@ summary {
   .available-litter-jumps > div:only-of-type a.button.primary { max-width: 6.5rem; min-width: 0; text-align: center; padding-inline: 8px 0; white-space: normal; }
   .available-litter-jumps > div:only-of-type a:first-child { grid-template-columns: 1fr auto; column-gap: 4px; padding: 2px 0; overflow-wrap: anywhere; }
   .available-litter-jumps > div { padding-block: 3px 8px; }
-  .available-litter-jumps small span { display: block; text-wrap: balance; }
-  .available-litter-jumps small span::before { content: none; }
   .available-puppy-card > .litter-puppy-title-row { padding: 6px 14px; }
   .available-puppy-card h3 a { font-size: 2.25rem; }
   .available-puppy-browser .litter-browser-tabs button { min-height: 44px; padding-block: 6px; }
-  .breed-next-step .breed-next-timing { text-wrap: balance; }
+  .breed-next-timing { text-wrap: pretty; }
 }
 @media (max-width: 360px){
   .available-litter-jumps > div:only-of-type a:first-child { font-size: .79rem; }

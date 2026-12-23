@@ -3735,11 +3735,21 @@ function BreedNextStep({ breed }) {
   const amount = puppy ? publicPuppyPrice(puppy, litterProfileBySlug.get(puppy.litterSlug))
     : litter && litterCardPrice(litter, puppiesForLitter(litter))?.value;
   const waitlist = "/process/application-and-waitlist";
-  const href = puppy ? `/puppies/${puppy.slug}`
-    : openings.length ? `/puppies/available?breed=${encodeURIComponent(breed.slug)}`
-      : litter ? `/litters/${litter.slug}` : pairings.length ? litterBrowserHref(mode, breed.slug) : waitlist;
-  const label = puppy ? `Meet ${puppy.name}` : openings.length ? `See available ${breed.name} puppies`
-    : litter?.name || (pairings.length ? `${stage} ${breed.name} litters` : "How the waitlist works");
+  let href = waitlist;
+  let label = "How the waitlist works";
+  if (puppy) {
+    href = `/puppies/${puppy.slug}`;
+    label = `Meet ${puppy.name}`;
+  } else if (openings.length) {
+    href = `/puppies/available?breed=${encodeURIComponent(breed.slug)}`;
+    label = `See available ${breed.name} puppies`;
+  } else if (litter) {
+    href = `/litters/${litter.slug}`;
+    label = litter.name;
+  } else if (pairings.length) {
+    href = litterBrowserHref(mode, breed.slug);
+    label = `${stage} ${breed.name} litters`;
+  }
   return (
     <div className="breed-next-step">
       <p className="eyebrow">{openings.length ? "Available now" : litter ? `${stage} litter` : "Next steps"}</p>
@@ -3748,7 +3758,7 @@ function BreedNextStep({ breed }) {
         {size && <span>Est. adult size <strong>{size}</strong></span>}
         {amount && <strong>{amount}</strong>}
       </p>}
-      {timing && <p className="breed-next-timing">Go-home timing · {timing}</p>}
+      {timing && <p className="breed-next-timing">Go home · {timing}</p>}
       {href !== waitlist && !openings.length && <Link href={waitlist} className="breed-waitlist-link">How the waitlist works</Link>}
     </div>
   );
@@ -3805,9 +3815,10 @@ function BreedPageTemplate({ breed }) {
             ) : (
               <ImagePlaceholder label={`${breed.name} puppy photo`} />
             )}
+            {breedImage.image && <figcaption>{breed.name} breed example</figcaption>}
           </figure>
+          <BreedNextStep breed={breed} />
           <div className="breed-program-body">
-            <BreedNextStep breed={breed} />
             <h2>{breed.name} puppies at a glance</h2>
             <p>{breed.positioning || breed.intro}</p>
             <div className="breed-trait-chips" aria-label={`${breed.name} traits`}>
