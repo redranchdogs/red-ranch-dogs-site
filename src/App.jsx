@@ -9,7 +9,6 @@ import { PuppyGuideHome, PuppyGuideArticle } from "./PuppyGuide.jsx";
 import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyGuide.js";
 import { brand, localBusinessDetails, pickupAreaSummary } from "./data/brand.js";
 import { hasActiveGallery } from "./gallerySession.js";
-import { containTabFocus } from "./focus.js";
 import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
 import { listWithoutDollarAmounts, listsOnAvailablePuppyPages, litterCardAvailability, litterCardPhoto, litterCardPrice, publicPuppyPrice, textWithoutDollarAmounts } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
@@ -1300,9 +1299,16 @@ function Header({ open, setOpen }) {
       if (event.key === "Escape") {
         setOpen(false);
       }
+      if (event.key !== "Tab" || event.ctrlKey || event.metaKey) return;
       const controls = [menuButtonRef.current, ...mobileMenuRef.current.querySelectorAll("a[href], button:not([disabled])")]
         .filter((element) => element && !element.closest("[inert]") && element.getClientRects().length);
-      containTabFocus(event, controls);
+      if (!controls.length) return;
+      // The logo and Instagram link sit between the toggle and drawer in the DOM.
+      // WebKit can also skip links entirely when tabbing, so cycle the open controls.
+      event.preventDefault();
+      const active = controls.indexOf(document.activeElement);
+      const next = event.shiftKey ? (active <= 0 ? controls.length - 1 : active - 1) : (active + 1) % controls.length;
+      controls[next].focus();
     };
 
     const onResize = () => { if (window.innerWidth >= 1024) setOpen(false); };
@@ -1407,10 +1413,10 @@ function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <>
-      <a className="skip-link" href="#main-content">Skip to content</a>
+      <a className="skip-link" href="#main-content" inert={menuOpen ? "" : undefined}>Skip to content</a>
       <Header open={menuOpen} setOpen={setMenuOpen} />
       <main className="site-main" id="main-content" tabIndex="-1" inert={menuOpen ? "" : undefined}>{children}</main>
-      <Footer />
+      <Footer menuOpen={menuOpen} />
     </>
   );
 }
@@ -2929,7 +2935,7 @@ function PricingSection({ items = pricingProfiles }) {
 
 function StarRating() {
   return (
-    <div className="star-rating" aria-label="Five-star review">
+    <div className="star-rating" role="img" aria-label="Five-star review">
       {Array.from({ length: 5 }).map((_, index) => (
         <Star key={index} size={18} fill="currentColor" />
       ))}
@@ -8063,11 +8069,11 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   );
 }
 
-function Footer() {
+function Footer({ menuOpen }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="premium-footer">
+    <footer className="premium-footer" inert={menuOpen ? "" : undefined}>
       <PuppyAlertSignup />
       <div className="footer-main">
         <div className="footer-brand">

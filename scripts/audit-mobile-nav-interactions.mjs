@@ -86,6 +86,13 @@ async function auditRoute(page, route) {
   await page.locator(".premium-menu-button").click();
   const isExpanded = await page.locator(".premium-menu-button").getAttribute("aria-expanded");
   const menuVisible = await page.locator("#mobile-primary-menu.open").isVisible();
+  // The visible header siblings and the footer must not capture drawer focus.
+  const firstLink = page.locator("#mobile-primary-menu nav a").first();
+  await firstLink.focus();
+  await page.keyboard.press("Shift+Tab");
+  const reachedClose = await page.locator(".premium-menu-button").evaluate((button) => document.activeElement === button);
+  await page.keyboard.press("Tab");
+  const returnedToMenu = await firstLink.evaluate((link) => document.activeElement === link);
   const puppiesTrigger = page.locator(".mobile-menu-trigger", { hasText: "Puppies" });
   await puppiesTrigger.click();
   const submenuText = await page.locator("#mobile-nav-puppies").innerText();
@@ -112,6 +119,7 @@ async function auditRoute(page, route) {
     blockers.push("Menu button is not reachable near the top of the mobile viewport after scrolling.");
   }
   if (isExpanded !== "true") blockers.push("Menu button did not report aria-expanded=true after tap.");
+  if (!reachedClose || !returnedToMenu) blockers.push("Tab and Shift+Tab escaped the mobile menu.");
   if (!menuVisible) blockers.push("Mobile menu did not become visible after tap.");
   if (!puppyFinderLinkVisible || !puppyCategoryLinksVisible || !submenuText.includes("Previous Litters")) {
     blockers.push("Puppies submenu did not expose expected buyer links.");

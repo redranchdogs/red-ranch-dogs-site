@@ -12235,6 +12235,8 @@ summary {
 
 .litter-detail-back {
   display: inline-flex;
+  min-height: 44px;
+  margin-block: -9px;
   gap: 4px;
   align-items: center;
   color: var(--brand-red);
@@ -12621,7 +12623,7 @@ summary {
   justify-content: space-between;
   gap: 16px;
   list-style: none;
-  min-height: 28px;
+  min-height: 44px;
 }
 .faq-item summary::-webkit-details-marker { display: none; }
 .faq-item summary svg { flex: 0 0 auto; transition: transform 180ms ease-out; }
@@ -13415,6 +13417,7 @@ summary {
 .puppy-portrait-link:focus-visible { outline: 4px solid var(--paper); outline-offset: -7px; }
 .profile-browse-link { grid-column: 1 / -1; justify-self: end; margin: -6px 6px 4px 0; }
 .puppy-profile-card:has(.profile-browse-link) { row-gap: 0; }
+.puppy-detail-section > .small-note a { display: inline-flex; align-items: center; min-height: 44px; }
 .puppy-profile-price, .litter-puppy-price { font-variant-numeric: tabular-nums; }
 .puppy-profile-facts .puppy-profile-timing { padding: 12px 0; }
 .puppy-profile-timing dd { text-wrap: pretty; line-height: 1.35; }
