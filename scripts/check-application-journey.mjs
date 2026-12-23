@@ -337,6 +337,19 @@ try {
     assert(events.length === 1 && (events[0].puppy_slug || "") === (selected?.slug || "") && (events[0].litter_slug || "") === (selected?.litterSlug || ""), "The conversion must match the edited application.");
   }
 
+  // A conflict needs contact first. The generic retry hint must never contradict it.
+  const conflict = "We couldn’t match this application to the original. Please call or text us before submitting again.";
+  await page.goto(`${baseUrl}/apply`, { waitUntil: "networkidle" });
+  await page.route(`${baseUrl}/api/forms`, (route) => route.fulfill({ status: 409, json: { message: conflict } }), { times: 1 });
+  await fillRequiredApplication(generalForm);
+  await generalForm.locator('button[type="submit"]').click();
+  const conflictAlert = generalForm.locator(".form-status.error");
+  await conflictAlert.waitFor();
+  const guidance = await conflictAlert.innerText();
+  assert(guidance.includes(conflict) && guidance.includes("Your answers are still here."), "Preserve the contact instruction and reassure the applicant.");
+  assert(!/try again|retry/i.test(guidance), "Never encourage a retry when the application needs a call or text first.");
+  assert((await buyerApplicationEvents(page)).length === 0, "A conflict must never count as a successful application.");
+
   console.log("Application journey passed: edited interest matches payload and event, same-page puppy inquiry and Back preserve drafts, mobile litter context, general and breed buyer conversions, failure retention, loading, confirmed receipt, explicit openness, and duplicate prevention.");
 } finally {
   allowSuccessfulResponse();

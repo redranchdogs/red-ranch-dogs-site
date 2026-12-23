@@ -7840,10 +7840,11 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     if (!status || !focusStatus.current) return;
     focusStatus.current = false;
     const message = statusRef.current;
-    if (submitted && formType === "application") {
+    if (formType === "application") {
       // WebKit can retain the old scroll offset when the long form collapses.
+      // Keep an in-place error near the form, including its focus outline.
       message?.focus({ preventScroll: true });
-      message?.scrollIntoView({ block: "start", behavior: "instant" });
+      message?.scrollIntoView({ block: submitted ? "start" : "nearest", behavior: "instant" });
     } else {
       message?.focus();
     }
@@ -7864,6 +7865,8 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     });
   }, [invalidField, statusId]);
   const applicationFields = formType === "application" && !newsletterOnly;
+  // Preserve the server’s contact-first instructions without a conflicting retry prompt.
+  const hasApplicationGuidance = applicationFields && /call or text|before submitting again/i.test(status);
   const contactFields = formType === "contact" && !newsletterOnly;
   const guardianApplicationFields = formType === "guardian" && guardianFields && !newsletterOnly;
   const studInquiryFields = formType === "stud" && !newsletterOnly;
@@ -8061,7 +8064,9 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       {status && (
         <div ref={statusRef} id={statusId} tabIndex={-1} className={`form-status ${statusType}`} role={statusType === "error" ? "alert" : "status"} aria-live="polite">
           <p>{status}</p>
-          {statusType === "error" && !invalidField && <p>Your answers are still here. Please try again, or call or text us for help.</p>}
+          {statusType === "error" && !invalidField && (
+            <p>Your answers are still here.{!hasApplicationGuidance && " Please try again, or call or text us for help."}</p>
+          )}
         </div>
       )}
       {statusType === "success" && <FormSuccessPanel formType={formType} />}

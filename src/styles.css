@@ -2938,8 +2938,8 @@ textarea {
   line-height: 1.35;
 }
 
-.lead-form[data-form-type="application"] .form-status.success {
-  scroll-margin-top: 112px;
+.lead-form[data-form-type="application"] .form-status {
+  scroll-margin-block: 112px 16px;
 }
 
 .form-status.success {
