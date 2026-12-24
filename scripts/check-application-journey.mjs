@@ -263,6 +263,13 @@ try {
   allowSuccessfulResponse();
   await litterForm.locator(".form-success-panel").waitFor();
 
+  const receiptVisible = await litterForm.locator(".form-status.success").evaluate((message) => {
+    const rect = message.getBoundingClientRect();
+    const header = document.querySelector(".premium-header");
+    return message === document.activeElement && rect.top >= header.getBoundingClientRect().bottom
+      && rect.bottom <= window.innerHeight && message.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  });
+  assert(receiptVisible, "The application receipt must remain focused and visible after the long form collapses.");
   const successText = await litterForm.innerText();
   assert(successText.toLowerCase().includes("application received"), `Confirmed delivery should show the received state. Saw: ${successText}`);
   assert(successText.includes("does not reserve a puppy or create a waitlist position"), "Confirmation must distinguish an application from a reservation.");
@@ -329,6 +336,19 @@ try {
     assert((posted.puppySlug || "") === (selected?.slug || "") && (posted.litterSlug || "") === (selected?.litterSlug || ""), "No stale identifiers in the application.");
     assert(events.length === 1 && (events[0].puppy_slug || "") === (selected?.slug || "") && (events[0].litter_slug || "") === (selected?.litterSlug || ""), "The conversion must match the edited application.");
   }
+
+  // A conflict needs contact first. The generic retry hint must never contradict it.
+  const conflict = "We couldn’t match this application to the original. Please call or text us before submitting again.";
+  await page.goto(`${baseUrl}/apply`, { waitUntil: "networkidle" });
+  await page.route(`${baseUrl}/api/forms`, (route) => route.fulfill({ status: 409, json: { message: conflict } }), { times: 1 });
+  await fillRequiredApplication(generalForm);
+  await generalForm.locator('button[type="submit"]').click();
+  const conflictAlert = generalForm.locator(".form-status.error");
+  await conflictAlert.waitFor();
+  const guidance = await conflictAlert.innerText();
+  assert(guidance.includes(conflict) && guidance.includes("Your answers are still here."), "Preserve the contact instruction and reassure the applicant.");
+  assert(!/try again|retry/i.test(guidance), "Never encourage a retry when the application needs a call or text first.");
+  assert((await buyerApplicationEvents(page)).length === 0, "A conflict must never count as a successful application.");
 
   console.log("Application journey passed: edited interest matches payload and event, same-page puppy inquiry and Back preserve drafts, mobile litter context, general and breed buyer conversions, failure retention, loading, confirmed receipt, explicit openness, and duplicate prevention.");
 } finally {

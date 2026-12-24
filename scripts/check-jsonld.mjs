@@ -1,3 +1,5 @@
+import { snapshotEnabled } from "../lib/website-snapshot.js";
+import { videoForPuppy } from "./prerender-page-data.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -5,6 +7,7 @@ import { URL } from "node:url";
 import { brand, pickupAreas } from "../src/data/brand.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 
+const availabilityFromSnapshot = snapshotEnabled();
 const siteOrigin = "https://www.redranchdogs.com";
 const schemaContext = "https://schema.org";
 const forbiddenPrice = /[$€£]\s*\d|\b(?:price|offers|priceCurrency|priceRange|hasOfferCatalog|OfferCatalog)\b/i;
@@ -177,11 +180,37 @@ const pages = new Map(htmlFiles.map((file) => {
   return [location, { html, nodes: readSchema(html, location) }];
 }));
 
+// Exercise the positive case even while the public catalog has no confirmed video dates.
+const watch = "https://www.youtube.com/watch?v=abcdefghijk";
+const sampleDate = "2026-01-02T10:15:00Z";
+function sampleVideo(week) {
+  return videoForPuppy({ name: "Example", youtube_video_url: watch, featured_video_label: "Week 4",
+    weeklyPhotos: [{ week: "Week 4", ...week }] }, "https://example.invalid/puppy", "Example", "https://example.invalid/photo.jpg");
+}
+assert.equal(sampleVideo({ uploadDate: sampleDate }), null);
+assert.equal(sampleVideo({ youtube_video_url: watch, date: sampleDate }), null);
+assert.equal(sampleVideo({ youtube_video_url: watch, uploadDate: "unknown" }), null);
+assert.equal(sampleVideo({ youtube_video_url: watch, uploadDate: "2026-02-30" }), null);
+assert.equal(sampleVideo({ youtube_video_url: watch, uploadDate: "2026-01-02T10:15:00" }), null);
+assert.equal(sampleVideo({ youtube_video_url: watch, upload_date: "2026-01-02" }).uploadDate, "2026-01-02");
+assert.equal(sampleVideo({ youtube_video_url: watch.replace("abc", "xyz"), uploadDate: sampleDate }), null);
+const matchedVideo = sampleVideo({ youtube_video_url: watch, uploadDate: sampleDate });
+assert.equal(matchedVideo.uploadDate, sampleDate);
+assert.equal(matchedVideo.embedUrl, "https://www.youtube-nocookie.com/embed/abcdefghijk");
+assert.equal(matchedVideo.contentUrl, undefined);
+
 let videoCount = 0;
 for (const route of routes) {
   const page = pages.get(htmlPath(route));
   assert.ok(page, `${route}: prerendered HTML missing`);
   const find = checkPage(page.html, page.nodes, route);
+  const internal = [...page.html.matchAll(/<a\s+[^>]*href="(\/[^"]*)"/gi)].map((match) => new URL(match[1], siteOrigin).pathname);
+  for (const link of internal) assert.ok(routes.has(link), `${route}: unregistered fallback link ${link}`);
+  if (route === "/") {
+    for (const target of ["/puppies/available", "/puppies/current-litters", "/puppies/upcoming-litters", "/puppy-guide"]) {
+      assert.ok(internal.includes(target), `Home should link to ${target} before JavaScript`);
+    }
+  }
   const puppy = puppyRoutes.get(route);
   const litter = litterRoutes.get(route);
   const record = puppy || litter;
@@ -203,19 +232,27 @@ for (const route of routes) {
     continue;
   }
 
+  const reserved = !availabilityFromSnapshot && /^(reserved|matched)$/i.test(String(puppy.status).trim());
+  assert.equal(/<title>[^<]*\(Reserved\)/i.test(page.html), reserved, `${route}: reservation mismatch in search title`);
+  assert.equal(webpage.description.startsWith(`${puppy.name} is reserved.`), reserved, `${route}: wrong reservation in description`);
+  assert.ok(internal.includes("/puppies/available"), `${route}: missing link back to available puppies`);
   const photos = expectedPuppyPhotos(puppy);
   assert.deepEqual(webpage.image || [], photos, `${route}: expected main and weekly puppy photos`);
   for (const photo of photos) checkPhoto(photo, route);
   const sourceVideo = URL.canParse(puppy.youtube_video_url) && new URL(puppy.youtube_video_url);
   const videoId = sourceVideo?.pathname === "/watch" ? sourceVideo.searchParams.get("v") : null;
   const video = find("VideoObject");
-  assert.equal(Boolean(video), Boolean(videoId && photos.length), `${route}: expected VideoObject only for a YouTube watch video with a safe thumbnail`);
+  const matched = puppy.weeklyPhotos?.find((week) => week.youtube_video_url === puppy.youtube_video_url);
+  const published = matched?.uploadDate || matched?.upload_date;
+  const day = typeof published === "string" && published.slice(0, 10);
+  const dated = day && Number.isFinite(Date.parse(published)) && Number.isFinite(Date.parse(day))
+    && new Date(day).toISOString().startsWith(day) && (published === day || /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(published));
+  assert.equal(Boolean(video), Boolean(videoId && photos.length && dated), `${route}: only describe a dated video with a matching source and thumbnail`);
   if (video) {
     assert.equal(new URL(video.embedUrl).pathname, `/embed/${videoId}`, `${route}: wrong video embed URL`);
-    assert.equal(new URL(video.contentUrl).searchParams.get("v"), videoId, `${route}: wrong video content URL`);
+    assert.equal(video.contentUrl, undefined, `${route}: a watch page is not a raw video file`);
     assert.equal([video.thumbnailUrl].flat()[0], webpage.image[0], `${route}: expected first photo as video thumbnail`);
-    const knownDates = (puppy.weeklyPhotos || []).flatMap((week) => [week.uploadDate, week.upload_date, week.date]).filter(Boolean);
-    assert.ok(!video.uploadDate || knownDates.includes(video.uploadDate), `${route}: expected sourced video upload date`);
+    assert.equal(video.uploadDate, published, `${route}: expected the matching video publication date`);
     videoCount += 1;
   }
 }

@@ -1,0 +1,215 @@
+import { litterPuppyStatus } from "./litterPuppyStatus.js";
+
+// Keep initial search snippets and client-side navigation on the same public copy.
+export const buyerPageSeo = {
+  "/": {
+    title: "Red Ranch Dogs | Goldendoodle, Cavapoo & Bernedoodle Puppies in Texas",
+    description: "Country-raised Goldendoodle, Cavapoo, and Bernedoodle puppies from Red Ranch Dogs in Salado, Texas."
+  },
+  "/puppies/available": {
+    title: "Available Puppies in Texas | Red Ranch Dogs",
+    description: "See which puppies are available at Red Ranch Dogs in Salado, Texas. Check photos, expected adult size and go-home timing before you apply."
+  },
+  "/puppies/current-litters": {
+    title: "Current Doodle Litters in Texas | Red Ranch Dogs",
+    description: "Follow our current litters in Salado, Texas. See puppy photos, reservation status, expected adult size and estimated go-home dates."
+  },
+  "/puppies/upcoming-litters": {
+    title: "Upcoming Doodle Litters in Texas | Red Ranch Dogs",
+    description: "Explore upcoming litters at Red Ranch Dogs in Salado, Texas. Meet the parents and compare estimated birth dates and go-home windows."
+  },
+  "/process": {
+    title: "Getting Your Puppy | Red Ranch Dogs",
+    description: "Follow the Red Ranch Dogs puppy journey from application and waitlist through go-home preparation, pickup and delivery."
+  },
+  "/process/pricing": {
+    title: "Puppy Pricing in Texas | Red Ranch Dogs",
+    description: "See what a puppy costs at Red Ranch Dogs, how the deposit works and what comes home with your puppy."
+  },
+  "/process/application-and-waitlist": {
+    title: "How the Puppy Waitlist Works | Red Ranch Dogs",
+    description: "Understand Red Ranch Dogs deposits, breed waitlist order, litter updates, puppy picks, passing, and current public positions."
+  },
+  "/apply": {
+    title: "Apply for a Puppy | Red Ranch Dogs",
+    description: "Submit a Red Ranch Dogs puppy application for Goldendoodle, Cavapoo, and Bernedoodle availability in Texas."
+  },
+  "/contact": {
+    title: "Contact Red Ranch Dogs | Salado, Texas",
+    description: "Contact Red Ranch Dogs in Salado, Texas by phone, text, email, or online form."
+  },
+  "/about": {
+    title: "About | Red Ranch Dogs",
+    description: "Learn about the Red Ranch Dogs family, team, reviews, and contact information."
+  },
+  "/about/reviews": {
+    title: "Red Ranch Dogs Reviews | Texas Doodle Families",
+    description: "Read Red Ranch Dogs reviews and family testimonials from Goldendoodle, Cavapoo, and Bernedoodle puppy families."
+  },
+  "/stop-the-marking": {
+    title: "Stop Indoor Marking Guide | Red Ranch Dogs",
+    description: "A practical Red Ranch Dogs marking reset guide for preventing indoor marks and rebuilding an outdoor potty routine."
+  },
+  "/previous-litters-goldendoodles": {
+    title: "Previous Goldendoodle Litters | Red Ranch Dogs",
+    description: "Browse previous Red Ranch Dogs Goldendoodle litters."
+  },
+  "/previous-litters-bernedoodles": {
+    title: "Previous Bernedoodle Litters | Red Ranch Dogs",
+    description: "Browse previous Red Ranch Dogs Bernedoodle litters."
+  },
+  "/previous-litters-cavapoos": {
+    title: "Previous Cavapoo Litters | Red Ranch Dogs",
+    description: "Browse previous Red Ranch Dogs Cavapoo litters."
+  },
+  "/puppies": {
+    title: "Puppies | Red Ranch Dogs",
+    description: "Browse available puppies, current litters, upcoming pairings, previous litters, and breed pages from Red Ranch Dogs."
+  },
+  "/puppies/previous-litters": {
+    title: "Previous Litters | Red Ranch Dogs",
+    description: "Browse past Red Ranch Dogs litters by breed, pairing, puppy photo history, size, coat, and color."
+  },
+  "/puppies/what-comes-with-your-puppy": {
+    title: "What Comes With Your Puppy | Red Ranch Dogs",
+    description: "Review what Red Ranch Dogs puppies come home with, including care, socialization, records, and transition support."
+  },
+  "/puppies/coat-traits": {
+    title: "Coat Traits | Red Ranch Dogs",
+    description: "Learn common doodle coat colors, patterns, markings, and traits used by Red Ranch Dogs families."
+  },
+  "/puppies/doodle-generations": {
+    title: "Doodle Generations Explained | Red Ranch Dogs",
+    description: "Understand F1, F1B, F1BB, and multigen doodles, and how Red Ranch Dogs plans for coat, health, temperament, and family fit."
+  },
+  "/parents": {
+    title: "Parent Dogs | Red Ranch Dogs",
+    description: "Meet the Red Ranch Dogs mamas and studs behind current and future Goldendoodle, Cavapoo, and Bernedoodle litters."
+  },
+  "/parents/mamas": {
+    title: "Mamas | Red Ranch Dogs",
+    description: "Meet the Red Ranch Dogs mamas in the Goldendoodle, Cavapoo, and Bernedoodle programs."
+  },
+  "/parents/studs": {
+    title: "Studs | Red Ranch Dogs",
+    description: "Meet the Red Ranch Dogs studs and outside studs used in current and future pairings."
+  },
+  "/parents/goldendoodle-parents": {
+    title: "Goldendoodle Parents | Red Ranch Dogs",
+    description: "Meet the Red Ranch Dogs parent dogs connected to Goldendoodle litters."
+  },
+  "/parents/cavapoo-parents": {
+    title: "Cavapoo Parents | Red Ranch Dogs",
+    description: "Meet the Red Ranch Dogs parent dogs connected to Cavapoo litters."
+  },
+  "/parents/bernedoodle-parents": {
+    title: "Bernedoodle Parents | Red Ranch Dogs",
+    description: "Meet the Red Ranch Dogs parent dogs connected to Bernedoodle litters."
+  },
+  "/process/how-it-works": {
+    title: "How It Works | Red Ranch Dogs",
+    description: "Review the Red Ranch Dogs process from application and deposit through puppy selection and go-home day."
+  },
+  "/process/waitlist": {
+    title: "Current Waitlist | Red Ranch Dogs",
+    description: "View current public Red Ranch Dogs waitlist positions for Goldendoodles, Cavapoos, and Bernedoodles."
+  },
+  "/process/faq": {
+    title: "FAQ | Red Ranch Dogs",
+    description: "Read common Red Ranch Dogs questions about puppies, timing, pickup, and the waitlist."
+  },
+  "/process/pickup-and-delivery": {
+    title: "Puppy Pickup & Delivery | Red Ranch Dogs",
+    description: "Review Red Ranch Dogs puppy pickup, travel, and go-home guidance."
+  },
+  "/stud-services": {
+    title: "Stud Services | Red Ranch Dogs",
+    description: "Browse Red Ranch Dogs stud services, reproductive education, timing, and breeder inquiry information."
+  },
+  "/stud-services/our-studs": {
+    title: "Our Studs | Red Ranch Dogs",
+    description: "Review Red Ranch Dogs stud profiles and service information."
+  },
+  "/stud-services/reproductive-services": {
+    title: "Reproductive Services | Red Ranch Dogs",
+    description: "Review Red Ranch Dogs reproductive service information for stud service inquiries."
+  },
+  "/stud-services/reproductive-education": {
+    title: "Reproductive Education | Red Ranch Dogs",
+    description: "Educational breeding timing and progesterone resources from Red Ranch Dogs."
+  },
+  "/guardian-program": {
+    title: "Guardian Program | Red Ranch Dogs",
+    description: "Learn about the Red Ranch Dogs guardian family program near Salado, Texas."
+  },
+  "/guardian-program/application": {
+    title: "Guardian Application | Red Ranch Dogs",
+    description: "Apply to become a Red Ranch Dogs guardian family near Salado, Texas."
+  },
+  "/guardian-program/current-guardian-opportunities": {
+    title: "Guardian Opportunities | Red Ranch Dogs",
+    description: "Review current Red Ranch Dogs guardian opportunities as they become available."
+  },
+  "/guardian-program/faq": {
+    title: "Guardian FAQ | Red Ranch Dogs",
+    description: "Frequently asked questions about the Red Ranch Dogs guardian family program."
+  },
+  "/about/our-family": {
+    title: "Our Family | Red Ranch Dogs",
+    description: "Read the family story behind Red Ranch Dogs in Salado, Texas."
+  },
+  "/about/meet-the-team": {
+    title: "Meet the Team | Red Ranch Dogs",
+    description: "Meet the Red Ranch Dogs team behind daily puppy care and family communication."
+  },
+  "/privacy": {
+    title: "Privacy Policy | Red Ranch Dogs",
+    description: "Review how Red Ranch Dogs collects, uses, and protects information submitted through website forms and everyday communication."
+  },
+  "/previous-litters": {
+    title: "Previous Litters | Red Ranch Dogs",
+    description: "Browse previous Red Ranch Dogs litters and past pairings."
+  }
+};
+
+export function puppySeo(puppy) {
+  const { tone } = litterPuppyStatus(puppy.status);
+  const reserved = tone === "reserved";
+  // Never freeze an "available" claim into a search result or invite a stale application.
+  const identity = [puppy.gender?.toLowerCase(), puppy.breed, "puppy"].filter(Boolean).join(" ");
+  const pairing = puppy.litter ? ` from ${puppy.litter}` : "";
+  return {
+    title: reserved
+      ? `${puppy.name} (Reserved) | ${puppy.breed} | Red Ranch Dogs`
+      : `${puppy.name} | ${puppy.breed} Puppy | Red Ranch Dogs`,
+    description: reserved
+      ? `${puppy.name} is reserved. See photos of this ${identity}${pairing} or browse available puppies in Salado, Texas.`
+      : `Meet ${puppy.name}, a ${identity}${pairing}. Check the latest status and see photos at Red Ranch Dogs in Salado, Texas.`
+  };
+}
+
+export function breedSeo(breed) {
+  return {
+    title: `${breed.pluralName} in Texas | Red Ranch Dogs`,
+    description: `Explore ${breed.name} puppies in Salado, Texas. Compare sizes and coats, meet the parents and see our litter plans and waitlist steps.`
+  };
+}
+
+export function litterSeo(litter) {
+  const past = /previous/i.test(litter.status);
+  const planned = /planned|upcoming/i.test(litter.status);
+  const details = past ? "Look back at this pairing and browse past puppy photos."
+    : planned ? "Meet the parents and check estimated timing and waitlist details."
+      : "Meet the parents and see the latest puppy updates and go-home timing.";
+  return {
+    title: `${litter.name} | ${litter.breed} Litter | Red Ranch Dogs`,
+    description: `${litter.name} · ${litter.breed} litter at Red Ranch Dogs in Salado, Texas. ${details}`
+  };
+}
+
+export function pastPuppiesSeo(litter) {
+  return {
+    title: `Past Puppies From ${litter.name} | Red Ranch Dogs`,
+    description: `See photos of puppies from a previous ${litter.name} litter at Red Ranch Dogs in Salado, Texas.`
+  };
+}

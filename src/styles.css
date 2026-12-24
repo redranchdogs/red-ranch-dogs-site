@@ -822,47 +822,6 @@ body.menu-locked {
   gap: 22px;
 }
 
-.testimonial-media-card {
-  position: relative;
-  display: grid;
-  min-height: 420px;
-  margin: 0;
-  overflow: hidden;
-  background: #eadccb;
-  border: 1px solid var(--premium-line);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 18px 46px rgba(67, 42, 24, 0.1);
-}
-
-.testimonial-media-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 34%;
-}
-
-.testimonial-media-card::after {
-  position: absolute;
-  inset: auto 0 0;
-  height: 42%;
-  content: "";
-  background: linear-gradient(180deg, rgba(31, 29, 25, 0), rgba(31, 29, 25, 0.58));
-  pointer-events: none;
-}
-
-.testimonial-media-card figcaption {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  left: 16px;
-  z-index: 1;
-  max-width: 24ch;
-  color: #fffaf2;
-  font-size: 0.82rem;
-  font-weight: 800;
-  line-height: 1.35;
-}
-
 .testimonial-content {
   display: grid;
   align-content: center;
@@ -1404,10 +1363,6 @@ body.menu-locked .sticky-mobile-cta.visible {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     align-items: center;
     gap: clamp(28px, 4vw, 54px);
-  }
-
-  .testimonial-media-card {
-    min-height: 560px;
   }
 
   .final-cta-panel,
@@ -2288,102 +2243,6 @@ main {
     var(--paper);
 }
 
-.home-hero-copy {
-  position: relative;
-  z-index: 2;
-  align-self: center;
-  max-width: 570px;
-  padding: 30px 0 34px 64px;
-}
-
-.home-kicker {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 0 0 12px;
-  color: var(--clay);
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
-  font-size: 1.22rem;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.home-kicker::before,
-.home-kicker::after {
-  width: 46px;
-  height: 2px;
-  background: var(--clay);
-  content: "";
-}
-
-.home-hero-copy .home-kicker::before {
-  display: none;
-}
-
-.home-hero-copy .home-kicker::after {
-  width: 74px;
-}
-
-.home-hero-copy h1 {
-  max-width: 9ch;
-  margin: 0;
-  color: var(--charcoal);
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
-  font-size: 4.95rem;
-  line-height: 0.92;
-  text-transform: uppercase;
-}
-
-.home-hero-copy h1 span,
-.home-hero-copy h1 strong {
-  display: block;
-  font-weight: 400;
-}
-
-.home-hero-copy h1 strong {
-  color: var(--clay);
-}
-
-.home-hero-copy h1::after {
-  display: block;
-  width: 100px;
-  height: 3px;
-  margin: 10px 0 0;
-  background: var(--clay);
-  content: "";
-}
-
-.home-hero-copy p:not(.home-kicker) {
-  max-width: 390px;
-  margin: 14px 0 0;
-  color: #171511;
-  font-size: 1rem;
-  line-height: 1.6;
-}
-
-.home-hero-image {
-  position: absolute;
-  inset: 0 0 0 39%;
-  z-index: 1;
-  overflow: hidden;
-}
-
-.home-hero-image::after {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgba(255, 250, 240, 0.96) 0%, rgba(255, 250, 240, 0.76) 16%, rgba(255, 250, 240, 0.08) 45%, rgba(255, 250, 240, 0) 100%),
-    linear-gradient(0deg, rgba(33, 31, 27, 0.12), rgba(33, 31, 27, 0));
-  content: "";
-}
-
-.home-hero-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 58% 30%;
-}
-
 .home-doodles {
   padding: 24px 0 56px;
 }
@@ -2506,11 +2365,6 @@ main {
   text-align: center;
 }
 
-.section-heading .home-kicker {
-  justify-content: center;
-  margin-bottom: 8px;
-}
-
 .section-heading h2 {
   max-width: 590px;
   margin: 0 auto;
@@ -2524,65 +2378,6 @@ main {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px;
-}
-
-.home-breed-card {
-  display: grid;
-  overflow: hidden;
-  min-height: 320px;
-  color: inherit;
-  text-align: center;
-  text-decoration: none;
-  background: rgba(255, 250, 240, 0.72);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  box-shadow: 0 10px 28px rgba(67, 42, 24, 0.07);
-  transition: transform 160ms ease, box-shadow 160ms ease;
-}
-
-.home-breed-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 36px rgba(67, 42, 24, 0.12);
-}
-
-.home-breed-card img {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-}
-
-.home-breed-card div {
-  display: grid;
-  gap: 10px;
-  padding: 20px 26px 24px;
-}
-
-.home-breed-card h3 {
-  color: var(--clay);
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
-  font-size: 1.55rem;
-  font-weight: 400;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.home-breed-card p {
-  margin: 0;
-  color: var(--ink);
-  font-size: 0.93rem;
-  line-height: 1.55;
-}
-
-.home-breed-card span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
-  color: var(--clay-dark);
-  font-size: 0.84rem;
-  font-weight: 900;
-  text-transform: uppercase;
 }
 
 .split-section {
@@ -2733,7 +2528,7 @@ h3 {
   overflow: hidden;
 }
 
-.lead-form.compact h2 {
+.lead-form.compact h2:not(.application-heading) {
   display: none;
 }
 
@@ -2917,23 +2712,6 @@ h3 {
   flex: 0 0 auto;
 }
 
-.application-intro-panel {
-  display: grid;
-  gap: 14px;
-}
-
-.application-intro-panel .application-status-strip {
-  width: 100%;
-  margin: 0;
-}
-
-.application-intro-copy {
-  padding: clamp(16px, 3vw, 24px);
-  background: var(--warm-paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-}
-
 .application-reassurance-grid.tile-grid {
   width: 100%;
   padding: 0;
@@ -2941,10 +2719,6 @@ h3 {
 
 .application-reassurance-grid .compact-card {
   min-height: 100%;
-}
-
-.application-intro-copy h2 {
-  font-size: clamp(2.6rem, 8vw, 4.6rem);
 }
 
 .application-form-sections {
@@ -3162,6 +2936,10 @@ textarea {
   background: rgba(255, 250, 242, 0.76);
   font-weight: 800;
   line-height: 1.35;
+}
+
+.lead-form[data-form-type="application"] .form-status {
+  scroll-margin-block: 112px 16px;
 }
 
 .form-status.success {
@@ -3407,38 +3185,6 @@ textarea {
   background: rgba(156, 31, 22, 0.08);
   border-color: rgba(156, 31, 22, 0.72);
   box-shadow: none;
-}
-
-.current-litter-status-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin: -6px 0 16px;
-  padding: 10px 12px;
-  border: 1px solid rgba(156, 31, 22, 0.16);
-  border-radius: 6px;
-  background: rgba(255, 250, 242, 0.72);
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.35;
-}
-
-.current-litter-status-note strong {
-  color: var(--brand-red);
-}
-
-.current-litter-status-note a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  color: var(--brand-red);
-  font-size: 0.78rem;
-  font-weight: 900;
-  line-height: 1;
-  text-decoration: none;
-  text-transform: uppercase;
 }
 
 .content-section.current-litter-guidance-section {
@@ -5448,17 +5194,6 @@ summary {
     font-size: 0.72rem;
   }
 
-  .current-litter-status-note {
-    display: grid;
-    gap: 7px;
-    margin-bottom: 14px;
-    font-size: 0.86rem;
-  }
-
-  .current-litter-status-note a {
-    margin-left: 0;
-  }
-
   .page-hero {
     min-height: auto;
   }
@@ -5469,37 +5204,6 @@ summary {
     background: var(--paper);
   }
 
-  .home-hero-copy {
-    align-self: start;
-    max-width: 430px;
-    padding: 46px 18px 44px;
-  }
-
-  .home-hero-copy h1 {
-    max-width: 8ch;
-    font-size: 4.35rem;
-  }
-
-  .home-hero-copy p:not(.home-kicker) {
-    max-width: 285px;
-    font-size: 0.94rem;
-    line-height: 1.58;
-  }
-
-  .home-hero-image {
-    inset: 0 0 0 30%;
-  }
-
-  .home-hero-image::after {
-    background:
-      linear-gradient(90deg, rgba(255, 250, 240, 0.96) 0%, rgba(255, 250, 240, 0.8) 24%, rgba(255, 250, 240, 0.18) 52%, rgba(255, 250, 240, 0) 100%),
-      linear-gradient(0deg, rgba(33, 31, 27, 0.18), rgba(33, 31, 27, 0));
-  }
-
-  .home-hero-image img {
-    object-position: 58% 22%;
-  }
-
   .home-doodles {
     padding: 22px 0 42px;
   }
@@ -5507,27 +5211,6 @@ summary {
   .breed-card-grid {
     grid-template-columns: 1fr;
     gap: 14px;
-  }
-
-  .home-breed-card {
-    grid-template-columns: 112px minmax(0, 1fr);
-    min-height: 0;
-    text-align: left;
-  }
-
-  .home-breed-card img {
-    height: 100%;
-    min-height: 112px;
-    aspect-ratio: auto;
-  }
-
-  .home-breed-card div {
-    gap: 7px;
-    padding: 14px;
-  }
-
-  .home-breed-card span {
-    justify-content: flex-start;
   }
 
   .hero-copy h1 {
@@ -5672,36 +5355,6 @@ summary {
     font-size: 0.82rem;
   }
 
-  .application-intro-panel {
-    gap: 12px;
-  }
-
-  .application-intro-panel .stat-band {
-    gap: 8px;
-  }
-
-  .application-intro-panel .stat-band article {
-    min-height: auto;
-    padding: 10px 8px;
-  }
-
-  .application-intro-panel .stat-band strong {
-    font-size: clamp(1.65rem, 7vw, 2.2rem);
-  }
-
-  .application-intro-panel .stat-band span {
-    font-size: 0.68rem;
-    line-height: 1.08;
-  }
-
-  .application-intro-copy {
-    padding: 14px;
-  }
-
-  .application-intro-copy h2 {
-    font-size: clamp(2.35rem, 10vw, 3.25rem);
-  }
-
   .application-form-note {
     align-items: flex-start;
     flex-direction: column;
@@ -5759,90 +5412,13 @@ summary {
     min-height: 420px;
   }
 
-  .home-hero-copy {
-    padding: 42px 14px 34px;
-  }
-
-  .home-kicker {
-    gap: 10px;
-    margin-bottom: 12px;
-    font-size: 0.9rem;
-  }
-
-  .home-hero-copy .home-kicker::after {
-    width: 36px;
-  }
-
-  .home-hero-copy h1 {
-    font-size: 3.15rem;
-  }
-
-  .home-hero-copy h1::after {
-    width: 72px;
-    margin-top: 12px;
-  }
-
-  .home-hero-copy p:not(.home-kicker) {
-    max-width: 230px;
-    margin-top: 14px;
-    font-size: 0.9rem;
-    line-height: 1.5;
-  }
-
-  .home-hero-copy .actions {
-    max-width: 190px;
-    gap: 10px;
-    margin-top: 18px;
-  }
-
-  .home-hero-copy .button {
-    width: 100%;
-    min-height: 42px;
-    padding: 0 14px;
-    font-size: 0.78rem;
-  }
-
-  .home-hero-image {
-    inset: 0 -30px 0 28%;
-  }
-
-  .home-hero-image img {
-    object-position: 57% 21%;
-  }
-
   .section-heading {
     margin-bottom: 18px;
-  }
-
-  .section-heading .home-kicker {
-    font-size: 1.55rem;
-  }
-
-  .section-heading .home-kicker::before,
-  .section-heading .home-kicker::after {
-    width: 34px;
   }
 
   .section-heading h2 {
     max-width: 270px;
     font-size: 0.9rem;
-  }
-
-  .home-breed-card {
-    grid-template-columns: 104px minmax(0, 1fr);
-  }
-
-  .home-breed-card h3 {
-    font-size: 1.2rem;
-  }
-
-  .home-breed-card p {
-    font-size: 0.78rem;
-    line-height: 1.45;
-  }
-
-  .home-breed-card span {
-    font-size: 0.74rem;
   }
 }
 
@@ -5907,22 +5483,6 @@ summary {
 
   .testimonial-feature {
     gap: 18px;
-  }
-
-  .testimonial-media-card {
-    justify-self: stretch;
-    width: 100%;
-    min-height: 0;
-    height: 180px;
-    border-radius: var(--radius-md);
-  }
-
-  .testimonial-media-card img {
-    object-position: 50% 50%;
-  }
-
-  .testimonial-media-card figcaption {
-    display: none;
   }
 
   .premium-kicker {
@@ -6978,7 +6538,7 @@ summary {
 
 .breed-program-card {
   display: grid;
-  grid-template-columns: minmax(280px, 0.86fr) minmax(0, 1.14fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   overflow: hidden;
   background: rgba(255, 250, 242, 0.9);
   border: 1px solid var(--premium-line);
@@ -6987,34 +6547,46 @@ summary {
 }
 
 .breed-program-media {
-  min-height: 100%;
+  align-self: center;
+  position: relative;
   margin: 0;
-  background: var(--soft-tan);
 }
 
 .breed-program-media img,
 .breed-program-media .image-placeholder {
+  display: block;
   width: 100%;
-  height: 100%;
-  min-height: 460px;
-  object-fit: cover;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+
+.breed-program-media figcaption {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: rgb(32 22 13 / 82%);
+  color: white;
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font-size: .78rem;
 }
 
 .breed-program-body {
   display: grid;
-  align-content: center;
-  gap: 18px;
-  padding: clamp(26px, 4.2vw, 52px);
+  grid-column: 1 / -1;
+  gap: 14px;
+  padding: 32px 38px;
+  border-top: 1px solid var(--line);
 }
 
 .breed-program-body h2 {
-  max-width: 620px;
-  font-size: clamp(3rem, 7vw, 5.4rem);
-  line-height: 0.88;
+  font-size: clamp(2rem, 3.35vw, 3rem);
+  line-height: 1.04;
+  overflow-wrap: anywhere;
 }
 
 .breed-program-body > p:not(.eyebrow) {
-  max-width: 650px;
   margin: 0;
   color: var(--premium-muted);
   font-size: clamp(1.02rem, 1.6vw, 1.18rem);
@@ -8021,13 +7593,6 @@ summary {
     grid-template-columns: 1fr;
   }
 
-  .breed-program-media img,
-  .breed-program-media .image-placeholder {
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 4 / 3;
-  }
-
   .breed-quick-facts {
     grid-template-columns: 1fr;
   }
@@ -8042,13 +7607,7 @@ summary {
   }
 
   .breed-program-body {
-    gap: 14px;
-    padding: 24px 20px;
-  }
-
-  .breed-program-body h2 {
-    font-size: min(12.5vw, 4.05rem);
-    overflow-wrap: anywhere;
+    padding: 18px;
   }
 
   .breed-quick-facts div {
@@ -8191,27 +7750,6 @@ summary {
     gap: 12px;
     padding-top: 12px;
     padding-bottom: 24px;
-  }
-
-  .buyer-guidance-panel {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    width: min(720px, calc(100% - 30px));
-    margin-top: 8px;
-    padding: 15px;
-  }
-
-  .buyer-guidance-panel h2 {
-    max-width: none;
-  }
-
-  .buyer-guidance-steps {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .buyer-guidance-panel .actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .litter-pairing-card {
@@ -8711,24 +8249,6 @@ summary {
   overflow-wrap: break-word;
 }
 
-.breed-status-strip article {
-  align-content: start;
-  min-height: 112px;
-  padding: 18px 20px;
-  gap: 8px;
-}
-
-.breed-status-strip span {
-  font-size: clamp(1.95rem, 3vw, 2.65rem);
-}
-
-.breed-status-strip p {
-  font-size: clamp(0.92rem, 1.05vw, 1.02rem);
-  line-height: 1.25;
-  text-transform: none;
-  overflow-wrap: anywhere;
-}
-
 .listing-content-section {
   padding-top: 14px;
   padding-bottom: 54px;
@@ -8893,92 +8413,6 @@ summary {
 .puppy-overview-current-groups.listing-content-section {
   padding-top: 10px;
   padding-bottom: 48px;
-}
-
-.buyer-guidance-panel {
-  display: grid;
-  grid-template-columns: minmax(260px, 0.72fr) minmax(520px, 1.2fr) minmax(200px, auto);
-  gap: 18px 24px;
-  align-items: center;
-  width: min(1180px, calc(100% - 36px));
-  margin: 12px auto 22px;
-  padding: 18px;
-}
-
-.buyer-guidance-panel.no-actions {
-  grid-template-columns: minmax(260px, 0.55fr) minmax(520px, 1fr);
-}
-
-.buyer-guidance-panel .eyebrow {
-  margin-bottom: 4px;
-}
-
-.buyer-guidance-panel h2 {
-  max-width: 13ch;
-  margin: 0;
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
-  font-size: clamp(2.1rem, 3.4vw, 3rem);
-  font-weight: 400;
-  line-height: 0.94;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-.buyer-guidance-panel > div:first-child > p:not(.eyebrow) {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 0.98rem;
-  line-height: 1.4;
-}
-
-.buyer-guidance-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.buyer-guidance-steps article {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
-  align-items: start;
-  min-width: 0;
-  padding: 10px;
-  background: rgba(255, 250, 242, 0.68);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.buyer-guidance-steps span {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  color: var(--paper);
-  background: var(--brand-red);
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 900;
-}
-
-.buyer-guidance-steps p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.84rem;
-  line-height: 1.3;
-}
-
-.buyer-guidance-panel .actions {
-  display: grid;
-  min-width: 190px;
-  gap: 10px;
-  margin: 0;
-}
-
-.buyer-guidance-panel .button {
-  min-height: 46px;
-  padding-inline: 14px;
-  font-size: 0.82rem;
 }
 
 .current-litter-list {
@@ -9185,18 +8619,20 @@ summary {
 .litter-browser-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .litter-browser-tabs button {
   position: relative;
   min-width: 0;
   min-height: 52px;
-  padding: 12px 6px;
-  border: 2px solid var(--brand-red);
-  border-radius: 8px;
-  background: var(--warm-paper);
-  color: var(--ink);
+  padding: 12px 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--premium-muted);
   font: inherit;
   font-size: clamp(0.72rem, 3.4vw, 0.95rem);
   font-weight: 800;
@@ -9210,14 +8646,17 @@ summary {
 }
 
 .litter-browser-tabs button.is-active {
-  background: var(--brand-red);
-  color: var(--cream);
+  background: transparent;
+  border-color: var(--brand-red);
+  color: var(--brand-red);
 }
 
+.breed-next-step a:focus-visible,
+.profile-browse-link:focus-visible,
 .litter-browser-tabs button:focus-visible,
 .puppy-finder-route-nav a:focus-visible,
 .litter-browser-empty-link:focus-visible {
-  outline: 3px solid rgba(156, 31, 22, 0.35);
+  outline: 3px solid var(--brand-red-dark);
   outline-offset: 3px;
 }
 
@@ -10335,16 +9774,14 @@ summary {
   font: 700 1rem/1.4 var(--font-body);
 }
 
-.available-litter-jumps a {
+.available-litter-jumps a:first-child {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px 8px;
   align-content: center;
   min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--premium-line);
-  border-radius: 8px;
-  background: var(--warm-paper);
+  padding: 4px;
+  overflow-wrap: anywhere;
   color: var(--ink);
   font-size: .9rem;
   text-decoration: none;
@@ -10360,6 +9797,8 @@ summary {
   grid-column: 1 / -1;
   color: var(--premium-muted);
   font-size: .84rem;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
 .available-litter-group > h2 {
@@ -10404,12 +9843,6 @@ summary {
 
   .available-puppy-browser .puppy-breed-selector h2 {
     font-size: 1.125rem;
-  }
-
-  .available-litter-jumps .button {
-    display: flex;
-    justify-content: center;
-    margin-top: 6px;
   }
 
   .available-litter-group > h2 {
@@ -10655,36 +10088,6 @@ summary {
   .availability-empty-panel .actions {
     grid-template-columns: 1fr;
     gap: 10px;
-  }
-
-  .breed-status-strip {
-    grid-template-columns: 1fr;
-    width: min(680px, calc(100% - 32px));
-    gap: 10px;
-    padding-top: 18px;
-    padding-bottom: 12px;
-  }
-
-  .breed-status-strip article {
-    display: grid;
-    grid-template-columns: minmax(74px, 0.28fr) minmax(0, 1fr);
-    align-items: center;
-    align-content: center;
-    min-height: 124px;
-    padding: 18px 16px;
-    gap: 14px;
-    text-align: left;
-  }
-
-  .breed-status-strip span {
-    font-size: clamp(2rem, 8vw, 2.55rem);
-    line-height: 0.9;
-  }
-
-  .breed-status-strip p {
-    font-size: clamp(0.94rem, 3.3vw, 1.06rem);
-    line-height: 1.28;
-    overflow-wrap: break-word;
   }
 
   .available-puppy-card {
@@ -12375,57 +11778,6 @@ summary {
     object-position: center;
     background: var(--soft-tan);
   }
-
-  .buyer-guidance-panel {
-    grid-template-columns: 1fr;
-    gap: 13px;
-    width: min(720px, calc(100% - 28px));
-    max-width: calc(100vw - 28px);
-    margin: 10px auto 20px;
-    padding: 14px;
-  }
-
-  .buyer-guidance-panel.no-actions {
-    grid-template-columns: 1fr;
-  }
-
-  .buyer-guidance-panel .eyebrow {
-    margin-bottom: 3px;
-    white-space: normal;
-    writing-mode: horizontal-tb;
-  }
-
-  .buyer-guidance-panel h2 {
-    max-width: 100%;
-    font-size: clamp(2.25rem, 10vw, 2.85rem);
-    line-height: 0.92;
-  }
-
-  .buyer-guidance-panel > div:first-child > p:not(.eyebrow) {
-    margin-top: 7px;
-    font-size: 0.94rem;
-    line-height: 1.38;
-  }
-
-  .buyer-guidance-steps {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .buyer-guidance-steps article {
-    padding: 10px;
-  }
-
-  .buyer-guidance-steps p {
-    font-size: 0.88rem;
-  }
-
-  .buyer-guidance-panel .actions {
-    grid-template-columns: 1fr;
-    gap: 9px;
-    min-width: 0;
-    width: 100%;
-  }
 }
 
 /* Homepage mobile polish: 390px-first merchandising rhythm. */
@@ -12883,6 +12235,8 @@ summary {
 
 .litter-detail-back {
   display: inline-flex;
+  min-height: 44px;
+  margin-block: -9px;
   gap: 4px;
   align-items: center;
   color: var(--brand-red);
@@ -13269,7 +12623,7 @@ summary {
   justify-content: space-between;
   gap: 16px;
   list-style: none;
-  min-height: 28px;
+  min-height: 44px;
 }
 .faq-item summary::-webkit-details-marker { display: none; }
 .faq-item summary svg { flex: 0 0 auto; transition: transform 180ms ease-out; }
@@ -13626,6 +12980,7 @@ summary {
   box-shadow: 0 8px 22px rgba(55, 35, 20, 0.045);
 }
 
+.lead-form .application-heading,
 .puppy-profile-card .sr-only {
   position: absolute;
   width: 1px;
@@ -13887,7 +13242,6 @@ summary {
 }
 .litter-puppy-body { min-width: 0; padding: clamp(20px, 2.3vw, 28px); }
 .litter-puppy-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; }
-.available-puppy-card h3 a { display: inline-block; min-height: 44px; }
 .litter-puppy-title-row :is(h2, h3) {
   min-width: 0;
   margin: 0;
@@ -13976,3 +13330,218 @@ summary {
 .parent-profile-card .parent-profile-link { min-height: 48px; border-radius: var(--radius-sm); }
 .parent-directory-nav a:focus-visible,
 .litter-parent-portrait-link:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 4px; }
+
+/* Buyer paths. Keep the full photographs and give each route one clear next step. */
+.home-browse-arrow { display: none; }
+.breed-intro .eyebrow,
+.breed-next-step .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: .1em;
+  line-height: 1.4;
+}
+.breed-intro .eyebrow::before, .breed-next-step .eyebrow::after {
+  content: "";
+  width: 32px;
+  height: 1px;
+  background: currentColor;
+}
+.breed-next-step { align-self: center; padding: 18px; }
+.breed-next-step p { margin: 0; }
+.breed-next-link, .profile-browse-link, .breed-waitlist-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--brand-red);
+  font-size: .93rem;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+.breed-next-link {
+  justify-content: space-between;
+  margin: 4px 0 8px;
+  padding: 0 0 2px;
+  color: var(--brand-red-dark);
+  font: 400 clamp(2rem, 3vw, 2.55rem)/1.05 var(--font-display);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.breed-next-link svg { flex: none; }
+.breed-next-link:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.breed-next-facts {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  font-size: .95rem;
+}
+.breed-next-facts > strong { font-size: 1.16rem; }
+.breed-next-step .breed-next-timing { margin-top: 4px; font-size: .94rem; color: var(--premium-muted); }
+.breed-waitlist-link { margin: 4px 0 -8px; width: fit-content; }
+@media (min-width: 901px) {
+  .breed-next-step { padding: clamp(22px,4vw,48px); }
+  .breed-next-link {
+    margin-block: 12px 18px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--line);
+    font-size: clamp(2.5rem,4vw,3.3rem);
+  }
+}
+
+.available-litter-jumps > div {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.available-litter-jumps a.button.primary {
+  display: inline-flex;
+  justify-content: center;
+  margin: 0;
+  padding: 4px 14px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--brand-red);
+  border: 0;
+  border-radius: 0;
+  font-weight: 650;
+  line-height: 1.35;
+  font-size: .875rem;
+  text-decoration: none;
+  text-transform: none;
+  text-underline-offset: 4px;
+}
+.available-puppy-card > .litter-puppy-title-row { padding: 12px 18px; }
+.puppy-portrait-link { display: block; }
+.puppy-portrait-link:focus-visible { outline: 4px solid var(--paper); outline-offset: -7px; }
+.profile-browse-link { grid-column: 1 / -1; justify-self: end; margin: -6px 6px 4px 0; }
+.puppy-profile-card:has(.profile-browse-link) { row-gap: 0; }
+.puppy-detail-section > .small-note a { display: inline-flex; align-items: center; min-height: 44px; }
+.puppy-profile-price, .litter-puppy-price { font-variant-numeric: tabular-nums; }
+.puppy-profile-facts .puppy-profile-timing { padding: 12px 0; }
+.puppy-profile-timing dd { text-wrap: pretty; line-height: 1.35; }
+@media (max-width: 760px) {
+  .breed-intro.page-hero .hero-copy h1 { max-width: none; font-size: clamp(2.25rem, 11.4vw, 3.5rem); text-wrap: balance; }
+  .breed-next-link { margin-block: 2px 4px; }
+  .breed-next-step .eyebrow { font-size: .74rem; }
+  .breed-next-facts, .breed-next-step .breed-next-timing { font-size: .91rem; }
+  .puppy-detail-section { padding-top: 10px; }
+  .puppy-profile-body { padding: 16px 8px 6px; }
+  .puppy-profile-title-row h1 { font-size: clamp(2.5rem, 11vw, 3.4rem); }
+  .puppy-profile-breed { margin-top: 6px; font-size: 1rem; }
+  .puppy-profile-summary { margin-top: 2px; }
+  .puppy-profile-facts { margin-top: 13px; gap: 12px; }
+  .puppy-profile-timing dd {
+    max-width: 16em;
+    text-wrap: wrap;
+    font-size: clamp(.97rem, 4.45vw, 1.07rem);
+    letter-spacing: -.012em;
+  }
+  .puppy-profile-notes, .puppy-profile-actions { margin-top: 14px; }
+  .puppy-profile-actions { gap: 6px; }
+  .application-interest-links { gap: 0; padding-top: 0; }
+  .application-litter-link {
+    gap: 8px;
+    padding: 6px 0;
+    min-height: 44px;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .application-link-label { display: inline; font-size: .88rem; }
+  .application-link-detail { display: inline; margin-left: 6px; font-size: .85rem; }
+  .application-inline-link { font-size: .88rem; text-decoration: none; }
+  .application-interest-links a:hover { text-decoration: underline; }
+  .application-reserve-hero { padding-bottom: 2px; }
+  .application-form-shell > p { line-height: 1.45; margin-block: 12px; }
+  .application-form-shell .lead-form { padding: 16px; }
+  .application-form-shell .form-section:first-child { border-top: 0; padding-top: 0; }
+}
+@media (max-width: 640px) {
+  .premium-hero-copy { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; }
+  .premium-hero-copy > :is(h1,p) { grid-column: 1 / -1; }
+  .premium-hero-copy .premium-kicker { gap: 9px; letter-spacing: .12em; }
+  .premium-hero .hero-actions { display: contents !important; }
+  .premium-hero .hero-actions .primary {
+    grid-column: 1 / -1;
+    width: min(100%, 350px) !important;
+    margin-top: 4px;
+    font-size: .9rem !important;
+  }
+  .premium-hero .hero-actions .secondary,
+  .premium-hero-copy > .home-upcoming-link {
+    display: inline-flex;
+    gap: 5px;
+    min-height: 44px !important;
+    margin: 0;
+    padding: 0 !important;
+    background: transparent;
+    color: var(--brand-red);
+    border: 0;
+    font: 700 clamp(.78rem, 3.5vw, .94rem)/1.35 var(--font-body) !important;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-transform: none;
+  }
+  .premium-hero-copy:not(:has(.home-upcoming-link)) .secondary { grid-column: 1 / -1; }
+  .home-browse-arrow { display: inline; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  :is(.breed-next-link,.profile-browse-link,.hero-actions .primary) svg { transition: transform 160ms ease-out; }
+  :is(.breed-next-link,.profile-browse-link,.hero-actions .primary):is(:hover,:focus-visible) svg { transform: translateX(3px); }
+}
+
+.available-puppy-card h3 a { min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; gap: 12px; max-width: 100%; overflow-wrap: anywhere; color: var(--brand-red-dark); }
+.available-puppy-card h3 a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.available-litter-jumps > div:only-of-type {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.available-litter-jumps > div:only-of-type a:first-child { grid-template-columns: minmax(0,auto) auto; justify-content: start; column-gap: 10px; }
+.available-litter-jumps > div:only-of-type a:first-child span { color: var(--premium-muted); }
+.available-litter-jumps small span::before { content: "· "; }
+.available-litter-jumps > div:only-of-type a.button.primary { border-left: 1px solid var(--line); }
+.available-litter-jumps a.button.primary:hover { text-decoration: underline; }
+@media (min-width: 761px) {
+  .page-hero.puppy-finder-hero:has(.actions) { width: min(1040px,100% - 36px); padding-block: 24px 20px; }
+  .page-hero.puppy-finder-hero:has(.actions) .hero-copy { display: grid; max-width: none; grid-template-columns: 1fr auto; gap: 8px 20px; align-items: center; }
+  .page-hero.puppy-finder-hero:has(.actions) .hero-copy h1 { font-size: clamp(2.5rem,4vw,4rem); margin: 0; }
+  .page-hero.puppy-finder-hero:has(.actions) :is(.eyebrow,.lead:has(+ .lead)) { display: none; }
+  .page-hero.puppy-finder-hero:has(.actions) .lead { margin: 0; font-size: 1rem; line-height: 1.5; }
+  .page-hero.puppy-finder-hero .actions { grid-column: 2; grid-row: 1/3; margin: 0; }
+  @media (min-width: 980px) {
+    .available-puppy-browser { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 30px; align-items: end; }
+  }
+  .available-puppy-browser .litter-browser-panel { grid-column: 1 / -1; padding-top: 14px; }
+  .available-puppy-browser .puppy-finder-route-nav { width: 100%; margin: 0 auto; }
+  .available-puppy-browser .puppy-breed-selector { gap: 0; }
+  .available-puppy-browser .puppy-breed-selector h2,
+  .available-litter-jumps:has(> div:only-of-type) h2,
+  .available-litter-group:only-of-type > h2:not(:target):not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .available-litter-group { margin-top: 20px; }
+  .available-puppy-card:only-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0,1fr); grid-template-rows: auto 1fr; }
+  .available-puppy-card:only-child .litter-puppy-portrait { grid-column: 1; grid-row: 1/3; align-self: start; }
+  .available-puppy-card:only-child > .litter-puppy-title-row { padding: 32px 28px 0; }
+  .available-puppy-card:only-child .litter-puppy-body { padding: 8px 28px 24px; }
+}
+@media (max-width: 760px){
+  .available-litter-jumps > div:only-of-type a.button.primary { max-width: 6.5rem; min-width: 0; text-align: center; padding-inline: 8px 0; white-space: normal; }
+  .available-litter-jumps > div:only-of-type a:first-child { grid-template-columns: 1fr auto; column-gap: 4px; padding: 2px 0; overflow-wrap: anywhere; }
+  .available-litter-jumps > div { padding-block: 3px 8px; }
+  .available-litter-jumps small { text-wrap: wrap; font-weight: 600; }
+  .available-litter-jumps small span { display: block; max-width: 16em; font-weight: 400; }
+  .available-litter-jumps small span::before { content: none; }
+  .available-puppy-card > .litter-puppy-title-row { padding: 6px 14px; }
+  .available-puppy-card h3 a { font-size: 2.25rem; }
+  .available-puppy-browser .litter-browser-tabs button { min-height: 44px; padding-block: 6px; }
+  .breed-next-timing { text-wrap: pretty; }
+}
+@media (max-width: 360px){
+  .available-litter-jumps > div:only-of-type a:first-child { font-size: .79rem; }
+  .available-litter-jumps > div:only-of-type a.button.primary { max-width: 5.25rem; font-size: .82rem; }
+  .premium-hero-copy .premium-kicker::before, .premium-hero-copy .premium-kicker::after { width: 21px; }
+}

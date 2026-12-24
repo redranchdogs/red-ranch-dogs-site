@@ -1,3 +1,4 @@
+import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { readFileSync } from "node:fs";
@@ -114,7 +115,7 @@ function litterSection(litter) {
   return "/puppies/current-litters";
 }
 
-function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
+export function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
   if (!puppy.youtube_video_url || !thumbnailUrl) return null;
 
   let video;
@@ -127,12 +128,14 @@ function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
   if (video.protocol !== "https:" || !/^(?:www\.)?youtube\.com$/.test(video.hostname)
     || video.pathname !== "/watch" || !/^[\w-]{11}$/.test(videoId || "")) return null;
 
-  const labelWeek = puppy.featured_video_label?.match(/\bweek\s+\d+\b/i)?.[0].toLowerCase();
-  const update = puppy.weeklyPhotos?.find((week) => week.youtube_video_url === puppy.youtube_video_url)
-    || puppy.weeklyPhotos?.find((week) => labelWeek && week.week?.toLowerCase() === labelWeek);
-  const date = update?.uploadDate || update?.upload_date || update?.date;
-  const uploadDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(date)
-    && Number.isFinite(Date.parse(date)) ? date : undefined;
+  // A gallery week or a photo date cannot establish when a video was published.
+  const update = puppy.weeklyPhotos?.find((week) => week.youtube_video_url === puppy.youtube_video_url);
+  const uploadDate = update?.uploadDate || update?.upload_date;
+  if (typeof uploadDate !== "string"
+    || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(uploadDate)
+    || !Number.isFinite(Date.parse(uploadDate))) return null;
+  const calendarDay = uploadDate.slice(0, 10);
+  if (new Date(calendarDay).toISOString().slice(0, 10) !== calendarDay) return null;
 
   return {
     "@type": "VideoObject",
@@ -141,7 +144,6 @@ function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
     description,
     thumbnailUrl,
     embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
-    contentUrl: `https://www.youtube.com/watch?v=${videoId}`,
     uploadDate
   };
 }
@@ -152,10 +154,10 @@ function detailContent(route, metadata) {
     const litterRoute = publicPuppyLitterHref(puppy, litters, archiveByPath);
     return {
       name: puppy.name,
-      description: cleanPublicText(puppy.description) || cleanPublicText(metadata.description),
+      description: cleanPublicText(metadata.description),
       images: puppyPhotos(puppy),
       parents: [entry("/puppies", "Puppies")],
-      links: litterRoute ? [entry(litterRoute, "View Litter")] : [],
+      links: [...(litterRoute ? [entry(litterRoute, "View Litter")] : []), availableLink],
       puppy
     };
   }
@@ -166,14 +168,20 @@ function detailContent(route, metadata) {
     const links = puppyEntries(puppiesFromLitter(litter));
     return {
       name: litter.name,
-      description: cleanPublicText(litter.aboutThisLitter?.[0]) || cleanPublicText(litter.availabilitySummary),
+      description: cleanPublicText(metadata.description),
       images: realPhotoUrls([
         ...(litter.weeklyUpdateGallery || []), litter.image, litter.parentPairingImage,
         parentByPath.get(`/parents/${litter.mamaSlug}`)?.mainPhoto,
         parentByPath.get(`/parents/${litter.studSlug}`)?.mainPhoto
       ]).slice(0, 1),
       parents: [entry(section, sectionLabels[section])],
-      links,
+      links: [
+        ...links,
+        ...[litter.mamaSlug, litter.studSlug].map((slug) => parentByPath.get(`/parents/${slug}`))
+          .filter(Boolean).map((parent) => entry(parentPath(parent), parent.name)),
+        ...(galleryByPath.has(`${route}/past-puppies`) ? [entry(`${route}/past-puppies`, "Past puppy photos")] : []),
+        entry(section, sectionLabels[section])
+      ],
       list: { name: `Puppies from ${litter.name}`, entries: links }
     };
   }
@@ -186,8 +194,8 @@ function detailContent(route, metadata) {
     const litterEntry = entry(litterPath(galleryLitter), galleryLitter.name);
     return {
       name,
-      title: `${name} | Red Ranch Dogs`,
-      description: cleanPublicText(gallery.summary),
+      ...pastPuppiesSeo(galleryLitter),
+      bodyDescription: cleanPublicText(gallery.summary),
       images: realPhotoUrls(gallery.images).slice(0, 1),
       parents: [entry(section, sectionLabels[section]), litterEntry],
       links: [litterEntry]
@@ -202,7 +210,7 @@ function detailContent(route, metadata) {
       || publicPuppyLitterHref(item, litters, archiveByPath) === route));
     return {
       name: archive.name,
-      description: "This past litter shows the parent pairing and puppies from a previous Red Ranch Dogs litter.",
+      description: cleanPublicText(metadata.description),
       images: realPhotoUrls([archive.image]).slice(0, 1),
       parents: [entry("/puppies/previous-litters", "Previous Litters")],
       links,
@@ -231,6 +239,49 @@ function collectionList(route) {
   return entries ? { name: sectionLabels[route] || "Available Puppies", entries } : null;
 }
 
+// The fallback is a small, navigable public directory even before React starts.
+// Navigation links are separate from the structured list of actual records.
+const availableLink = entry("/puppies/available", "Available Puppies");
+const litterLinks = ["/puppies/current-litters", "/puppies/upcoming-litters", "/puppies/previous-litters"]
+  .map((href) => entry(href, sectionLabels[href]));
+const breedLinks = breeds.map((breed) => entry(breed.route, breed.pluralName));
+const groupPath = (group) => `/previous-litters-${group?.toLowerCase()}`;
+
+function nextLinks(route, breed) {
+  if (route === "/" || route === "/puppies") {
+    return [availableLink, ...litterLinks, ...breedLinks, entry("/parents", "Parent Dogs"),
+      entry(guidePath, "Puppy Guide"), entry("/process", "Getting Your Puppy"),
+      entry("/apply", "Apply for a Puppy"), entry("/contact", "Contact Us"),
+      ...(route === "/" ? ["/puppies", "/about", "/guardian-program", "/stud-services"].map((href) => entry(href, sectionLabels[href])) : [])];
+  }
+  if (breed) {
+    const pairings = litters.filter((litter) => litter.breedSlug === breed.slug
+      && /current|planned|upcoming/i.test(litter.status));
+    return [...entriesForLitters(pairings), availableLink, entry("/process/application-and-waitlist", "How the waitlist works")];
+  }
+  if (route === "/puppies/previous-litters") {
+    const groups = [...new Set(archives.map((item) => item.group))]
+      .filter((group) => Object.hasOwn(buyerPageSeo, groupPath(group)));
+    return [...groups.map((group) => entry(groupPath(group), group)), ...entriesForLitters(litters.filter((l) => /previous/i.test(l.status)))];
+  }
+  if (route.startsWith("/previous-litters-")) {
+    return archives.filter((item) => groupPath(item.group) === route).map((item) => entry(item.href, item.name));
+  }
+  if (route === "/parents") return [entry("/parents/mamas", "Mamas"), entry("/parents/studs", "Studs"),
+    ...breeds.map((item) => entry(`/parents/${item.name.toLowerCase()}-parents`, `${item.name} Parents`))];
+  if (route === "/process") return [entry("/process/how-it-works", "How It Works"),
+    entry("/process/application-and-waitlist", "How the waitlist works"), entry("/process/waitlist", "Current Waitlist"),
+    entry("/process/pickup-and-delivery", "Pickup and delivery")];
+  if (route === "/about") return [entry("/about/our-family", "Our Family"),
+    entry("/about/meet-the-team", "Meet the Team"), entry("/about/reviews", "Reviews")];
+  if (route === "/stud-services") return [entry("/stud-services/our-studs", "Our Studs"),
+    entry("/stud-services/reproductive-services", "Reproductive Services"), entry("/stud-services/reproductive-education", "Reproductive Education")];
+  if (route === "/guardian-program") return [entry("/guardian-program/application", "Guardian Application"), entry("/guardian-program/faq", "Guardian FAQ")];
+  if (route === "/contact" || route === "/apply") return [entry("/privacy", "Privacy Policy")];
+  if (route === "/puppies/available") return litterLinks.slice(0, 2);
+  return [];
+}
+
 function genericContent(route, metadata) {
   const [heading, copy] = displayedPageCopy[route] || [];
   const article = articleForPath(route);
@@ -244,7 +295,7 @@ function genericContent(route, metadata) {
     bodyDescription: copy,
     images: realPhotoUrls([article?.image, parent?.mainPhoto, route === "/" ? homeHeroPhoto : undefined]),
     parents: section !== route && sectionLabels[section] ? [entry(section, sectionLabels[section])] : [],
-    links: list?.entries || [],
+    links: [...(list?.entries || []), ...nextLinks(route, breed)],
     list
   };
 }
@@ -297,7 +348,7 @@ export function getPageContent(route, metadata) {
     title: content.title || metadata.title,
     description,
     bodyDescription: content.bodyDescription || description,
-    links,
+    links: links.length ? links : [home],
     jsonLd: {
       "@context": "https://schema.org",
       "@graph": [organization, business && localBusiness, webpage, breadcrumb, itemList, video].filter(Boolean)
