@@ -193,7 +193,7 @@ const routeExpectations = [
   {
     route: "/puppies/upcoming-litters?breed=goldendoodle-puppies",
     expectedLitterOrder: ["Mabel + Bram"],
-    requiredText: ["upcoming litters", "choose a breed", "mabel + bram", "micro goldendoodle", "birth date", "december 16, 2026"],
+    requiredText: ["upcoming litters", "choose a breed", "mabel + bram", "micro goldendoodle", "birth date", "december 16, 2026", "$4,500", "availability pending"],
     forbiddenText: ["no upcoming goldendoodle litters are listed right now.", "estimated december 16–20", "lulu + bram", "evie + waylon", "birdie + waylon", "daisy + waylon", "whitley + waylon", "due any day", "expected early october", "october 11-16"],
     requiredSelectors: [".litter-browser", ".litter-browser-card", '.litter-browser-card a[href="/litters/mabel-bram-december-2026"]'],
     litterBrowserCheck: { mode: "upcoming", selectedBreed: "goldendoodle-puppies" },
@@ -201,7 +201,7 @@ const routeExpectations = [
   },
   {
     route: "/litters/mabel-bram-december-2026",
-    requiredText: ["mabel + bram", "micro goldendoodle", "puppies born", "december 16, 2026"],
+    requiredText: ["mabel + bram", "micro goldendoodle", "puppies born", "december 16, 2026", "$4,500"],
     forbiddenText: ["let's get you back on track", "pregnancy confirmed", "estimated december 16–20"],
     requiredSelectors: [".litter-detail-hero"]
   },
