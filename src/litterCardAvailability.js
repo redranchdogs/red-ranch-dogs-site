@@ -70,8 +70,13 @@ export function publicPuppyPrice(puppy, litter) {
 export function litterCardPrice(litter, puppies = []) {
   if (normalize(litter?.status).includes("previous")) return null;
   const confirmedLitterPrice = puppies.length === 0 && litter?.litterPriceConfirmed === true;
-  const confirmedUpcomingPrice = confirmedLitterPrice && litter.pregnancyConfirmed === true &&
-    !litter.birthConfirmed && /planned|upcoming/.test(normalize(litter.status));
+  // A born upcoming litter with profiles not posted may show its explicitly
+  // confirmed price, but must not be advertised as having an available puppy.
+  const bornAwaitingProfiles = litter.birthConfirmed === true &&
+    litter.publicListingStage === "awaiting-puppy-profiles" &&
+    litter.featuredAvailable === false && Array.isArray(litter.puppySlugs) && litter.puppySlugs.length === 0;
+  const confirmedUpcomingPrice = confirmedLitterPrice && /planned|upcoming/.test(normalize(litter.status)) &&
+    ((litter.pregnancyConfirmed === true && !litter.birthConfirmed) || bornAwaitingProfiles);
   if (!confirmedUpcomingPrice && litterCardAvailability(litter, puppies).tone !== "available") return null;
   const available = puppies.filter((puppy) => normalize(puppy.status) === "available");
   if (!available.length && !confirmedLitterPrice) return null;
