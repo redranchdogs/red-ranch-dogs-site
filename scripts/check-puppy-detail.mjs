@@ -128,7 +128,9 @@ try {
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 900 });
   const availablePuppy = puppies.find((puppy) => String(puppy.status || "").trim().toLowerCase() === "available");
-  const fallbackPuppy = puppies.find((puppy) => String(puppy.status || "").trim().toLowerCase() === "reserved" && litters.some((litter) => litter.slug === puppy.litterSlug && String(litter.status).toLowerCase() === "current litter"));
+  const fallbackPuppy = server
+    ? puppies.find((puppy) => litters.some((litter) => litter.slug === puppy.litterSlug && String(litter.status).toLowerCase() === "current litter"))
+    : puppies.find((puppy) => String(puppy.status || "").trim().toLowerCase() === "reserved" && litters.some((litter) => litter.slug === puppy.litterSlug));
   assert(availablePuppy || fallbackPuppy, "A public current puppy is needed for navigation coverage");
   const selectedPuppy = availablePuppy || (server ? { ...fallbackPuppy, status: "Available", availabilityNote: "Local test fixture only." } : fallbackPuppy);
   if (!availablePuppy && server) {
