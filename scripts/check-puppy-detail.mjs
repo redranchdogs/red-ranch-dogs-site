@@ -127,12 +127,18 @@ try {
   // Navigation only. Do not submit any application or production form.
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 900 });
-  const selectedPuppy = puppies.find((puppy) => String(puppy.status || "").trim().toLowerCase() === "available");
-  assert(selectedPuppy, "An available puppy is needed for navigation coverage");
+  const availablePuppy = puppies.find((puppy) => String(puppy.status || "").trim().toLowerCase() === "available");
+  const fallbackPuppy = puppies.find((puppy) => String(puppy.status || "").trim().toLowerCase() === "reserved" && litters.some((litter) => litter.slug === puppy.litterSlug && String(litter.status).toLowerCase() === "current litter"));
+  assert(availablePuppy || fallbackPuppy, "A public current puppy is needed for navigation coverage");
+  const selectedPuppy = availablePuppy || (server ? { ...fallbackPuppy, status: "Available", availabilityNote: "Local test fixture only." } : fallbackPuppy);
+  if (!availablePuppy && server) {
+    const fixture = JSON.parse(before).map((p) => p.slug === selectedPuppy.slug ? selectedPuppy : p);
+    await page.route(`${base}/src/data/puppies.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixture)};` }));
+  }
   await page.goto(`${base}/puppies/${selectedPuppy.slug}`);
   const card = page.locator(".puppy-profile-card");
   await card.locator(".puppy-profile-primary").click();
-  await page.waitForURL(`${base}/apply?interest=${encodeURIComponent(selectedPuppy.slug)}`);
+  await page.waitForURL(availablePuppy || server ? `${base}/apply?interest=${encodeURIComponent(selectedPuppy.slug)}` : `${base}/process/pickup-and-delivery#photos-and-pickup`);
   await page.goBack();
   await card.waitFor();
   await card.getByRole("link", { name: "View Litter", exact: true }).click();
@@ -141,6 +147,7 @@ try {
   await card.waitFor();
   await page.goForward();
   await page.waitForURL(`**/litters/${selectedPuppy.litterSlug}`);
+  if (!availablePuppy && server) await page.unroute(`${base}/src/data/puppies.json*`);
   await page.goto(base);
   await page.locator(".sticky-mobile-cta").waitFor({ state: "attached" });
   await assertStickyUnreachable(page, "Homepage intro");
