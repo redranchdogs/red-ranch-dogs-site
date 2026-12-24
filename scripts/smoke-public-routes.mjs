@@ -1,4 +1,5 @@
 import { listsOnAvailablePuppyPages, litterCardAvailability } from "../src/litterCardAvailability.js";
+import { compareUpcomingLitters } from "../src/upcomingLitterOrder.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -88,8 +89,11 @@ const puppies = readJson("src/data/puppies.json").filter(isPublicRecord);
 const birdiePuppies = puppies.filter((puppy) => puppy.litterSlug === "birdie-waylon-final-2026");
 const daisyPuppies = puppies.filter((puppy) => puppy.litterSlug === "daisy-waylon-october-2026");
 const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === "whitley-wyatt-november-2026");
-const whitleyAvailableLabel = `${whitleyPuppies.filter((puppy) => normalize(puppy.status) === "available").length} available`;
+const whitleyAvailableCount = whitleyPuppies.filter((puppy) => normalize(puppy.status) === "available").length;
+const whitleyFullyReserved = whitleyPuppies.length > 0 && whitleyPuppies.every((puppy) => ["reserved", "matched"].includes(normalize(puppy.status)));
+const whitleyAvailableLabel = whitleyFullyReserved ? "Reserved" : `${whitleyAvailableCount} available`;
 const litters = readJson("src/data/litters.json").filter(isPublicRecord);
+const firstUpcomingLitter = litters.filter((litter) => /planned|upcoming/.test(normalize(litter.status))).sort(compareUpcomingLitters)[0];
 const publicParents = readJson("src/data/parents.json").filter(isPublicRecord);
 const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
 const latestLitterWeek = (slug) => puppies.find((puppy) => puppy.litterSlug === slug)?.weeklyPhotos?.[0]?.week;
@@ -131,16 +135,16 @@ const routeExpectations = [
   {
     route: "/puppies/available",
     requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
-    forbiddenText: ["mabel + bram", ...hiddenAvailablePuppies.map((puppy) => puppy.name), ...lunaRosePuppies.map((puppy) => puppy.name)],
+    forbiddenText: [...(listedAvailablePuppies.length ? ["mabel + bram"] : []), ...hiddenAvailablePuppies.map((puppy) => puppy.name), ...lunaRosePuppies.map((puppy) => puppy.name)],
     requiredSelectors: listedAvailablePuppies.length ? [".puppy-finder-route-nav", ".available-puppy-browser", ".available-puppy-card"] : [".puppy-finder-route-nav", ".available-empty-hub", ".available-empty-path-card"],
     finderNavCheck: { mode: "available", history: !listedAvailablePuppies.length },
     previewCaptionCheck: !listedAvailablePuppies.length
   },
   {
     route: "/puppies/available?breed=bernedoodle-puppies",
-    requiredText: ["find your puppy", "choose a breed", "no bernedoodle puppies are listed as available right now"],
-    forbiddenText: ["hugo poe", "bram", "salem"],
-    requiredSelectors: [".puppy-finder-route-nav", ".available-puppy-browser", ".litter-browser-empty"],
+    requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", "no bernedoodle puppies are listed as available right now"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
+    forbiddenText: ["hugo poe", ...(listedAvailablePuppies.length ? ["bram"] : []), "salem"],
+    requiredSelectors: [".puppy-finder-route-nav", ".available-puppy-browser", listedAvailablePuppies.length ? ".litter-browser-empty" : ".available-empty-hub"],
     finderNavCheck: { mode: "available", selectedBreed: "bernedoodle-puppies" }
   },
   {
@@ -243,8 +247,8 @@ const routeExpectations = [
   },
   {
     route: "/litters/whitley-wyatt-november-2026",
-    requiredText: ["whitley + wyatt", "sire: wyatt earp", "in essence, f1b goldendoodles", "73.8% small poodle and 26.2% golden retriever", "f1b petite mini goldendoodles", whitleyAvailableLabel, "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "15-20 lbs", "apply for a puppy", "week 6", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
-    forbiddenText: ["waylon", "pregnancy confirmed", "estimated birth", "fully reserved", "to be announced", "availability pending", "~25 lbs", "25-30 lbs", "57.6%", "poodle (small)"],
+    requiredText: ["whitley + wyatt", "sire: wyatt earp", "in essence, f1b goldendoodles", "73.8% small poodle and 26.2% golden retriever", "f1b petite mini goldendoodles", whitleyAvailableLabel, ...(whitleyFullyReserved ? ["fully reserved"] : []), "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "15-20 lbs", "apply for a puppy", "week 6", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
+    forbiddenText: ["waylon", "pregnancy confirmed", "estimated birth", ...(!whitleyFullyReserved ? ["fully reserved"] : []), "to be announced", "availability pending", "~25 lbs", "25-30 lbs", "57.6%", "poodle (small)"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
     // Weeks 3 and 4 each have nine covers, Week 5 has three, and Week 6 adds nine.
     litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 30, expectedDescriptor: "F1B Petite Mini Goldendoodles", expectedSize: "15-20 lbs", testParentBack: true, expectedAboutText: ["Wyatt Earp is the sire", "47.6% Small Poodle", "52.4% Golden Retriever", "100% Small Poodle", "73.8% Small Poodle", "26.2% Golden Retriever", "half of each parent's breed mix", "in essence F1B Goldendoodles", "F1 Goldendoodle bred to Wyatt Earp, a purebred Toy Poodle", "15-20 pounds full grown", "wavy to curly", "Individual puppies can inherit different proportions", "listed with our current litters"] }
@@ -901,7 +905,7 @@ async function auditRoute(context, config, viewportName) {
       if (previewResults.length !== 2) failures.push(`Expected two preview figures, found ${previewResults.length}.`);
       if (previewResults[0]?.caption) failures.push("Current Litters illustration should not show a historical puppy caption.");
       if (previewResults[0]?.imagePositions?.[0] !== "50% 30%") failures.push(`Unexpected Current Litters puppy focal point: ${previewResults[0]?.imagePositions?.[0] || "missing"}.`);
-      if (previewResults[1]?.caption !== "Sylvee + Rooster") failures.push(`Unexpected upcoming pairing caption: ${previewResults[1]?.caption || "missing"}.`);
+      if (previewResults[1]?.caption !== (firstUpcomingLitter?.name || "Upcoming pairing")) failures.push(`Unexpected upcoming pairing caption: ${previewResults[1]?.caption || "missing"}.`);
 
       for (const result of previewResults) {
         if (!result.imagesLoaded) failures.push(`Preview image did not load for ${result.caption || "Current Litters illustration"}.`);
