@@ -14,6 +14,10 @@ const isPublic = (record) => !["private", "hidden"].includes(String(record.visib
 const litters = JSON.parse(before[1]).filter(isPublic);
 const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
 const puppies = allPuppies.filter((puppy) => isPublic(puppy) && listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug)));
+const fixtureSeed = puppies[0] || allPuppies.find((puppy) => isPublic(puppy)
+  && puppy.breedSlug === "goldendoodle-puppies"
+  && String(litterBySlug.get(puppy.litterSlug)?.status).toLowerCase() === "current litter");
+assert(fixtureSeed, "A public puppy from a current litter is needed for local fixture coverage");
 const port = Number(process.env.AVAILABLE_PUPPY_PORT || 5344);
 const base = process.env.AVAILABLE_PUPPY_BASE_URL || `http://127.0.0.1:${port}`;
 const server = process.env.AVAILABLE_PUPPY_BASE_URL ? null : spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { stdio: "ignore" });
@@ -177,6 +181,11 @@ try {
     await checkLitterJumps(page, goldendoodles);
     for (const puppy of goldendoodles) await checkCard(page, puppy, width);
     assert.equal(await page.locator(".available-puppy-card").count(), goldendoodles.length, "No reserved, unknown or private puppies listed");
+    if (!puppies.length) {
+      assert.equal(await page.locator(".available-empty-hub").count(), 1, "Actual empty inventory has clear next steps");
+      assert.equal(await page.getByRole("link", { name: "View current litters", exact: true }).count(), 1);
+      assert.equal(await page.getByRole("link", { name: "View upcoming litters", exact: true }).count(), 1);
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     const multiCardGroup = page.locator(".available-litter-group").filter({ has: page.locator(".available-puppy-card:nth-child(2)") }).first();
     if (await multiCardGroup.count()) {
@@ -199,8 +208,14 @@ try {
   if (server) {
     for (const scenario of ["long-and-missing", "one-available", "none-available"]) {
       const fixture = JSON.parse(before[0]);
-      const fixturePuppy = fixture.find((p) => p.slug === puppies[0].slug);
+      const fixturePuppy = fixture.find((p) => p.slug === fixtureSeed.slug);
       const fixtureLitters = JSON.parse(before[1]);
+      if (!puppies.length && scenario !== "none-available") {
+        fixturePuppy.status = "Available";
+        fixturePuppy.availabilityNote = "Local test fixture only.";
+        const litter = fixtureLitters.find((item) => item.slug === fixturePuppy.litterSlug);
+        litter.featuredAvailable = true;
+      }
       if (scenario === "long-and-missing") {
         Object.assign(fixturePuppy, { name: "A puppy with a very long name for responsive layout", mainPhoto: "", image: "", collarColor: "A long descriptive collar color", goHomeDate: "Timing to be confirmed with the family after the next update", youtube_video_url: "https://example.com/not-approved" });
         for (const [slug, overrides] of [
@@ -221,7 +236,7 @@ try {
       for (const width of [320, 768]) {
         const page = await newPage(width);
         await page.route(`${base}/src/data/puppies.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixture)};` }));
-        if (scenario === "one-available") {
+        if (scenario === "one-available" || !puppies.length) {
           await page.route(`${base}/src/data/litters.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixtureLitters.filter(isPublic))};` }));
         }
         await page.goto(`${base}/puppies/available?breed=${fixturePuppy.breedSlug}`);
@@ -234,9 +249,11 @@ try {
           await checkLitterJumps(page, [fixturePuppy], fixtureLitters);
           assert.equal(await page.locator(".available-puppy-card").count(), 1);
         } else {
-          await checkLitterJumps(page, puppies.filter((puppy) => puppy.breedSlug === fixturePuppy.breedSlug));
+          const expected = fixture.filter((puppy) => isPublic(puppy) && puppy.breedSlug === fixturePuppy.breedSlug
+            && listsOnAvailablePuppyPages(puppy, fixtureLitters.find((litter) => litter.slug === puppy.litterSlug)));
+          await checkLitterJumps(page, expected, fixtureLitters);
           await checkCard(page, fixturePuppy, width);
-          assert.equal(await page.locator(".available-puppy-card").count(), puppies.filter((puppy) => puppy.breedSlug === fixturePuppy.breedSlug).length, "Hidden, private, reserved and unlisted profiles stay off Available Now");
+          assert.equal(await page.locator(".available-puppy-card").count(), expected.length, "Hidden, private, reserved and unlisted profiles stay off Available Now");
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
         await page.close();
@@ -244,21 +261,30 @@ try {
     }
   }
   const page = await newPage(390);
-  await page.goto(`${base}/puppies/available`);
-  const selectedPuppy = puppies[0];
-  assert(selectedPuppy, "An available puppy is needed for navigation coverage");
-  await cardFor(page, selectedPuppy).getByRole("link", { name: selectedPuppy.name, exact: true }).click();
-  await page.waitForURL(`${base}/puppies/${selectedPuppy.slug}`);
-  assert.equal(await page.locator("h1").innerText(), selectedPuppy.name);
-  if (selectedPuppy.weeklyPhotos?.length) await page.locator(".puppy-weekly-photo-section").waitFor();
-  await page.goBack();
-  await cardFor(page, selectedPuppy).locator(".litter-puppy-primary").click();
-  await page.waitForURL(`${base}/apply?interest=${encodeURIComponent(selectedPuppy.slug)}`);
-  await page.goBack();
-  await cardFor(page, selectedPuppy).getByRole("link", { name: "View Litter", exact: true }).click();
-  await page.waitForURL(`**/litters/${selectedPuppy.litterSlug}`);
-  await page.goBack();
-  await cardFor(page, selectedPuppy).waitFor();
+  const selectedPuppy = puppies[0] || (server ? { ...fixtureSeed, status: "Available", availabilityNote: "Local test fixture only." } : null);
+  if (!puppies.length && server) {
+    const fixture = allPuppies.map((p) => p.slug === selectedPuppy.slug ? selectedPuppy : p);
+    const fixtureLitters = JSON.parse(before[1]).map((litter) => litter.slug === selectedPuppy.litterSlug ? { ...litter, featuredAvailable: true } : litter);
+    await page.route(`${base}/src/data/puppies.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixture)};` }));
+    await page.route(`${base}/src/data/litters.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixtureLitters)};` }));
+  }
+  await page.goto(`${base}/puppies/available?breed=${selectedPuppy?.breedSlug || "goldendoodle-puppies"}`);
+  if (selectedPuppy) {
+    await cardFor(page, selectedPuppy).getByRole("link", { name: selectedPuppy.name, exact: true }).click();
+    await page.waitForURL(`${base}/puppies/${selectedPuppy.slug}`);
+    assert.equal(await page.locator("h1").innerText(), selectedPuppy.name);
+    if (selectedPuppy.weeklyPhotos?.length) await page.locator(".puppy-weekly-photo-section").waitFor();
+    await page.goBack();
+    await cardFor(page, selectedPuppy).locator(".litter-puppy-primary").click();
+    await page.waitForURL(`${base}/apply?interest=${encodeURIComponent(selectedPuppy.slug)}`);
+    await page.goBack();
+    await cardFor(page, selectedPuppy).getByRole("link", { name: "View Litter", exact: true }).click();
+    await page.waitForURL(`**/litters/${selectedPuppy.litterSlug}`);
+    await page.goBack();
+    await cardFor(page, selectedPuppy).waitFor();
+  } else {
+    assert.equal(await page.locator(".available-empty-hub").count(), 1);
+  }
   assert.deepEqual(errors, []);
   sourceFiles.forEach((file, index) => assert(fs.readFileSync(file).equals(before[index]), "No source data changes"));
   console.log(`Available puppy cards passed: ${checked} card/viewport checks, 320–1440px, full original photos, one green status, exact facts/notes, profile/Apply/View Litter/video actions, structured inventory, repeated breed tabs and Back/Forward, source-backed litter counts/timing, keyboard jumps below the header, and safe single/empty/long/missing states. No form submissions.`);

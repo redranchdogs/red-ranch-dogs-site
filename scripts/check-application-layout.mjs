@@ -12,10 +12,15 @@ const server = process.env.APPLICATION_LAYOUT_BASE_URL ? null : spawn(process.ex
 const puppies = JSON.parse(fs.readFileSync("src/data/puppies.json", "utf8"));
 const puppy = puppies.find((item) => item.slug === "twain");
 assert.equal(puppy.status, "Reserved", "The real Twain record must remain reserved.");
-const currentLitterPuppy = puppies.find((item) =>
+const liveCurrentPuppy = puppies.find((item) =>
   item.litterSlug === "whitley-wyatt-november-2026" && item.status === "Available" && item.price === "$3,200"
 );
-assert.ok(currentLitterPuppy, "An available Whitley + Wyatt puppy must keep the $3,200 price for this check.");
+const currentPuppyPriceSource = liveCurrentPuppy || puppies.find((item) =>
+  item.litterSlug === "whitley-wyatt-november-2026" && item.status === "Reserved" && item.price === "$3,200"
+);
+assert.ok(currentPuppyPriceSource, "A Whitley + Wyatt price source must retain the listed $3,200 price for this check.");
+const currentLitterPuppy = liveCurrentPuppy || { ...currentPuppyPriceSource, slug: "current-layout-fixture", name: "Current Layout Fixture", status: "Available" };
+const currentFixtures = liveCurrentPuppy ? [] : [currentLitterPuppy];
 const fixture = { ...puppy, slug: "layout-fixture", name: "Layout Fixture", status: "Available" };
 const alternate = { ...fixture, slug: "alternate-fixture", name: "Alternate Fixture" };
 let browser;
@@ -45,10 +50,15 @@ try {
     await page.goto(`${base}/apply?interest=twain`);
     await page.locator("h1").waitFor();
     assert.equal(await page.locator(".application-reserve-hero").count(), 0, "A reserved puppy must not receive an available-puppy application hero.");
+    if (!liveCurrentPuppy) {
+      await page.goto(`${base}/apply?interest=${currentPuppyPriceSource.slug}`);
+      await page.locator("h1").waitFor();
+      assert.equal(await page.locator(".application-reserve-hero").count(), 0, "A reserved current litter puppy cannot receive an available-puppy application hero.");
+    }
     await page.route("**/src/data/puppies.json*", (route) => route.fulfill({
       status: 200,
       contentType: "application/javascript",
-      body: `export default ${JSON.stringify([...puppies, fixture, alternate])};`
+      body: `export default ${JSON.stringify([...puppies, fixture, alternate, ...currentFixtures])};`
     }));
     for (const query of ["interest=layout-fixture", `litter=${puppy.litterSlug}`, "breed=goldendoodle-puppies"]) {
       await page.goto(`${base}/apply?${query}`);

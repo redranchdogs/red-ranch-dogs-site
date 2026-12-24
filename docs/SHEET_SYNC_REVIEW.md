@@ -1,14 +1,14 @@
 # Sheet Sync Review
-Generated: 11/24/2026, 12:46:21 PM Central
+Generated: 12/24/2026, 12:37:41 PM Central
 Status: **PASS**
 This is a read-only comparison between website-generated sheet exports and the live Website Hub sheets. It does not write to Google Sheets.
 ## Sheet Summary
 | Sheet | Website rows | Live rows | Missing columns | Missing rows | Extra rows | Cell mismatches |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Puppy Tracker | 86 | 86 | 0 | 0 | 0 | 0 |
-| Litters | 18 | 18 | 0 | 0 | 0 | 0 |
+| Puppy Tracker | 100 | 100 | 0 | 0 | 0 | 0 |
+| Litters | 20 | 20 | 0 | 0 | 0 | 0 |
 | Previous Litters | 22 | 22 | 0 | 0 | 0 | 0 |
-| Parent Dogs | 36 | 36 | 0 | 0 | 0 | 0 |
+| Parent Dogs | 38 | 38 | 0 | 0 | 0 | 0 |
 ## Reviewed Legacy Mirror Omissions (deferred repair)
 Only exact frozen parent records, physical cells, expected URLs and existing blank mirror values qualify. Changed/new records and every other field remain strict. No source Sheet cells are repaired by this audit.
 - Parent Dogs: honey M3; existing blank Embark mirror retained for separately approved repair.
@@ -22,19 +22,14 @@ Only exact frozen parent records, physical cells, expected URLs and existing bla
 - Parent Dogs: trudy M11; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: faye M12; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: kylie M13; existing blank Embark mirror retained for separately approved repair.
-- Parent Dogs: tilly M14; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: penny M16; existing blank Embark mirror retained for separately approved repair.
-- Parent Dogs: whitley M17; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: winnie M18; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: reece M19; existing blank Embark mirror retained for separately approved repair.
-- Parent Dogs: garth-brooks M20; existing blank Embark mirror retained for separately approved repair.
-- Parent Dogs: hank-williams M21; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: beau M22; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: sundance M24; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: butch-cassidy M26; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: knox M27; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: robert-redford M28; existing blank Embark mirror retained for separately approved repair.
-- Parent Dogs: johnny-cash M29; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: bodhe M31; existing blank Embark mirror retained for separately approved repair.
 - Parent Dogs: bram M32; existing blank Embark mirror retained for separately approved repair.
 ## Items To Fix
