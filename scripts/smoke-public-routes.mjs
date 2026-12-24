@@ -89,9 +89,6 @@ const puppies = readJson("src/data/puppies.json").filter(isPublicRecord);
 const birdiePuppies = puppies.filter((puppy) => puppy.litterSlug === "birdie-waylon-final-2026");
 const daisyPuppies = puppies.filter((puppy) => puppy.litterSlug === "daisy-waylon-october-2026");
 const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === "whitley-wyatt-november-2026");
-const whitleyAvailableCount = whitleyPuppies.filter((puppy) => normalize(puppy.status) === "available").length;
-const whitleyFullyReserved = whitleyPuppies.length > 0 && whitleyPuppies.every((puppy) => ["reserved", "matched"].includes(normalize(puppy.status)));
-const whitleyAvailableLabel = whitleyFullyReserved ? "Reserved" : `${whitleyAvailableCount} available`;
 const litters = readJson("src/data/litters.json").filter(isPublicRecord);
 const firstUpcomingLitter = litters.filter((litter) => /planned|upcoming/.test(normalize(litter.status))).sort(compareUpcomingLitters)[0];
 const publicParents = readJson("src/data/parents.json").filter(isPublicRecord);
@@ -163,9 +160,9 @@ const routeExpectations = [
   },
   {
     route: "/puppies/current-litters?breed=goldendoodle-puppies",
-    expectedLitterOrder: ["Whitley + Wyatt", "Luna Rose + Sundance"],
-    requiredText: ["current litters", "whitley + wyatt", "luna rose + sundance", "petite mini multigen goldendoodle", "15–20 pounds", "wyatt earp", "december 30, 2026 - january 1, 2027", "estimated january 23 - 24, 2027", litterCardLabel("whitley-wyatt-november-2026"), litterCardLabel("luna-rose-sundance-december-2026")],
-    forbiddenText: ["winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon", "birdie + waylon", "mabel + bram", "december 12-14, 2026", "timing to be announced", ...lunaRosePuppies.map((puppy) => puppy.name)],
+    expectedLitterOrder: ["Luna Rose + Sundance"],
+    requiredText: ["current litters", "luna rose + sundance", "petite mini multigen goldendoodle", "15–20 pounds", "estimated january 23 - 24, 2027", litterCardLabel("luna-rose-sundance-december-2026")],
+    forbiddenText: ["whitley + wyatt", "winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon", "birdie + waylon", "mabel + bram", "december 12-14, 2026", "timing to be announced", ...lunaRosePuppies.map((puppy) => puppy.name)],
     requiredSelectors: [".litter-browser", ".litter-browser-card"],
     litterBrowserCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" },
     finderNavCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" }
@@ -247,11 +244,11 @@ const routeExpectations = [
   },
   {
     route: "/litters/whitley-wyatt-november-2026",
-    requiredText: ["whitley + wyatt", "sire: wyatt earp", "in essence, f1b goldendoodles", "73.8% small poodle and 26.2% golden retriever", "f1b petite mini goldendoodles", whitleyAvailableLabel, ...(whitleyFullyReserved ? ["fully reserved"] : []), "birth date", "november 8, 2026", "estimated go-home", "december 30, 2026 - january 1, 2027", "new year's litter", "$3,200", "15-20 lbs", "apply for a puppy", "week 6", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
-    forbiddenText: ["waylon", "pregnancy confirmed", "estimated birth", ...(!whitleyFullyReserved ? ["fully reserved"] : []), "to be announced", "availability pending", "~25 lbs", "25-30 lbs", "57.6%", "poodle (small)"],
+    requiredText: ["whitley + wyatt", "f1b petite mini goldendoodles", "previous litter", "birth date", "november 8, 2026", "new year's litter", "15-20 lbs", "apply for a future litter", "week 6", "ellis", "sutton", "mercer", "lennox", "liberty", "macy", "astoria", "crosby", "astor"],
+    forbiddenText: ["waylon", "pregnancy confirmed", "estimated birth", "$3,200", "to be announced", "availability pending", "~25 lbs", "25-30 lbs", "57.6%", "poodle (small)"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
     // Weeks 3 and 4 each have nine covers, Week 5 has three, and Week 6 adds nine.
-    litterDetailCheck: { expectedStatus: whitleyAvailableLabel, expectedPuppies: 9, expectedGalleryImages: 30, expectedDescriptor: "F1B Petite Mini Goldendoodles", expectedSize: "15-20 lbs", testParentBack: true, expectedAboutText: ["Wyatt Earp is the sire", "47.6% Small Poodle", "52.4% Golden Retriever", "100% Small Poodle", "73.8% Small Poodle", "26.2% Golden Retriever", "half of each parent's breed mix", "in essence F1B Goldendoodles", "F1 Goldendoodle bred to Wyatt Earp, a purebred Toy Poodle", "15-20 pounds full grown", "wavy to curly", "Individual puppies can inherit different proportions", "listed with our current litters"] }
+    litterDetailCheck: { expectedStatus: "Previous litter", archive: true, allowArchivedPuppies: true, expectedPuppies: 9, expectedGalleryImages: 30, expectedDescriptor: "F1B Petite Mini Goldendoodles", expectedSize: "15-20 lbs", testParentBack: true, expectedAboutText: ["Wyatt Earp is the sire", "47.6% Small Poodle", "52.4% Golden Retriever", "100% Small Poodle", "73.8% Small Poodle", "26.2% Golden Retriever", "half of each parent's breed mix", "in essence F1B Goldendoodles", "F1 Goldendoodle bred to Wyatt Earp, a purebred Toy Poodle", "15-20 pounds full grown", "wavy to curly", "Individual puppies can inherit different proportions", "All puppies are reserved", "December 30, 2026 - January 1, 2027"] }
   },
   {
     route: "/litters/luna-rose-sundance-december-2026",
@@ -268,8 +265,8 @@ const routeExpectations = [
   })),
   {
     route: "/previous-litters-goldendoodles",
-    requiredText: ["daisy + waylon", "birdie + waylon"],
-    requiredSelectors: ['a[href="/litters/daisy-waylon-october-2026"]', 'a[href="/litters/birdie-waylon-final-2026"]']
+    requiredText: ["whitley + wyatt", "daisy + waylon", "birdie + waylon"],
+    requiredSelectors: ['a[href="/litters/whitley-wyatt-november-2026"]', 'a[href="/litters/daisy-waylon-october-2026"]', 'a[href="/litters/birdie-waylon-final-2026"]']
   },
   {
     route: "/litters/daisy-waylon-october-2026",

@@ -19,7 +19,7 @@ const currentPuppyPriceSource = liveCurrentPuppy || puppies.find((item) =>
   item.litterSlug === "whitley-wyatt-november-2026" && item.status === "Reserved" && item.price === "$3,200"
 );
 assert.ok(currentPuppyPriceSource, "A Whitley + Wyatt price source must retain the listed $3,200 price for this check.");
-const currentLitterPuppy = liveCurrentPuppy || { ...currentPuppyPriceSource, slug: "current-layout-fixture", name: "Current Layout Fixture", status: "Available" };
+const currentLitterPuppy = liveCurrentPuppy || { ...currentPuppyPriceSource, slug: "current-layout-fixture", name: "Current Layout Fixture", status: "Available", litterSlug: "luna-rose-sundance-december-2026" };
 const currentFixtures = liveCurrentPuppy ? [] : [currentLitterPuppy];
 const fixture = { ...puppy, slug: "layout-fixture", name: "Layout Fixture", status: "Available" };
 const alternate = { ...fixture, slug: "alternate-fixture", name: "Alternate Fixture" };
