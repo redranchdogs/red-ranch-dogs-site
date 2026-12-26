@@ -79,6 +79,8 @@ assert.equal(containsForbiddenDash(agreementPlainText(sampleFields())), false);
 assert.equal(containsForbiddenDash(AGREEMENT_CHECKBOX_LABEL), false);
 assert.match(agreementPlainText(sampleFields()), /Priority of Red Ranch Dogs Females/);
 assert.match(filledStudAgreement(sampleFields()).intro, /December 26, 2026/);
+assert.ok(filledStudAgreement({ ...sampleFields(), damOwnerName: "  " }).intro.endsWith('and the Dam Owner named below:'));
+assert.ok(filledStudAgreement(sampleFields()).intro.endsWith('and Jordan Hale ("Dam Owner"):'));
 assert.match(filledStudAgreement(sampleFields()).sections[0].blocks[0].text, /Wyatt Earp/);
 assert.match(filledStudAgreement(sampleFields()).sections[0].blocks[0].text, /Maple/);
 

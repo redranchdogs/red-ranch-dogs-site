@@ -78,13 +78,13 @@ export function filledStudAgreement(fields = {}) {
   const phone = blank(fields.phone, "");
   const studName = blank(fields.studName, "");
   const damName = blank(fields.damName, "");
-  const damOwnerLabel = damOwnerName || '("Dam Owner")';
+  const damOwnerLabel = damOwnerName ? `${damOwnerName} ("Dam Owner")` : "the Dam Owner named below";
   const studLabel = studName || '("Stud Dog")';
   const damLabel = damName || "____________________";
 
   return {
     title: STUD_AGREEMENT_TITLE,
-    intro: `This contract ("Contract") is made and entered into on ${date} (date), by and between Red Ranch Dogs ("Stud Owner") and ${damOwnerLabel}${damOwnerName ? ' ("Dam Owner")' : ""}:`,
+    intro: `This contract ("Contract") is made and entered into on ${date} (date), by and between Red Ranch Dogs ("Stud Owner") and ${damOwnerLabel}:`,
     partyLines: [
       `Name: ${damOwnerName || "____________________________________"}`,
       `Program Name: ${programName || "____________________________"}`,

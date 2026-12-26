@@ -44,7 +44,14 @@ function SignaturePad({ canvasRef, onStrokeChange }) {
       const ratio = Math.max(window.devicePixelRatio || 1, 1);
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
-      const snapshot = stroked.current ? canvas.toDataURL("image/png") : "";
+      if (!width || !height) return;
+      // Restore ink synchronously so resize cannot leave a valid but blank canvas.
+      const snapshot = stroked.current ? document.createElement("canvas") : null;
+      if (snapshot) {
+        snapshot.width = canvas.width;
+        snapshot.height = canvas.height;
+        snapshot.getContext("2d").drawImage(canvas, 0, 0);
+      }
       canvas.width = Math.max(1, Math.round(width * ratio));
       canvas.height = Math.max(1, Math.round(height * ratio));
       const context = canvas.getContext("2d");
@@ -55,11 +62,7 @@ function SignaturePad({ canvasRef, onStrokeChange }) {
       context.lineWidth = 2.4;
       context.fillStyle = "#fff";
       context.fillRect(0, 0, width, height);
-      if (snapshot) {
-        const image = new Image();
-        image.onload = () => context.drawImage(image, 0, 0, width, height);
-        image.src = snapshot;
-      }
+      if (snapshot) context.drawImage(snapshot, 0, 0, width, height);
     };
 
     resizeCanvas();
@@ -88,6 +91,7 @@ function SignaturePad({ canvasRef, onStrokeChange }) {
     const context = canvas.getContext("2d");
     const next = pointFromEvent(event);
     const previous = lastPoint.current || next;
+    if (previous.x === next.x && previous.y === next.y) return;
     const mid = { x: (previous.x + next.x) / 2, y: (previous.y + next.y) / 2 };
     context.beginPath();
     context.moveTo(previous.x, previous.y);
@@ -210,6 +214,8 @@ export default function StudAgreementPage() {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
+  const hasSignature = signatureMode === "draw" ? hasDrawnSignature : Boolean(typedSignature.trim());
+
   const selectedStud = customStud ? studName : studName;
   const fields = {
     date: today.longDate,
@@ -252,22 +258,17 @@ export default function StudAgreementPage() {
       return;
     }
 
-    let signatureImage = "";
-    if (signatureMode === "draw") {
-      if (!hasDrawnSignature) {
-        setError("Draw your signature, or switch to Type and enter your name.");
-        return;
-      }
-      signatureImage = canvasRef.current.toDataURL("image/png");
-    } else if (!typedSignature.trim()) {
-      setError("Type your signature, or switch to Draw.");
+    if (busy) return;
+    if (!hasSignature) {
+      setError(signatureMode === "draw" ? "Draw your signature before signing." : "Type your signature before signing.");
       return;
-    } else {
-      signatureImage = await typedSignaturePng(typedSignature.trim());
     }
 
     setBusy(true);
     try {
+      const signatureImage = signatureMode === "draw"
+        ? canvasRef.current.toDataURL("image/png")
+        : await typedSignaturePng(typedSignature.trim());
       const response = await fetch("/api/stud-agreement", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -281,7 +282,7 @@ export default function StudAgreementPage() {
           damName: damName.trim(),
           agreed: true,
           signatureMode,
-          typedSignature: typedSignature.trim(),
+          typedSignature: signatureMode === "type" ? typedSignature.trim() : "",
           signatureImage,
           companyWebsite
         })
@@ -433,7 +434,7 @@ export default function StudAgreementPage() {
             <span>{AGREEMENT_CHECKBOX_LABEL}</span>
           </label>
 
-          <fieldset className="stud-agreement-signature">
+          <fieldset className="stud-agreement-signature" disabled={busy}>
             <legend>Signature</legend>
             <div className="stud-agreement-mode" role="tablist" aria-label="Signature method">
               <button
@@ -450,7 +451,11 @@ export default function StudAgreementPage() {
                 role="tab"
                 aria-selected={signatureMode === "type"}
                 className={`button secondary${signatureMode === "type" ? " is-active" : ""}`}
-                onClick={() => setSignatureMode("type")}
+                onClick={() => {
+                  // Leaving Draw unmounts the canvas and discards its ink.
+                  setHasDrawnSignature(false);
+                  setSignatureMode("type");
+                }}
               >
                 Type
               </button>
@@ -479,7 +484,7 @@ export default function StudAgreementPage() {
             </p>
           )}
 
-          <button type="submit" className="button primary" disabled={busy}>
+          <button type="submit" className="button primary" disabled={busy || !hasSignature}>
             {busy ? "Signing..." : "Sign Agreement"}
           </button>
         </form>
