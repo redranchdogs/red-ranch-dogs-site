@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /stud-agreement
 
 # AI search and answer-engine crawlers.
 # These explicit rules make the site easy to crawl for search/citation features

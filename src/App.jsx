@@ -1,5 +1,5 @@
 import { breedSeo, buyerPageSeo, litterSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
 import PuppyListingCard from "./PuppyListingCard.jsx";
@@ -73,6 +73,8 @@ import pricingProfiles from "./data/pricing.json";
 import teamProfiles from "./data/team.json";
 
 import GalleryViewer from "./GalleryViewer.jsx";
+
+const StudAgreementPage = lazy(() => import("./StudAgreement.jsx"));
 
 const parentProfiles = resolveImageReferences(parentProfileData);
 const studDetails = resolveImageReferences(studDetailData);
@@ -468,6 +470,12 @@ function isKnownPublicPath(path) {
 function seoFor(path) {
   const article = articleForPath(path);
   if (article) return { title: `${article.title} | Red Ranch Dogs`, description: article.description };
+  if (path === "/stud-agreement") {
+    return {
+      title: "Stud Agreement | Red Ranch Dogs",
+      description: "Review and sign the Red Ranch Dogs stud agreement for an approved breeding program."
+    };
+  }
   if (architectureSeo[path]) return architectureSeo[path];
   const breed = breedProfiles.find((item) => item.route === path);
   if (breed) return breedSeo(breed);
@@ -1098,7 +1106,9 @@ function applySeo(path) {
   };
   const socialImage = socialImageFor(path);
   const socialImageAlt = socialImageAltFor(path, meta);
-  const robots = isKnownPublicPath(path) ? "index, follow" : "noindex, follow";
+  const robots = path === "/stud-agreement"
+    ? "noindex, nofollow"
+    : isKnownPublicPath(path) ? "index, follow" : "noindex, follow";
   document.title = meta.title;
   upsertMeta('meta[name="description"]', "meta", { name: "description", content: meta.description });
   upsertMeta('meta[name="author"]', "meta", { name: "author", content: "Red Ranch Dogs" });
@@ -8293,6 +8303,13 @@ export default function App() {
       "/stud-services/reproductive-services": <ReproductiveServicesPage />,
       "/stud-services/reproductive-education": <ReproEducationPage />,
       "/stud-services/shipping-and-collection-info": <StudServicesPage />,
+      "/stud-agreement": (
+        <Layout>
+          <Suspense fallback={<section className="stud-agreement-page form-shell"><p>Loading stud agreement...</p></section>}>
+            <StudAgreementPage />
+          </Suspense>
+        </Layout>
+      ),
       "/guardian-program": <GuardianProgramPage />,
       "/guardian-program/application": <GuardianApplicationPage />,
       "/guardian-program/current-guardian-opportunities": <GuardianOpportunitiesPage />,

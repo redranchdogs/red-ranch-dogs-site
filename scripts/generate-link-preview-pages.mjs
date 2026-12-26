@@ -96,6 +96,12 @@ function parentOrArchiveMeta(route) {
 }
 
 function metaFor(route) {
+  if (route === "/stud-agreement") {
+    return {
+      title: "Stud Agreement | Red Ranch Dogs",
+      description: "Review and sign the Red Ranch Dogs stud agreement for an approved breeding program."
+    };
+  }
   const shared = buyerPageSeo[route] || recordMeta(route);
   if (shared) return shared;
   const meta = parentOrArchiveMeta(route) || staticMeta.get(route);
@@ -144,6 +150,9 @@ function applyMeta(html, route) {
   output = upsertTag(output, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapedDescription}" />`);
   output = upsertTag(output, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapedImage}" />`);
   output = upsertTag(output, /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image:alt" content="${escapeAttribute(imageAlt)}" />`);
+  if (route === "/stud-agreement") {
+    output = upsertTag(output, /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, `<meta name="robots" content="noindex, nofollow" />`);
+  }
   const schema = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
   const schemaTag = `<script type="application/ld+json" data-schema="red-ranch-dogs-schema" data-canonical="${escapedCanonical}">${schema}</script>`;
   output = output.replace("</head>", () => `  ${schemaTag}\n  </head>`);
@@ -219,8 +228,9 @@ const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, location]) 
   if (url.origin !== siteOrigin) throw new Error(`Unexpected sitemap origin: ${url.origin}`);
   return normalizeRoute(url.pathname);
 });
+const unlistedRoutes = ["/stud-agreement"];
 
-for (const route of routes) {
+for (const route of [...routes, ...unlistedRoutes]) {
   const html = applyMeta(baseHtml, route);
   if (route === "/") {
     fs.writeFileSync(baseHtmlPath, html);

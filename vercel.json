@@ -458,6 +458,11 @@
       "permanent": true
     }
   ],
+  "functions": {
+    "api/stud-agreement.js": {
+      "includeFiles": "lib/fonts/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/images/litters/winnie-redford.webp",
@@ -502,6 +507,24 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/stud-agreement",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/stud-agreement/",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     },

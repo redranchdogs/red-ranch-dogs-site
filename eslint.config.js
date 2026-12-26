@@ -19,7 +19,13 @@ export default [
         process: "readonly",
         AbortController: "readonly",
         FormData: "readonly",
-        PopStateEvent: "readonly"
+        PopStateEvent: "readonly",
+        Buffer: "readonly",
+        URL: "readonly",
+        URLSearchParams: "readonly",
+        Image: "readonly",
+        atob: "readonly",
+        Blob: "readonly"
       },
       parserOptions: {
         ecmaFeatures: {
