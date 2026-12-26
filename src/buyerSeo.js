@@ -168,6 +168,25 @@ export const buyerPageSeo = {
   }
 };
 
+// Keep the full breed details in the description when a long title needs
+// just the breed name. Never truncate a pairing, name or reservation label.
+function profileTitle(name, breed, suffix) {
+  const title = (label) => `${name} | ${label}${suffix} | Red Ranch Dogs`;
+  const full = title(breed);
+  const short = breed?.match(/\b(Goldendoodle|Cavapoo|Bernedoodle)$/i)?.[1];
+  return full.length > 65 && short ? title(short) : full;
+}
+
+export function parentSeo(parent) {
+  const title = `${parent.name} | Parent Dog | Red Ranch Dogs`;
+  const description = parent.description?.replace(/\s+/g, " ").trim() || "";
+  const first = description.split(/(?<=[.!?])\s+/)[0];
+  const summary = `Meet ${parent.name}, a Red Ranch Dogs ${parent.role || "parent dog"} in Salado, Texas.`;
+  if (description.length < 45) return { title, description: summary };
+  if (description.length > 160) return { title, description: first.length >= 45 && first.length <= 160 ? first : summary };
+  return { title, description };
+}
+
 export function puppySeo(puppy) {
   const { tone } = litterPuppyStatus(puppy.status);
   const reserved = tone === "reserved";
@@ -175,12 +194,10 @@ export function puppySeo(puppy) {
   const identity = [puppy.gender?.toLowerCase(), puppy.breed, "puppy"].filter(Boolean).join(" ");
   const pairing = puppy.litter ? ` from ${puppy.litter}` : "";
   return {
-    title: reserved
-      ? `${puppy.name} (Reserved) | ${puppy.breed} | Red Ranch Dogs`
-      : `${puppy.name} | ${puppy.breed} Puppy | Red Ranch Dogs`,
+    title: profileTitle(reserved ? `${puppy.name} (Reserved)` : puppy.name, puppy.breed, reserved ? "" : " Puppy"),
     description: reserved
       ? `${puppy.name} is reserved. See photos of this ${identity}${pairing} or browse available puppies in Salado, Texas.`
-      : `Meet ${puppy.name}, a ${identity}${pairing}. Check the latest status and see photos at Red Ranch Dogs in Salado, Texas.`
+      : `Meet ${puppy.name}, a ${identity}${pairing}. See photos and status at Red Ranch Dogs in Salado, Texas.`
   };
 }
 
@@ -196,9 +213,9 @@ export function litterSeo(litter) {
   const planned = /planned|upcoming/i.test(litter.status);
   const details = past ? "Look back at this pairing and browse past puppy photos."
     : planned ? "Meet the parents and check estimated timing and waitlist details."
-      : "Meet the parents and see the latest puppy updates and go-home timing.";
+      : "Meet the parents and see puppy updates and go-home dates.";
   return {
-    title: `${litter.name} | ${litter.breed} Litter | Red Ranch Dogs`,
+    title: profileTitle(litter.name, litter.breed, " Litter"),
     description: `${litter.name} · ${litter.breed} litter at Red Ranch Dogs in Salado, Texas. ${details}`
   };
 }

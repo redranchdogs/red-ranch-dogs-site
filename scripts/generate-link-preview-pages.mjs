@@ -1,8 +1,8 @@
-import { breedSeo, buyerPageSeo, litterSeo, puppySeo } from "../src/buyerSeo.js";
+import { breedSeo, buyerPageSeo, litterSeo, parentSeo, puppySeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { guidePath, guideMeta, guideArticles, articlePath, articleForPath } from "../src/data/puppyGuide.js";
-import { resolveImageUrl } from "../src/imageVersions.js";
+import { homeHeroImage, shareImageFor } from "../src/seoImages.js";
 import { getPageContent } from "./prerender-page-data.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,8 +11,6 @@ import { URL } from "node:url";
 const root = process.cwd();
 const distRoot = path.join(root, "dist");
 const siteOrigin = "https://www.redranchdogs.com";
-const logoImage = `${siteOrigin}/images/seed/red-ranch-dogs-link-preview.png`;
-const logoAlt = "Red Ranch Dogs logo on a clean white background";
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(path.join(root, filePath), "utf8"));
@@ -72,18 +70,11 @@ function recordMeta(route) {
   if (puppy) return puppySeo(liveAvailability ? { ...puppy, status: "" } : puppy);
   const litter = litters.find((item) => `/litters/${item.slug}` === route);
   if (litter) return litterSeo(litter);
-  return null;
+  const parent = parents.find((item) => `/parents/${item.slug}` === route);
+  return parent ? parentSeo(parent) : null;
 }
 
-function parentOrArchiveMeta(route) {
-  const parent = parents.find((item) => `/parents/${item.slug}` === route);
-  if (parent) {
-    return [
-      `${parent.name} | Parent Dog | Red Ranch Dogs`,
-      concise(parent.description, `${parent.name} is a Red Ranch Dogs ${parent.role || "parent dog"}.`)
-    ];
-  }
-
+function archiveMeta(route) {
   const previousLitter = previousLitters.find((item) => normalizeRoute(item.href) === route);
   if (previousLitter) {
     return [
@@ -104,7 +95,7 @@ function metaFor(route) {
   }
   const shared = buyerPageSeo[route] || recordMeta(route);
   if (shared) return shared;
-  const meta = parentOrArchiveMeta(route) || staticMeta.get(route);
+  const meta = archiveMeta(route) || staticMeta.get(route);
   if (meta) {
     return {
       title: concise(meta[0], "Red Ranch Dogs"),
@@ -130,11 +121,17 @@ function applyMeta(html, route) {
   const escapedDescription = escapeAttribute(description);
   const escapedCanonical = escapeAttribute(canonical);
   const article = articleForPath(route);
-  const image = article ? `${siteOrigin}${resolveImageUrl(article.image)}` : logoImage;
-  const imageAlt = article?.imageAlt || logoAlt;
+  const { image, imageAlt } = shareImageFor(route);
   const escapedImage = escapeAttribute(image);
 
   let output = html;
+  if (route === "/") {
+    // Match the picture element so the browser can start the right hero before React.
+    const { mobileSrc, mobileMedia, src } = homeHeroImage;
+    output = output.replace("</head>", `  <link rel="preload" as="image" href="${mobileSrc}" media="${mobileMedia}" fetchpriority="high" />
+    <link rel="preload" as="image" href="${src}" media="not all and ${mobileMedia}" fetchpriority="high" />
+  </head>`);
+  }
   output = output.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeText(title)}</title>`);
   output = upsertTag(output, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapedDescription}" />`);
   output = upsertTag(output, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapedCanonical}" />`);

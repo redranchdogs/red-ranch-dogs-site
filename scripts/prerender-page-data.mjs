@@ -1,3 +1,4 @@
+import { homeHeroImage } from "../src/seoImages.js";
 import { buildFAQPage } from "../src/faqSeo.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
@@ -14,7 +15,7 @@ const siteOrigin = new globalThis.URL(siteUrl).origin;
 const organizationId = `${siteUrl}#organization`;
 const businessId = `${siteUrl}#local-business`;
 const defaultDescription = "Country-raised Goldendoodle, Cavapoo, and Bernedoodle puppies from Red Ranch Dogs in Salado, Texas.";
-const homeHeroPhoto = "/images/home/red-ranch-dogs-goldendoodle-puppy-hero-1365.jpeg";
+const homeHeroPhoto = homeHeroImage.src;
 
 const organization = {
   "@type": "Organization",
@@ -293,7 +294,7 @@ function genericContent(route, metadata) {
   const list = collectionList(route);
   return {
     name: heading || article?.title || parent?.name || breed?.heroTitle || metadata.title.split(" | ")[0],
-    description: cleanPublicText(article?.description || parent?.description || metadata.description) || copy,
+    description: cleanPublicText(article?.description || metadata.description) || copy,
     bodyDescription: copy,
     images: realPhotoUrls([article?.image, parent?.mainPhoto, route === "/" ? homeHeroPhoto : undefined]),
     parents: section !== route && sectionLabels[section] ? [entry(section, sectionLabels[section])] : [],

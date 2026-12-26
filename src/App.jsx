@@ -1,6 +1,7 @@
+import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js";
 import { doodleGenerationFaqs } from "./data/publicFaqs.js";
 import { buildFAQPage } from "./faqSeo.js";
-import { breedSeo, buyerPageSeo, litterSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
+import { breedSeo, buyerPageSeo, litterSeo, parentSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
@@ -257,7 +258,6 @@ const notFoundSeo = {
   title: "Page Moved | Red Ranch Dogs",
   description: "Find the right Red Ranch Dogs page for current litters, upcoming litters, puppy applications, process details, and contact information."
 };
-const defaultSocialImage = `${siteOrigin}/images/seed/red-ranch-dogs-link-preview.png`;
 const socialProfiles = [brand.instagram, brand.googleReviews].filter(Boolean);
 const localGeo = {
   region: "US-TX",
@@ -495,12 +495,7 @@ function seoFor(path) {
   }
   if (path.startsWith("/parents/")) {
     const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
-    if (parent) {
-      return {
-        title: `${parent.name} | Parent Dog | Red Ranch Dogs`,
-        description: parent.description
-      };
-    }
+    if (parent) return parentSeo(parent);
   }
   if (staticSeo[path]) return staticSeo[path];
   if (previousLitterArchiveGroups[path]) {
@@ -574,7 +569,7 @@ const prerenderedJsonLd = initialJsonLd?.dataset.canonical
   }
   : null;
 
-function applyJsonLd(path, canonical, meta, socialImage) {
+function applyJsonLd(path, canonical, meta) {
   let element = document.head.querySelector(jsonLdSelector);
   // Keep the richer build-time graph on a direct visit to its canonical route.
   if (element?.dataset.canonical === canonical) return;
@@ -590,7 +585,7 @@ function applyJsonLd(path, canonical, meta, socialImage) {
     element.textContent = prerenderedJsonLd.text;
   } else {
     element.removeAttribute("data-canonical");
-    element.textContent = JSON.stringify(structuredDataFor(path, canonical, meta, socialImage));
+    element.textContent = JSON.stringify(structuredDataFor(path, canonical, meta, primaryImageFor(path)));
   }
 }
 
@@ -719,9 +714,9 @@ function teamPersonSchema(member) {
   };
 }
 
-function socialImageFor(path) {
+function primaryImageFor(path) {
   const article = articleForPath(path);
-  if (article) return `${siteOrigin}${article.image}`;
+  if (article) return shareImageFor(path).image;
   const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
   if (puppy?.mainPhoto) return absoluteUrl(puppy.mainPhoto);
 
@@ -737,24 +732,6 @@ function socialImageFor(path) {
   if (parent?.mainPhoto) return absoluteUrl(parent.mainPhoto);
 
   return defaultSocialImage;
-}
-
-function socialImageAltFor(path, meta) {
-  const article = articleForPath(path);
-  if (article) return article.imageAlt;
-  const puppy = publicPuppyProfiles.find((item) => `/puppies/${item.slug}` === path);
-  if (puppy?.name) return `${puppy.name}, a ${puppy.breed} puppy at Red Ranch Dogs`;
-
-  const galleryLitter = litterForPastPuppyGalleryPath(path);
-  if (galleryLitter?.name) return `Past puppies from ${galleryLitter.name} at Red Ranch Dogs`;
-
-  const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
-  if (litter?.name) return `${litter.name} litter at Red Ranch Dogs`;
-
-  const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
-  if (parent?.name) return `${parent.name}, a Red Ranch Dogs ${parent.role || "parent dog"}`;
-
-  return `${meta?.title || "Red Ranch Dogs"} photo`;
 }
 
 function containsPriceText(value) {
@@ -921,7 +898,7 @@ function pageSpecificSchemaForPath(path) {
   return null;
 }
 
-function structuredDataFor(path, canonical, meta, socialImage) {
+function structuredDataFor(path, canonical, meta, primaryImage) {
   const graph = [
     {
       "@type": "Organization",
@@ -967,7 +944,7 @@ function structuredDataFor(path, canonical, meta, socialImage) {
       ...localBusinessDetails,
       email: brand.email,
       description: "Red Ranch Dogs is a family-run puppy program in Salado, Texas raising Goldendoodles, Cavapoos, and Bernedoodles.",
-      image: socialImage,
+      image: primaryImage,
       slogan: brand.tagline,
       sameAs: socialProfiles,
       hasMap: brand.googleReviews,
@@ -1021,7 +998,7 @@ function structuredDataFor(path, canonical, meta, socialImage) {
       },
       primaryImageOfPage: {
         "@type": "ImageObject",
-        url: socialImage
+        url: primaryImage
       },
       about: {
         "@id": `${siteOrigin}/#organization`
@@ -1049,8 +1026,7 @@ function applySeo(path) {
       ? prerenderedDescription || buyerPageSeo["/"].description
       : routeMeta.description
   };
-  const socialImage = socialImageFor(path);
-  const socialImageAlt = socialImageAltFor(path, meta);
+  const { image: socialImage, imageAlt: socialImageAlt } = shareImageFor(path);
   const robots = path === "/stud-agreement"
     ? "noindex, nofollow"
     : isKnownPublicPath(path) ? "index, follow" : "noindex, follow";
@@ -1076,7 +1052,7 @@ function applySeo(path) {
   upsertMeta('meta[name="twitter:description"]', "meta", { name: "twitter:description", content: meta.description });
   upsertMeta('meta[name="twitter:image"]', "meta", { name: "twitter:image", content: socialImage });
   upsertMeta('meta[name="twitter:image:alt"]', "meta", { name: "twitter:image:alt", content: socialImageAlt });
-  applyJsonLd(path, canonical, meta, socialImage);
+  applyJsonLd(path, canonical, meta);
 }
 
 const primaryNav = [
@@ -1307,7 +1283,7 @@ function Header({ open, setOpen }) {
         <span />
       </button>
       <Link href="/" className="premium-logo-link" onClick={closeMenu}>
-        <img src={brand.logo} alt="Red Ranch Dogs" />
+        <img src={brand.logo} alt="Red Ranch Dogs" width="900" height="520" />
       </Link>
       <nav className="premium-desktop-nav" aria-label="Primary navigation">
         {primaryNav.map((item) => (
@@ -1435,12 +1411,6 @@ function ImagePlaceholder({ label, tall = false }) {
   );
 }
 
-const homeHeroImage = {
-  src: "/images/home/red-ranch-dogs-goldendoodle-puppy-hero-1365.jpeg",
-  mobileSrc: "/images/home/red-ranch-dogs-goldendoodle-puppy-hero-900.jpeg",
-  alt: "Goldendoodle puppy from Red Ranch Dogs in Salado, Texas"
-};
-
 const aboutStoryImage = "/images/about/red-ranch-dogs-our-story-family.jpg";
 const contactPuppyImage = "/images/puppies/honey-bram-2026/bumble-micro-goldendoodle-puppy-honey-bram-week-6-red-ranch-dogs.jpg";
 const guardianApplicationImage = "/images/guardian/red-ranch-dogs-guardian-application-family.jpg";
@@ -1520,7 +1490,7 @@ function HomeHero({ browseAction }) {
       </div>
       <div className="hero-image-frame">
         <picture>
-          <source srcSet={homeHeroImage.mobileSrc} media="(max-width: 760px)" />
+          <source srcSet={homeHeroImage.mobileSrc} media={homeHeroImage.mobileMedia} />
           <img
             src={homeHeroImage.src}
             alt={homeHeroImage.alt}
@@ -2904,7 +2874,7 @@ function TestimonialSection({ items = testimonialProfiles }) {
       {items.map((review) => (
         <article className="review-card" key={`${review.name}-${review.quote}`}>
           <StarRating />
-          {review.photo && <img src={review.photo} alt={review.name} />}
+          {review.photo && <img src={review.photo} alt={review.name} loading="lazy" decoding="async" />}
           <p>&quot;{review.quote}&quot;</p>
           <footer>
             <strong>{review.name}</strong>
@@ -8022,7 +7992,7 @@ function Footer({ menuOpen }) {
       <PuppyAlertSignup />
       <div className="footer-main">
         <div className="footer-brand">
-          <img src={brand.logo} alt={brand.name} />
+          <img src={brand.logo} alt={brand.name} loading="lazy" />
         </div>
         <nav className="footer-links" aria-label="Footer navigation">
           <div className="footer-link-row">
