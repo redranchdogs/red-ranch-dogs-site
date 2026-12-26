@@ -57,7 +57,33 @@ try {
   await type.click();
   assert.ok(await sign.isDisabled(), "cleared name must stay invalid");
 
-  console.log("Stud agreement signature mode checks passed.");
+  await page.locator('[name="studSelect"]').selectOption("other");
+  await page.locator('[name="studName"]').fill("Sample Stud");
+  await page.locator('[name="damOwnerName"]').fill("Sample Signer");
+  await page.locator('[name="damName"]').fill("Sample Dam");
+  await page.locator('[name="phone"]').fill("5555550101");
+  await page.locator(".stud-agreement-agree input").check();
+  await typed.fill("Sample Signer");
+  const email = page.locator('.stud-agreement-form [name="email"]');
+  await email.fill("one;two@example.com");
+  await sign.click();
+  assert.match(await page.getByRole("alert").innerText(), /one valid email/);
+  await email.fill("test@example.com");
+  await page.route("**/api/stud-agreement", (route) => route.fulfill({
+    status: 502,
+    json: {
+      message: "We could not confirm your copy.",
+      delivery: { client: false, owner: true },
+      agreementId: "sample",
+      pdfBase64: Buffer.from("%PDF-1.7").toString("base64")
+    }
+  }));
+  await sign.click();
+  assert.match(await page.getByRole("alert").innerText(), /could not confirm your copy/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Signed PDF" }).click();
+  assert.equal((await download).suggestedFilename(), "red-ranch-dogs-stud-agreement.pdf");
+  console.log("Stud agreement signature, email and PDF download checks passed.");
 } finally {
   await browser?.close();
   await server.close();

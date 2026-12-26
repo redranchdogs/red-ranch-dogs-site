@@ -65,6 +65,18 @@ export function publicStudOptions(parents = []) {
     .sort((left, right) => left.name.localeCompare(right.name));
 }
 
+// Accept a single mailbox, never a display name, list, or truncated input.
+export function isStudAgreementEmail(value) {
+  if (typeof value !== "string" || value.length > 160 || /[,;\s]/.test(value)) return false;
+  const parts = value.split("@");
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  const labels = domain.split(".");
+  return local.length <= 64 && /^[a-z0-9!#$%&'*+/=?^_`{|}~.-]+$/i.test(local)
+    && !local.startsWith(".") && !local.endsWith(".") && !local.includes("..")
+    && labels.length > 1 && labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+}
+
 function blank(value, fallback) {
   const text = String(value || "").trim();
   return text || fallback;

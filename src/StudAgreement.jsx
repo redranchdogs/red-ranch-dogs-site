@@ -4,6 +4,7 @@ import {
   AGREEMENT_CHECKBOX_LABEL,
   chicagoDateParts,
   filledStudAgreement,
+  isStudAgreementEmail,
   publicStudOptions,
   resolveStudName
 } from "./studAgreementContract.js";
@@ -253,6 +254,10 @@ export default function StudAgreementPage() {
       setError("Fill in every required field before signing.");
       return;
     }
+    if (!isStudAgreementEmail(email.trim())) {
+      setError("Enter one valid email address.");
+      return;
+    }
     if (!agreed) {
       setError("Confirm that you have read and agree to the Red Ranch Dogs Stud Agreement.");
       return;
@@ -288,7 +293,8 @@ export default function StudAgreementPage() {
         })
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
+      // A signed PDF remains downloadable if SMTP accepted only one or neither copy.
+      if (!payload.pdfBase64 || (!response.ok && response.status !== 502)) {
         throw new Error(payload.message || "Unable to sign right now. Please call or text us.");
       }
       setResult(payload);
@@ -306,8 +312,8 @@ export default function StudAgreementPage() {
         <div>
           <p className="eyebrow">Stud agreement signed</p>
           <h1>Your signed agreement is ready</h1>
-          <p className="lead">
-            A copy of the signed PDF was emailed to {result.signerEmail} and to Red Ranch Dogs.
+          <p className="lead" role={result.delivery?.client && result.delivery?.owner ? "status" : "alert"}>
+            {result.message}
           </p>
           <dl className="stud-agreement-confirm">
             <div>

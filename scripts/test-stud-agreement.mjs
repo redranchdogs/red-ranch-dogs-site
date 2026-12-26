@@ -13,7 +13,8 @@ import {
   containsForbiddenDash,
   FEMALE_PRIORITY_CLAUSE,
   filledStudAgreement,
-  resolveStudName
+  resolveStudName,
+  STUD_OWNER_EMAIL
 } from "../src/studAgreementContract.js";
 
 const TINY_PNG = Buffer.from(
@@ -133,6 +134,7 @@ const handler = createStudAgreementHandler({
   emailConfigured: () => true,
   sendEmail: async (payload) => {
     sent.push(payload);
+    return { accepted: payload.to, rejected: [] };
   }
 });
 
@@ -204,6 +206,7 @@ await handler(
   successResponse
 );
 assert.equal(successResponse.state.statusCode, 200, successResponse.state.body?.message);
+assert.deepEqual(successResponse.state.body.delivery, { client: true, owner: true });
 assert.equal(sent.length, 1);
 assert.deepEqual(sent[0].to, ["adam@redranchdogs.com", "jordan@example.com"]);
 assert.equal(sent[0].subject, "Signed Stud Agreement: Wyatt Earp x Maple (Jordan Hale)");
@@ -235,33 +238,81 @@ await handler(
 );
 assert.equal(drawnResponse.state.statusCode, 200, drawnResponse.state.body?.message);
 
-const failedEmail = createStudAgreementHandler({
+const validBody = {
+  ...sampleFields(),
+  agreed: true,
+  signatureMode: "type",
+  typedSignature: "Sample Signer",
+  signatureImage: `data:image/png;base64,${TINY_PNG.toString("base64")}`
+};
+const post = (route, body = validBody, ip = "203.0.113.20") =>
+  route({ method: "POST", headers: { "x-forwarded-for": ip }, body }, createResponse());
+
+const client = validBody.email;
+const owner = STUD_OWNER_EMAIL;
+const fixtures = {
   emailConfigured: () => true,
-  sendEmail: async () => {
-    throw new Error("smtp unavailable");
+  buildPdf: async () => typedPdf,
+  sendEmail: async ({ to }) => ({ accepted: to })
+};
+for (const email of [
+  "bad", "one,another@example.com", "one;another@example.com", "a@example.org,b@example.org",
+  "a@example.org;b@example.org", "a@example.org,extra", "one..two@example.org", "one@-example.org",
+  "Name <one@example.org>", "a@example.com\nBcc:other", [client], [client, owner],
+  "a@" + "b".repeat(60) + "." + "c".repeat(60) + "." + "d".repeat(32) + ".com,extra"
+]) {
+  const invalid = await post(createStudAgreementHandler(fixtures), { ...validBody, email });
+  assert.equal(invalid.statusCode, 400);
+  assert.match(invalid.body.message, /one valid email/);
+}
+assert.equal((await post(createStudAgreementHandler(fixtures), { ...validBody, email: "first.last+test@example.org" })).statusCode, 200);
+
+const errors = [];
+const originalError = console.error;
+try {
+  console.error = (...args) => errors.push(args);
+  for (const [info, expected, message] of [
+    [{ accepted: [owner], rejected: [client] }, { client: false, owner: true }, /could not confirm your copy/],
+    [{ accepted: [client.toUpperCase()] }, { client: true, owner: false }, /could not confirm the Red Ranch Dogs copy/],
+    [{ accepted: [client, owner], rejected: [owner] }, { client: true, owner: false }, /could not confirm the Red Ranch Dogs copy/],
+    [undefined, { client: false, owner: false }, /could not confirm either/],
+    [new Error("simulated SMTP exception"), { client: false, owner: false }, /could not confirm either/]
+  ]) {
+    const route = createStudAgreementHandler({
+      ...fixtures,
+      sendEmail: async () => {
+        if (info instanceof Error) throw info;
+        return info;
+      }
+    });
+    const result = await post(route);
+    assert.equal(result.statusCode, 502);
+    assert.deepEqual(result.body.delivery, expected);
+    assert.match(result.body.message, message);
+    assert.equal(result.body.pdfBase64, typedPdf.toString("base64"));
+    assert.deepEqual(errors.pop(), [
+      "Stud agreement email acceptance incomplete.", { agreementId: result.body.agreementId, delivery: expected }
+    ]);
   }
+} finally {
+  console.error = originalError;
+}
+
+let time = Date.parse("2026-12-26T18:00:00Z");
+let pdfCount = 0;
+const limited = createStudAgreementHandler({
+  ...fixtures,
+  now: () => new Date(time),
+  buildPdf: async () => { pdfCount += 1; return typedPdf; }
 });
-const failedResponse = createResponse();
-await failedEmail(
-  {
-    method: "POST",
-    headers: {},
-    body: {
-      studName: "Wyatt Earp",
-      damOwnerName: "Jordan Hale",
-      email: "jordan@example.com",
-      phone: "254-555-0199",
-      damName: "Maple",
-      agreed: true,
-      signatureMode: "type",
-      typedSignature: "Jordan Hale",
-      signatureImage: `data:image/png;base64,${TINY_PNG.toString("base64")}`
-    }
-  },
-  failedResponse
-);
-assert.equal(failedResponse.state.statusCode, 502);
-assert.match(failedResponse.state.body.message, /email could not be sent/);
+for (let i = 0; i < 5; i += 1) assert.equal((await post(limited)).statusCode, 200);
+const blocked = await post(limited);
+assert.equal(blocked.statusCode, 429);
+assert.equal(blocked.headers["Retry-After"], "600");
+assert.equal(pdfCount, 5);
+assert.equal((await post(limited, validBody, "203.0.113.21")).statusCode, 200);
+time += 600000;
+assert.equal((await post(limited)).statusCode, 200);
 
 const sourceFiles = [
   "src/studAgreementContract.js",
