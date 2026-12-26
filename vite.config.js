@@ -5,6 +5,7 @@ import path from "node:path";
 import { snapshotEnabled } from "./lib/website-snapshot.js";
 import sharp from "sharp";
 import retiredLitterMedia, { retiredLitterMediaPath } from "./api/retired-litter-media.js";
+import studAgreementHandler from "./api/stud-agreement.js";
 import { resolveImageUrl } from "./src/imageVersions.js";
 import { litterCardPhoto } from "./src/litterCardAvailability.js";
 
@@ -83,6 +84,58 @@ function retiredMediaRoute() {
   return { name: "retired-litter-media", configureServer: configure, configurePreviewServer: configure };
 }
 
+function readJsonBody(request) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      if (!raw) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(raw));
+      } catch (error) {
+        reject(error);
+      }
+    });
+    request.on("error", reject);
+  });
+}
+
+// Let local Vite serve the same stud agreement API used on Vercel.
+function studAgreementApiRoute() {
+  const configure = (server) => {
+    server.middlewares.use(async (request, response, next) => {
+      if (new URL(request.url, "http://localhost").pathname !== "/api/stud-agreement") return next();
+      try {
+        request.body = request.method === "POST" ? await readJsonBody(request) : {};
+      } catch {
+        response.statusCode = 400;
+        response.setHeader("Content-Type", "application/json; charset=utf-8");
+        response.end(JSON.stringify({ message: "Invalid agreement payload." }));
+        return;
+      }
+      const apiResponse = {
+        setHeader(key, value) {
+          response.setHeader(key, value);
+        },
+        status(code) {
+          response.statusCode = code;
+          return this;
+        },
+        json(body) {
+          response.setHeader("Content-Type", "application/json; charset=utf-8");
+          response.end(JSON.stringify(body));
+        }
+      };
+      await studAgreementHandler(request, apiResponse);
+    });
+  };
+  return { name: "stud-agreement-api", configureServer: configure, configurePreviewServer: configure };
+}
+
 // Serve a real HTTP 404 for unknown preview routes instead of the SPA index fallback.
 function previewNotFoundPages() {
   const distRoot = fileURLToPath(new URL("./dist", import.meta.url));
@@ -156,7 +209,7 @@ function galleryChunkUrl() {
 
 export default defineConfig({
   define: { "import.meta.env.CRM_SNAPSHOT": JSON.stringify(snapshotEnabled()) },
-  plugins: [publicLitterData(), listingPhotoSizes(), retiredMediaRoute(), previewNotFoundPages(), galleryChunkUrl()],
+  plugins: [publicLitterData(), listingPhotoSizes(), retiredMediaRoute(), studAgreementApiRoute(), previewNotFoundPages(), galleryChunkUrl()],
   build: {
     rolldownOptions: {
       output: {
