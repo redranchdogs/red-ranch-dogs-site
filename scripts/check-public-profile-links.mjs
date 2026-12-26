@@ -109,10 +109,13 @@ const readPublicRecords = async (name) => JSON.parse(await readFile(new URL(`../
 const [sitePuppies, siteLitters, siteParents, previousLitters] = await Promise.all(
   ["puppies", "litters", "parents", "previousLitters"].map(readPublicRecords)
 );
+for (const records of [sitePuppies, siteLitters, siteParents, previousLitters]) {
+  assert.doesNotMatch(JSON.stringify(records), /birdie/i, "Retired Birdie and her litters must stay off public profiles and archives");
+}
 const siteArchives = Object.fromEntries(previousLitters
   .filter((record) => ["Goldendoodles", "Bernedoodles", "Cavapoos"].includes(record.group))
   .map(({ href, ...details }) => [href, details]));
-const retiredSlugs = ["birdie-waylon-spring-2026", "penny-wyatt-spring-2026", "ginny-butch-spring-2026", "whitley-waylon-april-2026", "faye-sundance-may-2026"];
+const retiredSlugs = ["penny-wyatt-spring-2026", "ginny-butch-spring-2026", "whitley-waylon-april-2026", "faye-sundance-may-2026"];
 let repairedPuppies = 0;
 for (const slug of retiredSlugs) {
   const puppies = sitePuppies.filter((puppy) => puppy.litterSlug === slug);

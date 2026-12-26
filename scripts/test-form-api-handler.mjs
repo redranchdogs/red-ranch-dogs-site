@@ -274,7 +274,7 @@ const richApplication = await post({
   puppyFitNotes: "Looking for a steady family companion.",
   signature: "Codex Form Test",
   sizePreference: "Mini (15-35 lbs)",
-  specificInterest: "Birdie + Waylon",
+  specificInterest: "June + Waylon",
   timing: "Ready now"
 });
 assert(richApplication.statusCode === 503, "a Sheet alone cannot confirm application intake");
@@ -301,7 +301,7 @@ assert(
   "sheet webhook payload should include size preference in the compact lead summary"
 );
 assert(
-  webhookRequests[0].body.leadSummary.includes("Interest: Birdie + Waylon"),
+  webhookRequests[0].body.leadSummary.includes("Interest: June + Waylon"),
   "sheet webhook payload should include specific puppy or litter interest in the compact lead summary"
 );
 assert(

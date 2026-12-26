@@ -393,14 +393,34 @@ const clientRedirects = Object.fromEntries([
   ["/meet-our-team", "/about/meet-the-team"],
   ["/reviews-1", "/about/reviews"],
   ["/contact-1", "/contact"],
-  ["/birdie-waylon-jennings-1", "/birdie-waylon-spring-2026"],
+  ["/birdie-waylon-jennings-1", "/puppies/previous-litters"],
+  ["/birdie-waylon-spring-2026", "/puppies/previous-litters"],
+  ["/birdie-waylon-jennings", "/puppies/previous-litters"],
+  ["/birdie-leo", "/puppies/previous-litters"],
+  ["/litters/birdie-waylon-spring-2026", "/puppies/previous-litters"],
+  ["/litters/birdie-waylon-final-2026", "/puppies/previous-litters"],
+  ["/puppies/ranger", "/puppies/previous-litters"],
+  ["/puppies/axel", "/puppies/previous-litters"],
+  ["/puppies/diesel", "/puppies/previous-litters"],
+  ["/puppies/dakota", "/puppies/previous-litters"],
+  ["/puppies/sedona", "/puppies/previous-litters"],
+  ["/puppies/arizona", "/puppies/previous-litters"],
+  ["/puppies/indie", "/puppies/previous-litters"],
+  ["/puppies/birdie-laurie", "/puppies/previous-litters"],
+  ["/puppies/birdie-jo", "/puppies/previous-litters"],
+  ["/puppies/birdie-fredrich", "/puppies/previous-litters"],
+  ["/puppies/birdie-meg", "/puppies/previous-litters"],
+  ["/puppies/birdie-beth", "/puppies/previous-litters"],
+  ["/puppies/birdie-amy", "/puppies/previous-litters"],
+  ["/puppies/birdie-marmee", "/puppies/previous-litters"],
   ["/penny-wyatt", "/penny-wyatt-spring-2026"],
   ["/litters/whitley-waylon-november-2026", "/litters/whitley-wyatt-november-2026"],
   ["/whitley-waylon-november-2026", "/litters/whitley-wyatt-november-2026"],
   ["/whitley-wyatt", "/litters/whitley-wyatt-november-2026"],
   ["/ginnybutch", "/ginny-butch-spring-2026"],
   ["/kylie-ranger", "/litters/kylie-ranger-late-summer-2026"],
-  ["/birdie", "/parents/birdie"],
+  ["/birdie", "/parents/mamas"],
+  ["/parents/birdie", "/parents/mamas"],
   ["/honey", "/parents/honey"],
   ["/phoebe", "/parents/phoebe"],
   ["/daisy", "/parents/daisy"],
@@ -7389,7 +7409,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
               name="specificInterest"
               defaultValue={specificInterestDefault}
               onChange={onInterestChange}
-              placeholder="Example: Ranger, Birdie + Waylon, Honey + Bram, or not sure yet"
+              placeholder="Example: a puppy name, Honey + Bram, or not sure yet"
             />
           </label>
           {initialInterest && initialInterest.type !== "breed" && (
