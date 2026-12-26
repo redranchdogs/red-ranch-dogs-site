@@ -1,3 +1,5 @@
+import { doodleGenerationFaqs } from "./data/publicFaqs.js";
+import { buildFAQPage } from "./faqSeo.js";
 import { breedSeo, buyerPageSeo, litterSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
@@ -755,66 +757,8 @@ function socialImageAltFor(path, meta) {
   return `${meta?.title || "Red Ranch Dogs"} photo`;
 }
 
-function normalizeFaqRecord(record) {
-  if (Array.isArray(record)) {
-    return {
-      question: record[0],
-      answer: record[1]
-    };
-  }
-
-  return {
-    question: record?.question,
-    answer: record?.answer
-  };
-}
-
-function faqRecordsForPath(path) {
-  if (path === "/guardian-program/faq") {
-    return guardianProgram.faqs.map(normalizeFaqRecord);
-  }
-
-  if (path === "/puppies/doodle-generations" || path === "/doodle-generations") {
-    return doodleGenerationFaqs.map(normalizeFaqRecord);
-  }
-
-  if (path === "/process/faq" || path === "/faq") {
-    return (faqProfiles.length ? faqProfiles : faqs).map(normalizeFaqRecord);
-  }
-
-  const breed = breedProfiles.find((item) => item.route === path);
-  if (breed?.faqCategory) {
-    return faqProfiles
-      .filter((item) => item.category === breed.faqCategory)
-      .map(normalizeFaqRecord);
-  }
-
-  return [];
-}
-
 function containsPriceText(value) {
   return /\$\s*\d|\b(?:price[sd]?|pricing|priceCurrency|priceRange|offers|aggregateOffer)\b/i.test(value || "");
-}
-
-function faqSchemaForPath(path) {
-  const records = faqRecordsForPath(path).filter(({ question, answer }) =>
-    question && answer && !containsPriceText(question) && !containsPriceText(answer)
-  );
-  if (!records.length) return null;
-
-  const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
-  return {
-    "@type": "FAQPage",
-    "@id": `${canonical}#faq`,
-    mainEntity: records.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.answer
-      }
-    }))
-  };
 }
 
 function listItemForRecord(item, index, url, image) {
@@ -1084,7 +1028,7 @@ function structuredDataFor(path, canonical, meta, socialImage) {
       }
     },
     breadcrumbDataFor(path),
-    faqSchemaForPath(path),
+    buildFAQPage(path, canonical, publicRecords(faqProfiles)),
     itemListSchemaForPath(path),
     pageSpecificSchemaForPath(path)
   ].filter(Boolean);
@@ -6816,21 +6760,6 @@ const doodleGenerationAnswerCards = [
   {
     title: "What matters at Red Ranch",
     copy: "Our Goldendoodle program primarily leans multigen so we can keep selecting for desirable coat traits, health traits, size, temperament, and family consistency over time."
-  }
-];
-
-const doodleGenerationFaqs = [
-  {
-    question: "Is F1B always better?",
-    answer: "No. F1B can be a good fit for lower-shedding goals, but it is not automatically better for every family. Parent traits and the actual pairing matter."
-  },
-  {
-    question: "Are multigen doodles hypoallergenic?",
-    answer: "No dog is fully hypoallergenic. Multigen planning can support lower-shedding goals, but allergies are personal and results can vary by family and puppy."
-  },
-  {
-    question: "Why not only breed early generations?",
-    answer: "Early generations can be wonderful, but they can also carry more variation. Our multigen focus lets us preserve the traits we want Red Ranch families to experience."
   }
 ];
 

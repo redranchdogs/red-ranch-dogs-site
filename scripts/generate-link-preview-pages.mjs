@@ -124,7 +124,7 @@ function upsertTag(html, selectorRegex, replacement, insertBefore = "</head>") {
 }
 
 function applyMeta(html, route) {
-  const { title, name, description, bodyDescription, jsonLd, links } = getPageContent(route, metaFor(route));
+  const { title, name, description, bodyDescription, jsonLd, links, questions } = getPageContent(route, metaFor(route));
   const canonical = routeUrl(route);
   const escapedTitle = escapeAttribute(title);
   const escapedDescription = escapeAttribute(description);
@@ -157,9 +157,12 @@ function applyMeta(html, route) {
   const schemaTag = `<script type="application/ld+json" data-schema="red-ranch-dogs-schema" data-canonical="${escapedCanonical}">${schema}</script>`;
   output = output.replace("</head>", () => `  ${schemaTag}\n  </head>`);
 
+  const faq = questions.map(({ name, acceptedAnswer }) =>
+    `<details><summary>${escapeText(name)}</summary><p>${escapeText(acceptedAnswer.text)}</p></details>`
+  ).join("");
   const body = route === guidePath || article
     ? renderGuide(article)
-    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${renderLinks(links)}</main>`;
+    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${faq}${renderLinks(links)}</main>`;
   return output.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
 }
 

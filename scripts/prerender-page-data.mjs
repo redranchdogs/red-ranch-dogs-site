@@ -1,3 +1,4 @@
+import { buildFAQPage } from "../src/faqSeo.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
@@ -39,6 +40,7 @@ const localBusiness = {
 const publicVisibility = (record) => !["hidden", "private"].includes(String(record.visibility ?? "public").trim().toLowerCase());
 const readPublicData = (name) => JSON.parse(readFileSync(new globalThis.URL(`../src/data/${name}.json`, import.meta.url), "utf8")).filter(publicVisibility);
 const puppies = readPublicData("puppies");
+const puppyFaqs = readPublicData("faqs");
 const liveAvailability = snapshotEnabled();
 const litters = readPublicData("litters").map(litter => liveAvailability ? withoutStaticAvailability(litter) : litter);
 const archives = readPublicData("previousLitters");
@@ -328,6 +330,7 @@ export function getPageContent(route, metadata) {
     }))
   };
   const video = puppy && videoForPuppy(puppy, canonical, description, images[0]);
+  const faq = buildFAQPage(route, canonical, puppyFaqs);
   const business = route === "/" || route === "/contact" || route === "/process" || route.startsWith("/process/");
   const webpage = {
     "@type": "WebPage",
@@ -339,19 +342,20 @@ export function getPageContent(route, metadata) {
     publisher: { "@id": organizationId },
     breadcrumb: { "@id": breadcrumb["@id"] },
     about: business ? { "@id": businessId } : undefined,
-    mainEntity: itemList ? { "@id": itemList["@id"] } : undefined,
+    mainEntity: itemList || faq ? { "@id": (itemList || faq)["@id"] } : undefined,
     video: video ? { "@id": video["@id"] } : undefined
   };
 
   return {
     name,
     title: content.title || metadata.title,
+    questions: faq?.mainEntity || [],
     description,
     bodyDescription: content.bodyDescription || description,
     links: links.length ? links : [home],
     jsonLd: {
       "@context": "https://schema.org",
-      "@graph": [organization, business && localBusiness, webpage, breadcrumb, itemList, video].filter(Boolean)
+      "@graph": [organization, business && localBusiness, webpage, breadcrumb, itemList, faq, video].filter(Boolean)
     }
   };
 }
