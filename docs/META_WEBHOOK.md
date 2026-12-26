@@ -1,6 +1,6 @@
 # Meta webhook
 
-`/api/meta-webhook` receives Facebook Page and Instagram webhooks and emails one alert for each real inbound message or comment. It does not change any public page. It does not store customer messages in the repo, and it does not log message text or tokens.
+`/api/meta-webhook` receives Facebook Page and Instagram webhooks and emails one alert for each real inbound message or comment. `/api/meta-reply` lets a trusted assistant read recent DM history and send a reply through the Meta Graph API. Neither route changes a public page. They do not store customer messages in the repo, and they do not log message text or tokens.
 
 This file lists environment variable names only. Do not put tokens, the app secret, or the SMTP password in git.
 
@@ -24,7 +24,18 @@ Handled events:
 
 Ignored: `message.is_echo`, reads, deliveries, reactions, and a sender id equal to `META_PAGE_ID` (default `102979444886196`), `IG_BUSINESS_ID`, or that webhook entry's own id. Repeats of the same message `mid` or comment id are skipped for the life of that warm function instance.
 
-Each kept event emails `ALERT_TO`. The subject is `[RRD-DM] <Platform> <Sender name>`. Platform is `Facebook`, `Instagram`, `Facebook Comment`, or `Instagram Comment`. Comment names come from `from.name` or `from.username`. Messenger and Instagram DM names are loaded from the Graph API (`GET /{id}?fields=name` or `?fields=username,name`) with the Page token, a short timeout, and a fallback to the sender id. The plain-text body has platform, sender, America/Denver time, the message text (or the postback title or attachment types), and a link. DMs use `https://business.facebook.com/latest/inbox/all?asset_id=102979444886196`. Comments use `permalink_url` from the payload or from a Graph lookup, and that same inbox link when no permalink is available.
+Each kept event emails `ALERT_TO`. The subject is `[RRD-DM] <Platform> <Sender name>`. Platform is `Facebook`, `Instagram`, `Facebook Comment`, or `Instagram Comment`. Comment names come from `from.name` or `from.username`. Messenger and Instagram DM names are loaded from the Graph API (`GET /{id}?fields=name` or `?fields=username,name`) with the Page token, a short timeout, and a fallback to the sender id. The plain-text body has platform, sender, sender id when present, comment id when present, America/Denver time, the message text (or the postback title or attachment types), and a link. DMs use `https://business.facebook.com/latest/inbox/all?asset_id=102979444886196`. Comments use `permalink_url` from the payload or from a Graph lookup, and that same inbox link when no permalink is available.
+
+## Reply endpoint
+
+`https://www.redranchdogs.com/api/meta-reply`
+
+This route is for the assistant, not for Meta. Every request needs `Authorization: Bearer <META_REPLY_SECRET>`. A missing or wrong token is `401`. If `META_REPLY_SECRET` or `META_PAGE_ACCESS_TOKEN` is unset, the route returns `503`.
+
+- `GET /api/meta-reply?platform=instagram|facebook&senderId=<id>&limit=<optional, default 10>` looks up that person's conversation on Page `META_PAGE_ID` (default `102979444886196`) and returns recent messages so the caller can see prior text and whether Red Ranch Dogs already replied. Facebook uses Graph `platform=messenger`. Instagram uses `platform=instagram`. `limit` may be 1 through 20.
+- `POST /api/meta-reply` accepts JSON `{ platform, recipientId, commentId, text }`. `platform` is `instagram`, `facebook`, `instagram_comment`, or `facebook_comment`. DMs go to `POST /{pageId}/messages` with `messaging_type: RESPONSE`. Instagram comments go to `POST /{commentId}/replies`. Facebook comments go to `POST /{commentId}/comments`. Success is `{ ok: true, id, ... }`. A Graph failure is `{ ok: false, error, metaError }` with Meta's HTTP status when Meta returned one.
+
+Graph calls use `META_GRAPH_API_VERSION` (default `v23.0`) and `META_PAGE_ACCESS_TOKEN`. Ids must match the same safe Graph id pattern as the webhook.
 
 Logs are JSON with an event type and ids (`mid`, comment id, sender id, post id). They do not include message text, the verify token, the app secret, the Page token, or the SMTP password.
 
@@ -36,7 +47,9 @@ Set these in the Vercel project. Production needs them for `www.redranchdogs.com
 | --- | --- | --- |
 | `META_VERIFY_TOKEN` | yes | Same string you type into the Meta webhook form. Choose a long random value. |
 | `META_APP_SECRET` | yes | App secret from App settings → Basic. Used only to check `X-Hub-Signature-256`. |
-| `META_PAGE_ACCESS_TOKEN` | yes | Long-lived Page access token for Page `102979444886196`. Used for sender names and comment permalinks. |
+| `META_PAGE_ACCESS_TOKEN` | yes | Long-lived Page access token for Page `102979444886196`. Used for sender names, comment permalinks, conversation history, and replies. |
+| `META_REPLY_SECRET` | yes, for replies | Long random bearer token for `/api/meta-reply`. Do not put it in git. |
+| `META_GRAPH_API_VERSION` | no | Defaults to `v23.0`. |
 | `META_PAGE_ID` | no | Defaults to `102979444886196`. Sender ids equal to this are ignored. |
 | `IG_BUSINESS_ID` | no | Instagram professional account id. Sender ids equal to this are ignored. Set it so the business's own Instagram replies do not email you. |
 | `ALERT_TO` | no | Defaults to `adam@redranchdogs.com`. |
@@ -46,7 +59,7 @@ Set these in the Vercel project. Production needs them for `www.redranchdogs.com
 | `SMTP_USER` | yes | Google Workspace mailbox that sends the alert. |
 | `SMTP_PASS` | yes | Google Workspace app password for that mailbox. Not the normal login password. |
 
-`lib/send-alert.js` is the only module that talks to SMTP. Swap that module if the mailbox provider changes. It is not a public route. Only `api/meta-webhook.js` is deployed as a function.
+`lib/send-alert.js` is the only module that talks to SMTP. Swap that module if the mailbox provider changes. It is not a public route. `api/meta-webhook.js` and `api/meta-reply.js` are the Meta functions.
 
 Graph lookups use `https://graph.facebook.com/v23.0/`.
 
@@ -86,8 +99,12 @@ Permissions to grant on the token:
 - `instagram_basic`
 - `instagram_manage_messages`
 - `instagram_manage_comments`
+- `pages_manage_engagement` (needed to reply to Facebook comments)
+- `pages_read_user_content` (needed to read Page comments)
 
 `business_management` is not a substitute for that list. Meta documents it as a dependency of `pages_messaging`, `pages_show_list`, and `instagram_manage_messages`, so the grant dialog may require it as well.
+
+The Conversations API can require Advanced Access before it returns threads with people who do not have a role on the app, Page, or Instagram account. If history lookup fails for public customers while send still works, that is a Meta access-level issue, not a missing website field.
 
 ## App Review
 
@@ -102,12 +119,13 @@ Standard Access is the right level for this app, and App Review is not required 
 - Instagram's webhook docs say **Consumer** apps must be in Live mode before Meta will send live Instagram webhook notifications. That is a reason to keep this app a Business app. It is not a reason to submit App Review for your own account.
 - Meta also notes that some features can be limited under Standard Access until Advanced Access is approved. If messages or comments from the public never arrive after the Page and Instagram fields are subscribed, Meta is applying the narrower "role users only" rule. The next step is App Review for Advanced Access on `pages_messaging`, `instagram_manage_messages`, and `instagram_manage_comments`, plus Business Verification if Meta asks for it. That is a dashboard change, not a code change.
 
-This endpoint only receives webhooks and sends email. It does not reply to anyone.
+The webhook still only receives events and sends email. Replies go through `/api/meta-reply` after the assistant has read the alert and, for DMs, the conversation history.
 
 ## Local check
 
 ```bash
 npm run test:meta-webhook
+npm run test:meta-reply
 ```
 
 The tests use fake secrets only. They do not call Meta or send mail.

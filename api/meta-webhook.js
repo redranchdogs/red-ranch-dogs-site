@@ -360,15 +360,21 @@ async function deliverEvent(event, deps) {
     postId: event.postId
   });
 
+  const alertLines = [
+    `Platform: ${event.platform}`,
+    `Sender: ${safeSender}`
+  ];
+  if (event.senderId) alertLines.push(`Sender ID: ${sanitizeHeader(event.senderId)}`);
+  if (event.commentId) alertLines.push(`Comment ID: ${sanitizeHeader(event.commentId)}`);
+  alertLines.push(
+    `Time: ${formatDenver(event.time)}`,
+    `Message: ${event.message || ""}`,
+    `Link: ${link}`
+  );
+
   await deps.sendAlert({
     subject: `[RRD-DM] ${event.platform} ${safeSender}`,
-    text: [
-      `Platform: ${event.platform}`,
-      `Sender: ${safeSender}`,
-      `Time: ${formatDenver(event.time)}`,
-      `Message: ${event.message || ""}`,
-      `Link: ${link}`
-    ].join("\n")
+    text: alertLines.join("\n")
   });
 }
 

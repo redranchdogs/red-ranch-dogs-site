@@ -201,7 +201,9 @@ test("POST parses a Page message and looks the sender up by name", async () => {
   assert.equal(result.status, 200);
   assert.equal(result.alerts.length, 1);
   assert.equal(result.alerts[0].subject, "[RRD-DM] Facebook Casey Tester");
-  assert.match(result.alerts[0].text, /^Platform: Facebook\nSender: Casey Tester\nTime: /);
+  assert.match(result.alerts[0].text, /^Platform: Facebook\nSender: Casey Tester\nSender ID: PSID_1\nTime: /);
+  assert.ok(result.alerts[0].text.includes("Sender ID: PSID_1"));
+  assert.equal(result.alerts[0].text.includes("Comment ID:"), false);
   assert.ok(result.alerts[0].text.includes(denverTime()));
   assert.ok(result.alerts[0].text.includes("5:00 AM"));
   assert.ok(result.alerts[0].text.includes(`Message: ${text}`));
@@ -231,6 +233,8 @@ test("POST parses a Page postback", async () => {
   assert.equal(result.alerts.length, 1);
   assert.equal(result.alerts[0].subject, "[RRD-DM] Facebook Casey Tester");
   assert.ok(result.alerts[0].text.includes("Platform: Facebook"));
+  assert.ok(result.alerts[0].text.includes("Sender ID: PSID_2"));
+  assert.equal(result.alerts[0].text.includes("Comment ID:"), false);
   assert.ok(result.alerts[0].text.includes("Message: Available puppies"));
   assert.ok(result.alerts[0].text.includes(`Link: ${inboxLink}`));
   assert.equal(result.fetches[0].searchParams.get("fields"), "name");
@@ -263,6 +267,8 @@ test("POST parses a Page feed comment and keeps the permalink", async () => {
   assert.equal(result.alerts[0].subject, "[RRD-DM] Facebook Comment Riley Example");
   assert.ok(result.alerts[0].text.includes("Platform: Facebook Comment"));
   assert.ok(result.alerts[0].text.includes("Sender: Riley Example"));
+  assert.ok(result.alerts[0].text.includes("Sender ID: user-9"));
+  assert.ok(result.alerts[0].text.includes("Comment ID: comment-1"));
   assert.ok(result.alerts[0].text.includes("Message: What colors are available?"));
   assert.ok(result.alerts[0].text.includes(`Link: ${permalink}`));
   assert.equal(result.fetches.length, 0);
@@ -288,6 +294,8 @@ test("POST parses an Instagram DM", async () => {
   assert.equal(result.alerts[0].subject, "[RRD-DM] Instagram Neighbor Example");
   assert.ok(result.alerts[0].text.includes("Platform: Instagram"));
   assert.ok(result.alerts[0].text.includes("Sender: Neighbor Example"));
+  assert.ok(result.alerts[0].text.includes("Sender ID: IGSID_1"));
+  assert.equal(result.alerts[0].text.includes("Comment ID:"), false);
   assert.ok(result.alerts[0].text.includes("Message: Do you have cavapoos?"));
   assert.ok(result.alerts[0].text.includes(`Link: ${inboxLink}`));
   assert.equal(result.fetches[0].searchParams.get("fields"), "username,name");
@@ -314,6 +322,8 @@ test("POST parses an Instagram comment and fetches permalink_url", async () => {
   assert.equal(result.alerts.length, 1);
   assert.equal(result.alerts[0].subject, "[RRD-DM] Instagram Comment neighbor.example");
   assert.ok(result.alerts[0].text.includes("Platform: Instagram Comment"));
+  assert.ok(result.alerts[0].text.includes("Sender ID: ig-user-1"));
+  assert.ok(result.alerts[0].text.includes("Comment ID: ig-comment-1"));
   assert.ok(result.alerts[0].text.includes("Message: Love this litter"));
   assert.ok(result.alerts[0].text.includes("Link: https://www.instagram.com/p/TESTFIXTURE/"));
   assert.equal(result.fetches.length, 1);
