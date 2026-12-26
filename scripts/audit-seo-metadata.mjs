@@ -57,69 +57,74 @@ async function launchBrowser() {
   }
 }
 
+async function checkArchiveRedirect() {
+  const response = await fetch(`${baseUrl}/previous-litters?source=seo-check`, { redirect: "manual" });
+  if (response.status !== 308 || response.headers.get("location") !== "/puppies/previous-litters?source=seo-check") {
+    blockers.push("Legacy litter archive must redirect permanently and retain the query string");
+  }
+}
+
 async function auditRoute(page, route) {
-  const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 20000 });
-  const status = response?.status() || 0;
+  const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
+  if (!response || response.request().redirectedFrom()) throw new Error("Sitemap URL did not serve a direct response");
+  const status = response.status();
 
-  const metadata = await page.evaluate(() => {
-    const meta = (selector) => document.querySelector(selector)?.getAttribute("content")?.trim() || "";
-    const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute("href")?.trim() || "";
-    const jsonLd = Array.from(document.querySelectorAll('script[type="application/ld+json"]'))
-      .map((script) => script.textContent || "")
-      .filter(Boolean);
-    const h1s = Array.from(document.querySelectorAll("h1"))
-      .map((heading) => heading.textContent.trim().replace(/\s+/g, " "))
-      .filter(Boolean);
-
-    return {
-      canonical,
-      description: meta('meta[name="description"]'),
-      h1s,
-      jsonLdCount: jsonLd.length,
-      ogDescription: meta('meta[property="og:description"]'),
-      ogImage: meta('meta[property="og:image"]'),
-      ogTitle: meta('meta[property="og:title"]'),
-      ogType: meta('meta[property="og:type"]'),
-      ogUrl: meta('meta[property="og:url"]'),
-      robots: meta('meta[name="robots"]'),
-      title: document.title.trim(),
-      twitterCard: meta('meta[name="twitter:card"]'),
-      twitterDescription: meta('meta[name="twitter:description"]'),
-      twitterTitle: meta('meta[name="twitter:title"]'),
+  await page.locator("header.premium-header").waitFor({ state: "attached", timeout: 5000 });
+  const metadata = await page.evaluate((html) => {
+    const served = new window.DOMParser().parseFromString(html, "text/html");
+    const issues = [];
+    // A client-side repair is too late for crawlers that only fetch HTML.
+    function value(selector, attribute = "content") {
+      const read = (doc) => {
+        const tags = doc.head.querySelectorAll(selector);
+        if (tags.length !== 1) return "";
+        return (attribute ? tags[0].getAttribute(attribute) : tags[0].textContent)?.trim() || "";
+      };
+      const rendered = read(document);
+      if (!rendered || read(served) !== rendered) issues.push(`Missing, duplicate or changed ${selector}`);
+      return rendered;
+    }
+    const canonical = value('link[rel="canonical"]', "href");
+    const title = value("title", null);
+    const description = value('meta[name="description"]');
+    const image = value('meta[property="og:image"]');
+    const imageAlt = value('meta[property="og:image:alt"]');
+    const expected = {
+      "og:url": canonical, "og:image:secure_url": image, "twitter:image": image,
+      "twitter:image:alt": imageAlt, "twitter:card": "summary_large_image",
+      "og:title": title, "twitter:title": title,
+      "og:description": description, "twitter:description": description
     };
-  });
+    for (const [key, content] of Object.entries(expected)) {
+      const attribute = key.startsWith("og:") ? "property" : "name";
+      if (value(`meta[${attribute}="${key}"]`) !== content) issues.push(`Incorrect ${key}`);
+    }
+    value('meta[property="og:type"]');
+    if (/noindex|none/i.test(value('meta[name="robots"]'))) issues.push("Page excludes indexing");
+    const h1s = Array.from(document.querySelectorAll("h1"), (h) => h.textContent.trim().replace(/\s+/g, " "));
+    if (h1s.length !== 1 || !h1s[0]) issues.push("Expected one nonempty H1");
+    let level = 0;
+    for (const heading of document.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
+      const next = Number(heading.tagName[1]);
+      if (next > level + 1) issues.push(`Skipped heading level before H${next}`);
+      level = next;
+    }
+    if (document.querySelector("img:not([alt])")) issues.push("Missing image alt attribute");
+    const jsonLdCount = document.querySelectorAll('script[type="application/ld+json"]').length;
+    return { title, description, canonical, image, h1s, jsonLdCount, issues };
+  }, await response.text());
 
-  const routeBlockers = [];
+  const routeBlockers = metadata.issues;
   const routeWarnings = [];
-
-  if (status >= 400 || status === 0) routeBlockers.push(`HTTP status ${status || "unknown"}`);
-  if (!metadata.title) routeBlockers.push("Missing document title");
-  if (!metadata.description) routeBlockers.push("Missing meta description");
-  if (metadata.description && (metadata.description.length < 45 || metadata.description.length > 170)) {
+  if (status !== 200) routeBlockers.push(`HTTP status ${status}`);
+  if (metadata.canonical !== `https://www.redranchdogs.com${route}`) routeBlockers.push("Incorrect canonical URL");
+  if (!metadata.image.startsWith("https://www.redranchdogs.com/images/") ||
+    !fs.existsSync(path.join(root, "dist", new URL(metadata.image).pathname))) routeBlockers.push("Missing local share image");
+  if (!metadata.jsonLdCount) routeBlockers.push("No JSON-LD structured data found");
+  if (metadata.description.length < 45 || metadata.description.length > 170) {
     routeWarnings.push(`Meta description length is ${metadata.description.length}`);
   }
-  if (!metadata.canonical) {
-    routeBlockers.push("Missing canonical URL");
-  } else {
-    try {
-      const canonicalPath = normalizePathname(new URL(metadata.canonical).pathname);
-      if (canonicalPath !== route) routeWarnings.push(`Canonical path is ${canonicalPath}`);
-      if (!metadata.canonical.startsWith("https://www.redranchdogs.com")) {
-        routeBlockers.push(`Canonical is not production domain: ${metadata.canonical}`);
-      }
-    } catch {
-      routeBlockers.push(`Invalid canonical URL: ${metadata.canonical}`);
-    }
-  }
-  if (!metadata.h1s.length) routeBlockers.push("Missing H1");
-  if (metadata.h1s.length > 1) routeWarnings.push(`Multiple H1s: ${metadata.h1s.join(" | ")}`);
-  if (!metadata.ogTitle || !metadata.ogDescription || !metadata.ogUrl || !metadata.ogImage) {
-    routeWarnings.push("Open Graph metadata is incomplete");
-  }
-  if (!metadata.twitterCard || !metadata.twitterTitle || !metadata.twitterDescription) {
-    routeWarnings.push("Twitter metadata is incomplete");
-  }
-  if (!metadata.jsonLdCount) routeWarnings.push("No JSON-LD structured data found");
+  if (metadata.title.length > 70) routeWarnings.push(`Title length is ${metadata.title.length}`);
 
   return {
     ...metadata,
@@ -145,13 +150,25 @@ let browser;
 
 try {
   await waitForPreview();
+  await checkArchiveRedirect();
   browser = await launchBrowser();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.route("**/*", (route) => {
+    const request = route.request();
+    const local = new URL(request.url()).origin === baseUrl;
+    return local && request.method() === "GET" ? route.continue() : route.abort();
+  });
   const page = await context.newPage();
+  const seen = { title: new Map(), description: new Map() };
 
   for (const route of routes) {
     try {
       const result = await auditRoute(page, route);
+      for (const field of ["title", "description"]) {
+        const key = result[field];
+        if (seen[field].has(key)) result.blockers.push(`Duplicate ${field} with ${seen[field].get(key)}`);
+        else seen[field].set(key, route);
+      }
       results.push(result);
       result.blockers.forEach((blocker) => blockers.push(`${route}: ${blocker}`));
       result.warnings.forEach((warning) => warnings.push(`${route}: ${warning}`));
