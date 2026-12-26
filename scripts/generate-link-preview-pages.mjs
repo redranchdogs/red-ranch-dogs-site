@@ -243,6 +243,8 @@ for (const route of [...routes, ...unlistedRoutes]) {
 }
 
 const notFoundHtml = baseHtml
+  .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, '<meta name="robots" content="noindex, follow" />')
+  .replace(/<meta\s+(?:property="og:|name="twitter:)[^>]+>/gi, "")
   .replace(/<title>[\s\S]*?<\/title>/, "<title>Page Moved | Red Ranch Dogs</title>")
   .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, '<meta name="description" content="Find the right Red Ranch Dogs page for current litters, upcoming litters, puppy applications, process details, and contact information." />');
 fs.writeFileSync(path.join(distRoot, "404.html"), notFoundHtml);

@@ -97,6 +97,7 @@ function checkPage(html, nodes, route) {
     .filter(([tag]) => attr(tag, "rel") === "canonical");
   assert.equal(duplicates.length, 0, `${route}: duplicate canonicals`);
   assert.equal(attr(canonical?.[0] || "", "href"), fullUrl(route), `${route}: expected canonical URL`);
+  assert.match(head, /<meta name="robots" content="index, follow"/i, `${route}: sitemap page must be indexable`);
   assert.match(head, /<title>\s*[^\s<][\s\S]*?<\/title>/i, `${route}: expected a title`);
   assert.ok([...head.matchAll(/<meta\b[^>]*>/gi)].some(([tag]) => attr(tag, "name") === "description" && hasText(attr(tag, "content"))), `${route}: expected meta description`);
 
@@ -151,6 +152,10 @@ function checkPhoto(photo, route) {
 
 const routes = readSitemap("dist/sitemap.xml");
 assert.deepEqual(routes, readSitemap("public/sitemap.xml"), "Built and public sitemap coverage differs");
+assert.ok(!routes.has("/previous-litters") && routes.has("/puppies/previous-litters"), "List only the canonical litter archive");
+assert.ok(!routes.has("/stud-agreement"), "Stud agreement must stay out of the sitemap");
+assert.match(read(htmlPath("/stud-agreement")), /<meta name="robots" content="noindex, nofollow"/i);
+assert.match(read("dist/404.html"), /<meta name="robots" content="noindex, follow"/i);
 const puppies = readData("puppies");
 const litters = readData("litters");
 const previousLitters = readData("previousLitters");

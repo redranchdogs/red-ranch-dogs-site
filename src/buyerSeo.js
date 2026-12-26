@@ -165,10 +165,6 @@ export const buyerPageSeo = {
   "/privacy": {
     title: "Privacy Policy | Red Ranch Dogs",
     description: "Review how Red Ranch Dogs collects, uses, and protects information submitted through website forms and everyday communication."
-  },
-  "/previous-litters": {
-    title: "Previous Litters | Red Ranch Dogs",
-    description: "Browse previous Red Ranch Dogs litters and past pairings."
   }
 };
 

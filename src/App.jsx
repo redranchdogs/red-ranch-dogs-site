@@ -362,6 +362,7 @@ const clientRedirects = Object.fromEntries([
   ["/available-puppies", "/puppies/available"],
   ["/current-litters", "/puppies/current-litters"],
   ["/upcoming-litters", "/puppies/upcoming-litters"],
+  ["/previous-litters", "/puppies/previous-litters"],
   ["/litters/sylvee-rooster-2026", "/puppies/upcoming-litters"],
   ["/join-our-waitlist", "/process/application-and-waitlist"],
   ["/application-process", "/process/how-it-works"],
@@ -8232,7 +8233,7 @@ export default function App() {
   useEffect(() => {
     const destination = clientRedirects[path];
     if (!destination) return;
-    window.history.replaceState({}, "", destination);
+    window.history.replaceState({}, "", destination + window.location.search + window.location.hash);
     setPath(pathNow());
   }, [path]);
 
@@ -8331,7 +8332,6 @@ export default function App() {
       "/available-puppies": <AvailablePuppiesPage />,
       "/current-litters": <CurrentLittersPage />,
       "/upcoming-litters": <UpcomingLittersPage />,
-      "/previous-litters": <PreviousLittersPage />,
       "/coat-traits": <CoatTraitsPage />,
       "/doodle-generations": <DoodleGenerationsPage />,
       "/dams": <ParentsPage type="dams" />,

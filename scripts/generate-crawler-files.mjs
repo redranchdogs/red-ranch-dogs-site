@@ -88,7 +88,6 @@ const staticRoutes = [
   "/contact",
   "/privacy",
   "/apply",
-  "/previous-litters",
   "/previous-litters-goldendoodles",
   "/previous-litters-bernedoodles",
   "/previous-litters-cavapoos",
