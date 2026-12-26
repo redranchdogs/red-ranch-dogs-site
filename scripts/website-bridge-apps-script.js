@@ -4,6 +4,7 @@
 // Purpose:
 // - Let Codex safely read and update Website Hub sheets through Apps Script.
 // - Preserve manual sheet columns by allowing smart merge scripts to read first.
+// - Archive signed stud agreements in the designated private Drive folder.
 // - Create Drive folders by path for repeatable photo workflows.
 // - Delete temporary sheet tabs created during diagnostics or workflow changes.
 // - Format the Website Submissions workbook into a simple lead-management tool.
@@ -61,6 +62,11 @@ function doPost(e) {
       return json_(setupWebsiteSubmissionsWorkbook_(body));
     }
 
+    if (body.action === "saveStudAgreement") {
+      if (expectedSecret === FALLBACK_SECRET_KEY) return json_({ ok: false, error: "Unauthorized" });
+      return json_(saveStudAgreement_(body));
+    }
+
     if (body.action === "ensureFolder") {
       return json_(ensureFolder_(body));
     }
@@ -77,6 +83,20 @@ function doPost(e) {
       code: (error && error.code) || ""
     });
   }
+}
+
+function saveStudAgreement_(body) {
+  if (typeof body.agreementId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.agreementId) ||
+      typeof body.pdfBase64 !== "string" || body.pdfBase64.length > 6000000 ||
+      body.pdfBase64.indexOf("JVBERi0") !== 0) {
+    return { ok: false, error: "Invalid stud agreement PDF." };
+  }
+
+  var name = "Stud-Agreement-" + body.agreementId + ".pdf";
+  var pdf = Utilities.newBlob(Utilities.base64Decode(body.pdfBase64), "application/pdf", name);
+  DriveApp.getFolderById("1WEtZla2LrlNK6TdzlaQBOHTMQsCyciGZ").createFile(pdf);
+  return { ok: true };
 }
 
 function getSheetValues_(body) {

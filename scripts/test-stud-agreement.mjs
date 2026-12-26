@@ -3,6 +3,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import vm from "node:vm";
+import { saveStudAgreementPdf } from "../lib/stud-agreement-drive.js";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createStudAgreementHandler } from "../api/stud-agreement.js";
 import { buildSignedStudAgreementPdf } from "../lib/stud-agreement-pdf.js";
@@ -127,8 +129,11 @@ const outDir = mkdtempSync(path.join(tmpdir(), "stud-agreement-"));
 writeFileSync(path.join(outDir, "typed.pdf"), typedPdf);
 writeFileSync(path.join(outDir, "drawn.pdf"), drawnPdf);
 
+// Never touch a configured bridge during tests.
+const skipDrive = async () => {};
 const sent = [];
 const handler = createStudAgreementHandler({
+  savePdf: skipDrive,
   now: () => new Date("2026-12-26T18:00:00Z"),
   createId: () => "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
   emailConfigured: () => true,
@@ -251,6 +256,7 @@ const post = (route, body = validBody, ip = "203.0.113.20") =>
 const client = validBody.email;
 const owner = STUD_OWNER_EMAIL;
 const fixtures = {
+  savePdf: skipDrive,
   emailConfigured: () => true,
   buildPdf: async () => typedPdf,
   sendEmail: async ({ to }) => ({ accepted: to })
@@ -314,10 +320,79 @@ assert.equal((await post(limited, validBody, "203.0.113.21")).statusCode, 200);
 time += 600000;
 assert.equal((await post(limited)).statusCode, 200);
 
+const archiveInput = { agreementId: sampleAudit().agreementId, pdfBase64: typedPdf.toString("base64") };
+const env = { RED_RANCH_BRIDGE_URL: "https://example.invalid", RED_RANCH_BRIDGE_SECRET: "fixture" };
+let calls = 0;
+for (const missing of Object.keys(env)) {
+  await saveStudAgreementPdf(archiveInput, {
+    env: { ...env, [missing]: "" },
+    request: () => { calls += 1; }
+  });
+}
+assert.equal(calls, 0);
+
+const files = [];
+const bridge = vm.createContext({
+  PropertiesService: { getScriptProperties: () => ({ getProperty: () => env.RED_RANCH_BRIDGE_SECRET }) },
+  ContentService: {
+    MimeType: { JSON: "json" },
+    createTextOutput: (json) => ({ setMimeType: () => JSON.parse(json) })
+  },
+  Utilities: {
+    base64Decode: (data) => Buffer.from(data, "base64"),
+    newBlob: (bytes, type, name) => ({ bytes, type, name })
+  },
+  DriveApp: { getFolderById: (folder) => ({ createFile: (blob) => files.push({ folder, ...blob }) }) }
+});
+vm.runInContext(readFileSync("scripts/website-bridge-apps-script.js", "utf8"), bridge);
+const postBridge = (body) => bridge.doPost({ postData: { contents: JSON.stringify(body) } });
+await saveStudAgreementPdf(archiveInput, {
+  env,
+  request: async (url, options) => {
+    assert.equal(url, env.RED_RANCH_BRIDGE_URL);
+    const body = JSON.parse(options.body);
+    assert.equal(postBridge({ ...body, secret: "" }).ok, false);
+    assert.equal(postBridge({ ...body, pdfBase64: "invalid" }).ok, false);
+    return { ok: true, json: async () => postBridge({ ...body, folderId: "ignored" }) };
+  }
+});
+assert.equal(files.length, 1);
+assert.equal(files[0].folder, "1WEtZla2LrlNK6TdzlaQBOHTMQsCyciGZ");
+assert.equal(files[0].name, `Stud-Agreement-${archiveInput.agreementId}.pdf`);
+assert.equal(files[0].type, "application/pdf");
+assert.ok(files[0].bytes.equals(typedPdf));
+await assert.rejects(saveStudAgreementPdf(archiveInput, {
+  env, request: async () => ({ ok: true, json: async () => ({ ok: false }) })
+}), /archive was not confirmed/);
+
+let background;
+let failUpload;
+let archived;
+const slowArchive = createStudAgreementHandler({
+  ...fixtures,
+  savePdf: (input) => {
+    archived = input;
+    return new Promise((resolve, reject) => { failUpload = reject; });
+  },
+  waitUntil: (task) => { background = task; }
+});
+const signed = await post(slowArchive);
+assert.equal(signed.statusCode, 200);
+assert.deepEqual(archived, { agreementId: signed.body.agreementId, pdfBase64: signed.body.pdfBase64 });
+try {
+  console.error = (...args) => errors.push(args);
+  failUpload(new Error("simulated Drive error"));
+  await background;
+  assert.deepEqual(errors.pop(), ["Stud agreement Drive save unconfirmed.", { agreementId: signed.body.agreementId }]);
+} finally {
+  console.error = originalError;
+}
+
 const sourceFiles = [
   "src/studAgreementContract.js",
   "src/StudAgreement.jsx",
   "lib/stud-agreement-pdf.js",
+  "lib/stud-agreement-drive.js",
   "lib/stud-agreement-email.js",
   "api/stud-agreement.js"
 ];

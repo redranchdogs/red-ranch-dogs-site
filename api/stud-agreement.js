@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { waitUntil } from "@vercel/functions";
+import { saveStudAgreementPdf } from "../lib/stud-agreement-drive.js";
 import { buildSignedStudAgreementPdf } from "../lib/stud-agreement-pdf.js";
 import { sendSignedStudAgreementEmail, studAgreementEmailConfigured } from "../lib/stud-agreement-email.js";
 import {
@@ -118,6 +120,8 @@ function safeFilePart(value) {
 
 export function createStudAgreementHandler(dependencies = {}) {
   const limitPost = createPostLimiter();
+  const savePdf = dependencies.savePdf || saveStudAgreementPdf;
+  const schedule = dependencies.waitUntil || waitUntil;
   const buildPdf = dependencies.buildPdf || buildSignedStudAgreementPdf;
   const sendEmail = dependencies.sendEmail || sendSignedStudAgreementEmail;
   const emailConfigured = dependencies.emailConfigured || studAgreementEmailConfigured;
@@ -185,6 +189,18 @@ export function createStudAgreementHandler(dependencies = {}) {
       return response.status(500).json({ message: "Unable to generate the signed PDF. Please call or text us." });
     }
 
+    // Schedule independently of SMTP. Neither a failed upload nor a missing
+    // platform lifecycle hook should prevent the signer receiving their PDF.
+    const pdfBase64 = Buffer.from(pdfBytes).toString("base64");
+    const archive = Promise.resolve()
+      .then(() => savePdf({ agreementId, pdfBase64 }))
+      .catch(() => console.error("Stud agreement Drive save unconfirmed.", { agreementId }));
+    try {
+      schedule(archive);
+    } catch {
+      console.error("Stud agreement background scheduling failed.", { agreementId });
+    }
+
     const fileName = `Red-Ranch-Dogs-Stud-Agreement-${safeFilePart(fields.studName)}-${safeFilePart(fields.damName)}.pdf`;
     const subject = `Signed Stud Agreement: ${fields.studName} x ${fields.damName} (${fields.damOwnerName})`;
     const text = [
@@ -236,7 +252,7 @@ export function createStudAgreementHandler(dependencies = {}) {
       damOwnerName: fields.damOwnerName,
       signerEmail: fields.email,
       fileName,
-      pdfBase64: Buffer.from(pdfBytes).toString("base64")
+      pdfBase64
     });
   };
 }
