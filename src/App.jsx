@@ -35,7 +35,6 @@ import {
   Phone,
   Send,
   ShieldCheck,
-  Sparkles,
   Star
 } from "lucide-react";
 import {
@@ -1272,6 +1271,7 @@ function AccordionNav({ item, currentPath, onNavigate, index, openGroup, onToggl
 
 function Header({ open, setOpen }) {
   const [openGroup, setOpenGroup] = useState(null);
+  const [dismissedMenu, setDismissedMenu] = useState(null);
   const [scrolled, setScrolled] = useState(false);
   const menuButtonRef = useRef(null);
   const mobileMenuRef = useRef(null);
@@ -1366,7 +1366,20 @@ function Header({ open, setOpen }) {
       </Link>
       <nav className="premium-desktop-nav" aria-label="Primary navigation">
         {primaryNav.map((item) => (
-          <div className={`premium-nav-item ${item.links ? "has-menu" : ""} ${item.cta ? "nav-cta" : ""}`} key={item.href}>
+          <div
+            className={`premium-nav-item ${item.links ? "has-menu" : ""} ${item.cta ? "nav-cta" : ""}`}
+            key={item.href}
+            data-dismissed={dismissedMenu === item.href || undefined}
+            onPointerEnter={() => setDismissedMenu(null)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setDismissedMenu(null);
+            }}
+            onKeyDown={(event) => {
+              if (!item.links || event.key !== "Escape") return;
+              setDismissedMenu(item.href);
+              event.currentTarget.querySelector("a")?.focus();
+            }}
+          >
             <Link
               href={item.href}
               className={isActive(item) ? "active" : undefined}
@@ -1523,13 +1536,6 @@ const reviewThemes = [
   }
 ];
 
-const homeReviewProofStats = [
-  ["100+", "Google reviews"],
-  ["5.0", "Google rating"],
-  ["Salado", "Texas raised"],
-  ["Ongoing", "puppy family support"]
-];
-
 const socialProofItems = [
   ["100+ Google reviews", Star],
   ["Nearly 10,000 Instagram followers", Instagram],
@@ -1553,7 +1559,7 @@ function homepageLitterBrowseAction() {
   };
 }
 
-function HomeHero({ browseAction }) {
+function HomeHero({ browseAction, puppyActionLabel }) {
   return (
     <section className="premium-hero" id="home-hero">
       <div className="premium-hero-copy">
@@ -1565,7 +1571,7 @@ function HomeHero({ browseAction }) {
         <p>Lovingly raised in Central Texas.</p>
         <div className="actions hero-actions">
           <Link href="/puppies/available" className="button primary">
-            See available puppies <ArrowRight size={18} aria-hidden="true" />
+            {puppyActionLabel} <ArrowRight size={18} aria-hidden="true" />
           </Link>
           <Link href={browseAction.href} className="button secondary">
             {browseAction.label}<ArrowRight className="home-browse-arrow" size={15} aria-hidden="true" />
@@ -1587,7 +1593,6 @@ function HomeHero({ browseAction }) {
         </picture>
         <div className="home-holiday-greeting">
           <span className="home-holiday-first">Happy{" "}
-            <Sparkles aria-hidden="true" className="home-holiday-sparkles" />
             <PawPrint aria-hidden="true" className="home-holiday-paw" />
           </span>
           <span>Holidays</span>
@@ -1740,12 +1745,10 @@ const breedPlaceholders = {
   Bernedoodles: "Bernedoodle photo"
 };
 
-function SectionIntro({ eyebrow, title, copy }) {
+function SectionIntro({ title }) {
   return (
     <div className="premium-section-intro">
-      <p className="premium-kicker">{eyebrow}</p>
       <h2>{title}</h2>
-      {copy && <p>{copy}</p>}
     </div>
   );
 }
@@ -1899,10 +1902,7 @@ function WhyRedRanch() {
 
   return (
     <FadeInSection id="why-red-ranch" className="premium-section trust-section">
-      <SectionIntro
-        eyebrow="Why Red Ranch Dogs"
-        title="Raised with intention, matched with care."
-      />
+      <SectionIntro title="How we raise our puppies" />
       <div className="premium-card-grid trust-grid">
         {items.map(([title, copy, Icon]) => <TrustCard title={title} copy={copy} Icon={Icon} key={title} />)}
       </div>
@@ -1912,18 +1912,15 @@ function WhyRedRanch() {
 
 function WaitlistSteps() {
   const steps = [
-    ["01", "Apply or Ask", "Start with an application, or reach out if you see an available puppy you love."],
-    ["02", "Join the Right Waitlist", "A $500 non-refundable deposit reserves your spot on a breed-specific waitlist and applies toward your puppy."],
-    ["03", "Pick or Pass", "When a litter is born, families are contacted in deposit order. Choose a puppy or pass and keep your spot."],
-    ["04", "Choose Your Puppy", "Puppy picks are guided with photos, videos, personality notes, and video chats so you can feel confident."]
+    ["1", "Apply or Ask", "Start with an application, or reach out if you see an available puppy you love."],
+    ["2", "Join the Right Waitlist", "A $500 non-refundable deposit reserves your spot on a breed-specific waitlist and applies toward your puppy."],
+    ["3", "Pick or Pass", "When a litter is born, families are contacted in deposit order. Choose a puppy or pass and keep your spot."],
+    ["4", "Choose Your Puppy", "Puppy picks are guided with photos, videos, personality notes, and video chats so you can feel confident."]
   ];
 
   return (
     <FadeInSection className="premium-section waitlist-section">
-      <SectionIntro
-        eyebrow="See How It Works"
-        title="A simple, fair waitlist process."
-      />
+      <SectionIntro title="How the waitlist works" />
       <div className="waitlist-steps">
         {steps.map(([number, title, copy]) => (
           <article key={title}>
@@ -1944,55 +1941,26 @@ function WaitlistSteps() {
 function HomeTestimonials() {
   return (
     <FadeInSection className="premium-section testimonials-section">
-      <div className="testimonial-feature">
-        <div className="testimonial-content">
-          <SectionIntro
-            eyebrow="Google Reviews"
-            title="Kind words from puppy families."
-          />
-          <div className="testimonial-card-list">
-            {reviews.slice(0, 3).map((review) => (
-              <article className="premium-testimonial-card" key={review.name}>
-                <div className="testimonial-stars" role="img" aria-label="Five-star Google review">
-                  {[1, 2, 3, 4, 5].map((star) => <Star size={14} fill="currentColor" key={star} />)}
-                </div>
-                <p>&quot;{review.quote}&quot;</p>
-                <div className="testimonial-source">
-                  <strong>{review.name}</strong>
-                  <span>Google Review</span>
-                </div>
-              </article>
-            ))}
-          </div>
-          <div className="testimonial-proof-panel" role="group" aria-label="Red Ranch Dogs review highlights">
-            <div className="testimonial-proof-stats">
-              {homeReviewProofStats.map(([value, label]) => (
-                <div key={label}>
-                  <strong>{value}</strong>
-                  <span>{label}</span>
-                </div>
-              ))}
-            </div>
-            <div className="testimonial-proof-themes">
-              {reviewThemes.map(({ title, copy, icon: Icon }) => (
-                <article key={title}>
-                  <Icon size={18} aria-hidden="true" />
-                  <div>
-                    <h3>{title}</h3>
-                    <p>{copy}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-            <div className="testimonial-proof-actions">
-              <a className="button secondary testimonial-review-link" href={brand.googleReviews} target="_blank" rel="noreferrer">
-                Read Our Google Reviews
-              </a>
-              <Link className="button primary" href="/about/reviews">
-                Family Stories
-              </Link>
-            </div>
-          </div>
+      <div className="testimonial-content">
+        <SectionIntro title="Google reviews from puppy families" />
+        <div className="testimonial-card-list">
+          {reviews.slice(0, 3).map((review) => (
+            <article className="premium-testimonial-card" key={review.name}>
+              <div className="testimonial-stars" role="img" aria-label="Five-star Google review">
+                {[1, 2, 3, 4, 5].map((star) => <Star size={14} fill="currentColor" key={star} />)}
+              </div>
+              <p>&quot;{review.quote}&quot;</p>
+              <strong>{review.name}</strong>
+            </article>
+          ))}
+        </div>
+        <div className="testimonial-proof-actions">
+          <a className="button secondary testimonial-review-link" href={brand.googleReviews} target="_blank" rel="noreferrer">
+            Read Our Google Reviews
+          </a>
+          <Link className="button primary" href="/about/reviews">
+            Family Stories
+          </Link>
         </div>
       </div>
     </FadeInSection>
@@ -2011,9 +1979,8 @@ function FinalCta() {
           decoding="async"
         />
         <div>
-          <p className="premium-kicker">Ready when you are</p>
-          <h2>Let&apos;s help you find the right puppy.</h2>
-          <p>Ready to apply or still choosing? We&apos;ll help with breed fit, timing, and availability.</p>
+          <h2>Questions about a puppy?</h2>
+          <p>We can help with breed fit, timing, and availability.</p>
           <div className="actions">
             <Link href="/apply" className="button primary">Apply for a Puppy</Link>
             <a href={brand.sms} className="button secondary">Text Us Now</a>
@@ -2104,11 +2071,12 @@ function StickyApplyBar({ href = "/apply", label = "Apply" }) {
 
 function HomePage() {
   const readyPuppies = listedAvailablePuppies();
+  const puppyActionLabel = readyPuppies.length ? "See available puppies" : "Find your puppy";
   const browseAction = homepageLitterBrowseAction();
 
   return (
     <Layout>
-      <HomeHero browseAction={browseAction} />
+      <HomeHero browseAction={browseAction} puppyActionLabel={puppyActionLabel} />
       <SocialProofStrip className="hero-adjacent" />
       <HomeReadySoonStrip readyPuppies={readyPuppies} browseAction={browseAction} />
       <HomeDoodles browseAction={browseAction} />
@@ -2116,7 +2084,7 @@ function HomePage() {
       <WaitlistSteps />
       <HomeTestimonials />
       <FinalCta />
-      <StickyMobileCta primaryHref="/puppies/available" primaryLabel="See available puppies" />
+      <StickyMobileCta primaryHref="/puppies/available" primaryLabel={puppyActionLabel} />
     </Layout>
   );
 }
@@ -2327,12 +2295,11 @@ function LitterGalleryStatus({ hasGallery, puppyCount }) {
     <article className="note-panel litter-gallery-status">
       <Camera size={22} aria-hidden="true" />
       <div>
-        <p className="eyebrow">Photos Coming Soon</p>
         <h2>Weekly photos will appear here after photo day.</h2>
         <p>
           {puppyCount
-            ? "Puppy profiles are live now, and the photo gallery will fill in as newborn and weekly photos are added."
-            : "This litter page is ready for puppy profiles and weekly photos as soon as they are ready to share."}
+            ? "You can view puppy profiles now."
+            : "Puppy profiles are coming soon."}
         </p>
       </div>
     </article>
@@ -2455,7 +2422,7 @@ function StreamlinedProcessList({ items = [], numbered = false, className = "", 
     <section className={`content-section streamlined-process-list ${numbered ? "is-numbered" : ""} ${className}`.trim()} aria-label={label}>
       {items.map(([title, copy], index) => (
         <article key={title}>
-          {numbered ? <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span> : null}
+          {numbered ? <span aria-hidden="true">{index + 1}</span> : null}
           <div>
             <h2>{title}</h2>
             <p>{copy}</p>
@@ -2878,6 +2845,19 @@ function PreviousLitterCard({ litter, href }) {
   );
 }
 
+const faqTopicLabels = {
+  "Getting on the waitlist": "Waitlist",
+  "Puppy selection": "Choosing a puppy",
+  "Pricing and payments": "Pricing",
+  "Pickup and transportation": "Pickup and travel",
+  "Health and care": "Health",
+  "Training and transition": "Training",
+  "Coat traits and shedding": "Coats",
+  goldendoodle: "Goldendoodles",
+  cavapoo: "Cavapoos",
+  bernedoodle: "Bernedoodles"
+};
+
 function FAQSection({ items = faqProfiles, category, grouped = false }) {
   const normalizedItems = items.map((item) => Array.isArray(item) ? { category: "General", question: item[0], answer: item[1] } : item);
   const scopedItems = category
@@ -2888,8 +2868,13 @@ function FAQSection({ items = faqProfiles, category, grouped = false }) {
     const categories = [...new Set(scopedItems.map((item) => item.category || "General"))];
     return (
       <section className="faq-list grouped-faq">
+        <nav className="faq-topics" aria-label="Puppy FAQ topics">
+          {categories.map((group) => (
+            <a key={group} href={`#faq-${idSafe(group)}`}>{faqTopicLabels[group] || group}</a>
+          ))}
+        </nav>
         {categories.map((group) => (
-          <div className="faq-category" key={group}>
+          <div className="faq-category" key={group} id={`faq-${idSafe(group)}`} tabIndex={-1}>
             <h2>{group}</h2>
             {scopedItems.filter((item) => (item.category || "General") === group).map((item, index) => (
               <FAQItem key={item.question} question={item.question} answer={item.answer} initiallyOpen={index === 0} />
@@ -3018,7 +3003,7 @@ function SmartEmptyState({ eyebrow = "Update", title, copy, steps = [], primaryH
         <div className="availability-empty-steps" role="group" aria-label="Best next steps">
           {steps.map((step, index) => (
             <article key={step}>
-              <span>{String(index + 1).padStart(2, "0")}</span>
+              <span>{index + 1}</span>
               <p>{step}</p>
             </article>
           ))}
@@ -3444,13 +3429,6 @@ const pricingStats = [
   { value: "Separate", label: "travel costs if needed" }
 ];
 
-const faqStats = [
-  { value: "Waitlist", label: "deposit, order, and pick-or-pass questions" },
-  { value: "Pricing", label: "payments, deposits, and timing" },
-  { value: "Pickup", label: "go-home and transportation details" },
-  { value: "Coats", label: "traits, shedding, and care" }
-];
-
 const pricingTimingCards = [
   ["Deposit", "A $500 non-refundable deposit joins the selected breed waitlist or reserves an available puppy. It applies toward the final puppy price. For a $3,200 puppy, a $500 deposit leaves $2,700 to pay before any optional travel costs."],
   ["Final Payment", "We confirm your final balance and due date in writing before pickup. Zelle is currently preferred."],
@@ -3500,13 +3478,13 @@ const studServiceStepCards = [
 ];
 
 const reproductiveServiceCards = [
-  ["Stud inquiries", "Share your program, female, timing, and which Red Ranch Dogs stud you are considering.", Sparkles],
+  ["Stud inquiries", "Share your program, female, timing, and which Red Ranch Dogs stud you are considering.", MessageCircle],
   ["Timing support", "We help coordinate heat-cycle timing, progesterone updates, side-by-side AI, or shipping details.", Heart],
   ["Breeder communication", "Once timing is close, we keep records, payment, collection, and delivery details clear.", MessageCircle]
 ];
 
 const studFitGuideCards = [
-  ["Coat goals", "Start with the coat traits you are trying to protect or improve, especially furnishing and shedding expectations.", Sparkles],
+  ["Coat goals", "Start with the coat traits you are trying to protect or improve, especially furnishing and shedding expectations."],
   ["Size planning", "Compare the female, the stud, and past pairing history so the expected adult range stays honest for future families.", PawPrint],
   ["Timing and records", "Negative brucellosis, cycle timing, payment, and AI or shipping plans are confirmed before service.", ShieldCheck]
 ];
@@ -3550,7 +3528,7 @@ const includedWithPuppy = [
 ];
 
 const waitlistPolicies = [
-  ["One row equals one spot", "Each public position represents one waitlist deposit. If a family has two spots, they appear twice."],
+  ["One deposit per spot", "Each public position represents one waitlist deposit. If a family has two spots, they appear twice."],
   ["Breed-specific lists", "Goldendoodles, Cavapoos, and Bernedoodles each have their own waitlist."],
   ["Pick or pass", "Families can pass on a litter and remain on their breed waitlist for a future opportunity."],
   ["Privacy first", "The public list uses first name and last initial only."]
@@ -4287,7 +4265,7 @@ function LitterPage({ litter }) {
       {!isPlannedLitter(litter) && (
         <>
           {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : undefined}>
-            <SectionHeader eyebrow={currentWeek || "Puppies"} title="Puppies from this litter" copy={isArchived ? "Meet the puppies from this litter and explore their photos." : "Weekly photos and compact puppy details are updated here as the litter grows."} />
+            <SectionHeader eyebrow={currentWeek || "Puppies"} title="Puppies from this litter" />
             {puppies.length ? puppies.map((puppy) => <PuppyCard puppy={puppy} variant="litter" key={puppy.slug || puppy.name} />) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
           </section>}
           {isBeatrixOffer && availablePuppies.length > 0 && (
@@ -4300,7 +4278,7 @@ function LitterPage({ litter }) {
             </section>
           )}
           {(!isArchived || gallery.length > 0) && <section className="content-section litter-gallery-section">
-            <SectionHeader eyebrow={isArchived ? "Archive" : "Updates"} title={isArchived ? "Photo gallery" : "Weekly photo gallery"} copy={isArchived ? "Photos preserved with this pairing's archive." : "Follow this litter as the puppies grow, with new photos added along the way."} />
+            <SectionHeader title={isArchived ? "Photo gallery" : "Weekly photo gallery"} />
             {!isArchived && <LitterGalleryStatus hasGallery={gallery.length > 0} puppyCount={puppies.length} />}
             {gallery.length > 0 && <LitterImageGallery images={gallery} puppies={puppies} label={`${litter.name} ${isArchived ? "archive photo" : "weekly update"}`} />}
           </section>}
@@ -4308,7 +4286,7 @@ function LitterPage({ litter }) {
       )}
       {litter.videoPlaylistUrl && (
         <section className="content-section litter-video-section">
-          <SectionHeader eyebrow="Videos" title={`${litter.name} videos`} copy="Tap to play the video playlist for this litter." />
+          <SectionHeader title={`${litter.name} videos`} />
           <YouTubeFacade title={`${litter.name} video playlist`} url={litter.videoPlaylistUrl} image={fallbackLitterImage} />
         </section>
       )}
@@ -5047,7 +5025,6 @@ function AvailablePuppyBrowser({ puppies }) {
             {import.meta.env.CRM_SNAPSHOT && needsReview()
               ? <h2>{reviewMessage}</h2>
               : <h2>No {selectedBreed.breedName} puppies are listed as available right now.</h2>}
-            <p>You’re viewing {selectedBreed.label}. Explore another breed below.</p>
             <OtherBreedActions mode="available" selectedBreed={selectedBreed} />
             <Link className="litter-browser-next-link" href={litterBrowserHref("upcoming", selectedBreed.slug)}>View upcoming {selectedBreed.breedName} litters <ChevronRight aria-hidden="true" size={18} /></Link>
           </div>
@@ -5078,17 +5055,13 @@ function AvailablePuppyEmptyHub() {
   return (
     <section className="available-empty-hub">
       <p className="available-empty-statement">{import.meta.env.CRM_SNAPSHOT && needsReview() ? reviewMessage : "No puppies are listed as available right now."}</p>
-      <div className="available-empty-heading">
-        <p className="eyebrow">Keep exploring</p>
-        <h2>Two ways to explore</h2>
-      </div>
       <div className="available-empty-paths">
         <article className="available-empty-path-card">
           <figure>
             {historicalPuppy?.mainPhoto ? <img src={historicalPuppy.mainPhoto} alt="Red Ranch Goldendoodle puppy" {...historicalPuppy.listingPhotoSize} loading="eager" style={{ "--preview-position": availableEmptyPuppyFocalPoints[historicalPuppy.slug] }} /> : <ImagePlaceholder label="Red Ranch puppy" />}
           </figure>
           <div>
-            <h3>Current Litters</h3>
+            <h2>Current Litters</h2>
             <p>{hasCurrentLitters ? "Meet the litters growing up here." : "No current litters are posted at the moment."}</p>
             <Link href={litterBrowserHref("current", currentLitterProfiles[0]?.breedSlug || "cavapoo-puppies")} className="button primary available-empty-path-action">View current litters <ChevronRight aria-hidden="true" size={20} /></Link>
           </div>
@@ -5100,9 +5073,9 @@ function AvailablePuppyEmptyHub() {
             <figcaption>{upcomingPairing?.name || "Upcoming pairing"}</figcaption>
           </figure>
           <div>
-            <h3>Upcoming Litters</h3>
-            <p>Explore verified pairings and estimated timing.</p>
-            <Link href={litterBrowserHref("upcoming", upcomingPairing?.breedSlug || "goldendoodle-puppies")} className="button primary available-empty-path-action">View upcoming litters <ChevronRight aria-hidden="true" size={20} /></Link>
+            <h2>Upcoming Litters</h2>
+            <p>See planned pairings and estimated dates.</p>
+            <Link href={litterBrowserHref("upcoming", upcomingPairing?.breedSlug || "goldendoodle-puppies")} className="button secondary available-empty-path-action">View upcoming litters <ChevronRight aria-hidden="true" size={20} /></Link>
           </div>
         </article>
       </div>
@@ -5132,9 +5105,8 @@ function AvailablePuppiesPage() {
 
   return (
     <BuyerPageTemplate
-      eyebrow="Available Puppies"
       title="Find Your Puppy"
-      copy={availableNow.length ? "These puppies are looking for their families now. Browse puppies currently open for reservation." : "Start with current availability, growing litters, or upcoming pairings."}
+      copy={availableNow.length ? "These puppies are looking for their families now." : undefined}
       note={listingSummary}
       actions={availableNow.length ? listingApplyAction : null}
       heroClassName="compact-page-hero buyer-page-hero litter-browser-hero puppy-finder-hero"
@@ -5233,12 +5205,7 @@ function LitterBrowserEmptyState({ mode, breed, allCurrentEmpty = false }) {
   return (
     <div className="litter-browser-empty">
       <h2>{allCurrentEmpty ? "No current litters are listed right now." : `No ${mode} ${breed.breedName} litters are listed right now.`}</h2>
-      {allCurrentEmpty ? <p>Explore upcoming pairings and estimated timing.</p> : (
-        <>
-          <p>You’re viewing {breed.label}. Explore another breed below.</p>
-          <OtherBreedActions mode={mode} selectedBreed={breed} />
-        </>
-      )}
+      {!allCurrentEmpty && <OtherBreedActions mode={mode} selectedBreed={breed} />}
       <Link href={actionHref} className={allCurrentEmpty ? "button primary litter-browser-empty-link" : "litter-browser-next-link"}>
         {allCurrentEmpty ? "View upcoming litters" : currentCanShowUpcoming ? `View upcoming ${breed.breedName} litters` : `See the ${breed.breedName} waitlist process`}
         {!allCurrentEmpty && <ChevronRight aria-hidden="true" size={18} />}
@@ -5340,7 +5307,7 @@ function LitterBrowser({ mode }) {
 
 function CurrentLittersPage() {
   return (
-    <BuyerPageTemplate eyebrow="Puppies" title="Current Litters" copy={currentLitterProfiles.length ? "See current litters by breed, including timing and availability." : "No current litters are posted at the moment. Explore upcoming pairings by breed."} actions={listingApplyAction} heroClassName="compact-page-hero buyer-page-hero litter-browser-hero" showMobileApply>
+    <BuyerPageTemplate title="Current Litters" actions={listingApplyAction} heroClassName="compact-page-hero buyer-page-hero litter-browser-hero" showMobileApply>
       <LitterBrowser mode="current" />
     </BuyerPageTemplate>
   );
@@ -5348,7 +5315,7 @@ function CurrentLittersPage() {
 
 function UpcomingLittersPage() {
   return (
-    <BuyerPageTemplate eyebrow="Puppies" title="Upcoming Litters" copy="See planned pairings and timing by breed." actions={listingApplyAction} heroClassName="compact-page-hero buyer-page-hero litter-browser-hero" showMobileApply>
+    <BuyerPageTemplate title="Upcoming Litters" actions={listingApplyAction} heroClassName="compact-page-hero buyer-page-hero litter-browser-hero" showMobileApply>
       <LitterBrowser mode="upcoming" />
     </BuyerPageTemplate>
   );
@@ -5785,8 +5752,7 @@ function StudDetailPage({ stud }) {
           </ul>
         </article>
         <article className="text-card">
-          <Sparkles size={24} />
-          <h2>Semen Evals</h2>
+          <h2>Semen evaluations</h2>
           {stud.semenEvals.length > 0 ? (
             <ul className="check-list">
               {stud.semenEvals.map((item) => <li key={item}>{item}</li>)}
@@ -5814,9 +5780,8 @@ function StudDetailPage({ stud }) {
 function PricingPage() {
   return (
     <ProcessPageTemplate
-      eyebrow="Pricing"
+      eyebrow={null}
       title="Puppy Prices & Deposits"
-      copy="Clear pricing helps families understand what affects cost, what is included, and when payments are due."
       stats={pricingStats}
       cta={{
         title: "Next: understand the waitlist",
@@ -5831,7 +5796,7 @@ function PricingPage() {
       <CompactTextCardGrid
         columns="four"
         className="pricing-factor-grid"
-        items={pricingFactors.map(([title, copy]) => ({ title, copy, icon: Sparkles }))}
+        items={pricingFactors}
       />
       <ChecklistCardGrid
         columns="one"
@@ -5858,10 +5823,8 @@ function PricingPage() {
 function FaqPage() {
   return (
     <ProcessPageTemplate
-      eyebrow="FAQ"
+      eyebrow={null}
       title="Puppy FAQ"
-      copy="Clear answers about the waitlist, puppy selection, pricing, pickup, coat traits, health, and transition home."
-      stats={faqStats}
       cta={{
         title: "Still have questions?",
         copy: "Send an application or contact us and we will help you understand the next best step.",
@@ -5879,9 +5842,7 @@ function ContactPage() {
   return (
     <Layout>
       <PageHero
-        eyebrow="Contact"
         title="Contact Us"
-        copy="Questions are always welcome. Call, text, email, or send a quick message and we will point you toward the right next step."
         image={contactPuppyImage}
         className="contact-page-hero"
       />
@@ -6224,7 +6185,7 @@ function DamDetailPage({ dam }) {
           )}
         </article>
         <article className="text-card">
-          <Sparkles size={24} />
+          <Camera size={24} aria-hidden="true" />
           <h2>Photos</h2>
           <p>See more of this parent dog in the profile photos above.</p>
         </article>
@@ -6428,17 +6389,10 @@ function WaitlistPage() {
   const { data: liveWaitlistData, status, retry } = usePublicWaitlistData();
   const publicWaitlists = groupPublicWaitlistRows(liveWaitlistData?.publicRows);
   const lastUpdated = formatWaitlistDate(liveWaitlistData?.updatedAt);
-  const waitlistStats = waitlistBreedOrder.map((breed) => {
-    const list = publicWaitlists.find((item) => item.breed === breed);
-    return { value: list?.rows.length || 0, label: `${breed} active spots` };
-  });
-
   return (
     <ProcessPageTemplate
-      eyebrow="Current Waitlist"
-      title="Public Waitlist"
-      copy="A transparent look at current Red Ranch Dogs waitlist positions for Goldendoodles, Cavapoos, and Bernedoodles."
-      stats={status === "ready" ? waitlistStats : []}
+      eyebrow={null}
+      title="Current Waitlist"
       cta={{
         title: "Ready to join a waitlist?",
         copy: "Apply and we will help with breed fit and timing.",
@@ -6448,8 +6402,16 @@ function WaitlistPage() {
       }}
     >
       <section className="waitlist-board">
-        <SectionHeader eyebrow="Current Positions" title="Breed waitlists" copy="Families are contacted in order of deposit placed. When a family chooses a puppy, their public waitlist spot is removed." />
-        {status === "loading" && <p role="status">Loading current waitlist…</p>}
+        <p>We contact families in deposit order and remove their spot when they choose a puppy.</p>
+        {status === "loading" && <p className="waitlist-loading" role="status">Loading current waitlist…</p>}
+        {status === "ready" && (
+          <ul className="process-status-strip waitlist-counts" aria-label="Active waitlist spots by breed">
+            {waitlistBreedOrder.map((breed) => {
+              const count = publicWaitlists.find((list) => list.breed === breed)?.rows.length || 0;
+              return <li key={breed}>{breed} <strong>{count} {count === 1 ? "spot" : "spots"}</strong></li>;
+            })}
+          </ul>
+        )}
         {status === "error" && (
           <div className="note-panel">
             <p role="alert">We couldn’t load the current waitlist. Please try again or contact us to confirm your position.</p>
@@ -6463,10 +6425,7 @@ function WaitlistPage() {
         <div className="waitlist-board-grid">
           {publicWaitlists.map((list) => (
             <article className="text-card waitlist-card public-waitlist-card" key={list.breed}>
-              <div className="waitlist-card-header">
-                <p className="eyebrow">{list.breed}</p>
-                <span>{list.rows.length} spots</span>
-              </div>
+              <h2>{list.breed}</h2>
               <ul>
                 {list.rows.map((row, index) => (
                   <li key={`${list.breed}-${row.display_name}-${index}`}>
@@ -6477,7 +6436,7 @@ function WaitlistPage() {
             </article>
           ))}
         </div>
-        {lastUpdated && <p className="waitlist-updated small-note">Feed retrieved {lastUpdated}.</p>}
+        {lastUpdated && <p className="waitlist-updated small-note">List retrieved {lastUpdated}.</p>}
       </section>
       <section className="tile-grid four priority-grid waitlist-policy-grid process-card-grid process-note-grid">
         {waitlistPolicies.map(([title, copy]) => (
@@ -6495,21 +6454,21 @@ function WaitlistPage() {
 function JoinWaitlistPage() {
   return (
     <ProcessPageTemplate
-      eyebrow="Getting Your Puppy"
+      eyebrow={null}
       title="How the Waitlist Works"
       heroClassName="streamlined-process-hero"
     >
       <StreamlinedProcessList items={streamlinedWaitlistSteps} numbered label="How the waitlist works" />
       <CTASection
         title="New family or already waiting?"
-        copy="New families can apply directly. Existing families can open the live public positions without repeating the application."
+        copy="If you’re already on the waitlist, check your spot without applying again."
         primaryHref="/apply"
         primaryLabel="Apply for a Puppy"
         secondaryHref="/process/waitlist"
         secondaryLabel="View Current Positions"
       />
       <section className="content-section narrow process-faq-preview">
-        <SectionHeader eyebrow="FAQ Preview" title="Common questions" />
+        <SectionHeader title="Common questions" />
         <FAQSection items={(faqProfiles.length ? faqProfiles : faqs).filter((item) => Array.isArray(item) || item.category === "Getting on the waitlist" || item.category === "Puppy selection")} />
       </section>
     </ProcessPageTemplate>
@@ -7049,9 +7008,8 @@ function PuppyAlertSignup() {
   return (
     <section className="footer-alert" aria-labelledby="puppy-alert-title">
       <div>
-        <p className="premium-kicker">Puppy Alerts</p>
-        <h2 id="puppy-alert-title">Get Red Ranch puppy updates.</h2>
-        <p>Be first to know about available puppies, upcoming litters, and Red Ranch Dogs news.</p>
+        <h2 id="puppy-alert-title">Puppy alerts</h2>
+        <p>Get emails about available puppies, upcoming litters, and Red Ranch Dogs news.</p>
       </div>
       <LeadForm formType="newsletter" title="Puppy Alert Email" compact newsletterOnly />
     </section>
@@ -7083,7 +7041,7 @@ const formSubmitLabels = {
   application: "Submit Application",
   contact: "Send Message",
   guardian: "Submit Guardian Application",
-  newsletter: "Submit",
+  newsletter: "Get puppy alerts",
   stud: "Send Stud Inquiry",
   waitlist: "Send Waitlist Note"
 };
@@ -7880,7 +7838,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   const contactFields = formType === "contact" && !newsletterOnly;
   const guardianApplicationFields = formType === "guardian" && guardianFields && !newsletterOnly;
   const studInquiryFields = formType === "stud" && !newsletterOnly;
-  const submitLabel = buyerInquiry ? "Send Puppy Inquiry" : formSubmitLabels[formType] || "Submit";
+  const submitLabel = buyerInquiry ? "Send Puppy Inquiry" : formSubmitLabels[formType] || "Send message";
   const nextStepNote = buyerInquiry
     ? "We will follow up about your selected puppy or this litter. Sending an inquiry does not reserve a puppy."
     : newsletterOnly ? "" : formNextStepNotes[formType];
@@ -7990,6 +7948,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   return (
     <form
       className={`lead-form ${compact ? "compact" : ""}`}
+      aria-label={title}
       data-form-type={formType}
       ref={formRef}
       noValidate={applicationFields || undefined}
@@ -8005,7 +7964,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       onReset={() => (pendingSubmission.current = null)}
       onSubmit={onSubmit}
     >
-      <h2 className={applicationFields ? "application-heading" : undefined}>{title}</h2>
+      {!newsletterOnly && <h2 className={applicationFields ? "application-heading" : undefined}>{title}</h2>}
       <input type="hidden" name="source" value="red-ranch-dogs-site" />
       {applicationInterest?.breedSlug && <input type="hidden" name="breedSlug" value={applicationInterest.breedSlug} />}
       {applicationInterest?.litterSlug && <input type="hidden" name="litterSlug" value={applicationInterest.litterSlug} />}
@@ -8050,8 +8009,8 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       )}
       {!submitted && newsletterOnly && (
         <label className="newsletter-email-field">
-          <span>Email Address</span>
-          <input name="email" type="email" required autoComplete="email" placeholder="Email Address" />
+          <span>Email address</span>
+          <input name="email" type="email" required autoComplete="email" />
         </label>
       )}
       {!submitted && nextStepNote && (
@@ -8069,7 +8028,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
         </div>
       )}
       {!submitted && <button className="button primary" disabled={busy} type="submit">
-        {busy ? "Sending..." : submitLabel} <Send size={16} />
+        {busy ? "Sending..." : submitLabel} <Send size={16} aria-hidden="true" />
       </button>}
       {status && (
         <div ref={statusRef} id={statusId} tabIndex={-1} className={`form-status ${statusType}`} role={statusType === "error" ? "alert" : "status"} aria-live="polite">
@@ -8127,37 +8086,20 @@ function Footer({ menuOpen }) {
 
 function NotFoundPage() {
   const recoveryLinks = [
-    { href: "/puppies/current-litters", label: "Current Litters", copy: "See the litters growing now, weekly photos, and availability notes." },
-    { href: "/puppies/upcoming-litters", label: "Upcoming Litters", copy: "Preview planned pairings and expected timing for future Red Ranch Dogs litters." },
-    { href: "/apply", label: "Apply", copy: "Start the puppy application when you are ready to talk through fit and timing." },
-    { href: "/contact", label: "Contact", copy: "Send us a quick note if you are looking for a specific puppy, litter, or parent dog." }
+    { href: "/puppies/available", label: "Available Puppies" },
+    { href: "/puppies/current-litters", label: "Current Litters" },
+    { href: "/puppies/upcoming-litters", label: "Upcoming Litters" },
+    { href: "/apply", label: "Apply for a Puppy" },
+    { href: "/contact", label: "Contact Us" },
+    { href: "/", label: "Back to Home" }
   ];
 
   return (
     <Layout>
-      <PageHero
-        eyebrow="Page moved"
-        title="Let's get you back on track"
-        copy="This page may have moved during the Red Ranch Dogs site update. Use one of these quick paths to get back to puppies, litters, or the application."
-        className="compact-page-hero"
-      />
-      <section className="tile-grid four page-directory-grid not-found-link-grid">
-        {recoveryLinks.map((link) => (
-          <article className="text-card compact-card" key={link.href}>
-            <h2>{link.label}</h2>
-            <p>{link.copy}</p>
-            <Link href={link.href} className="inline-link">View page</Link>
-          </article>
-        ))}
-      </section>
-      <CTASection
-        title="Still looking for something?"
-        copy="Tell us what you were trying to find and we will point you toward the right puppy, litter, process, or parent dog page."
-        primaryHref="/contact"
-        primaryLabel="Contact Us"
-        secondaryHref="/"
-        secondaryLabel="Back to Home"
-      />
+      <PageHero title="Page not found" className="compact-page-hero" />
+      <nav className="content-section recovery-paths" aria-label="Find another page">
+        <OverviewPathGrid links={recoveryLinks} />
+      </nav>
     </Layout>
   );
 }

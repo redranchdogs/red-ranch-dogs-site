@@ -131,7 +131,7 @@ const routeExpectations = [
   ].map((state) => ({ route: `/?fixture=${state.fixture}`, requiredSelectors: ["main"], homeLitterCheck: state })),
   {
     route: "/puppies/available",
-    requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
+    requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "view current litters", "view upcoming litters", "how our waitlist works"],
     forbiddenText: [...(listedAvailablePuppies.length ? ["mabel + bram"] : []), ...hiddenAvailablePuppies.map((puppy) => puppy.name), ...lunaRosePuppies.map((puppy) => puppy.name)],
     requiredSelectors: listedAvailablePuppies.length ? [".puppy-finder-route-nav", ".available-puppy-browser", ".available-puppy-card"] : [".puppy-finder-route-nav", ".available-empty-hub", ".available-empty-path-card"],
     finderNavCheck: { mode: "available", history: !listedAvailablePuppies.length },
@@ -139,7 +139,7 @@ const routeExpectations = [
   },
   {
     route: "/puppies/available?breed=bernedoodle-puppies",
-    requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", "no bernedoodle puppies are listed as available right now"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "two ways to explore"],
+    requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", "no bernedoodle puppies are listed as available right now"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "view current litters", "view upcoming litters", "how our waitlist works"],
     forbiddenText: ["hugo poe", ...(listedAvailablePuppies.length ? ["bram"] : []), "salem"],
     requiredSelectors: [".puppy-finder-route-nav", ".available-puppy-browser", listedAvailablePuppies.length ? ".litter-browser-empty" : ".available-empty-hub"],
     finderNavCheck: { mode: "available", selectedBreed: "bernedoodle-puppies" }
@@ -750,8 +750,13 @@ async function auditRoute(context, config, viewportName) {
 
     if (config.homeLitterCheck) {
       const expected = config.homeLitterCheck;
-      const heroPrimary = page.locator(".hero-actions .button.primary");
-      if ((await heroPrimary.textContent()).trim() !== "See available puppies" || await heroPrimary.getAttribute("href") !== "/puppies/available") failures.push("The homepage primary action must lead to Available Now.");
+      const expectedPuppyLabel = listedAvailablePuppies.length ? "See available puppies" : "Find your puppy";
+      for (const container of [".hero-actions", ".sticky-mobile-cta"]) {
+        const action = page.locator(`${container} .button.primary`);
+        if (await action.count() !== 1 || (await action.textContent()).trim() !== expectedPuppyLabel || await action.getAttribute("href") !== "/puppies/available") {
+          failures.push(`Homepage ${container} must link to /puppies/available with the label "${expectedPuppyLabel}".`);
+        }
+      }
       const heroBrowse = page.locator(".hero-actions").getByRole("link", { name: expected.label, exact: true });
       if (await heroBrowse.count() !== 1 || await heroBrowse.getAttribute("href") !== expected.href) failures.push("Homepage hero litter label/destination does not match current litter status.");
       const heroUpcoming = page.locator(".premium-hero-copy > .home-upcoming-link");

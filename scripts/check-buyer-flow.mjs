@@ -226,7 +226,7 @@ if (homeReadyStripSource && /\b(previousPrice|markdown|strikethrough)\b/i.test(h
   blockers.push("Homepage ready strip must not render markdowns or discount fields.");
 }
 
-if (!/function HomePage\(\)[\s\S]*?const readyPuppies = listedAvailablePuppies\(\);[\s\S]*?<HomeHero browseAction=\{browseAction\} \/>[\s\S]*?<HomeReadySoonStrip readyPuppies=\{readyPuppies\} browseAction=\{browseAction\} \/>/.test(app)) {
+if (!/function HomePage\(\)[\s\S]*?const readyPuppies = listedAvailablePuppies\(\);[\s\S]*?<HomeHero browseAction=\{browseAction\} puppyActionLabel=\{puppyActionLabel\} \/>[\s\S]*?<HomeReadySoonStrip readyPuppies=\{readyPuppies\} browseAction=\{browseAction\} \/>/.test(app)) {
   blockers.push("Homepage carousel should use the same eligible puppies as Available Now.");
 }
 
