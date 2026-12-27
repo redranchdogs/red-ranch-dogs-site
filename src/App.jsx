@@ -2241,14 +2241,18 @@ function puppyVideoLabel(puppy = {}) {
   return puppy.featured_video_label || puppy.featuredVideoLabel || "Watch Video";
 }
 
-function puppyProfileAction(puppy) {
-  if (isReservedPuppy(puppy)) {
-    return { primaryHref: "/process/pickup-and-delivery#photos-and-pickup", primaryLabel: "Photos and pickup help" };
-  }
+function puppyApplicationAction(puppy) {
   if (isAvailablePuppy(puppy)) {
     return { primaryHref: puppyApplyHref(puppy), primaryLabel: `Apply for ${puppy.name}` };
   }
   return { primaryHref: "/apply", primaryLabel: "Join Waitlist" };
+}
+
+function puppyProfileAction(puppy) {
+  if (isReservedPuppy(puppy)) {
+    return { primaryHref: "/process/pickup-and-delivery#photos-and-pickup", primaryLabel: "Photos and pickup help" };
+  }
+  return puppyApplicationAction(puppy);
 }
 
 function PuppyCard({ puppy, variant = "default", photoLoading }) {
@@ -2268,41 +2272,42 @@ function PuppyCard({ puppy, variant = "default", photoLoading }) {
   const price = publicPuppyPrice(puppy, litterRecord);
   const isLitterVariant = variant === "litter";
   const isAvailableVariant = variant === "available";
-  const isDetailVariant = variant === "detail";
-  const puppyNote = hideLitterPrice
-    ? textWithoutDollarAmounts(puppy.personalityNote || puppy.description || "")
-    : (puppy.personalityNote || puppy.description || "");
+  const note = puppy.personalityNote || puppy.description || "";
+  const puppyNote = hideLitterPrice ? textWithoutDollarAmounts(note) : note;
   const availabilityNote = hideLitterPrice ? textWithoutDollarAmounts(puppy.availabilityNote) : puppy.availabilityNote;
-  const isPlaceholderPuppyNote = /personality notes (will|are)/i.test(puppyNote);
-  const showPuppyNote = puppyNote && !isPlaceholderPuppyNote && !isLitterVariant;
-  const showAvailabilityNote = availabilityNote && !isLitterVariant && !isWaitlistMatchingPuppy(puppy);
-  const videoHref = puppyVideoUrl(puppy);
-  const videoLabel = puppyVideoLabel(puppy);
-  if (isDetailVariant) {
+  const cardProps = {
+    puppy, breed, gender, photo, litterName, goHome, weight, price, Link,
+    puppyNote: !isLitterVariant && !/personality notes (will|are)/i.test(puppyNote) ? puppyNote : "",
+    availabilityNote: availabilityNote && !isLitterVariant && !isWaitlistMatchingPuppy(puppy) ? availabilityNote : "",
+    inquiryHref: isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026"
+      ? `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry`
+      : "",
+    videoHref: puppyVideoUrl(puppy),
+    videoLabel: puppyVideoLabel(puppy)
+  };
+
+  if (variant === "detail") {
     return <PuppyDetailCard
-      puppy={puppy} breed={breed} gender={gender} status={status}
-      photo={photo} litterName={litterName}
-      goHome={goHome} weight={weight} birthDate={birthDate} price={price}
-      puppyNote={showPuppyNote ? puppyNote : ""}
-      availabilityNote={showAvailabilityNote ? availabilityNote : ""}
-      {...puppyProfileAction(puppy)} showAvailableLink={isReservedPuppy(puppy)}
-      inquiryHref={isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026" ? `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry` : ""}
-      litterRoute={litterRoute} videoHref={videoHref} videoLabel={videoLabel} Link={Link}
+      {...cardProps}
+      {...puppyProfileAction(puppy)}
+      status={status}
+      birthDate={birthDate}
+      litterRoute={litterRoute}
+      showAvailableLink={isReservedPuppy(puppy)}
     />;
   }
+
+  const action = isAvailableVariant
+    ? puppyApplicationAction(puppy)
+    : { primaryHref: route, primaryLabel: isLitterVariant ? `View ${puppy.name}` : "View Puppy" };
   return <PuppyListingCard
-    puppy={puppy} breed={breed} gender={gender} photo={photo}
+    {...cardProps}
+    {...action}
+    variant={variant}
     photoLoading={photoLoading}
-    goHome={goHome} weight={weight} price={price} variant={variant}
     birthDate={variant === "default" ? birthDate : ""}
-    primaryHref={isAvailableVariant ? (isAvailable ? puppyApplyHref(puppy) : "/apply") : route}
-    primaryLabel={isAvailableVariant ? (isAvailable ? `Apply for ${puppy.name}` : "Join Waitlist") : isLitterVariant ? `View ${puppy.name}` : "View Puppy"}
     profileHref={isAvailableVariant && puppy.slug ? route : ""}
-    litterName={litterName} litterRoute={isAvailableVariant ? litterRoute : ""}
-    puppyNote={showPuppyNote ? puppyNote : ""}
-    availabilityNote={showAvailabilityNote ? availabilityNote : ""}
-    inquiryHref={isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026" ? `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry` : ""}
-    videoHref={videoHref} videoLabel={videoLabel} Link={Link}
+    litterRoute={isAvailableVariant ? litterRoute : ""}
   />;
 }
 
