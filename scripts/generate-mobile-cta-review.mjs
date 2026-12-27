@@ -2,15 +2,19 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const appSource = fs.readFileSync(path.join(root, "src", "App.jsx"), "utf8");
+const appSource = fs.readFileSync(path.join(root, "src", "App.jsx"), "utf8").replace(/\s+/g, " ");
 const reportPath = path.join(root, "docs", "MOBILE_CTA_REVIEW.md");
 
 const routeGoals = [
   {
     route: "/",
-    primary: "See available puppies",
+    primary: "Find your puppy when empty, See available puppies when listed",
     secondary: "Text Us",
-    evidence: ['<StickyMobileCta primaryHref="/puppies/available" primaryLabel="See available puppies"', "Text Us"],
+    evidence: [
+      'readyPuppies.length ? "See available puppies" : "Find your puppy"',
+      '<StickyMobileCta primaryHref="/puppies/available" primaryLabel={puppyActionLabel}',
+      "Text Us",
+    ],
   },
   {
     route: "/puppies/available",
@@ -20,9 +24,10 @@ const routeGoals = [
       '<PuppyFinderRouteNav mode="available"',
       'primaryLabel="Apply for a Puppy"',
       'className="available-puppy-path-cta"',
-      'className="available-empty-statement">No puppies are listed as available right now.',
+      'className="available-empty-statement">',
+      'No puppies are listed as available right now.',
       'className="button primary available-empty-path-action">View current litters',
-      'className="button primary available-empty-path-action">View upcoming litters',
+      'className="button secondary available-empty-path-action">View upcoming litters',
     ],
   },
   {
@@ -41,8 +46,8 @@ const routeGoals = [
     primary: "Application form",
     secondary: "Application and reservation guidance",
     evidence: [
-      '<LeadForm formType="application" title="Application details"',
-      'You can apply without choosing a specific litter.',
+      'formType="application" title="Application details"',
+      'You do not need to choose a puppy or litter before applying.',
       'An application does not hold a puppy.',
     ],
   },
@@ -89,7 +94,7 @@ ${rows.map((row) => `| ${row.route} | ${row.primary} | ${row.secondary} | ${row.
 
 ## CTA Rules
 
-1. Home offers \`See available puppies\` and \`Text Us\` after the hero.
+1. Home shows \`Find your puppy\` when no puppies are listed and \`See available puppies\` otherwise. The mobile bar repeats the same action alongside \`Text Us\`.
 2. Available Puppies offers an application when puppies are listed and links to current and upcoming litters when the list is empty.
 3. Current Litters opens each litter’s details and keeps the selected breed when switching to Upcoming Litters.
 4. Form pages should not add distracting CTAs above the form.

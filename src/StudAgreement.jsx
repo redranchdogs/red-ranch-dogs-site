@@ -206,14 +206,21 @@ export default function StudAgreementPage() {
   const [typedSignature, setTypedSignature] = useState("");
   const [hasDrawnSignature, setHasDrawnSignature] = useState(false);
   const [companyWebsite, setCompanyWebsite] = useState("");
+  const submissionInFlight = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [validationError, setValidationError] = useState("");
+  const [submissionError, setSubmissionError] = useState("");
+  const error = validationError || submissionError;
+  const errorRef = useRef(null);
   const [result, setResult] = useState(null);
 
-  const selectedStud = customStud ? studName : studName;
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
+
   const fields = {
     date: today.longDate,
-    studName: selectedStud,
+    studName,
     damOwnerName,
     programName,
     email,
@@ -235,45 +242,61 @@ export default function StudAgreementPage() {
     URL.revokeObjectURL(url);
   };
 
+  const chooseMethod = (mode) => {
+    if (mode === signatureMode) return;
+    // Switching away unmounts the canvas and discards its strokes.
+    setHasDrawnSignature(false);
+    setValidationError("");
+    setSignatureMode(mode);
+  };
+
   const onSubmit = async (event) => {
     event.preventDefault();
-    setError("");
+    if (submissionInFlight.current || result) return;
+    setSubmissionError("");
+    setValidationError("");
 
-    if (!selectedStud.trim()) {
-      setError("Enter the Stud Dog name.");
+    if (!studName.trim()) {
+      setValidationError("Enter the Stud Dog name.");
       return;
     }
     if (!damOwnerName.trim() || !email.trim() || !phone.trim() || !damName.trim()) {
-      setError("Fill in every required field before signing.");
+      setValidationError("Fill in every required field before signing.");
       return;
     }
     if (!agreed) {
-      setError("Confirm that you have read and agree to the Red Ranch Dogs Stud Agreement.");
+      setValidationError("Confirm that you have read and agree to the Red Ranch Dogs Stud Agreement.");
       return;
     }
 
-    let signatureImage = "";
-    if (signatureMode === "draw") {
-      if (!hasDrawnSignature) {
-        setError("Draw your signature, or switch to Type and enter your name.");
-        return;
-      }
-      signatureImage = canvasRef.current.toDataURL("image/png");
-    } else if (!typedSignature.trim()) {
-      setError("Type your signature, or switch to Draw.");
+    if (signatureMode === "draw" && !hasDrawnSignature) {
+      setValidationError("Draw your signature, or switch to Type and enter your name.");
       return;
-    } else {
-      signatureImage = await typedSignaturePng(typedSignature.trim());
+    }
+    if (signatureMode === "type" && !typedSignature.trim()) {
+      setValidationError("Type your signature, or switch to Draw.");
+      return;
     }
 
+    // Preparing a typed signature can wait on a web font.
+    submissionInFlight.current = true;
     setBusy(true);
     try {
+      let signatureImage;
+      try {
+        signatureImage = signatureMode === "draw"
+          ? canvasRef.current.toDataURL("image/png")
+          : await typedSignaturePng(typedSignature.trim());
+      } catch {
+        setSubmissionError("We couldn’t prepare your signature. Try again or switch signature methods.");
+        return;
+      }
       const response = await fetch("/api/stud-agreement", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           date: today.isoDate,
-          studName: selectedStud.trim(),
+          studName: studName.trim(),
           damOwnerName: damOwnerName.trim(),
           programName: programName.trim(),
           email: email.trim(),
@@ -290,11 +313,16 @@ export default function StudAgreementPage() {
       if (!response.ok) {
         throw new Error(payload.message || "Unable to sign right now. Please call or text us.");
       }
+      if (!payload?.agreementId || !payload.pdfBase64 || !payload.signerEmail) {
+        setSubmissionError("We couldn’t confirm your signed agreement. Please call or text us before signing again.");
+        return;
+      }
       setResult(payload);
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     } catch (submitError) {
-      setError(submitError.message || "Unable to sign right now. Please call or text us.");
+      setSubmissionError(submitError.message || "Unable to sign right now. Please call or text us.");
     } finally {
+      submissionInFlight.current = false;
       setBusy(false);
     }
   };
@@ -306,7 +334,7 @@ export default function StudAgreementPage() {
           <p className="eyebrow">Stud agreement signed</p>
           <h1>Your signed agreement is ready</h1>
           <p className="lead">
-            A copy of the signed PDF was emailed to {result.signerEmail} and to Red Ranch Dogs.
+            We sent the signed PDF to {result.signerEmail} and Red Ranch Dogs.
           </p>
           <dl className="stud-agreement-confirm">
             <div>
@@ -342,14 +370,14 @@ export default function StudAgreementPage() {
     <section className="stud-agreement-page form-shell">
       <div>
         <p className="eyebrow">Red Ranch Dogs</p>
-        <h1>{selectedStud ? `Stud Agreement for ${selectedStud}` : "Stud Agreement"}</h1>
+        <h1>{studName ? `Stud Agreement for ${studName}` : "Stud Agreement"}</h1>
         <p className="lead">
           Read every section, then sign below. This page is for approved breeding programs completing a Red Ranch Dogs stud agreement.
         </p>
 
         <AgreementDocument fields={fields} />
 
-        <form className="lead-form stud-agreement-form" onSubmit={onSubmit} noValidate>
+        <form className="lead-form stud-agreement-form" onSubmit={onSubmit} onChange={() => setValidationError("")} aria-busy={busy} noValidate>
           <h2>Sign this agreement</h2>
           <label className="form-honeypot" aria-hidden="true">
             Company website
@@ -366,46 +394,42 @@ export default function StudAgreementPage() {
               Date
               <input name="date" value={today.longDate} readOnly />
             </label>
-            <label>
+            <label htmlFor="agreement-stud">
               Stud Dog Name
               {presetStud && !customStud ? (
-                <input name="studName" value={studName} onChange={(event) => setStudName(event.target.value)} required />
+                <input id="agreement-stud" name="studName" value={studName} onChange={(event) => setStudName(event.target.value)} required />
               ) : (
-                <>
-                  <select
-                    name="studSelect"
-                    value={customStud ? "other" : studName}
-                    onChange={(event) => {
-                      if (event.target.value === "other") {
-                        setCustomStud(true);
-                        setStudName("");
-                        return;
-                      }
-                      setCustomStud(false);
-                      setStudName(event.target.value);
-                    }}
-                    required={!customStud}
-                  >
-                    <option value="">Select a stud</option>
-                    {studOptions.map((stud) => (
-                      <option key={stud.slug} value={stud.name}>
-                        {stud.name}
-                      </option>
-                    ))}
-                    <option value="other">Enter another stud name</option>
-                  </select>
-                  {customStud && (
-                    <input
-                      name="studName"
-                      value={studName}
-                      onChange={(event) => setStudName(event.target.value)}
-                      placeholder="Stud Dog name"
-                      required
-                    />
-                  )}
-                </>
+                <select
+                  id="agreement-stud"
+                  name="studSelect"
+                  value={customStud ? "other" : studName}
+                  onChange={(event) => {
+                    if (event.target.value === "other") {
+                      setCustomStud(true);
+                      setStudName("");
+                      return;
+                    }
+                    setCustomStud(false);
+                    setStudName(event.target.value);
+                  }}
+                  required={!customStud}
+                >
+                  <option value="">Select a stud</option>
+                  {studOptions.map((stud) => (
+                    <option key={stud.slug} value={stud.name}>
+                      {stud.name}
+                    </option>
+                  ))}
+                  <option value="other">Enter another stud name</option>
+                </select>
               )}
             </label>
+            {customStud && (
+              <label>
+                Other stud dog name
+                <input name="studName" value={studName} onChange={(event) => setStudName(event.target.value)} required />
+              </label>
+            )}
             <label>
               Dam Owner Full Name
               <input name="damOwnerName" autoComplete="name" value={damOwnerName} onChange={(event) => setDamOwnerName(event.target.value)} required />
@@ -435,28 +459,29 @@ export default function StudAgreementPage() {
 
           <fieldset className="stud-agreement-signature">
             <legend>Signature</legend>
-            <div className="stud-agreement-mode" role="tablist" aria-label="Signature method">
+            <div className="stud-agreement-mode" role="group" aria-label="Signature method">
               <button
                 type="button"
-                role="tab"
-                aria-selected={signatureMode === "draw"}
-                className={`button secondary${signatureMode === "draw" ? " is-active" : ""}`}
-                onClick={() => setSignatureMode("draw")}
+                aria-pressed={signatureMode === "draw"}
+                className="button secondary"
+                onClick={() => chooseMethod("draw")}
               >
                 Draw
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={signatureMode === "type"}
-                className={`button secondary${signatureMode === "type" ? " is-active" : ""}`}
-                onClick={() => setSignatureMode("type")}
+                aria-pressed={signatureMode === "type"}
+                className="button secondary"
+                onClick={() => chooseMethod("type")}
               >
                 Type
               </button>
             </div>
             {signatureMode === "draw" ? (
-              <SignaturePad canvasRef={canvasRef} onStrokeChange={setHasDrawnSignature} />
+              <SignaturePad canvasRef={canvasRef} onStrokeChange={(drawn) => {
+                setHasDrawnSignature(drawn);
+                if (drawn) setValidationError("");
+              }} />
             ) : (
               <label>
                 Type your full name
@@ -474,7 +499,7 @@ export default function StudAgreementPage() {
           </fieldset>
 
           {error && (
-            <p className="form-status error" role="alert">
+            <p ref={errorRef} tabIndex={-1} className="form-status error" role="alert">
               {error}
             </p>
           )}

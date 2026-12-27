@@ -34,7 +34,7 @@ async function visit(page, route) {
   );
   assert.deepEqual(overflow, [], `${route}: names and facts fit their own containers`);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `${route}: no horizontal page overflow`);
-  assert.equal(await page.getByRole("heading", { name: /get you back on track/i }).count(), 0, `${route}: real page, not fallback`);
+  assert.equal(await page.getByRole("heading", { name: /page not found|get you back on track/i }).count(), 0, `${route}: real page, not fallback`);
   checks += 1;
 }
 async function fullPhoto(card, selector, puppy) {
