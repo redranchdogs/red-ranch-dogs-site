@@ -1663,7 +1663,7 @@ function BreedCard({ breed }) {
       <div className="image-card-body">
         <h3>{breed.name}</h3>
         <p>{breed.copy}</p>
-        <span>Explore {breed.name} <ArrowRight size={16} /></span>
+        <span>{`Explore ${breed.name}`} <ArrowRight size={16} /></span>
       </div>
     </Link>
   );
