@@ -1,5 +1,6 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 import handler from "../api/forms.js";
+import { createResponse } from "./handler-response.mjs";
 
 const externalEnvKeys = [
   "WEBSITE_CRM_EXTENDED_INTAKE_ENABLED",
@@ -20,30 +21,6 @@ externalEnvKeys.forEach((key) => {
 });
 
 process.env.VERCEL_ENV = "preview";
-
-function createResponse() {
-  const state = {
-    headers: {},
-    statusCode: 200
-  };
-
-  return {
-    setHeader(key, value) {
-      state.headers[key] = value;
-    },
-    status(code) {
-      state.statusCode = code;
-      return this;
-    },
-    json(body) {
-      return {
-        body,
-        headers: state.headers,
-        statusCode: state.statusCode
-      };
-    }
-  };
-}
 
 async function post(body) {
   return handler({ method: "POST", body }, createResponse());
