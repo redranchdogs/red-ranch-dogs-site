@@ -46,7 +46,6 @@ import {
   guardianProgram,
   images,
   litterDetails,
-  navGroups,
   parentDogs,
   previousLitterArchiveGroups,
   previousLitterDetails as previousLitterData,
@@ -59,6 +58,7 @@ import {
   studDetails as studDetailData,
   teamMembers
 } from "./data/siteData.js";
+import { primaryNav } from "./data/navigation.js";
 import breedProfiles from "./data/breeds.json";
 import { gatedProfile, needsReview, reviewMessage, useSnapshotPage } from "./puppyAvailability.js";
 import { withoutStaticAvailability } from "./snapshotCopy.js";
@@ -1127,72 +1127,6 @@ function applySeo(path) {
   upsertMeta('meta[name="twitter:image:alt"]', "meta", { name: "twitter:image:alt", content: socialImageAlt });
   applyJsonLd(path, canonical, meta, socialImage);
 }
-
-const primaryNav = [
-  { label: "Home", href: "/" },
-  {
-    label: "Puppies",
-    href: "/puppies",
-    links: [
-      { label: "Available Puppies", href: "/puppies/available" },
-      { label: "Current Litters", href: "/puppies/current-litters" },
-      { label: "Upcoming Litters", href: "/puppies/upcoming-litters" },
-      { label: "Previous Litters", href: "/puppies/previous-litters" },
-      { label: "Goldendoodle Puppies", href: "/puppies/goldendoodle-puppies" },
-      { label: "Cavapoo Puppies", href: "/puppies/cavapoo-puppies" },
-      { label: "Bernedoodle Puppies", href: "/puppies/bernedoodle-puppies" }
-    ]
-  },
-  {
-    label: "Parents",
-    href: "/parents",
-    links: [
-      { label: "Mamas", href: "/parents/mamas" },
-      { label: "Studs", href: "/parents/studs" },
-      { label: "Goldendoodle Parents", href: "/parents/goldendoodle-parents" },
-      { label: "Cavapoo Parents", href: "/parents/cavapoo-parents" },
-      { label: "Bernedoodle Parents", href: "/parents/bernedoodle-parents" }
-    ]
-  },
-  {
-    label: "Getting Your Puppy",
-    href: "/process",
-    links: navGroups.find((group) => group.label === "Getting Your Puppy").links
-  },
-  {
-    label: "Resources",
-    href: "/puppy-guide",
-    links: [
-      { label: "Puppy Guide / Blog", href: "/puppy-guide" },
-      { label: "Guardian Family Program", href: "/guardian-program" },
-      { label: "Guardian Application", href: "/guardian-program/application" },
-      { label: "Frequently Asked Questions", href: "/process/faq" },
-      { label: "Coat Traits", href: "/puppies/coat-traits" },
-      { label: "Doodle Generations", href: "/puppies/doodle-generations" },
-      { label: "Contact Us", href: "/contact" }
-    ]
-  },
-  {
-    label: "Stud Services",
-    href: "/stud-services",
-    links: [
-      { label: "Our Studs", href: "/stud-services/our-studs" },
-      { label: "Reproductive Services", href: "/stud-services/reproductive-services" },
-      { label: "Reproductive Education", href: "/stud-services/reproductive-education" }
-    ]
-  },
-  {
-    label: "About",
-    href: "/about",
-    links: [
-      { label: "Our Family", href: "/about/our-family" },
-      { label: "Meet the Team", href: "/about/meet-the-team" },
-      { label: "Reviews", href: "/about/reviews" },
-      { label: "Contact", href: "/contact" }
-    ]
-  },
-  { label: "Apply for a Puppy", href: "/apply", cta: true }
-];
 
 const mobilePrimaryNav = primaryNav.filter((item) => !item.cta);
 
@@ -8040,27 +7974,27 @@ const categories = {
   "/about": {
     title: "About Red Ranch Dogs",
     copy: "Learn about pricing, FAQs, contact information, our team, our story, and reviews.",
-    links: navGroups.find((group) => group.label === "About").links
+    links: primaryNav.find((group) => group.label === "About").links
   },
   "/puppies-1": {
     title: "Puppies",
     copy: "Browse available puppies, current litters, upcoming litters, breed pages, and puppy care information.",
-    links: navGroups.find((group) => group.label === "Puppies").links
+    links: primaryNav.find((group) => group.label === "Puppies").links
   },
   "/parents-1": {
     title: "Parents",
     copy: "Meet the mamas and studs behind the Red Ranch Dogs program.",
-    links: navGroups.find((group) => group.label === "Parents").links
+    links: primaryNav.find((group) => group.label === "Parents").links
   },
   "/application-1": {
     title: "Getting Your Puppy",
     copy: "Review how it works, pricing, the waitlist, what comes home, pickup, and delivery.",
-    links: navGroups.find((group) => group.label === "Getting Your Puppy").links
+    links: primaryNav.find((group) => group.label === "Getting Your Puppy").links
   },
   "/studservices": {
     title: "Stud Services",
     copy: "Review stud services and reproductive education resources.",
-    links: navGroups.find((group) => group.label === "Stud Services").links
+    links: primaryNav.find((group) => group.label === "Stud Services").links
   }
 };
 

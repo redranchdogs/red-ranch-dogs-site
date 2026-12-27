@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { primaryNav } from "../src/data/navigation.js";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 
 const root = process.cwd();
@@ -129,7 +130,6 @@ if (!robots.includes("https://www.redranchdogs.com/sitemap.xml")) {
   blockers.push("robots.txt does not point crawlers to the production sitemap.");
 }
 
-const primaryNavBlock = app.match(/const primaryNav = \[[\s\S]*?\n\];/)?.[0] || "";
 const legacyPublicRoutes = [
   "/available-puppies",
   "/current-litters",
@@ -144,47 +144,35 @@ const legacyPublicRoutes = [
   "/stud-services/shipping-and-collection-info"
 ];
 
-if (!primaryNavBlock) {
-  blockers.push("Unable to find the shared primaryNav definition.");
-} else {
-  const sharedNavSource = `${primaryNavBlock}\n${siteData}`;
-  [
-    "/puppies/available",
-    "/puppies/current-litters",
-    "/puppies/upcoming-litters",
-    "/parents/mamas",
-    "/parents/studs",
-    "/process/how-it-works",
-    "/process/pricing",
-    "/stud-services/our-studs",
-    "/guardian-program/application",
-    "/apply"
-  ].forEach((route) => {
-    if (!sharedNavSource.includes(`href: "${route}"`)) {
-      blockers.push(`Shared primaryNav is missing ${route}`);
-    }
-  });
+const navItems = primaryNav.flatMap((group) => [group, ...(group.links || [])]);
+const navRoutes = new Set(navItems.map((item) => item.href));
 
-  legacyPublicRoutes.forEach((route) => {
-    if (sharedNavSource.includes(`href: "${route}"`)) {
-      blockers.push(`Shared primaryNav still contains legacy route ${route}`);
-    }
-  });
+if (!app.includes('import { primaryNav } from "./data/navigation.js"') ||
+    !app.includes("primaryNav.map(") || !app.includes("mobilePrimaryNav = primaryNav.filter(") ||
+    !app.includes("mobilePrimaryNav.map(")) {
+  blockers.push("Desktop and mobile menus must both use the shared primary navigation.");
+}
 
-  if (!/label:\s*"Apply for a Puppy"[\s\S]*?cta:\s*true/.test(primaryNavBlock)) {
-    blockers.push("Shared primaryNav does not expose Apply for a Puppy as the main CTA.");
-  }
+for (const route of [...requiredBuyerRoutes, "/parents/mamas", "/parents/studs"]) {
+  if (!navRoutes.has(route)) blockers.push(`Shared primaryNav is missing ${route}`);
+}
+for (const { label, href } of navItems) {
+  if (!label?.trim() || !routes.includes(href)) blockers.push(`Invalid navigation item ${label} at ${href}`);
+  if (legacyPublicRoutes.includes(href)) blockers.push(`Shared primaryNav still contains legacy route ${href}`);
+}
 
-  if (!primaryNavBlock.includes('links: navGroups.find((group) => group.label === "Getting Your Puppy").links')) {
-    blockers.push("Shared primaryNav is not using the structured Getting Your Puppy navigation group.");
-  }
+const actions = primaryNav.filter((item) => item.cta);
+if (actions.length !== 1 || actions[0].label !== "Apply for a Puppy" || actions[0].href !== "/apply") {
+  blockers.push("Shared primaryNav must expose Apply for a Puppy as its only main action.");
+}
 
-  if (!siteData.includes('{ label: "How the Waitlist Works", href: "/process/application-and-waitlist" }')) {
-    blockers.push("Getting Your Puppy navigation is missing the How the Waitlist Works destination.");
-  }
-
-  if (!siteData.includes('{ label: "Current Waitlist", href: "/process/waitlist" }')) {
-    blockers.push("Getting Your Puppy navigation is missing the direct Current Waitlist destination.");
+const processLinks = primaryNav.find((group) => group.label === "Getting Your Puppy")?.links || [];
+for (const [label, href] of [
+  ["How the Waitlist Works", "/process/application-and-waitlist"],
+  ["Current Waitlist", "/process/waitlist"]
+]) {
+  if (!processLinks.some((item) => item.label === label && item.href === href)) {
+    blockers.push(`Getting Your Puppy navigation is missing the ${label} destination.`);
   }
 }
 
