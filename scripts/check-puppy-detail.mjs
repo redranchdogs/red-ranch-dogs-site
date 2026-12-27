@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { URL } from "node:url";
 import { chromium } from "playwright";
-import { publicPuppyPrice } from "../src/litterCardAvailability.js";
+import { listsOnAvailablePuppyPages, publicPuppyPrice } from "../src/litterCardAvailability.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 
 const dataFile = "src/data/puppies.json";
@@ -155,7 +155,13 @@ try {
   await assertStickyUnreachable(page, "Homepage intro");
   await page.mouse.wheel(0, 650);
   const sticky = page.locator(".sticky-mobile-cta");
-  const browse = sticky.getByRole("link", { name: "See available puppies", exact: true });
+  const hasListedPuppies = puppies.some((puppy) =>
+    listsOnAvailablePuppyPages(puppy, litters.find((litter) => litter.slug === puppy.litterSlug))
+  );
+  const browse = sticky.getByRole("link", {
+    name: hasListedPuppies ? "See available puppies" : "Find your puppy",
+    exact: true
+  });
   await browse.waitFor();
   assert.equal(await browse.getAttribute("href"), "/puppies/available");
   await browse.focus();
