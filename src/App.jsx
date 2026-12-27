@@ -1602,20 +1602,19 @@ function HomeHero({ browseAction, puppyActionLabel }) {
   );
 }
 
-function SocialProofStrip({
-  heading = "Loved by families nationwide",
-  items = socialProofItems,
-  className = ""
-}) {
+function SocialProofStrip() {
   return (
-    <section className={`social-proof-strip ${className}`.trim()} aria-labelledby="social-proof-heading">
+    <section className="social-proof-strip hero-adjacent" aria-labelledby="social-proof-heading">
       <div className="social-proof-inner">
         <h2 id="social-proof-heading" className="social-proof-heading">
-          <span>{heading}</span>
+          <span>Loved by families nationwide</span>
         </h2>
         <div className="social-proof-grid">
-          {items.map(([label, Icon]) => (
-            <TrustItem label={label} Icon={Icon} key={label} className="social-proof-card" />
+          {socialProofItems.map(([label, Icon]) => (
+            <article className="trust-item social-proof-card" key={label}>
+              <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
+              <p>{label}</p>
+            </article>
           ))}
         </div>
       </div>
@@ -1623,120 +1622,18 @@ function SocialProofStrip({
   );
 }
 
-function PageSection({ children, className = "", variant = "default", reveal = true, ...props }) {
-  const sectionClass = `page-section ${variant !== "default" ? `page-section-${variant}` : ""} ${className}`.trim();
-
-  if (reveal) {
-    return (
-      <FadeInSection className={sectionClass} {...props}>
-        {children}
-      </FadeInSection>
-    );
-  }
-
-  return <section className={sectionClass} {...props}>{children}</section>;
+function ContentContainer({ children }) {
+  return <div className="content-container content-container-standard">{children}</div>;
 }
 
-function ContentContainer({ children, className = "", size = "standard" }) {
+function SectionHeader({ eyebrow, title, copy }) {
   return (
-    <div className={`content-container content-container-${size} ${className}`.trim()}>
-      {children}
-    </div>
-  );
-}
-
-function SectionHeader({ eyebrow, title, copy, align = "left" }) {
-  return (
-    <div className={`section-header section-header-${align}`}>
+    <div className="section-header section-header-left">
       {eyebrow && <p className="premium-kicker">{eyebrow}</p>}
       <h2>{title}</h2>
       {copy && <p>{copy}</p>}
     </div>
   );
-}
-
-function CardGrid({ children, className = "", columns = 3 }) {
-  return (
-    <div className={`card-grid card-grid-${columns} ${className}`.trim()}>
-      {children}
-    </div>
-  );
-}
-
-function CTAButton({ href, children, variant = "primary", className = "", ...props }) {
-  const buttonClass = `button ${variant} ${className}`.trim();
-
-  if (href?.startsWith("http") || href?.startsWith("sms:") || href?.startsWith("mailto:")) {
-    return (
-      <a href={href} className={buttonClass} {...props}>
-        {children}
-      </a>
-    );
-  }
-
-  return (
-    <Link href={href} className={buttonClass} {...props}>
-      {children}
-    </Link>
-  );
-}
-
-function TrustItem({ label, Icon, className = "" }) {
-  return (
-    <article className={`trust-item ${className}`.trim()}>
-      <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
-      <p>{label}</p>
-    </article>
-  );
-}
-
-function ImageCard({
-  title,
-  copy,
-  image,
-  imageLabel,
-  imagePosition,
-  href,
-  ctaLabel = "Learn More",
-  className = "",
-  variant = "standard"
-}) {
-  const content = (
-    <>
-      {image ? (
-        <img
-          className="image-card-media"
-          src={image}
-          alt={imageLabel || title}
-          loading="lazy"
-          style={imagePosition ? { objectPosition: imagePosition } : undefined}
-        />
-      ) : (
-        <ImagePlaceholder label={imageLabel || `${title} photo`} />
-      )}
-      <div className="image-card-body">
-        <h3>{title}</h3>
-        <p>{copy}</p>
-        {href && (
-          <span>
-            {ctaLabel} <ArrowRight size={16} />
-          </span>
-        )}
-      </div>
-    </>
-  );
-
-  const cardClass = `image-card image-card-${variant} ${className}`.trim();
-
-  if (href) {
-    return (
-      <Link href={href} className={cardClass}>
-        {content}
-      </Link>
-    );
-  }
-
-  return <article className={cardClass}>{content}</article>;
 }
 
 const breedPlaceholders = {
@@ -1754,40 +1651,48 @@ function SectionIntro({ title }) {
 }
 
 function BreedCard({ breed }) {
+  const imageLabel = breed.imageAlt || breedPlaceholders[breed.name] || `${breed.name} photo`;
   return (
-    <ImageCard
-      title={breed.name}
-      copy={breed.copy}
-      image={breed.image}
-      imageLabel={breed.imageAlt || breedPlaceholders[breed.name] || `${breed.name} photo`}
-      imagePosition={breed.imagePosition}
-      href={breed.route || "/puppies/available"}
-      ctaLabel={`Explore ${breed.name}`}
-      variant="compact"
-    />
+    <Link href={breed.route || "/puppies/available"} className="image-card image-card-compact">
+      {breed.image ? (
+        <img
+          className="image-card-media"
+          src={breed.image}
+          alt={imageLabel}
+          loading="lazy"
+          style={breed.imagePosition ? { objectPosition: breed.imagePosition } : undefined}
+        />
+      ) : (
+        <ImagePlaceholder label={imageLabel} />
+      )}
+      <div className="image-card-body">
+        <h3>{breed.name}</h3>
+        <p>{breed.copy}</p>
+        <span>Explore {breed.name} <ArrowRight size={16} /></span>
+      </div>
+    </Link>
   );
 }
 
 function HomeDoodles({ browseAction }) {
-
   return (
-    <PageSection id="our-doodles" className="home-doodles-section" variant="compact">
+    <FadeInSection id="our-doodles" className="page-section page-section-compact home-doodles-section">
       <ContentContainer>
         <SectionHeader
           eyebrow="Our Doodles"
           title="Find the right fit for your family"
         />
-        <CardGrid className="breed-card-grid" columns={3}>
+        <div className="card-grid card-grid-3 breed-card-grid">
           {homepageBreeds.map((breed) => <BreedCard breed={breed} key={breed.name} />)}
-        </CardGrid>
+        </div>
         <div className="section-cta-row">
-          <CTAButton href={browseAction.href} variant="primary">
+          <Link href={browseAction.href} className="button primary">
             {browseAction.label}
-          </CTAButton>
-          <CTAButton href="/apply" variant="secondary">Apply for a Puppy</CTAButton>
+          </Link>
+          <Link href="/apply" className="button secondary">Apply for a Puppy</Link>
         </div>
       </ContentContainer>
-    </PageSection>
+    </FadeInSection>
   );
 }
 
@@ -2077,7 +1982,7 @@ function HomePage() {
   return (
     <Layout>
       <HomeHero browseAction={browseAction} puppyActionLabel={puppyActionLabel} />
-      <SocialProofStrip className="hero-adjacent" />
+      <SocialProofStrip />
       <HomeReadySoonStrip readyPuppies={readyPuppies} browseAction={browseAction} />
       <HomeDoodles browseAction={browseAction} />
       <WhyRedRanch />
