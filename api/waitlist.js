@@ -18,7 +18,6 @@ function normalizeHeader(value) {
 function normalizePublicRow(row) {
   return {
     breed: clean(row.breed, 80),
-    position: Number(clean(row.position, 30)) || clean(row.position, 30),
     display_name: clean(row.display_name || row.displayName, 120),
     status: clean(row.status, 40) || "Active",
     show_publicly: clean(row.show_publicly || row.showPublicly, 20) || "Yes",
@@ -84,12 +83,7 @@ async function readWaitlistRows() {
   return values
     .slice(1)
     .map((row) => normalizePublicRow(rowToMap(headers, row)))
-    .filter(isPublicRow)
-    .map((row) => {
-      const publicRow = { ...row };
-      delete publicRow.position;
-      return publicRow;
-    });
+    .filter(isPublicRow);
 }
 
 export default async function handler(request, response) {

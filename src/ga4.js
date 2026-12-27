@@ -1,4 +1,4 @@
-import { ga4PageLocation } from "./ga4Location.js";
+import { ga4PageLocation, ga4PagePath } from "./ga4Location.js";
 
 const GA_MEASUREMENT_ID = String(import.meta.env.VITE_GA_MEASUREMENT_ID || "").trim();
 const GA_DEBUG_MODE = String(import.meta.env.VITE_GA_DEBUG_MODE || "").trim().toLowerCase() === "true";
@@ -26,16 +26,8 @@ function gtag() {
   window.dataLayer.push(arguments);
 }
 
-function normalizedPath(value = "") {
-  const raw = String(value || "").trim();
-  if (!raw) return "/";
-
-  try {
-    const url = raw.startsWith("http") ? new window.URL(raw) : new window.URL(raw, window.location.origin);
-    return url.pathname.replace(/\/$/, "") || "/";
-  } catch {
-    return raw.split("?")[0].split("#")[0].replace(/\/$/, "") || "/";
-  }
+function normalizedPath(value) {
+  return ga4PagePath(value, window.location.origin);
 }
 
 function normalizedTarget(value = "") {
@@ -64,11 +56,7 @@ function gaEventParams(eventName, data = {}) {
   return params;
 }
 
-export function hasGaMeasurementId() {
-  return Boolean(GA_MEASUREMENT_ID);
-}
-
-export function initGa4() {
+function initGa4() {
   if (!canUseBrowserAnalytics()) return false;
   if (initialized) return true;
 

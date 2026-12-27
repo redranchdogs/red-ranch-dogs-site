@@ -34,7 +34,7 @@ export default function PhotoLightbox({ items = [], activeIndex = 0, onClose, on
     if (document.activeElement?.disabled) closeButtonRef.current?.focus();
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeIndex, activeItem, hasNext, hasPrevious, onClose, onIndexChange]);
+  }, [activeIndex, activeItem, hasNext, hasPrevious, onIndexChange]);
 
   useEffect(() => {
     if (!activeItem || typeof window === "undefined") return undefined;

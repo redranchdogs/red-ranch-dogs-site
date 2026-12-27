@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { primaryNav } from "../src/data/navigation.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 
 const sitemap = fs.readFileSync("public/sitemap.xml", "utf8");
-const app = fs.readFileSync("src/App.jsx", "utf8");
 const records = ["puppies", "litters", "parents", "previousLitters"];
 const requiredSlugs = [
   "goldendoodle-cavapoo-or-bernedoodle",
@@ -63,9 +63,13 @@ for (const article of guideArticles) {
     for (const link of section.links || []) assert.ok(sitemap.includes(`https://www.redranchdogs.com${link.href}</loc>`), `Valid article link ${link.href}`);
   }
 }
-const nav = app.slice(app.indexOf("const primaryNav = ["), app.indexOf("const mobilePrimaryNav"));
-assert.ok(nav.includes('label: "Resources"'));
-assert.ok(!nav.includes('label: "Learn"'));
-for (const route of [guidePath, "/guardian-program", "/guardian-program/application", "/process/faq", "/contact", "/puppies/available", "/puppies/upcoming-litters"]) assert.ok(nav.includes(`href: "${route}"`), `Navigation retains ${route}`);
+assert.ok(!primaryNav.some((item) => item.label === "Learn"));
+for (const [group, routes] of [
+  ["Resources", [guidePath, "/guardian-program", "/guardian-program/application", "/process/faq", "/contact"]],
+  ["Puppies", ["/puppies/available", "/puppies/upcoming-litters"]]
+]) {
+  const links = primaryNav.find((item) => item.label === group)?.links || [];
+  for (const route of routes) assert.ok(links.some((item) => item.href === route), `${group} navigation retains ${route}`);
+}
 for (const name of records) assert.ok(fs.existsSync(`src/data/${name}.json`));
 console.log(`Puppy Guide: ${guideArticles.length + 1} static routes, full article HTML, sources, photos, schema, internal links and Resources navigation passed.`);
