@@ -134,11 +134,6 @@ function scheduleRoutePosition(top = 0) {
   return scheduleRouteFrame(() => scrollToRoutePosition(top));
 }
 
-function compactPath(path = "") {
-  if (!path) return "/";
-  return path.replace(/\/$/, "") || "/";
-}
-
 function pastPuppyGalleryPath(litter) {
   return litter?.slug && litter?.pastPuppyGallery?.images?.length
     ? `/litters/${litter.slug}/past-puppies`
@@ -192,7 +187,7 @@ function analyticsEventForHref(href = "") {
   if (href.includes("/puppies/current-litters")) return "view_current_litters_click";
   if (href.includes("/puppies/upcoming-litters")) return "view_upcoming_litters_click";
   if (href.includes("/puppies/goldendoodle-puppies") || href.includes("/puppies/cavapoo-puppies") || href.includes("/puppies/bernedoodle-puppies")) return "view_breed_page_click";
-  if (href.includes("/puppies/") && !href.includes("/puppies/current-litters") && !href.includes("/puppies/available")) return "view_puppy_or_breed_click";
+  if (href.includes("/puppies/")) return "view_puppy_or_breed_click";
   if (href.includes("/parents/")) return "view_parent_click";
   if (href.includes("/process/pricing")) return "view_pricing_click";
   if (href.includes("/guardian-program")) return "view_guardian_program_click";
@@ -204,7 +199,7 @@ function trackNavigationIntent(href) {
   const eventName = analyticsEventForHref(href);
   if (!eventName || typeof window === "undefined") return;
   trackSiteEvent(eventName, {
-    from: compactPath(window.location.pathname),
+    from: pathNow(),
     target: cleanAnalyticsTarget(href)
   });
 }
@@ -7759,7 +7754,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
   }
 
   function onFormFocusCapture() {
-    const pagePath = compactPath(location.pathname);
+    const pagePath = pathNow();
     if (!claimFormStart(formType, pagePath)) return;
     trackSiteEvent("form_start", {
       formType,
@@ -7789,7 +7784,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     }
     const eventContext = {
       formType,
-      path: compactPath(location.pathname),
+      path: pathNow(),
       ...(buyerInquiry || applicationInterest ? {
         breedSlug: buyerInquiry?.litter.breedSlug || applicationInterest?.breedSlug || "",
         litterSlug: buyerInquiry?.litter.slug || applicationInterest?.litterSlug || "",
