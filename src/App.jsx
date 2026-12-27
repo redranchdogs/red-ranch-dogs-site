@@ -3299,7 +3299,7 @@ const pluralizeLitterBreed = (breed = "puppies") => {
 
 function litterPuppySummary(puppies) {
   return {
-    availablePuppies: puppies.filter(isAvailablePuppy),
+    availableProfiles: puppies.filter(isAvailablePuppy),
     hasWaitlistMatching: puppies.some(isWaitlistMatchingPuppy),
     pendingCount: puppies.filter(isWaitlistPendingPuppy).length,
     isFullyReservedLitter: puppies.length > 0 && puppies.every(isReservedPuppy)
@@ -3308,8 +3308,8 @@ function litterPuppySummary(puppies) {
 
 function litterAvailabilityLabel(litter, litterPuppies, summary = litterPuppySummary(litterPuppies)) {
   if (isPreviousLitter(litter)) return "Previous litter";
-  const { availablePuppies, hasWaitlistMatching, pendingCount, isFullyReservedLitter } = summary;
-  if (availablePuppies.length) return `${availablePuppies.length} available`;
+  const { availableProfiles, hasWaitlistMatching, pendingCount, isFullyReservedLitter } = summary;
+  if (availableProfiles.length) return `${availableProfiles.length} available`;
   if (hasWaitlistMatching) return "Waitlist matching";
   if (isFullyReservedLitter) return "Reserved";
   if (litterPuppies.length && pendingCount === litterPuppies.length) return "Waitlist Pending";
@@ -3956,7 +3956,7 @@ function litterApplicationAction(litter, puppies, summary) {
       primaryLabel: "Apply for a Future Litter"
     };
   }
-  if (summary.availablePuppies.length) {
+  if (summary.availableProfiles.length) {
     return {
       copy: "Apply now or ask about availability, timing, and whether this puppy is the right fit for your family.",
       primaryLabel: "Apply for a Puppy"
@@ -4030,7 +4030,7 @@ function LitterPage({ litter }) {
   const mama = parentProfiles.find((parent) => parent.slug === litter.mamaSlug);
   const stud = parentProfiles.find((parent) => parent.slug === litter.studSlug);
   const summary = litterPuppySummary(puppies);
-  const { availablePuppies, isFullyReservedLitter } = summary;
+  const { availableProfiles, isFullyReservedLitter } = summary;
   const gallery = litter.weeklyUpdateGallery || [];
   const fallbackLitterImage = litter.parentPairingImage || litter.image || gallery[0];
   const hasParentPairing = mama?.mainPhoto && stud?.mainPhoto;
@@ -4201,12 +4201,12 @@ function LitterPage({ litter }) {
             <SectionHeader eyebrow={currentWeek || "Puppies"} title="Puppies from this litter" />
             {puppies.length ? puppies.map((puppy) => <PuppyCard puppy={puppy} variant="litter" key={puppy.slug || puppy.name} />) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
           </section>}
-          {isBeatrixOffer && availablePuppies.length > 0 && (
+          {isBeatrixOffer && availableProfiles.length > 0 && (
             <section className="content-section beatrix-inquiry-section" id="beatrix-inquiry">
               <p className="eyebrow">Start with a question</p>
               <h2>Ask about a Beatrix puppy</h2>
               <p>Mini Goldendoodles · 25–35 lbs expected adult weight · $2,800 · Planned go-home November 19–21, 2026 · Salado, Texas</p>
-              <LeadForm key={litter.slug} formType="contact" title="Quick puppy inquiry" buyerInquiry={{ litter, puppies: availablePuppies.slice() }} />
+              <LeadForm key={litter.slug} formType="contact" title="Quick puppy inquiry" buyerInquiry={{ litter, puppies: availableProfiles.slice() }} />
               <Link href={`/apply?litter=${encodeURIComponent(litter.slug)}`} className="inline-link">Ready for the full application? Apply for this litter</Link>
             </section>
           )}
@@ -4244,8 +4244,8 @@ function LitterPage({ litter }) {
       <StickyMobileCta
         primaryHref={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`}
         primaryLabel="Apply for a Puppy"
-        secondaryHref={availablePuppies.length ? "/puppies/available" : brand.sms}
-        secondaryLabel={availablePuppies.length ? "Available" : "Text Us"}
+        secondaryHref={availableProfiles.length ? "/puppies/available" : brand.sms}
+        secondaryLabel={availableProfiles.length ? "Available" : "Text Us"}
       />
     </Layout>
   );
