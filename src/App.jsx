@@ -3296,24 +3296,30 @@ const pluralizeLitterBreed = (breed = "puppies") => {
   if (/poodle$/i.test(breed)) return `${breed}s`;
   return `${breed} puppies`;
 };
-const litterAvailabilityLabel = (litter, litterPuppies = puppiesForLitter(litter)) => {
-  const availableCount = litterPuppies.filter(isAvailablePuppy).length;
-  const waitlistCount = litterPuppies.filter(isWaitlistMatchingPuppy).length;
-  const waitlistPendingCount = litterPuppies.filter(isWaitlistPendingPuppy).length;
-  const reservedCount = litterPuppies.filter(isReservedPuppy).length;
 
+function litterPuppySummary(puppies) {
+  return {
+    availablePuppies: puppies.filter(isAvailablePuppy),
+    hasWaitlistMatching: puppies.some(isWaitlistMatchingPuppy),
+    pendingCount: puppies.filter(isWaitlistPendingPuppy).length,
+    isFullyReservedLitter: puppies.length > 0 && puppies.every(isReservedPuppy)
+  };
+}
+
+function litterAvailabilityLabel(litter, litterPuppies, summary = litterPuppySummary(litterPuppies)) {
   if (isPreviousLitter(litter)) return "Previous litter";
-  if (availableCount) return `${availableCount} available`;
-  if (waitlistCount) return "Waitlist matching";
-  if (litterPuppies.length && reservedCount === litterPuppies.length) return "Reserved";
-  if (litterPuppies.length && waitlistPendingCount === litterPuppies.length) return "Waitlist Pending";
+  const { availablePuppies, hasWaitlistMatching, pendingCount, isFullyReservedLitter } = summary;
+  if (availablePuppies.length) return `${availablePuppies.length} available`;
+  if (hasWaitlistMatching) return "Waitlist matching";
+  if (isFullyReservedLitter) return "Reserved";
+  if (litterPuppies.length && pendingCount === litterPuppies.length) return "Waitlist Pending";
   if (isCurrentLitter(litter) && litter?.litterAvailabilityConfirmed) return "Puppies available";
   if (litter?.birthConfirmed) return "Puppies born";
   if (litter?.pregnancyConfirmed && isPlannedLitter(litter)) return "Pregnancy confirmed";
   if (!isCurrentLitter(litter)) return "Planning";
   if (litterPuppies.length) return `${litterPuppies.length} puppy profiles`;
   return "Updates soon";
-};
+}
 
 const processOverviewStats = [
   { value: "$500", label: "deposit applies toward final puppy price" },
@@ -3939,17 +3945,92 @@ function latestLitterWeekLabel(puppies, litter) {
   return litter.weeklyUpdateStatus?.match(/Week\s+\d+/i)?.[0];
 }
 
+function breedWaitlistName(litter) {
+  return breedProfiles.find((breed) => breed.slug === litter.breedSlug)?.name || "breed";
+}
+
+function litterApplicationAction(litter, puppies, summary) {
+  if (isPreviousLitter(litter)) {
+    return {
+      copy: "This is a previous litter. Explore upcoming litters or apply for a future pairing.",
+      primaryLabel: "Apply for a Future Litter"
+    };
+  }
+  if (summary.availablePuppies.length) {
+    return {
+      copy: "Apply now or ask about availability, timing, and whether this puppy is the right fit for your family.",
+      primaryLabel: "Apply for a Puppy"
+    };
+  }
+
+  const waitlistName = breedWaitlistName(litter);
+  if (summary.hasWaitlistMatching) {
+    return {
+      copy: `Family selections proceed through the ${waitlistName} waitlist. Individual availability is confirmed after matching. Apply to join the waitlist or ask about this litter.`,
+      primaryLabel: "Join the Waitlist"
+    };
+  }
+  if (summary.pendingCount) {
+    return {
+      copy: `Family selections proceed through the ${waitlistName} waitlist. Apply to join the waitlist or ask about this litter.`,
+      primaryLabel: "Join the Waitlist"
+    };
+  }
+  if (isPlannedLitter(litter)) {
+    if (/waitlist is full/i.test(litter.availabilityNote || "")) {
+      return {
+        copy: `Apply for the ${waitlistName} waitlist to hear about future options and similar pairings.`,
+        primaryLabel: "Apply for a Future Litter"
+      };
+    }
+    return {
+      copy: litter.birthConfirmed || litter.pregnancyConfirmed
+        ? "Picking opportunities depend on availability."
+        : "Join the waitlist and we will share timing, pregnancy confirmation, and availability updates as this pairing progresses.",
+      primaryLabel: "Join the Waitlist"
+    };
+  }
+
+  if (isCurrentLitter(litter) && puppies.length === 0) {
+    if (litter.litterAvailabilityConfirmed) {
+      return {
+        copy: "Puppies are available. Individual profiles are being prepared; apply or ask us about this litter.",
+        primaryLabel: "Apply for a Puppy"
+      };
+    }
+    return {
+      copy: "Puppy profiles are being prepared. Apply for the waitlist or ask about current timing and future availability.",
+      primaryLabel: "Join the Waitlist"
+    };
+  }
+  if (puppies.some((puppy) => statusMatches(puppy, "availability to be confirmed"))) {
+    return {
+      copy: "Contact us for current puppy availability, matching details, and the next step for your family.",
+      primaryLabel: "Join the Waitlist"
+    };
+  }
+  if (summary.isFullyReservedLitter) {
+    return {
+      copy: `${litter.name} is fully reserved. Apply for the ${waitlistName} waitlist and we will help you understand future timing, similar pairings, and the best next step for your family.`,
+      primaryLabel: "Apply for a Future Litter"
+    };
+  }
+  return {
+    copy: "This litter is currently reserved, but you can apply for a future pairing or ask about upcoming availability.",
+    primaryLabel: "Apply for a Puppy"
+  };
+}
+
 function LitterPage({ litter }) {
   const isArchived = isPreviousLitter(litter);
+  const isPlanned = isPlannedLitter(litter);
+  const isCurrent = isCurrentLitter(litter);
   const isBeatrixOffer = !isArchived && litter.slug === "beatrix-enzo-planned-2026";
-  const puppies = puppyData.filter((puppy) => puppy.litterSlug === litter.slug);
+  const puppies = puppiesForLitter(litter);
   const mama = parentProfiles.find((parent) => parent.slug === litter.mamaSlug);
   const stud = parentProfiles.find((parent) => parent.slug === litter.studSlug);
-  const availablePuppies = puppies.filter(isAvailablePuppy);
-  const reservedPuppies = puppies.filter(isReservedPuppy);
-  const waitlistMatchingPuppies = puppies.filter(isWaitlistMatchingPuppy);
-  const waitlistPendingPuppies = puppies.filter(isWaitlistPendingPuppy);
-  const isFullyReservedLitter = puppies.length > 0 && reservedPuppies.length === puppies.length;
+  const summary = litterPuppySummary(puppies);
+  const { availablePuppies, isFullyReservedLitter } = summary;
   const gallery = litter.weeklyUpdateGallery || [];
   const fallbackLitterImage = litter.parentPairingImage || litter.image || gallery[0];
   const hasParentPairing = mama?.mainPhoto && stud?.mainPhoto;
@@ -3957,88 +4038,35 @@ function LitterPage({ litter }) {
   const geneticMakeup = isArchived ? listWithoutDollarAmounts(litter.geneticMakeup) : (litter.geneticMakeup || []);
   const aboutHighlights = isArchived ? listWithoutDollarAmounts(litter.aboutHighlights) : (litter.aboutHighlights || []);
   const hasAboutSection = aboutParagraphs.length || geneticMakeup.length || aboutHighlights.length;
-  const currentWeek = isCurrentLitter(litter)
+  const currentWeek = isCurrent
     ? latestLitterWeekLabel(puppies, litter)
     : puppies.flatMap((puppy) => puppy.weeklyPhotos?.map((update) => update.week) || [])[0] ||
       litter.weeklyUpdateStatus?.match(/Week\s+\d+/i)?.[0];
-  const statusLabel = litterAvailabilityLabel(litter, puppies);
+  const statusLabel = litterAvailabilityLabel(litter, puppies, summary);
   const pastLitterHrefs = pastLitterHrefsFor(litter);
   const pastLitterHref = pastLitterHrefs[0] || "";
   const pastLitterLabel = pastLitterHrefs.length > 1 ? "View Past Litters" : "View Past Litter";
   const pastPuppyGalleryHref = pastPuppyGalleryPath(litter);
-  const breedProgram = breedProfiles.find((breed) => breed.slug === litter.breedSlug);
-  const waitlistName = breedProgram?.name || "breed";
   const isLongLitterName = litter.name.length > 18;
-  const isLitterWaitlistFull = /waitlist is full/i.test(litter.availabilityNote || "");
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
-  const litterStatusLabel = isPlannedLitter(litter) && litter.birthConfirmed ? "Puppies born" : isPlannedLitter(litter) && litter.pregnancyConfirmed ? "Pregnancy confirmed" : statusLabel;
+  const litterStatusLabel = isPlanned && litter.birthConfirmed
+    ? "Puppies born"
+    : isPlanned && litter.pregnancyConfirmed ? "Pregnancy confirmed" : statusLabel;
   const statusBadge = <span className="status-badge litter-detail-status">{litterStatusLabel}</span>;
   const { birthLabel, goHomeLabel, displayBirthDate, displayGoHomeDate } = litterTiming(litter);
   const displaySize = (litter.expectedSize || "Size estimate to be announced")
     .replace(/\s+full[- ]grown$/i, "")
     .replace(/^(?:around|approximately|approx\.?)\s+/i, "~");
-  const detailBackHref = isPlannedLitter(litter)
+  const detailBackHref = isPlanned
     ? litterBrowserHref("upcoming", litter.breedSlug)
-    : isCurrentLitter(litter)
+    : isCurrent
       ? litterBrowserHref("current", litter.breedSlug)
       : "/puppies/previous-litters";
-  const detailBackLabel = isPlannedLitter(litter) ? "Upcoming litters" : isCurrentLitter(litter) ? "Current litters" : "Previous litters";
+  const detailBackLabel = isPlanned ? "Upcoming litters" : isCurrent ? "Current litters" : "Previous litters";
   const aboutPreview = isArchived ? `Pairing details for ${litter.name}.` : litter.litterNumber
     ? `${litter.litterNumber} of ${litter.mama} and ${litter.stud}.`
     : (litter.aboutTitle === litter.theme && litter.theme ? "" : litter.aboutTitle || litter.availabilitySummary) || `Pairing details for ${litter.name}.`;
-  const litterCta = isArchived
-    ? { copy: "This is a previous litter. Explore upcoming litters or apply for a future pairing.", primaryLabel: "Apply for a Future Litter" }
-    : availablePuppies.length
-    ? {
-        copy: "Apply now or ask about availability, timing, and whether this puppy is the right fit for your family.",
-        primaryLabel: "Apply for a Puppy"
-      }
-      : waitlistMatchingPuppies.length
-      ? {
-          copy: `Family selections proceed through the ${waitlistName} waitlist. Individual availability is confirmed after matching. Apply to join the waitlist or ask about this litter.`,
-          primaryLabel: "Join the Waitlist"
-        }
-      : waitlistPendingPuppies.length
-      ? {
-          copy: `Family selections proceed through the ${waitlistName} waitlist. Apply to join the waitlist or ask about this litter.`,
-          primaryLabel: "Join the Waitlist"
-        }
-      : isPlannedLitter(litter) && isLitterWaitlistFull
-        ? {
-            copy: `Apply for the ${waitlistName} waitlist to hear about future options and similar pairings.`,
-            primaryLabel: "Apply for a Future Litter"
-          }
-      : isPlannedLitter(litter)
-        ? {
-            copy: litter.birthConfirmed || litter.pregnancyConfirmed
-              ? "Picking opportunities depend on availability."
-              : "Join the waitlist and we will share timing, pregnancy confirmation, and availability updates as this pairing progresses.",
-            primaryLabel: "Join the Waitlist"
-          }
-      : isCurrentLitter(litter) && puppies.length === 0 && litter.litterAvailabilityConfirmed
-        ? {
-            copy: "Puppies are available. Individual profiles are being prepared; apply or ask us about this litter.",
-            primaryLabel: "Apply for a Puppy"
-          }
-      : isCurrentLitter(litter) && puppies.length === 0
-        ? {
-            copy: "Puppy profiles are being prepared. Apply for the waitlist or ask about current timing and future availability.",
-            primaryLabel: "Join the Waitlist"
-          }
-      : puppies.some((puppy) => statusMatches(puppy, "availability to be confirmed"))
-        ? {
-            copy: "Contact us for current puppy availability, matching details, and the next step for your family.",
-            primaryLabel: "Join the Waitlist"
-          }
-      : isFullyReservedLitter
-        ? {
-            copy: `${litter.name} is fully reserved. Apply for the ${waitlistName} waitlist and we will help you understand future timing, similar pairings, and the best next step for your family.`,
-            primaryLabel: "Apply for a Future Litter"
-          }
-      : {
-          copy: "This litter is currently reserved, but you can apply for a future pairing or ask about upcoming availability.",
-          primaryLabel: "Apply for a Puppy"
-        };
+  const litterCta = litterApplicationAction(litter, puppies, summary);
   const goHomeNote = isFullyReservedLitter
     ? {
         eyebrow: "Reserved Litter",
@@ -4154,20 +4182,20 @@ function LitterPage({ litter }) {
           </details>
         </section>
       )}
-      {isPlannedLitter(litter) && primaryAction}
-      {(isPlannedLitter(litter) || (isCurrentLitter(litter) && litter.publicListingStage === "awaiting-puppy-profiles")) && litter.birthConfirmed && litter.weeklyUpdateStatus?.startsWith("Named puppies:") && (
+      {isPlanned && primaryAction}
+      {(isPlanned || (isCurrent && litter.publicListingStage === "awaiting-puppy-profiles")) && litter.birthConfirmed && litter.weeklyUpdateStatus?.startsWith("Named puppies:") && (
         <section className="content-section narrow">
           <SectionHeader eyebrow="Puppies" title="Meet the puppies" />
           <p>{litter.weeklyUpdateStatus}</p>
         </section>
       )}
-      {isPlannedLitter(litter) && litter.birthConfirmed && gallery.length > 0 && (
+      {isPlanned && litter.birthConfirmed && gallery.length > 0 && (
         <section className="content-section litter-gallery-section">
           <SectionHeader eyebrow="Updates" title="Weekly photo gallery" copy="Follow this litter as the puppies grow, with new photos added along the way." />
           <LitterImageGallery images={gallery} puppies={puppies} label={`${litter.name} weekly update`} />
         </section>
       )}
-      {!isPlannedLitter(litter) && (
+      {!isPlanned && (
         <>
           {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : undefined}>
             <SectionHeader eyebrow={currentWeek || "Puppies"} title="Puppies from this litter" />
@@ -4195,7 +4223,7 @@ function LitterPage({ litter }) {
           <YouTubeFacade title={`${litter.name} video playlist`} url={litter.videoPlaylistUrl} image={fallbackLitterImage} />
         </section>
       )}
-      {isCurrentLitter(litter) && (
+      {isCurrent && (
         <section className="content-section narrow litter-go-home-note-section">
           <article className={`note-panel litter-go-home-note${isFullyReservedLitter ? " reserved-litter-go-home-note" : ""}`}>
             <CheckCircle2 size={24} />
@@ -4212,7 +4240,7 @@ function LitterPage({ litter }) {
           </article>
         </section>
       )}
-      {!isPlannedLitter(litter) && primaryAction}
+      {!isPlanned && primaryAction}
       <StickyMobileCta
         primaryHref={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`}
         primaryLabel="Apply for a Puppy"
@@ -4225,8 +4253,7 @@ function LitterPage({ litter }) {
 function PastPuppyGalleryPage({ litter }) {
   const gallery = litter.pastPuppyGallery;
   const currentLitterHref = `/litters/${litter.slug}`;
-  const breedProgram = breedProfiles.find((breed) => breed.slug === litter.breedSlug);
-  const waitlistName = breedProgram?.name || "breed";
+  const waitlistName = breedWaitlistName(litter);
 
   return (
     <Layout>
