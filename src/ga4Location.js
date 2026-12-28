@@ -10,12 +10,12 @@ export const ga4LocationParamNames = Object.freeze([
   "utm_term"
 ]);
 
-export function ga4PagePath(pathname = "/") {
+export function ga4PagePath(pathname = "/", origin = "https://www.redranchdogs.com") {
   const raw = String(pathname || "").trim();
   if (!raw) return "/";
 
   try {
-    const url = raw.startsWith("http") ? new globalThis.URL(raw) : new globalThis.URL(raw, "https://www.redranchdogs.com");
+    const url = raw.startsWith("http") ? new globalThis.URL(raw) : new globalThis.URL(raw, origin);
     return url.pathname.replace(/\/$/, "") || "/";
   } catch {
     return raw.split("?")[0].split("#")[0].replace(/\/$/, "") || "/";

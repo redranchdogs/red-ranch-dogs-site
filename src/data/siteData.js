@@ -16,82 +16,8 @@ export const images = {
   studBernedoodle: `${seed}/stud-bernedoodle.webp`,
   studGoldendoodle: `${seed}/stud-goldendoodle.webp`,
   studPoodle: `${seed}/stud-poodle.webp`,
-  currentHoney: `${seed}/family.webp`,
-  currentBirdie: `${seed}/birdie.webp`
+  currentHoney: `${seed}/family.webp`
 };
-
-export const navGroups = [
-  { label: "Home", href: "/" },
-  {
-    label: "Puppies",
-    href: "/puppies",
-    links: [
-      { label: "Available Puppies", href: "/puppies/available" },
-      { label: "Current Litters", href: "/puppies/current-litters" },
-      { label: "Upcoming Litters", href: "/puppies/upcoming-litters" },
-      { label: "Previous Litters", href: "/puppies/previous-litters" },
-      { label: "Goldendoodle Puppies", href: "/puppies/goldendoodle-puppies" },
-      { label: "Cavapoo Puppies", href: "/puppies/cavapoo-puppies" },
-      { label: "Bernedoodle Puppies", href: "/puppies/bernedoodle-puppies" }
-    ]
-  },
-  {
-    label: "Parents",
-    href: "/parents",
-    links: [
-      { label: "Mamas", href: "/parents/mamas" },
-      { label: "Studs", href: "/parents/studs" },
-      { label: "Goldendoodle Parents", href: "/parents/goldendoodle-parents" },
-      { label: "Cavapoo Parents", href: "/parents/cavapoo-parents" },
-      { label: "Bernedoodle Parents", href: "/parents/bernedoodle-parents" }
-    ]
-  },
-  {
-    label: "Getting Your Puppy",
-    href: "/process",
-    links: [
-      { label: "How It Works", href: "/process/how-it-works" },
-      { label: "Pricing", href: "/process/pricing" },
-      { label: "How the Waitlist Works", href: "/process/application-and-waitlist" },
-      { label: "Current Waitlist", href: "/process/waitlist" },
-      { label: "What Comes With Your Puppy", href: "/puppies/what-comes-with-your-puppy" },
-      { label: "Pickup & Delivery", href: "/process/pickup-and-delivery" }
-    ]
-  },
-  {
-    label: "Resources",
-    href: "/puppy-guide",
-    links: [
-      { label: "Puppy Guide / Blog", href: "/puppy-guide" },
-      { label: "Guardian Family Program", href: "/guardian-program" },
-      { label: "Guardian Application", href: "/guardian-program/application" },
-      { label: "Frequently Asked Questions", href: "/process/faq" },
-      { label: "Coat Traits", href: "/puppies/coat-traits" },
-      { label: "Doodle Generations", href: "/puppies/doodle-generations" },
-      { label: "Contact Us", href: "/contact" }
-    ]
-  },
-  {
-    label: "Stud Services",
-    href: "/stud-services",
-    links: [
-      { label: "Our Studs", href: "/stud-services/our-studs" },
-      { label: "Reproductive Services", href: "/stud-services/reproductive-services" },
-      { label: "Reproductive Education", href: "/stud-services/reproductive-education" }
-    ]
-  },
-  {
-    label: "About",
-    href: "/about",
-    links: [
-      { label: "Our Family", href: "/about/our-family" },
-      { label: "Meet the Team", href: "/about/meet-the-team" },
-      { label: "Reviews", href: "/about/reviews" },
-      { label: "Contact", href: "/contact" }
-    ]
-  },
-  { label: "Apply", href: "/apply" }
-];
 
 export const breeds = [
   {
@@ -138,20 +64,6 @@ export const currentLitters = [
     status: "Current Litter",
     href: "/honey-bram",
     image: "/images/litters/honey-bram.webp"
-  },
-  // Legacy starter data retained for archive compatibility; public traffic redirects to /litters/birdie-waylon-spring-2026.
-  {
-    name: "Birdie + Waylon",
-    breed: "Micro Goldendoodles",
-    delivery: "April 1, 2026",
-    goHome: "May 22-24, 2026",
-    coloring: "Red Abstract",
-    size: "20-25 lbs",
-    coat: "Wavy, Straight",
-    price: "$3200",
-    status: "Current Litter",
-    href: "/birdie-waylon-jennings-1",
-    image: "/images/litters/birdie-waylon.webp"
   }
 ];
 
@@ -184,39 +96,6 @@ export const litterDetails = {
       ["Hive", "Male", "Mint Collar"]
     ],
     milestones: ["4 Weeks Old", "3 Weeks Old", "2 Weeks Old", "1 Week Old"]
-  },
-  // Legacy detail entry retained for archive data; public traffic redirects to /litters/birdie-waylon-spring-2026.
-  "/birdie-waylon-jennings-1": {
-    name: "Birdie + Waylon",
-    breed: "Multigen Goldendoodles",
-    image: "/images/litters/birdie-waylon.webp",
-    facts: [
-      ["Delivery", "April 1, 2026"],
-      ["Go Home", "May 23-24, 2026"],
-      ["Coloring", "Red, Red Abstract"],
-      ["Size", "20-25 lbs"],
-      ["Coat", "Wavy, Straight"],
-      ["Price", "$3200"]
-    ],
-    parents: "Birdie + Waylon",
-    genetics: ["Approximately 42% Golden Retriever", "Approximately 58% Poodle"],
-    copy: [
-      "This pairing brings together gentle temperaments, intelligent instincts, and beautifully manageable coats.",
-      "The balanced genetic makeup combines the affectionate, family-friendly nature of the Golden Retriever with the intelligence and coat qualities of the Poodle.",
-      "These puppies are expected to have soft wavy to straight coats and genetically low-shedding traits.",
-      "They are expected to mature to a petite mini size, typically between 20 and 25 pounds full grown."
-    ],
-    theme: "Birdie's Route 66 Road Trip Litter",
-    puppies: [
-      ["Diesel", "Male", "Blue Collar"],
-      ["Arizona", "Female", "Pink Collar"],
-      ["Ranger", "Male", "Brown Collar"],
-      ["Axel", "Male", "Orange Collar"],
-      ["Dakota", "Female", "Red Collar"],
-      ["Indie", "Female", "Purple Collar"],
-      ["Sedona", "Female", "Yellow Collar"]
-    ],
-    milestones: ["3 Weeks Old", "2 Weeks Old", "Newborn Photos"]
   },
   // Legacy detail entry retained for archive data; public traffic redirects to /litters/penny-wyatt-spring-2026.
   "/penny-wyatt": {
@@ -371,18 +250,6 @@ export const parentDogs = {
 };
 
 export const damProfiles = [
-  {
-    name: "Birdie",
-    href: "/birdie",
-    group: "Goldendoodle Dams",
-    type: "F1 Mini Goldendoodle",
-    weight: "28 lbs",
-    image: "/images/dams/birdie.webp",
-    genetics: "",
-    copy: "Birdie is a mini F1 Goldendoodle and is a momma to F1b and multigenerational goldendoodles with straight and wavy coats.",
-    testing: ["Embark Testing", "OFA cardiac normal/clear", "OFA elbows negative for dysplasia", "OFA hips fair"],
-    previousLitters: ["Birdie Litter 1", "Birdie Litter 2"]
-  },
   {
     name: "Honey",
     href: "/honey",
@@ -608,7 +475,7 @@ export const damGroups = {
     name: "Goldendoodle Dams",
     image: images.damsGoldendoodle,
     copy: "Goldendoodle mommas and future mommas, including F1, F1b, and multigenerational lines.",
-    profiles: ["/birdie", "/honey", "/phoebe", "/daisy", "/beatrix", "/june-2", "/georgia", "/evie-nicks", "/ginny", "/whitley"]
+    profiles: ["/honey", "/phoebe", "/daisy", "/beatrix", "/june-2", "/georgia", "/evie-nicks", "/ginny", "/whitley"]
   },
   "/bernedoodle-dams": {
     name: "Bernedoodle Dams",

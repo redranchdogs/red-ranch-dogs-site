@@ -1,4 +1,4 @@
-import { Component, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { claimGallery, ownsGallery } from "./gallerySession.js";
 import galleryChunkUrl from "virtual:gallery-chunk-url";
 
@@ -34,12 +34,12 @@ export default function GalleryViewer({ onClose, ...props }) {
     return claimGallery(owner.current);
   }, []);
 
-  const close = () => {
+  const close = useCallback(() => {
     if (!ownsGallery(owner.current)) return;
     // Invalidate immediately, before a pending download can resolve or React unmounts.
     intent.current += 1;
-    onClose();
-  };
+    onCloseRef.current();
+  }, []);
 
   useEffect(() => {
     const currentIntent = ++intent.current;
@@ -57,14 +57,11 @@ export default function GalleryViewer({ onClose, ...props }) {
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      if (event.key === "Escape" && ownsGallery(owner.current)) {
-        intent.current += 1;
-        onClose();
-      }
+      if (event.key === "Escape") close();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [close]);
 
   const retry = () => {
     intent.current += 1;

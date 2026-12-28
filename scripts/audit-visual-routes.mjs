@@ -46,7 +46,7 @@ function routeList() {
     .map((litter) => `/litters/${litter.slug}`);
   const parents = readJson("src/data/parents.json")
     .filter(isPublicRecord)
-    .filter((parent) => ["birdie", "honey", "penny", "ginny", "waylon-jennings", "wyatt-earp", "butch-cassidy"].includes(parent.slug))
+    .filter((parent) => ["daisy", "honey", "penny", "ginny", "waylon-jennings", "wyatt-earp", "butch-cassidy"].includes(parent.slug))
     .map((parent) => `/parents/${parent.slug}`);
 
   return [...new Set([...extraRoutes, ...litters, ...parents])];

@@ -47,8 +47,8 @@
 .guide-cta > div { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
 .guide-contact { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--brand-red); margin-top: 25px; }
 .guide-article-header { max-width: 960px; margin: auto; padding: 32px 40px 40px; text-align: center; }
-.guide-breadcrumb { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 11px; color: var(--premium-muted); margin: 0 0 42px; }
-.guide-breadcrumb a { color: var(--premium-muted); }
+.guide-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 11px; color: var(--premium-muted); margin: 0 0 42px; }
+.guide-breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; color: var(--premium-muted); font-size: 0.875rem; }
 .guide-article-header h1 { font-size: clamp(44px, 6vw, 76px); line-height: 1.05; margin: 18px 0; }
 .guide-subtitle { color: var(--ranch-brown); font-size: 20px; line-height: 1.5; }
 .guide-byline { font-size: 12px; color: var(--premium-muted); display: flex; justify-content: center; gap: 12px; margin: 24px 0; }

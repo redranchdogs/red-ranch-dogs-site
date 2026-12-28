@@ -2,14 +2,14 @@
   {
     "slug": "birdie",
     "name": "Birdie",
-    "visibility": "public",
+    "visibility": "hidden",
     "role": "mama",
     "breedSlug": "goldendoodle-puppies",
     "breed": "F1 Mini Goldendoodle",
     "weight": "28 lbs",
     "color": "Red abstract",
     "coat": "Wavy",
-    "status": "Active",
+    "status": "Retired",
     "mainPhoto": "/images/dams/birdie-red-ranch-dogs.webp",
     "photos": [
       "/images/dams/birdie-red-ranch-dogs.webp",
@@ -19,10 +19,7 @@
       "https://my.embarkvet.com/dog/queens"
     ],
     "geneticTestingLinks": [],
-    "relatedLitters": [
-      "birdie-waylon-spring-2026",
-      "birdie-waylon-final-2026"
-    ],
+    "relatedLitters": [],
     "photoFolderHint": "Website Hub / Photos / Parents / Mamas / Birdie",
     "description": "Sweet F1 Mini Goldendoodle mama with a gentle, family-ready temperament."
   },
@@ -543,11 +540,9 @@
     ],
     "geneticTestingLinks": [],
     "relatedLitters": [
-      "birdie-waylon-spring-2026",
       "whitley-waylon-april-2026",
       "georgia-waylon-may-2026",
-      "evie-waylon-october-2026",
-      "birdie-waylon-final-2026"
+      "evie-waylon-october-2026"
     ],
     "photoFolderHint": "Website Hub / Photos / Parents / Studs / Waylon Jennings",
     "description": "Health-tested stud used in select Goldendoodle pairings.",

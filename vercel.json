@@ -204,7 +204,102 @@
     },
     {
       "source": "/birdie-waylon-jennings-1",
-      "destination": "/birdie-waylon-spring-2026",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/birdie-waylon-spring-2026",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/birdie-waylon-jennings",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/birdie-leo",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/litters/birdie-waylon-spring-2026",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/litters/birdie-waylon-final-2026",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/ranger",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/axel",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/diesel",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/dakota",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/sedona",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/arizona",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/indie",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-laurie",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-jo",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-fredrich",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-meg",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-beth",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-amy",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/puppies/birdie-marmee",
+      "destination": "/puppies/previous-litters",
       "permanent": true
     },
     {
@@ -239,7 +334,12 @@
     },
     {
       "source": "/birdie",
-      "destination": "/parents/birdie",
+      "destination": "/parents/mamas",
+      "permanent": true
+    },
+    {
+      "source": "/parents/birdie",
+      "destination": "/parents/mamas",
       "permanent": true
     },
     {
