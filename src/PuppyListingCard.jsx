@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, CirclePlay } from "lucide-react";
+import { CirclePlay } from "lucide-react";
 import { litterPuppyStatus } from "./litterPuppyStatus.js";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
 
@@ -15,7 +15,7 @@ export default function PuppyListingCard({
   const variantClass = variant === "available" ? "available-puppy-card" : variant === "litter" ? "litter-puppy-card" : "breed-puppy-card";
   const titleRow = (
     <div className="litter-puppy-title-row">
-      <NameHeading>{profileHref ? <Link href={profileHref}>{puppy.name}<ChevronRight size={22} aria-hidden="true" /></Link> : puppy.name}</NameHeading>
+      <NameHeading>{profileHref ? <Link href={profileHref}>{puppy.name}</Link> : puppy.name}</NameHeading>
       {price && <p className="litter-puppy-price"><span className="sr-only">Price: </span>{price}</p>}
     </div>
   );
@@ -56,10 +56,10 @@ export default function PuppyListingCard({
           {availabilityNote && <p>{availabilityNote}</p>}
         </div>}
         <div className="litter-puppy-actions">
-          {primaryHref && <Link href={primaryHref} className={`button litter-puppy-primary${tone === "available" ? " primary" : " secondary"}`}>{primaryLabel}<ArrowRight size={20} aria-hidden="true" /></Link>}
-          {inquiryHref && <Link href={inquiryHref} className="litter-puppy-inquiry">Ask about {puppy.name}<ArrowRight size={18} aria-hidden="true" /></Link>}
+          {primaryHref && <Link href={primaryHref} className={`button litter-puppy-primary${tone === "available" ? " primary" : " secondary"}`}>{primaryLabel}</Link>}
+          {inquiryHref && <Link href={inquiryHref} className="litter-puppy-inquiry">Ask about {puppy.name}</Link>}
           {(litterRoute || videoHref) && <div className="puppy-listing-secondary">
-            {litterRoute && <Link href={litterRoute} className="puppy-listing-litter-link">View Litter<ArrowRight size={18} aria-hidden="true" /></Link>}
+            {litterRoute && <Link href={litterRoute} className="puppy-listing-litter-link">View Litter</Link>}
             {videoHref && <a href={videoHref} className="puppy-video-link" target="_blank" rel="noreferrer"><CirclePlay size={19} aria-hidden="true" />{videoLabel}{profileHref && <span className="sr-only"> of {puppy.name}</span>}</a>}
           </div>}
         </div>
