@@ -8,6 +8,10 @@ import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 
+for (const file of ["src/styles.css", "src/puppyGuide.css"]) {
+  assert.doesNotMatch(fs.readFileSync(file, "utf8"), /(?:linear|radial|conic)-gradient\s*\(/i, `${file}: use solid backgrounds`);
+}
+
 const isPublic = (p) => !["private", "hidden"].includes(String(p.visibility || "public").trim().toLowerCase());
 const sourceFiles = ["puppies", "litters", "parents", "previousLitters", "breeds"].map((name) => `src/data/${name}.json`);
 const before = sourceFiles.map((file) => fs.readFileSync(file));
@@ -135,7 +139,9 @@ try {
     for (const route of [guidePath, ...guideArticles.map(articlePath)]) {
       await visit(page, route);
       for (const card of await page.locator(".guide-card").all()) await cardSurface(card);
-      for (const link of await page.locator(".guide-read-link,.guide-contact,.guide-all-link,.guide-related-links a,.guide-section-heading > a,.guide-contents nav a,.puppy-guide .button").all()) assert((await link.boundingBox()).height >= 44, "Guide action target");
+      const articles = guideArticles.filter((article) => articlePath(article) !== route);
+      assert.deepEqual(await page.locator("a.guide-card").evaluateAll((links) => links.map((link) => link.getAttribute("href"))), articles.map(articlePath), "One link per guide card");
+      for (const link of await page.locator(".guide-card,.guide-cta a,.guide-related-links a,.guide-section-heading > a,.guide-contents nav a,.puppy-guide .button").all()) assert((await link.boundingBox()).height >= 44, "Guide action target");
     }
     await page.close();
   }
@@ -216,7 +222,14 @@ try {
   await page.goBack();
   const weeklyPhoto = page.locator(".previous-weekly-photo-list .gallery-photo-button").first();
   await weeklyPhoto.click();
-  await page.getByRole("dialog").waitFor();
+  const gallery = page.getByRole("dialog");
+  await gallery.waitFor();
+  const counter = gallery.getByRole("status");
+  const first = await counter.innerText();
+  await gallery.getByRole("button", { name: "Next photo" }).click();
+  assert.match(await counter.innerText(), /^2 \/ /);
+  await gallery.getByRole("button", { name: "Previous photo" }).click();
+  assert.equal(await counter.innerText(), first);
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await visit(page, "/parents/mamas");
