@@ -3,6 +3,9 @@ import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { guidePath, guideMeta, guideArticles, articlePath, articleForPath } from "../src/data/puppyGuide.js";
 import { homeHeroImage, shareImageFor } from "../src/seoImages.js";
+import { imageAttributes } from "../src/photoSizes.js";
+import { resolveImageUrl } from "../src/imageVersions.js";
+import { litterCardPhoto } from "../src/litterCardAvailability.js";
 import { getPageContent } from "./prerender-page-data.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -114,6 +117,33 @@ function upsertTag(html, selectorRegex, replacement, insertBefore = "</head>") {
   return html.replace(insertBefore, () => `    ${replacement}\n  ${insertBefore}`);
 }
 
+// Start just the LCP photo before React runs. The preload must use the
+// exact same source set and sizes as the image, including version aliases.
+const { manifest, breedImages } = readJson("dist/.vite/photos.json");
+function heroPreload(route) {
+  function hint(src, slot, media) {
+    const photo = manifest[resolveImageUrl(src)];
+    if (!photo?.widths.length) return "";
+    const { srcSet, sizes } = imageAttributes(resolveImageUrl(src), photo, slot);
+    const condition = media ? ` type="image/avif" media="${escapeAttribute(media)}"` : "";
+    return `<link rel="preload" as="image"${condition} imagesrcset="${escapeAttribute(srcSet)}" imagesizes="${escapeAttribute(sizes)}" fetchpriority="high" />`;
+  }
+  if (route === "/") {
+    const { mobileSrc, mobileMedia, src } = homeHeroImage;
+    return [hint(mobileSrc, "mobileHero", mobileMedia), hint(src, "hero", `not all and ${mobileMedia}`)].join("\n    ");
+  }
+  if (breedImages[route]) return hint(breedImages[route], "breed");
+  const puppy = puppies.find(item => route === `/puppies/${item.slug}`);
+  if (puppy) return hint(puppy.mainPhoto || puppy.image, "puppy");
+  const litter = litters.find(item => route === `/litters/${item.slug}`);
+  if (!litter) return "";
+  const mama = parents.find(item => item.slug === litter.mamaSlug);
+  const stud = parents.find(item => item.slug === litter.studSlug);
+  return mama?.mainPhoto && stud?.mainPhoto
+    ? hint(mama.mainPhoto, "parent")
+    : hint(litterCardPhoto(litter), "pairing");
+}
+
 function applyMeta(html, route) {
   const { title, name, description, bodyDescription, jsonLd, links, questions, breedGuide } = getPageContent(route, metaFor(route));
   const canonical = routeUrl(route);
@@ -124,14 +154,8 @@ function applyMeta(html, route) {
   const { image, imageAlt } = shareImageFor(route);
   const escapedImage = escapeAttribute(image);
 
-  let output = html;
-  if (route === "/") {
-    // Match the picture element so the browser can start the right hero before React.
-    const { mobileSrc, mobileMedia, src } = homeHeroImage;
-    output = output.replace("</head>", `  <link rel="preload" as="image" href="${mobileSrc}" media="${mobileMedia}" fetchpriority="high" />
-    <link rel="preload" as="image" href="${src}" media="not all and ${mobileMedia}" fetchpriority="high" />
-  </head>`);
-  }
+  const preload = heroPreload(route);
+  let output = preload ? html.replace("</head>", () => `  ${preload}\n  </head>`) : html;
   output = output.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeText(title)}</title>`);
   output = upsertTag(output, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapedDescription}" />`);
   output = upsertTag(output, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapedCanonical}" />`);

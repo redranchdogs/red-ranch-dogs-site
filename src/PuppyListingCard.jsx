@@ -1,3 +1,4 @@
+import { photoProps } from "./photoProps.js";
 import { CirclePlay } from "lucide-react";
 import { litterPuppyStatus } from "./litterPuppyStatus.js";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
@@ -20,7 +21,7 @@ export default function PuppyListingCard({
     </div>
   );
   const portrait = photo && (
-    <img src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize}
+    <img {...photoProps(photo, "card")} src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize}
       loading={photoLoading} decoding={photoLoading === "eager" ? "auto" : "async"}
       {...{ fetchpriority: photoLoading === "eager" ? "high" : "low" }} />
   );

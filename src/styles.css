@@ -851,6 +851,7 @@ body.menu-locked {
 }
 
 .premium-footer .footer-brand img {
+  height: auto;
   width: 124px;
   max-width: 124px;
   margin: 0 auto;
@@ -875,7 +876,7 @@ body.menu-locked {
   padding: 0 10px;
   color: rgba(33, 31, 27, 0.86);
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 27px;
   text-decoration: none;
   text-decoration-thickness: 1px;
@@ -5870,6 +5871,7 @@ summary {
 }
 
 .video-facade-button img {
+  height: auto;
   min-height: clamp(220px, 48vw, 480px);
   object-fit: cover;
 }
@@ -6838,7 +6840,7 @@ summary {
   max-width: 18ch;
   margin: 0;
   color: var(--muted);
-  font-weight: 850;
+  font-weight: 900;
   line-height: 1.25;
   text-transform: uppercase;
   overflow-wrap: break-word;
@@ -10495,7 +10497,7 @@ summary {
 }
 
 .litter-theme span { color: var(--muted); font-weight: 500; }
-.litter-theme strong { font-weight: 750; }
+.litter-theme strong { font-weight: 800; }
 .litter-price-heading-text > .litter-theme { font-size: 0.9375rem; margin-top: 7px; }
 .litter-theme + .litter-detail-status { margin-top: 2px; }
 
@@ -10576,6 +10578,7 @@ summary {
 
 .litter-parent-portrait img {
   display: block;
+  height: auto;
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: contain;
@@ -11627,7 +11630,7 @@ summary {
   color: var(--brand-red);
   border: 0;
   border-radius: 0;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.35;
   font-size: .875rem;
   text-decoration: none;
