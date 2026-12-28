@@ -11,8 +11,8 @@ const availabilityFromSnapshot = snapshotEnabled();
 const siteOrigin = "https://www.redranchdogs.com";
 const schemaContext = "https://schema.org";
 const forbiddenPrice = /[$€£]\s*\d|\b(?:price|offers|priceCurrency|priceRange|hasOfferCatalog|OfferCatalog)\b/i;
-const supportedNodes = new Set(["Organization", "LocalBusiness", "WebPage", "ItemList", "VideoObject", "BreadcrumbList"]);
-const supportingTypes = new Set([...supportedNodes, "ListItem", "PostalAddress"]);
+const supportedNodes = new Set(["Organization", "LocalBusiness", "WebPage", "ItemList", "VideoObject", "BreadcrumbList", "FAQPage"]);
+const supportingTypes = new Set([...supportedNodes, "ListItem", "PostalAddress", "Question", "Answer"]);
 const forbiddenSchemaFields = /^(?:availability|availabilityStatus|matchedFamilyDisplay|streetAddress|openingHours|openingHoursSpecification|aggregateRating|ratingValue|ratingCount|review|reviewRating|reviewCount)$/i;
 const collarId = /(?:collar[-_ ]*(?:id|reference)|id[-_ ]*collar)/i;
 const read = (file) => fs.readFileSync(file, "utf8");
@@ -97,6 +97,7 @@ function checkPage(html, nodes, route) {
     .filter(([tag]) => attr(tag, "rel") === "canonical");
   assert.equal(duplicates.length, 0, `${route}: duplicate canonicals`);
   assert.equal(attr(canonical?.[0] || "", "href"), fullUrl(route), `${route}: expected canonical URL`);
+  assert.match(head, /<meta name="robots" content="index, follow"/i, `${route}: sitemap page must be indexable`);
   assert.match(head, /<title>\s*[^\s<][\s\S]*?<\/title>/i, `${route}: expected a title`);
   assert.ok([...head.matchAll(/<meta\b[^>]*>/gi)].some(([tag]) => attr(tag, "name") === "description" && hasText(attr(tag, "content"))), `${route}: expected meta description`);
 
@@ -113,6 +114,23 @@ function checkPage(html, nodes, route) {
     assert.ok(hasText(item.name), `${route}: missing breadcrumb name`);
   }
   assert.equal(breadcrumb.itemListElement.at(-1).item, fullUrl(route), `${route}: breadcrumb must end at the current page`);
+  const faq = nodes.filter((node) => node["@type"] === "FAQPage");
+  const expectsFaq = ["/process/faq", "/guardian-program/faq", "/puppies/doodle-generations"].includes(route);
+  assert.equal(faq.length, Number(expectsFaq), `${route}: unexpected FAQPage count`);
+  if (expectsFaq) {
+    assert.equal(faq[0]["@id"], `${fullUrl(route)}#faq`);
+    assert.equal(find("WebPage").mainEntity["@id"], faq[0]["@id"]);
+    const questions = faq[0].mainEntity;
+    assert.ok(Array.isArray(questions) && questions.length, `${route}: missing questions`);
+    assert.equal(new Set(questions.map((item) => item.name)).size, questions.length, `${route}: duplicate question`);
+    for (const question of questions) {
+      assert.equal(question["@type"], "Question");
+      assert.equal(question.acceptedAnswer?.["@type"], "Answer");
+      const answer = question.acceptedAnswer.text;
+      assert.ok(hasText(question.name) && hasText(answer), `${route}: empty FAQ`);
+      assert.ok(root.includes(`<summary>${escapeText(question.name)}</summary><p>${escapeText(answer)}</p>`), `${route}: FAQ differs from visible answer`);
+    }
+  }
   const businesses = nodes.filter((node) => node["@type"] === "LocalBusiness");
   const expectsBusiness = ["/", "/contact", "/process"].includes(route) || route.startsWith("/process/");
   assert.equal(businesses.length, Number(expectsBusiness), `${route}: unexpected LocalBusiness node count`);
@@ -151,6 +169,10 @@ function checkPhoto(photo, route) {
 
 const routes = readSitemap("dist/sitemap.xml");
 assert.deepEqual(routes, readSitemap("public/sitemap.xml"), "Built and public sitemap coverage differs");
+assert.ok(!routes.has("/previous-litters") && routes.has("/puppies/previous-litters"), "List only the canonical litter archive");
+assert.ok(!routes.has("/stud-agreement"), "Stud agreement must stay out of the sitemap");
+assert.match(read(htmlPath("/stud-agreement")), /<meta name="robots" content="noindex, nofollow"/i);
+assert.match(read("dist/404.html"), /<meta name="robots" content="noindex, follow"/i);
 const puppies = readData("puppies");
 const litters = readData("litters");
 const previousLitters = readData("previousLitters");

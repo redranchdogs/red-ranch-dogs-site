@@ -48,6 +48,11 @@
       "permanent": true
     },
     {
+      "source": "/previous-litters",
+      "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
       "source": "/join-our-waitlist",
       "destination": "/process/application-and-waitlist",
       "permanent": true

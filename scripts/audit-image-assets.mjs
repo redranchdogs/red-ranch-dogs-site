@@ -10,6 +10,7 @@ const largeImageBytes = 2.5 * 1024 * 1024;
 
 const sourceFiles = [
   "src/App.jsx",
+  "src/seoImages.js",
   "src/styles.css",
   "src/data/siteData.js"
 ];

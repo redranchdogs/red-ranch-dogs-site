@@ -171,16 +171,24 @@ function previewNotFoundPages() {
     configurePreviewServer(server) {
       server.middlewares.use((request, response, next) => {
         if (request.method !== "GET" && request.method !== "HEAD") return next();
-        const pathname = decodeURIComponent(new URL(request.url, "http://preview.local").pathname);
+        const url = new URL(request.url, "http://preview.local");
+        const pathname = decodeURIComponent(url.pathname);
         if (pathname.startsWith("/api/")) return next();
         const redirect = previewRedirects.get(pathname);
         if (redirect) {
           response.statusCode = redirect.permanent ? 308 : 307;
-          response.setHeader("Location", redirect.destination);
+          response.setHeader("Location", redirect.destination + url.search);
           response.end();
           return;
         }
-        if (pathname === "/" || existingFile(pathname)) return next();
+        const file = existingFile(pathname);
+        if (file) {
+          // Vite's SPA fallback otherwise serves the homepage for clean paths.
+          if (path.basename(file) === "index.html") {
+            request.url = `/${path.relative(distRoot, file).split(path.sep).join("/")}${url.search}`;
+          }
+          return next();
+        }
         if (sendNotFound(response)) return;
         response.statusCode = 404;
         response.end();
