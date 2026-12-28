@@ -14,8 +14,8 @@ const routes = [
   "/puppy-guide/new-puppy-checklist",
   "/puppies/current-litters",
   "/puppies/available",
-  "/birdie-waylon-spring-2026",
-  "/litters/whitley-waylon-april-2026",
+  "/penny-wyatt-spring-2026",
+  "/whitley-waylon-april-2026",
   "/apply",
   "/contact",
 ];

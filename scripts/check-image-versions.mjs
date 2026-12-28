@@ -8,14 +8,13 @@ import { chromium } from "playwright";
 import { imageVersions, resolveImageReferences, resolveImageUrl } from "../src/imageVersions.js";
 
 const entries = Object.entries(imageVersions);
-const ids = [8603, 8607, 8609, 8614, 8615, 8620, 8630, 8634, 8667, 8669, 8688, 8691, 8693, 8696, 8698, 8747, 8749, 8789, 8790, 8793, 8804, 8805];
+const ids = [8603, 8607, 8609, 8614, 8615, 8620, 8630, 8634, 8667, 8669, 8688, 8691, 8693, 8789, 8790, 8793, 8804, 8805];
 const whitleyCovers = { sutton: "0689", liberty: "0720", crosby: "0782", astor: "0804", macy: "0728" };
 const whitleyPaths = Object.entries(whitleyCovers).map(([name, id]) =>
   `/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-${name}-week-6-img-${id}.jpg`
 );
-assert.equal(entries.length, 26 + whitleyPaths.length);
+assert.equal(entries.length, 21 + whitleyPaths.length);
 for (const source of whitleyPaths) assert(imageVersions[source], `Missing Whitley cover: ${source}`);
-const collageFallback = "/images/previous-litters/birdie-waylon-jennings.webp";
 const legacyWaylon = "/images/studs/waylon-jennings-mini-goldendoodle-stud-red-ranch-dogs.jpg";
 const puppyEntries = entries.filter(([source]) => source.startsWith("/images/puppies/") && !whitleyPaths.includes(source));
 assert.deepEqual(puppyEntries.map(([source]) => Number(source.match(/img-(\d+)\.webp$/)?.[1])).sort((a, b) => a - b), ids);
@@ -44,10 +43,6 @@ const retainedAliases = [
   "/images/puppies/2026-11-10/daisy/grinch-week-2-img-8789-vf4d87a3c6510.webp",
   "/images/puppies/2026-11-10/daisy/grinch-week-2-img-8790-v286fbf3f1513.webp",
   "/images/puppies/2026-11-10/daisy/grinch-week-2-img-8793-v742b5c91b2d3.webp",
-  "/images/puppies/2026-11-10/birdie/laurie-week-2-img-8696-v8574cdbb7a9c.webp",
-  "/images/puppies/2026-11-10/birdie/laurie-week-2-img-8698-vd5e0237bd76d.webp",
-  "/images/puppies/2026-11-10/birdie/marmee-week-2-img-8747-v56722a0df3a4.webp",
-  "/images/puppies/2026-11-10/birdie/marmee-week-2-img-8749-v2881b452a0fe.webp",
   "/images/puppies/2026-11-10/lulu/merryweather-week-4-img-8620-v22bc5cfc539c.webp",
   "/images/puppies/2026-11-10/evie/evie-orange-collar-boy-week-4-img-8667-vb21127a129bf.webp",
   "/images/puppies/2026-11-10/evie/evie-orange-collar-boy-week-4-img-8669-v40f5237d9349.webp"
@@ -78,7 +73,7 @@ try {
   }
   assert(ready, "Image version preview server did not become ready.");
   browser = await chromium.launch({ headless: true });
-  const routes = ["/parents/mabel", "/puppies/columbo", "/puppies/merryweather", "/puppies/posy", "/puppies/evie-orange-collar-boy", "/litters/birdie-waylon-final-2026", "/litters/daisy-waylon-october-2026", "/parents/waylon-jennings", "/parents/studs", "/georgia-waylon-may-2026", "/whitley-waylon-april-2026", "/birdie-waylon-spring-2026", "/birdie-waylon-jennings"];
+  const routes = ["/parents/mabel", "/puppies/columbo", "/puppies/merryweather", "/puppies/posy", "/puppies/evie-orange-collar-boy", "/litters/daisy-waylon-october-2026", "/parents/waylon-jennings", "/parents/studs", "/georgia-waylon-may-2026", "/whitley-waylon-april-2026", "/june-waylon"];
   routes.push("/litters/whitley-wyatt-november-2026", ...Object.keys(whitleyCovers).map((name) => `/puppies/whitley-${name}`));
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
@@ -94,9 +89,8 @@ try {
         if (sources.includes(alias)) found.add(alias);
       }
     }
-    // The historical collage is a preserved fallback; archive pages prefer separate parent portraits.
-    assert.equal(found.size, new Set(entries.filter(([source]) => source !== collageFallback).map(([, alias]) => alias)).size, `Every approved alias must render at ${width}px.`);
-    await page.goto(`${base}/birdie-waylon-jennings`);
+    assert.equal(found.size, new Set(entries.map(([, alias]) => alias)).size, `Every approved alias must render at ${width}px.`);
+    await page.goto(`${base}/june-waylon`);
     await mounted.waitFor();
     assert(await page.locator(`img[src="${imageVersions["/images/studs/waylon-jennings-red-ranch-dogs.webp"]}"]`).count(), "Historical pairing must show the new individual Waylon portrait.");
     await page.goto(`${base}/parents/waylon-jennings`);

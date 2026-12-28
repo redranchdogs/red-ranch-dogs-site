@@ -60,13 +60,13 @@ test("form_start is claimed once per form per page view", () => {
 
 test("available listing summary uses listed counts and go-home bounds only", () => {
   const litters = new Map([
-    ["birdie", { goHomeDate: "December 12-14, 2026" }],
+    ["first-litter", { goHomeDate: "December 12-14, 2026" }],
     ["daisy", { goHome: "December 17-19, 2026" }],
     ["whitley", { goHomeDate: "Estimated December 30, 2026 - January 1, 2027" }]
   ]);
   const puppies = [
-    { litterSlug: "birdie" },
-    { litterSlug: "birdie" },
+    { litterSlug: "first-litter" },
+    { litterSlug: "first-litter" },
     { litterSlug: "daisy" },
     { litterSlug: "whitley", breed: "Multigen Mini Goldendoodle" }
   ];
@@ -77,7 +77,7 @@ test("available listing summary uses listed counts and go-home bounds only", () 
   assert.doesNotMatch(summary, /Mini/);
   assert.equal(availableListingSummary([]), "");
   assert.equal(
-    availableListingSummary([{ litterSlug: "birdie", goHomeDate: "December 12-14, 2026" }], new Map()),
+    availableListingSummary([{ litterSlug: "first-litter", goHomeDate: "December 12-14, 2026" }], new Map()),
     "1 puppy is listed in 1 litter. Go-home dates run from December 12, 2026 to December 14, 2026."
   );
 });

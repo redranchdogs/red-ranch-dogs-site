@@ -86,7 +86,6 @@ async function launchBrowser() {
 }
 
 const puppies = readJson("src/data/puppies.json").filter(isPublicRecord);
-const birdiePuppies = puppies.filter((puppy) => puppy.litterSlug === "birdie-waylon-final-2026");
 const daisyPuppies = puppies.filter((puppy) => puppy.litterSlug === "daisy-waylon-october-2026");
 const whitleyPuppies = puppies.filter((puppy) => puppy.litterSlug === "whitley-wyatt-november-2026");
 const litters = readJson("src/data/litters.json").filter(isPublicRecord);
@@ -265,8 +264,9 @@ const routeExpectations = [
   })),
   {
     route: "/previous-litters-goldendoodles",
-    requiredText: ["whitley + wyatt", "daisy + waylon", "birdie + waylon"],
-    requiredSelectors: ['a[href="/litters/whitley-wyatt-november-2026"]', 'a[href="/litters/daisy-waylon-october-2026"]', 'a[href="/litters/birdie-waylon-final-2026"]']
+    requiredText: ["whitley + wyatt", "daisy + waylon"],
+    forbiddenText: ["birdie"],
+    requiredSelectors: ['a[href="/litters/whitley-wyatt-november-2026"]', 'a[href="/litters/daisy-waylon-october-2026"]']
   },
   {
     route: "/litters/daisy-waylon-october-2026",
@@ -274,15 +274,6 @@ const routeExpectations = [
     forbiddenText: ["to be announced", "available now", "pregnancy confirmed", "estimated birth", "apply for daisy"],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-image-gallery"],
     litterDetailCheck: { expectedStatus: "Previous litter", archive: true, allowArchivedPuppies: true, expectedPuppies: daisyPuppies.length, expectedDescriptor: "Goldendoodles", expectedSize: "~25 lbs", expectedGalleryImages: galleryCount("daisy-waylon-october-2026"), testParentBack: true, expectedAboutText: ["57.55% Poodle", "42.45% Golden Retriever", "Individual puppies can inherit different proportions"] }
-  },
-  {
-    route: "/litters/birdie-waylon-final-2026",
-    requiredText: ["birdie + waylon", "previous litter", "week 7", "birth date", "october 21, 2026", "20-25 lbs", "fredrich", "marmee", "laurie", "jo", "meg", "beth", "amy"],
-    forbiddenText: ["to be announced", "available now", "pregnancy confirmed", "estimated birth", "expecting", "date to be confirmed", "7 puppies", "$3,200", "apply for birdie"],
-    requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-image-gallery"],
-    // Laurie’s Week 7 title photo is prepended. The previous 37 gallery photos stay,
-    // matching the Week 5 update that kept earlier weeks.
-    litterDetailCheck: { expectedStatus: "Previous litter", archive: true, allowArchivedPuppies: true, expectedPuppies: birdiePuppies.length, expectedDescriptor: "Goldendoodles", expectedSize: "20-25 lbs", expectedGalleryImages: 38, testParentBack: true }
   },
   {
     route: "/parents/evie-nicks",
@@ -329,15 +320,6 @@ const routeExpectations = [
     forbiddenText: ["nancy drew", "reserve this puppy", ...(normalize(puppies.find((puppy) => puppy.slug === slug).status) !== "available" ? [`apply for ${puppies.find((puppy) => puppy.slug === slug).name}`] : []), ...(slug === "evie-orange-collar-boy" ? ["orange collar boy"] : ["moran"])],
     requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
   })),
-  ...birdiePuppies.map((puppy) => {
-    const available = normalize(puppy.status) === "available";
-    return {
-      route: `/puppies/${puppy.slug}`,
-      requiredText: [puppy.name, "birdie + waylon", puppy.status, ...(puppy.slug === "birdie-laurie" ? ["week 7"] : []), "week 5", "week 3", "week 2", profileActionLabel(puppy)],
-      forbiddenText: ["availability to be confirmed", "reserve this puppy", ...(!available ? [`apply for ${puppy.name}`] : [])],
-      requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group"]
-    };
-  }),
   ...whitleyPuppies.map((puppy) => {
     const available = normalize(puppy.status) === "available";
     const hasWeek5 = ["whitley-astor", "whitley-liberty", "whitley-sutton"].includes(puppy.slug);

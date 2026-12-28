@@ -149,7 +149,7 @@ try {
     ["/litters/whitley-wyatt-november-2026", "New Year's Litter"],
     ["/litters/kylie-ranger-late-summer-2026", "Moonlit Manor"],
     ["/ginny-butch-spring-2026", "Ginny's Van Life Litter"],
-    ["/litters/birdie-waylon-final-2026", null],
+    ["/litters/daisy-waylon-october-2026", null],
   ]) {
     await visit(page, route);
     const card = page.locator(".litter-theme");
@@ -169,12 +169,12 @@ try {
     assert.equal(await page.locator(".litter-primary-fact-emphasis").count(), 2, "Price and size stay prominent");
   }
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const route of ["/puppies/doodle-generations", "/birdie-leo", "/phoebe-fynn-2"]) {
+  for (const route of ["/puppies/doodle-generations", "/june-waylon", "/phoebe-fynn-2"]) {
     await visit(page, route);
   }
   await page.setViewportSize({ width: 390, height: 900 });
   const archiveHrefs = [...new Set(puppies.filter((p) => !litters.some((l) => l.slug === p.litterSlug)).map((p) => `/${p.litterSlug}`).filter((href) => archives.some((a) => a.href === href)))];
-  assert.equal(archiveHrefs.length, 5, "Regression covers all five repaired archives");
+  assert.equal(archiveHrefs.length, 4, "Regression covers all remaining repaired archives");
   for (const archive of archives) {
     await visit(page, archive.href);
     const rawNames = [...(archive.puppies || []), ...(archive.puppyPhotos || []).map(({ name }) => name),
@@ -207,7 +207,7 @@ try {
   assert.equal(await page.locator('.parent-directory-nav [aria-current="page"]').textContent(), "Mamas");
   assert.deepEqual(errors, []);
   sourceFiles.forEach((file, index) => assert(fs.readFileSync(file).equals(before[index]), "No source data changes"));
-  console.log(`Site cohesion passed: ${checks} route/viewport checks, seven widths 320–1440px, home/breed full photos and facts, parent card surfaces and category navigation, guide targets, five archive destinations and private-parent non-links. No form submissions.`);
+  console.log(`Site cohesion passed: ${checks} route/viewport checks, seven widths 320 to 1440px, home/breed full photos and facts, parent card surfaces and category navigation, guide targets, ${archiveHrefs.length} archive destinations and private-parent non-links. No form submissions.`);
 } finally {
   await browser?.close();
   if (server && server.exitCode === null) {

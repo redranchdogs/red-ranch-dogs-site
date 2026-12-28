@@ -85,7 +85,7 @@ const currentLitters = publicLitters.filter((litter) => normalize(litter.status)
 const plannedLitters = publicLitters.filter((litter) => normalize(litter.status).includes("planned"));
 const availablePuppies = publicPuppies.filter((puppy) => normalize(puppy.status) === "available");
 const parentProfilesToSpotCheck = publicParents
-  .filter((parent) => parent.relatedLitters?.length || ["birdie", "honey", "penny", "ginny", "waylon-jennings", "wyatt-earp", "butch-cassidy"].includes(parent.slug))
+  .filter((parent) => parent.relatedLitters?.length || ["daisy", "honey", "penny", "ginny", "waylon-jennings", "wyatt-earp", "butch-cassidy"].includes(parent.slug))
   .slice(0, 12);
 
 const buyerPages = [

@@ -15,8 +15,7 @@ export const images = {
   studBernedoodle: `${seed}/stud-bernedoodle.webp`,
   studGoldendoodle: `${seed}/stud-goldendoodle.webp`,
   studPoodle: `${seed}/stud-poodle.webp`,
-  currentHoney: `${seed}/family.webp`,
-  currentBirdie: `${seed}/birdie.webp`
+  currentHoney: `${seed}/family.webp`
 };
 
 export const breeds = [
@@ -64,20 +63,6 @@ export const currentLitters = [
     status: "Current Litter",
     href: "/honey-bram",
     image: "/images/litters/honey-bram.webp"
-  },
-  // Legacy starter data retained for archive compatibility; public traffic redirects to /litters/birdie-waylon-spring-2026.
-  {
-    name: "Birdie + Waylon",
-    breed: "Micro Goldendoodles",
-    delivery: "April 1, 2026",
-    goHome: "May 22-24, 2026",
-    coloring: "Red Abstract",
-    size: "20-25 lbs",
-    coat: "Wavy, Straight",
-    price: "$3200",
-    status: "Current Litter",
-    href: "/birdie-waylon-jennings-1",
-    image: "/images/litters/birdie-waylon.webp"
   }
 ];
 
@@ -110,39 +95,6 @@ export const litterDetails = {
       ["Hive", "Male", "Mint Collar"]
     ],
     milestones: ["4 Weeks Old", "3 Weeks Old", "2 Weeks Old", "1 Week Old"]
-  },
-  // Legacy detail entry retained for archive data; public traffic redirects to /litters/birdie-waylon-spring-2026.
-  "/birdie-waylon-jennings-1": {
-    name: "Birdie + Waylon",
-    breed: "Multigen Goldendoodles",
-    image: "/images/litters/birdie-waylon.webp",
-    facts: [
-      ["Delivery", "April 1, 2026"],
-      ["Go Home", "May 23-24, 2026"],
-      ["Coloring", "Red, Red Abstract"],
-      ["Size", "20-25 lbs"],
-      ["Coat", "Wavy, Straight"],
-      ["Price", "$3200"]
-    ],
-    parents: "Birdie + Waylon",
-    genetics: ["Approximately 42% Golden Retriever", "Approximately 58% Poodle"],
-    copy: [
-      "This pairing brings together gentle temperaments, intelligent instincts, and beautifully manageable coats.",
-      "The balanced genetic makeup combines the affectionate, family-friendly nature of the Golden Retriever with the intelligence and coat qualities of the Poodle.",
-      "These puppies are expected to have soft wavy to straight coats and genetically low-shedding traits.",
-      "They are expected to mature to a petite mini size, typically between 20 and 25 pounds full grown."
-    ],
-    theme: "Birdie's Route 66 Road Trip Litter",
-    puppies: [
-      ["Diesel", "Male", "Blue Collar"],
-      ["Arizona", "Female", "Pink Collar"],
-      ["Ranger", "Male", "Brown Collar"],
-      ["Axel", "Male", "Orange Collar"],
-      ["Dakota", "Female", "Red Collar"],
-      ["Indie", "Female", "Purple Collar"],
-      ["Sedona", "Female", "Yellow Collar"]
-    ],
-    milestones: ["3 Weeks Old", "2 Weeks Old", "Newborn Photos"]
   },
   // Legacy detail entry retained for archive data; public traffic redirects to /litters/penny-wyatt-spring-2026.
   "/penny-wyatt": {
@@ -297,18 +249,6 @@ export const parentDogs = {
 };
 
 export const damProfiles = [
-  {
-    name: "Birdie",
-    href: "/birdie",
-    group: "Goldendoodle Dams",
-    type: "F1 Mini Goldendoodle",
-    weight: "28 lbs",
-    image: "/images/dams/birdie.webp",
-    genetics: "",
-    copy: "Birdie is a mini F1 Goldendoodle and is a momma to F1b and multigenerational goldendoodles with straight and wavy coats.",
-    testing: ["Embark Testing", "OFA cardiac normal/clear", "OFA elbows negative for dysplasia", "OFA hips fair"],
-    previousLitters: ["Birdie Litter 1", "Birdie Litter 2"]
-  },
   {
     name: "Honey",
     href: "/honey",
@@ -534,7 +474,7 @@ export const damGroups = {
     name: "Goldendoodle Dams",
     image: images.damsGoldendoodle,
     copy: "Goldendoodle mommas and future mommas, including F1, F1b, and multigenerational lines.",
-    profiles: ["/birdie", "/honey", "/phoebe", "/daisy", "/beatrix", "/june-2", "/georgia", "/evie-nicks", "/ginny", "/whitley"]
+    profiles: ["/honey", "/phoebe", "/daisy", "/beatrix", "/june-2", "/georgia", "/evie-nicks", "/ginny", "/whitley"]
   },
   "/bernedoodle-dams": {
     name: "Bernedoodle Dams",

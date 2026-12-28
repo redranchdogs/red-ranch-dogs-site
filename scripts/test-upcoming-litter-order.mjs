@@ -11,13 +11,13 @@ assert.equal(upcomingBirthTime({ birthDate: "April 31, 2026" }), Infinity);
 assert.equal(upcomingBirthTime({ birthDate: "Date to be confirmed", goHomeDate: "January 1, 2026" }), Infinity);
 assert.equal(upcomingBirthTime({ birthDate: "October 20, 2026", expectedTiming: "October 19, 2026", birthConfirmed: true }), Date.UTC(2026, 9, 20));
 const records = [
-  { slug: "birdie", birthDate: "Date to be confirmed", birthConfirmed: true },
+  { slug: "unconfirmed-date", birthDate: "Date to be confirmed", birthConfirmed: true },
   { slug: "late", birthDate: "Expected November 2026" },
   { slug: "evie", birthDate: "Estimated October 11-16, 2026" },
   { slug: "lulu", birthDate: "October 9, 2026" },
   { slug: "tie", birthDate: "October 11, 2026" },
   { slug: "unknown", birthDate: "Timing to be announced" }
 ];
-assert.deepEqual(records.slice().sort(compareUpcomingLitters).map((r) => r.slug), ["lulu", "evie", "tie", "late", "birdie", "unknown"]);
+assert.deepEqual(records.slice().sort(compareUpcomingLitters).map((r) => r.slug), ["lulu", "evie", "tie", "late", "unconfirmed-date", "unknown"]);
 assert.equal(compareUpcomingLitters(records[0], records[5]), 0);
-console.log("Upcoming order passed: actual births, prefixed ranges, month estimates, stable ties, unknowns last, later Birdie after Evie, and no go-home fallback.");
+console.log("Upcoming order passed: actual births, prefixed ranges, month estimates, stable ties, unknowns last, unconfirmed date after estimates, and no go-home fallback.");

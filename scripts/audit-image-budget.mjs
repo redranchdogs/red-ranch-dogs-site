@@ -5,8 +5,6 @@ import { resolveImageUrl } from "../src/imageVersions.js";
 const root = process.cwd();
 const publicRoot = path.join(root, "public");
 const maxReferencedImageBytes = 400 * 1024;
-// Preserve earlier media while adding the Lulu, Evie, Birdie, and Daisy portraits.
-// The per-image limit remains 400 KiB; the total budget increases by 1 MiB.
 const maxTotalReferencedImageBytes = 98 * 1024 * 1024;
 const optionCPhotoPrefix = "/images/puppies/2026-11-18-option-c/";
 const maxOptionCPhotoBytes = 600 * 1024;
@@ -17,8 +15,7 @@ const maxDaisyWeek3Bytes = 6 * 1024 * 1024;
 const nov25PortraitPrefix = "/images/puppies/2026-11-25-weekly-portraits/";
 const maxNov25PortraitBytes = 250 * 1024;
 const maxNov25PortraitBatchBytes = 18 * 1024 * 1024;
-// Week 5 Birdie and Daisy portraits are a fixed 8.1 MB set (36 files, each under 240 KB).
-// Keeping them out of the 98 MB archive cap preserves that cap without recompressing the files.
+// Keep the December 2 Daisy portraits separate from the archive budget.
 const week5PortraitPrefix = "/images/puppies/2026-12-02-week-5/";
 const maxWeek5PortraitBytes = 250 * 1024;
 const maxWeek5PortraitBatchBytes = 9 * 1024 * 1024;
@@ -26,9 +23,7 @@ const maxWeek5PortraitBatchBytes = 9 * 1024 * 1024;
 const week3PortraitPrefix = "/images/puppies/2026-12-02-week-3/";
 const maxWeek3PortraitBytes = 250 * 1024;
 const maxWeek3PortraitBatchBytes = 8 * 1024 * 1024;
-// December 8 Whitley Week 4 and Laurie Week 7 portraits are a fixed 7.2 MB set
-// (32 files, each under 240 KB). Keeping them out of the 98 MB archive cap
-// preserves that cap without recompressing the files.
+// December 8 Whitley Week 4 portraits have a separate batch budget.
 const dec8PortraitPrefix = "/images/puppies/2026-12-08-week-";
 const maxDec8PortraitBytes = 250 * 1024;
 const maxDec8PortraitBatchBytes = 8 * 1024 * 1024;
@@ -38,7 +33,7 @@ const ellisRecropPath = "/images/puppies/2026-12-08-week-4/whitley-waylon/whitle
 const maxEllisRecropBytes = 258 * 1024;
 // Luna Rose + Sundance Week 1 and Week 2 portraits are a fixed 6.3 MB set
 // (28 files, each under 240 KB). Week 1 shares the December 8 date prefix with
-// the Whitley and Laurie batch, so it is counted here instead. Keeping this
+// the Whitley batch, so it is counted here instead. Keeping this
 // set out of the 98 MB archive cap preserves that cap without recompressing the files.
 const lunaPortraitPrefixes = [
   "/images/puppies/2026-12-08-week-1/luna-rose-sundance/",
