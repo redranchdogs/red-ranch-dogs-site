@@ -67,7 +67,7 @@ try {
     });
     for (const path of hiddenPaths) {
       await page.goto(origin + path);
-      await page.getByRole("heading", { name: "Let's get you back on track", exact: true }).waitFor();
+      await page.getByRole("heading", { name: "Page not found", exact: true }).waitFor();
       assert((await page.locator('meta[name="robots"]').getAttribute("content")).includes("noindex"));
       assert.equal(await page.locator(".litter-detail-hero, .litter-puppy-list, .gallery-photo-button").count(), 0);
       assert(!/Winnie \+ Wyatt|September 7, 2026/.test(await page.locator("main").innerText()));

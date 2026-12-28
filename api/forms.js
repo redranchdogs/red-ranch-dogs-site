@@ -697,7 +697,7 @@ async function sendLeadEventToCrm(payload, form) {
   throw new Error("CRM intake delivery failed.");
 }
 
-async function appendSheetViaBridge(payload) {
+async function appendSheet(payload) {
   if (!process.env.RED_RANCH_BRIDGE_URL || !process.env.RED_RANCH_BRIDGE_SECRET) {
     return { skipped: true };
   }
@@ -718,15 +718,9 @@ async function appendSheetViaBridge(payload) {
   });
 
   return {
-    duplicate: Boolean(result.duplicate),
     notificationFailed: Boolean(result.notifications?.error && !result.notifications?.sent),
-    repaired: Boolean(result.repaired),
     skipped: false
   };
-}
-
-async function appendSheet(payload) {
-  return appendSheetViaBridge(payload);
 }
 
 export default async function handler(request, response) {

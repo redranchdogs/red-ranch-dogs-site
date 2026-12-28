@@ -42,7 +42,7 @@ try {
     const headings = [...html.matchAll(/<h1\b[^>]*>(.*?)<\/h1>/g)].map((match) => decode(match[1].replace(/<[^>]+>/g, "")));
     pages.set(url, {
       url, ids, headings,
-      notFound: headings.some((heading) => /get you back on track/i.test(heading)),
+      notFound: headings.some((heading) => /page not found|get you back on track/i.test(heading)),
       duplicateIds: ids.filter((id, index) => ids.indexOf(id) !== index),
       missingImageAlt: [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]).filter((tag) => !/\salt=/.test(tag))
     });

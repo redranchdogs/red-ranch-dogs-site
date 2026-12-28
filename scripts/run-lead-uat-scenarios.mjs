@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import handler from "../api/forms.js";
+import { createResponse } from "./handler-response.mjs";
 
 const root = process.cwd();
 const envPath = path.join(root, ".env.local");
@@ -29,30 +30,6 @@ function loadLocalEnv() {
         process.env[key] = value;
       }
     });
-}
-
-function createResponse() {
-  const state = {
-    headers: {},
-    statusCode: 200
-  };
-
-  return {
-    setHeader(key, value) {
-      state.headers[key] = value;
-    },
-    status(code) {
-      state.statusCode = code;
-      return this;
-    },
-    json(body) {
-      return {
-        body,
-        headers: state.headers,
-        statusCode: state.statusCode
-      };
-    }
-  };
 }
 
 function tsvEscape(value) {
