@@ -6,6 +6,7 @@ import { buildFAQPage } from "./faqSeo.js";
 import { breedSeo, buyerPageSeo, litterSeo, parentSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
+import PuppyPhotos from "./PuppyPhotos.jsx";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
 import PuppyListingCard from "./PuppyListingCard.jsx";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
@@ -1920,7 +1921,7 @@ function YouTubeFacade({ title, url, image }) {
   );
 }
 
-function ImageGallery({ images: gallery = [], label = "Gallery image", className = "" }) {
+function ImageGallery({ images: gallery = [], variants, label = "Gallery image", className = "" }) {
   const [activeIndex, setActiveIndex] = useState(null);
   const openerRef = useRef(null);
   const items = useMemo(
@@ -1956,7 +1957,7 @@ function ImageGallery({ images: gallery = [], label = "Gallery image", className
               setActiveIndex(index);
             }}
           >
-            <img src={image.src} alt={image.alt} loading="lazy" style={portraitStyleFor(image.src)} />
+            <img loading="lazy" {...photoProps(image.src, "thumbnail", variants)} src={image.src} alt={image.alt} style={portraitStyleFor(image.src)} />
           </button>
         ))}
       </div>
@@ -3660,8 +3661,6 @@ function PuppyDetailPage({ puppy }) {
   const reserved = isReservedPuppy(puppy);
   const litterHref = publicPuppyLitterHref(puppy, publicLitterProfiles, previousLitterDetails);
   const weeklyPhotoGroups = puppy.weeklyPhotos || [];
-  const weeklyPhotoSet = new Set(weeklyPhotoGroups.flatMap((group) => group.photos || []));
-  const extraPhotos = (puppy.photos || []).filter((photo) => photo && !weeklyPhotoSet.has(photo));
   const videoHref = puppyVideoUrl(puppy);
   const videoLabel = puppyVideoLabel(puppy);
   const videoCopy = videoLabel === "Watch Video"
@@ -3686,34 +3685,7 @@ function PuppyDetailPage({ puppy }) {
           <YouTubeFacade title={`${puppy.name} puppy video`} url={videoHref} image={puppy.mainPhoto || puppy.image} />
         </section>
       )}
-      {weeklyPhotoGroups.length > 0 && (
-        <section className="content-section puppy-weekly-photo-section" id="weekly-photos">
-          <SectionHeader
-            title={`${puppy.name}'s weekly photos`}
-            copy="Follow this puppy's growth with the newest photos first, then scroll back through earlier updates."
-          />
-          <div className="puppy-weekly-photo-list">
-            {weeklyPhotoGroups.map((group) => (
-              <article className="group-panel puppy-weekly-photo-group" key={group.week}>
-                <div className="puppy-weekly-photo-heading">
-                  <h2>{group.week} photos</h2>
-                </div>
-                <ImageGallery
-                  images={group.photos || []}
-                  label={`${puppy.name} ${group.week} puppy photo`}
-                  className="puppy-weekly-swipe-gallery"
-                />
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-      {extraPhotos.length > 0 && (
-        <section className="content-section litter-gallery-section puppy-detail-gallery">
-          <SectionHeader title={`${puppy.name} additional photos`} copy="Additional puppy photos can be added here as this profile grows." />
-          <ImageGallery images={extraPhotos} label={`${puppy.name} puppy photo`} />
-        </section>
-      )}
+      <PuppyPhotos key={puppy.slug} puppy={puppy} ImageGallery={ImageGallery} SectionHeader={SectionHeader} />
       <StickyMobileCta
         {...puppyProfileAction(puppy)}
         secondaryHref={reserved ? "/puppies/available" : litterHref || "/puppies/current-litters"}

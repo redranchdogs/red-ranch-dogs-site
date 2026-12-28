@@ -218,7 +218,7 @@ function galleryChunkUrl() {
 
 export default defineConfig({
   define: { "import.meta.env.CRM_SNAPSHOT": JSON.stringify(snapshotEnabled()) },
-  plugins: [buildPhotos(), publicLitterData(), listingPhotoSizes(), retiredMediaRoute(), studAgreementApiRoute(), previewNotFoundPages(), galleryChunkUrl()],
+  plugins: [publicLitterData(), listingPhotoSizes(), buildPhotos(), retiredMediaRoute(), studAgreementApiRoute(), previewNotFoundPages(), galleryChunkUrl()],
   build: {
     rolldownOptions: {
       output: {

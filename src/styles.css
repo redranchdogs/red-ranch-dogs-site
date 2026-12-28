@@ -5716,6 +5716,14 @@ summary {
   gap: 12px;
 }
 
+.puppy-weekly-photo-list[aria-busy="true"] {
+  min-height: 400px;
+}
+
+.image-gallery img {
+  height: auto;
+}
+
 .image-gallery img,
 .image-gallery .image-placeholder {
   width: 100%;

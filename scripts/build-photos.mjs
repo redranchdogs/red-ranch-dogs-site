@@ -44,17 +44,75 @@ async function generate(src, widths, emit) {
   return { width, height, key, widths: generated, ...(isHero ? { format } : {}) };
 }
 
+async function variantsFor(sources, emit) {
+  await mkdir(cache, { recursive: true });
+  const variants = {};
+  const queue = [...sources];
+  // Bound decoded images in memory on smaller build workers.
+  async function worker() {
+    while (queue.length) {
+      const [src, widths] = queue.shift();
+      variants[src] = await generate(src, widths, emit);
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, worker));
+  return Object.fromEntries([...sources.keys()].map(src => [src, variants[src]]));
+}
+
+const records = async (name) => JSON.parse(await readFile(`src/data/${name}.json`, "utf8")).filter(publicRecord);
+
+// The listing and litter pages only need week labels and enough information
+// to caption the litter gallery. Keep the history in one asset per profile.
+async function splitPuppyPhotos(profiles, emit) {
+  const litters = resolveImageReferences(await records("litters"));
+  const litterPhotos = new Set(litters.flatMap(litter => litter.weeklyUpdateGallery || []));
+  const coverPhotos = new Set(profiles.map(puppy => puppy.mainPhoto || puppy.image));
+  const thumbnails = new Map();
+  const galleries = profiles.map(({ weeklyPhotos = [], photos = [] }) => {
+    const weeks = weeklyPhotos.map(({ week, photos = [] }) => ({ week, photos }));
+    const weekly = new Set(weeks.flatMap(group => group.photos));
+    const extras = photos.filter(photo => photo && !weekly.has(photo));
+    const sources = [...weekly, ...extras];
+    for (const src of sources) {
+      if (src.startsWith("/images/") && !coverPhotos.has(src)) thumbnails.set(src, [560]);
+    }
+    return { weeks, extras, sources };
+  });
+  const variants = await variantsFor(thumbnails, emit);
+  return profiles.map((profile, i) => {
+    const { weeks, extras, sources } = galleries[i];
+    if (!weeks.length && !extras.length) return profile;
+    const photos = Object.fromEntries(sources.filter(src => variants[src]).map(src => [src, variants[src]]));
+    const source = JSON.stringify({ weeks, extras, photos });
+    const digest = createHash("sha256").update(source).digest("hex").slice(0, 16);
+    const fileName = `assets/galleries/${digest}.json`;
+    emit({ type: "asset", fileName, source });
+    return {
+      ...profile,
+      weeklyPhotos: weeks.map(({ week }) => ({ week })),
+      photos: sources.filter(src => litterPhotos.has(src)),
+      galleryUrl: "/" + fileName
+    };
+  });
+}
+
 export function buildPhotos() {
   const variantsId = "virtual:photo-variants";
   let building = false;
   return {
     name: "website-photos",
+    enforce: "pre",
+    async transform(code, id) {
+      if (!building || id !== path.resolve("src/data/puppies.json")) return;
+      const puppies = resolveImageReferences(JSON.parse(code).filter(publicRecord));
+      const listings = await splitPuppyPhotos(puppies, asset => this.emitFile(asset));
+      return { code: JSON.stringify(listings), map: null };
+    },
     configResolved(config) { building = config.command === "build"; },
     resolveId(id) { if (id === variantsId) return "\0" + id; },
     async load(id) {
       if (id !== "\0" + variantsId) return;
       if (!building) return "export default {};";
-      const records = async (name) => JSON.parse(await readFile(`src/data/${name}.json`, "utf8")).filter(publicRecord);
       const puppies = resolveImageReferences(await records("puppies"));
       const parents = await records("parents");
       const litters = await records("litters");
@@ -71,18 +129,7 @@ export function buildPhotos() {
       for (const parent of parents) add(parent.mainPhoto, [200, 400, 520, 800]);
       for (const puppy of puppies) add(puppy.mainPhoto || puppy.image, [400, 600, 800]);
 
-      await mkdir(cache, { recursive: true });
-      const variants = {};
-      const queue = [...sources];
-      // Bound decoded images in memory on smaller build workers.
-      async function worker() {
-        while (queue.length) {
-          const [src, widths] = queue.shift();
-          variants[src] = await generate(src, widths, asset => this.emitFile(asset));
-        }
-      }
-      await Promise.all(Array.from({ length: 4 }, () => worker.call(this)));
-      const manifest = Object.fromEntries([...sources.keys()].map(src => [src, variants[src]]));
+      const manifest = await variantsFor(sources, asset => this.emitFile(asset));
       const breedImages = Object.fromEntries(breeds.map(breed => [breed.route, breed.image]));
       this.emitFile({ type: "asset", fileName: ".vite/photos.json", source: JSON.stringify({ manifest, breedImages }) });
       return `export default ${JSON.stringify(manifest)};`;
