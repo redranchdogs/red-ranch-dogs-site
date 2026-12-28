@@ -41,7 +41,7 @@ assets.forEach((asset) => {
 // keep deferred work off the initial page.
 const html = fs.readFileSync(path.join(root, "dist/index.html"), "utf8");
 const initial = new Set([...html.matchAll(/(?:href|src)="\/assets\/([^"]+\.(?:js|css))"/g)].map(match => match[1]));
-for (const [type, limit] of [["js", 720 * 1024], ["css", 185 * 1024]]) {
+for (const [type, limit] of [["js", 720 * 1024], ["css", 175 * 1024]]) {
   const names = [...initial].filter(name => name.endsWith(`.${type}`));
   if (!names.length) throw new Error(`No initial ${type} assets found`);
   const size = names.reduce((sum, name) => sum + fs.statSync(path.join(assetsDir, name)).size, 0);

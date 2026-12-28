@@ -213,9 +213,7 @@
   padding: clamp(22px, 4vw, 34px);
   border: 1px solid rgba(148, 31, 23, 0.18);
   border-radius: var(--radius-sm);
-  background:
-    linear-gradient(135deg, rgba(255, 250, 242, 0.96), rgba(246, 236, 220, 0.88)),
-    var(--warm-paper);
+  background: var(--warm-paper);
   box-shadow: 0 16px 42px rgba(54, 36, 20, 0.08);
 }
 
@@ -261,7 +259,6 @@
   font-size: 0.92rem;
   font-weight: 900;
   line-height: 1.15;
-  text-transform: uppercase;
 }
 
 .doodle-generation-answer-grid p {
@@ -327,9 +324,7 @@
   gap: 12px;
   padding: 22px;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 250, 242, 0.94), rgba(247, 239, 228, 0.82)),
-    repeating-linear-gradient(0deg, transparent, transparent 31px, rgba(200, 155, 82, 0.14) 32px);
+  background: var(--warm-paper);
 }
 
 .doodle-generation-map::before {
@@ -339,7 +334,7 @@
   bottom: 34px;
   left: 41px;
   width: 2px;
-  background: linear-gradient(180deg, rgba(148, 31, 23, 0.18), rgba(148, 31, 23, 0.58));
+  background: rgba(148, 31, 23, 0.38);
 }
 
 .generation-map-step {
@@ -409,9 +404,7 @@
 
 .doodle-generation-card.featured {
   border-color: rgba(148, 31, 23, 0.38);
-  background:
-    linear-gradient(180deg, rgba(255, 250, 242, 0.96), rgba(250, 237, 219, 0.9)),
-    var(--warm-paper);
+  background: var(--warm-paper);
 }
 
 .generation-card-topline {
@@ -436,7 +429,6 @@
   font-weight: 900;
   line-height: 1.2;
   text-align: right;
-  text-transform: uppercase;
 }
 
 .doodle-generation-card h3 {
@@ -486,9 +478,7 @@
   gap: 24px;
   align-items: center;
   padding: clamp(22px, 4vw, 38px);
-  background:
-    linear-gradient(135deg, rgba(70, 86, 61, 0.13), transparent 48%),
-    rgba(255, 250, 242, 0.86);
+  background: var(--warm-paper);
 }
 
 .doodle-generation-ranch-copy {

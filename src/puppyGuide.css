@@ -1,14 +1,12 @@
 .puppy-guide { color: var(--premium-ink); background: var(--warm-paper); }
-.guide-kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--brand-red); font-size: 11px; letter-spacing: .13em; text-transform: uppercase; font-weight: 800; line-height: 1.5; }
+.guide-kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--brand-red); font-size: 14px; font-weight: 800; line-height: 1.5; }
 .guide-hero { display: grid; grid-template-columns: 1.05fr 1fr; max-width: 1280px; margin: auto; padding: 60px 48px 72px; align-items: center; gap: 72px; }
 .guide-hero h1 { font-size: clamp(60px, 6.7vw, 94px); line-height: .98; letter-spacing: -.025em; margin: 24px 0; }
 .guide-hero h1 span { color: var(--brand-red); }
 .guide-intro { font-size: 17px; line-height: 1.8; color: var(--premium-muted); max-width: 640px; }
 .guide-hero .button { margin-top: 18px; gap: 14px; }
-.guide-signoff { font-size: 12px; margin-top: 24px; color: var(--premium-muted); }
 .guide-hero-photo { position: relative; height: 490px; }
 .guide-hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%; border-radius: 100px 12px 12px 12px; }
-.guide-photo-note { position: absolute; bottom: 22px; left: 22px; right: 22px; padding: 16px 18px; background: rgba(255,250,242,.94); color: var(--ranch-brown); font-size: 13px; font-weight: 600; }
 .guide-topics { max-width: 1184px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--premium-line); border-bottom: 1px solid var(--premium-line); }
 .guide-topic { position: relative; display: block; padding: 30px; color: inherit; text-decoration: none; transition: background .18s; }
 .guide-topic + .guide-topic { border-left: 1px solid var(--premium-line); }
@@ -105,7 +103,7 @@
 /* Editorial layouts retain their reading rhythm and share the ranch UI tokens. */
 .guide-card { border-color: var(--line); border-radius: var(--card-radius); background: var(--paper); box-shadow: var(--card-shadow); overflow: hidden; }
 .guide-hero-photo img, .guide-article-photo { border-radius: var(--card-radius); }
-.guide-more, .guide-takeaway, .guide-photo-note { border-radius: var(--card-radius); }
+.guide-more, .guide-takeaway { border-radius: var(--card-radius); }
 .puppy-guide .button { min-height: 48px; border-radius: var(--radius-sm); white-space: normal; text-align: center; }
 .guide-read-link, .guide-contact, .guide-all-link, .guide-related-links a, .guide-section-heading > a, .guide-contents nav a { min-height: 44px; display: flex; align-items: center; }
 .puppy-guide a:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 4px; border-radius: var(--radius-sm); }

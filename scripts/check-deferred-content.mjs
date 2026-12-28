@@ -33,6 +33,17 @@ export async function checkDeferredContent(browser, base, puppies) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   page.setDefaultTimeout(6000);
   await page.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
+  await page.goto(base + "/");
+  const menu = page.locator("#mobile-primary-menu");
+  await menu.waitFor({ state: "attached" });
+  assert.equal(await menu.locator("a").count(), 0, "Do not render the closed menu on startup");
+  const toggle = page.getByRole("button", { name: "Open menu" });
+  await toggle.press("Enter");
+  await menu.locator("a:focus").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator('.premium-menu-button[aria-expanded="false"]:focus').waitFor();
+  assert.equal(await menu.getByRole("link").count(), 0, "Closed navigation is inert");
+
   let attempts = 0;
   await page.route("**/assets/galleries/*.json", async route => {
     attempts++;
@@ -72,5 +83,16 @@ export async function checkDeferredContent(browser, base, puppies) {
     return target && target.getBoundingClientRect().top >= 0 && target.getBoundingClientRect().top < window.innerHeight;
   });
   await page.close();
+
+  // At tablet widths the single-column frame stops at 460 CSS pixels.
+  // A 2x screen should not download the full 1365px desktop portrait.
+  const tablet = await browser.newPage({ viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2 });
+  await tablet.goto(base + "/");
+  const src = await tablet.locator("#home-hero img").evaluate(async img => {
+    await img.decode();
+    return img.currentSrc;
+  });
+  assert.match(src, /-1080\.avif$/);
+  await tablet.close();
   console.log("Verified public gallery history, recovery, keyboard focus and delayed guide navigation.");
 }

@@ -586,7 +586,10 @@ async function auditRoute(context, config, viewportName) {
 
     missingText.forEach((phrase) => failures.push(`Missing text: ${phrase}`));
     forbiddenText.forEach((phrase) => failures.push(`Unexpected text: ${phrase}`));
-    if (await page.locator("main a :is(.lucide-arrow-right, .lucide-chevron-right)").count()) failures.push("Decorative CTA arrows should be absent.");
+    if (await page.locator("main :is(a,button) :is(.lucide-arrow-right, .lucide-chevron-right, .lucide-arrow-up-right)").count()) failures.push("Decorative CTA arrows should be absent.");
+    if (await page.locator(".eyebrow,.guide-kicker").evaluateAll(labels =>
+      labels.some(label => window.getComputedStyle(label).textTransform === "uppercase")
+    )) failures.push("Section labels should retain their original case.");
 
     const routePuppy = puppies.find((puppy) => config.route === `/puppies/${puppy.slug}`);
     const routeLitter = litterBySlug.get(config.route.startsWith("/litters/") ? config.route.slice("/litters/".length) : routePuppy?.litterSlug);

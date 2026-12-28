@@ -23,7 +23,6 @@ import { submitFormPayload } from "./formSubmission.js";
 import { captureCurrentAttribution, collectTrackingPayload } from "./attribution.js";
 import { attributionPage } from "./lead-source.mjs";
 import {
-  ArrowUpRight,
   Camera,
   CheckCircle2,
   ChevronDown,
@@ -1504,7 +1503,8 @@ function BreedCard({ breed }) {
   return (
     <Link href={breed.route || "/puppies/available"} className="image-card image-card-compact">
       {breed.image ? (
-        <img loading="lazy"
+        <img
+          loading="lazy"
           className="image-card-media"
           {...photoProps(breed.image, "card")}
           src={breed.image}
@@ -1714,7 +1714,8 @@ function FinalCta() {
   return (
     <section className="premium-section final-cta-section">
       <div className="final-cta-panel">
-        <img loading="lazy"
+        <img
+          loading="lazy"
           className="final-cta-image"
           {...photoProps("/images/home/red-ranch-dogs-home-lifestyle-puppies.jpg", "card")}
           src="/images/home/red-ranch-dogs-home-lifestyle-puppies.jpg"
@@ -1895,7 +1896,7 @@ function YouTubeFacade({ title, url, image }) {
           ) : (
             <ImagePlaceholder label="Video preview" />
           )}
-          <span className="video-play-badge">Play Video</span>
+          <span className="video-play-label">Play Video</span>
         </button>
       )}
     </div>
@@ -2566,7 +2567,7 @@ function PreviousLitterCard({ litter, href }) {
         <div className="litter-card-heading">
           <div className="card-kicker-row">
             <p className="eyebrow">{litter.group}</p>
-            <span className="status-badge">Past litter</span>
+            <span className="profile-status">Past litter</span>
           </div>
           <h2>{litter.name}</h2>
           <h3>{litter.breed}</h3>
@@ -2803,11 +2804,10 @@ function ParentCard({ parent }) {
     <article className="text-card parent-card parent-profile-card">
       <figure className={`parent-card-media ${parent.mainPhoto ? "" : "is-placeholder"}`.trim()}>
         {parent.mainPhoto ? <img loading="lazy" {...photoProps(parent.mainPhoto, "card")} src={parent.mainPhoto} alt={parent.name} style={portraitStyleFor(parent.mainPhoto)} /> : <ImagePlaceholder label="Parent dog photo" />}
-        <span className="parent-role-badge">{roleLabel}</span>
       </figure>
       <div className="parent-card-body">
         <div className="parent-card-heading">
-          <p className="eyebrow">{program?.name || parent.breed}</p>
+          <p className="eyebrow">{program?.name || parent.breed} · {roleLabel}</p>
           <h2>{parent.name}</h2>
           <p>{parent.description}</p>
         </div>
@@ -2846,11 +2846,10 @@ function StudCard({ stud }) {
     <article className="text-card parent-card parent-profile-card stud-card">
       <figure className={`parent-card-media stud-card-media ${stud.image ? "" : "is-placeholder"}`.trim()}>
         {stud.image ? <img src={stud.image} alt={`${stud.name} stud at Red Ranch Dogs`} loading="lazy" /> : <ImagePlaceholder label="Stud photo" />}
-        <span className="parent-role-badge stud-role-badge">Stud</span>
       </figure>
       <div className="parent-card-body stud-card-body">
         <div className="parent-card-heading stud-card-heading">
-          <p className="eyebrow">{stud.group}</p>
+          <p className="eyebrow">{stud.group} · Stud</p>
           <h2>{stud.name}</h2>
           <p>{stud.type}</p>
         </div>
@@ -3813,7 +3812,6 @@ function LitterPage({ litter }) {
   const litterStatusLabel = isPlanned && litter.birthConfirmed
     ? "Puppies born"
     : isPlanned && litter.pregnancyConfirmed ? "Pregnancy confirmed" : statusLabel;
-  const statusBadge = <span className="status-badge litter-detail-status">{litterStatusLabel}</span>;
   const { birthLabel, goHomeLabel, displayBirthDate, displayGoHomeDate } = litterTiming(litter);
   const displaySize = (litter.expectedSize || "Size estimate to be announced")
     .replace(/\s+full[- ]grown$/i, "")
@@ -3861,7 +3859,7 @@ function LitterPage({ litter }) {
           <h1>{litter.name}</h1>
           <p>{litterDescriptor}</p>
           <LitterTheme theme={litter.theme} />
-          {statusBadge}
+          <span className="profile-status litter-detail-status">{litterStatusLabel}</span>
         </div>
       </section>
       <section className="litter-detail-overview">
@@ -4405,7 +4403,7 @@ function GuardianOpportunitiesPage() {
                 </figure>
                 <div className="guardian-opportunity-body">
                   <div className="card-kicker-row">
-                    <span className="status-badge status-guardian-candidate">{opportunity.badge || "Local Fit"}</span>
+                    <span className="profile-status">{opportunity.badge || "Local Fit"}</span>
                   </div>
                   <h2>{puppy.name}</h2>
                   <p>
@@ -5250,7 +5248,7 @@ function PreviousLitterDetailPage({ litter, href }) {
         <article className="previous-litter-feature-card group-panel">
           <PreviousLitterPairingMedia litter={litter} large />
           <div className="previous-litter-feature-caption">
-            <span className="status-badge">Past litter</span>
+            <span className="profile-status">Past litter</span>
             <strong>{litter.parents}</strong>
           </div>
         </article>
@@ -5990,12 +5988,10 @@ function ApplicationInterestHero({ interest }) {
         {interest.litterHref && (
           <a href={interest.litterHref} className="application-litter-link" target="_blank" rel="noreferrer" aria-label={`View litter details ${interest.litterName} (opens in a new tab)`}>
             <span><span className="application-link-label">View litter details</span><span className="application-link-detail">{interest.litterName}</span></span>
-            <ArrowUpRight size={20} aria-hidden="true" />
           </a>
         )}
         <a href="/process/how-it-works" className="application-inline-link" target="_blank" rel="noreferrer" aria-label="How our application process works (opens in a new tab)">
           <span>How our application process works</span>
-          <ArrowUpRight size={18} aria-hidden="true" />
         </a>
       </nav>
     </section>
