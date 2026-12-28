@@ -90,7 +90,7 @@
     "leads:uat:write": "node scripts/run-lead-uat-scenarios.mjs --write",
     "test:snapshot": "node --test scripts/test-website-snapshot.mjs && node scripts/check-snapshot-pages.mjs",
     "test:forms": "node scripts/test-form-api-handler.mjs && node scripts/test-form-security.mjs && node --test scripts/test-lead-source.mjs",
-    "test:stud-agreement": "node scripts/test-stud-agreement.mjs",
+    "test:stud-agreement": "node scripts/test-stud-agreement.mjs && node scripts/test-stud-agreement-ui.mjs",
     "check:lead-source-browser": "node scripts/check-lead-source-browser.mjs",
     "test:meta-webhook": "node --test scripts/test-meta-webhook.mjs scripts/test-meta-reply.mjs",
     "test:meta-reply": "node --test scripts/test-meta-reply.mjs",

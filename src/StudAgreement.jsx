@@ -4,6 +4,7 @@ import {
   AGREEMENT_CHECKBOX_LABEL,
   chicagoDateParts,
   filledStudAgreement,
+  isStudAgreementEmail,
   publicStudOptions,
   resolveStudName
 } from "./studAgreementContract.js";
@@ -44,7 +45,14 @@ function SignaturePad({ canvasRef, onStrokeChange }) {
       const ratio = Math.max(window.devicePixelRatio || 1, 1);
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
-      const snapshot = stroked.current ? canvas.toDataURL("image/png") : "";
+      if (!width || !height) return;
+      // Restore ink synchronously so resize cannot leave a valid but blank canvas.
+      const snapshot = stroked.current ? document.createElement("canvas") : null;
+      if (snapshot) {
+        snapshot.width = canvas.width;
+        snapshot.height = canvas.height;
+        snapshot.getContext("2d").drawImage(canvas, 0, 0);
+      }
       canvas.width = Math.max(1, Math.round(width * ratio));
       canvas.height = Math.max(1, Math.round(height * ratio));
       const context = canvas.getContext("2d");
@@ -55,11 +63,7 @@ function SignaturePad({ canvasRef, onStrokeChange }) {
       context.lineWidth = 2.4;
       context.fillStyle = "#fff";
       context.fillRect(0, 0, width, height);
-      if (snapshot) {
-        const image = new Image();
-        image.onload = () => context.drawImage(image, 0, 0, width, height);
-        image.src = snapshot;
-      }
+      if (snapshot) context.drawImage(snapshot, 0, 0, width, height);
     };
 
     resizeCanvas();
@@ -88,6 +92,7 @@ function SignaturePad({ canvasRef, onStrokeChange }) {
     const context = canvas.getContext("2d");
     const next = pointFromEvent(event);
     const previous = lastPoint.current || next;
+    if (previous.x === next.x && previous.y === next.y) return;
     const mid = { x: (previous.x + next.x) / 2, y: (previous.y + next.y) / 2 };
     context.beginPath();
     context.moveTo(previous.x, previous.y);
@@ -213,6 +218,7 @@ export default function StudAgreementPage() {
   const error = validationError || submissionError;
   const errorRef = useRef(null);
   const [result, setResult] = useState(null);
+  const hasSignature = signatureMode === "draw" ? hasDrawnSignature : Boolean(typedSignature.trim());
 
   useEffect(() => {
     if (error) errorRef.current?.focus();
@@ -264,17 +270,17 @@ export default function StudAgreementPage() {
       setValidationError("Fill in every required field before signing.");
       return;
     }
+    if (!isStudAgreementEmail(email.trim())) {
+      setValidationError("Enter one valid email address.");
+      return;
+    }
     if (!agreed) {
       setValidationError("Confirm that you have read and agree to the Red Ranch Dogs Stud Agreement.");
       return;
     }
 
-    if (signatureMode === "draw" && !hasDrawnSignature) {
-      setValidationError("Draw your signature, or switch to Type and enter your name.");
-      return;
-    }
-    if (signatureMode === "type" && !typedSignature.trim()) {
-      setValidationError("Type your signature, or switch to Draw.");
+    if (!hasSignature) {
+      setValidationError(signatureMode === "draw" ? "Draw your signature before signing." : "Type your signature before signing.");
       return;
     }
 
@@ -304,13 +310,14 @@ export default function StudAgreementPage() {
           damName: damName.trim(),
           agreed: true,
           signatureMode,
-          typedSignature: typedSignature.trim(),
+          typedSignature: signatureMode === "type" ? typedSignature.trim() : "",
           signatureImage,
           companyWebsite
         })
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
+      // A signed PDF remains downloadable if SMTP accepted only one or neither copy.
+      if (!payload.pdfBase64 || (!response.ok && response.status !== 502)) {
         throw new Error(payload.message || "Unable to sign right now. Please call or text us.");
       }
       if (!payload?.agreementId || !payload.pdfBase64 || !payload.signerEmail) {
@@ -333,8 +340,8 @@ export default function StudAgreementPage() {
         <div>
           <p className="eyebrow">Stud agreement signed</p>
           <h1>Your signed agreement is ready</h1>
-          <p className="lead">
-            We sent the signed PDF to {result.signerEmail} and Red Ranch Dogs.
+          <p className="lead" role={result.delivery?.client && result.delivery?.owner ? "status" : "alert"}>
+            {result.message}
           </p>
           <dl className="stud-agreement-confirm">
             <div>
@@ -457,7 +464,7 @@ export default function StudAgreementPage() {
             <span>{AGREEMENT_CHECKBOX_LABEL}</span>
           </label>
 
-          <fieldset className="stud-agreement-signature">
+          <fieldset className="stud-agreement-signature" disabled={busy}>
             <legend>Signature</legend>
             <div className="stud-agreement-mode" role="group" aria-label="Signature method">
               <button
@@ -504,7 +511,7 @@ export default function StudAgreementPage() {
             </p>
           )}
 
-          <button type="submit" className="button primary" disabled={busy}>
+          <button type="submit" className="button primary" disabled={busy || !hasSignature}>
             {busy ? "Signing..." : "Sign Agreement"}
           </button>
         </form>

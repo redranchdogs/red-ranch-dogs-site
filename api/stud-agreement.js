@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
+import { waitUntil } from "@vercel/functions";
+import { saveStudAgreementPdf } from "../lib/stud-agreement-drive.js";
 import { buildSignedStudAgreementPdf } from "../lib/stud-agreement-pdf.js";
 import { sendSignedStudAgreementEmail, studAgreementEmailConfigured } from "../lib/stud-agreement-email.js";
 import {
   chicagoDateParts,
   chicagoTimestamp,
   containsForbiddenDash,
+  isStudAgreementEmail,
   STUD_OWNER_EMAIL
 } from "../src/studAgreementContract.js";
 
@@ -15,8 +18,38 @@ function clean(value, maxLength = 240) {
   return String(value).trim().replace(/\s+/g, " ").slice(0, maxLength);
 }
 
-function isValidEmail(value) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+// Best effort per warm instance. Expirations stay ordered by insertion time.
+// Cold starts, other instances and eviction at capacity reset the allowance.
+function createPostLimiter() {
+  const buckets = new Map();
+  return (ip, now) => {
+    for (const [key, bucket] of buckets) {
+      if (bucket.expires > now) break;
+      buckets.delete(key);
+    }
+    let bucket = buckets.get(ip);
+    if (!bucket) {
+      if (buckets.size >= 4096) buckets.delete(buckets.keys().next().value);
+      bucket = { count: 0, expires: now + 10 * 60 * 1000 };
+      buckets.set(ip, bucket);
+    }
+    bucket.count += 1;
+    return bucket.count > 5 ? Math.ceil((bucket.expires - now) / 1000) : 0;
+  };
+}
+
+function smtpAccepted(info, address) {
+  const matches = (entry) => typeof entry === "string" && entry.trim().toLowerCase() === address;
+  return Array.isArray(info?.accepted) && info.accepted.some(matches)
+    && !info.rejected?.some(matches) && !info.pending?.some(matches);
+}
+
+function emailMessage({ client, owner }) {
+  if (client && owner) return "The email server accepted both copies of the signed PDF.";
+  const advice = "Download the signed PDF and contact Red Ranch Dogs. Please do not sign again.";
+  if (client) return `The email server accepted your copy, but we could not confirm the Red Ranch Dogs copy. ${advice}`;
+  if (owner) return `The email server accepted the Red Ranch Dogs copy, but we could not confirm your copy. ${advice}`;
+  return `We could not confirm either email copy. ${advice}`;
 }
 
 function phoneDigits(value) {
@@ -24,7 +57,7 @@ function phoneDigits(value) {
 }
 
 function clientIp(request) {
-  const forwarded = clean(request.headers?.["x-forwarded-for"] || request.headers?.["X-Forwarded-For"], 200);
+  const forwarded = clean(request.headers?.["x-vercel-forwarded-for"] || request.headers?.["x-forwarded-for"] || request.headers?.["X-Forwarded-For"], 200);
   if (forwarded) return forwarded.split(",")[0].trim();
   return clean(request.headers?.["x-real-ip"] || request.socket?.remoteAddress, 80) || "unknown";
 }
@@ -43,7 +76,7 @@ function validate(body) {
   const studName = clean(body.studName, 80);
   const damOwnerName = clean(body.damOwnerName, 120);
   const programName = clean(body.programName, 120);
-  const email = clean(body.email, 160).toLowerCase();
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const phone = clean(body.phone, 40);
   const damName = clean(body.damName, 80);
   const signatureMode = clean(body.signatureMode, 12);
@@ -52,7 +85,7 @@ function validate(body) {
 
   if (!studName) return { error: "Enter the Stud Dog name." };
   if (!damOwnerName) return { error: "Enter the Dam Owner full name." };
-  if (!isValidEmail(email)) return { error: "Enter a valid email address." };
+  if (!isStudAgreementEmail(email)) return { error: "Enter one valid email address." };
   if (phoneDigits(phone).length < 7) return { error: "Enter a valid phone number." };
   if (!damName) return { error: "Enter the Dam's name." };
   if (!agreed) return { error: "Confirm that you have read and agree to the Red Ranch Dogs Stud Agreement." };
@@ -86,6 +119,9 @@ function safeFilePart(value) {
 }
 
 export function createStudAgreementHandler(dependencies = {}) {
+  const limitPost = createPostLimiter();
+  const savePdf = dependencies.savePdf || saveStudAgreementPdf;
+  const schedule = dependencies.waitUntil || waitUntil;
   const buildPdf = dependencies.buildPdf || buildSignedStudAgreementPdf;
   const sendEmail = dependencies.sendEmail || sendSignedStudAgreementEmail;
   const emailConfigured = dependencies.emailConfigured || studAgreementEmailConfigured;
@@ -96,6 +132,14 @@ export function createStudAgreementHandler(dependencies = {}) {
     if (request.method !== "POST") {
       response.setHeader("Allow", "POST");
       return response.status(405).json({ message: "Method not allowed." });
+    }
+
+    const now = nowFn();
+    const ipAddress = clientIp(request);
+    const retryAfter = limitPost(ipAddress, now.getTime());
+    if (retryAfter) {
+      response.setHeader("Retry-After", String(retryAfter));
+      return response.status(429).json({ message: "Too many attempts. Please wait a few minutes before trying again." });
     }
 
     let body;
@@ -122,7 +166,6 @@ export function createStudAgreementHandler(dependencies = {}) {
       });
     }
 
-    const now = nowFn();
     const chicago = chicagoDateParts(now);
     const agreementId = idFn();
     const fields = {
@@ -134,16 +177,28 @@ export function createStudAgreementHandler(dependencies = {}) {
       signedAtCt: chicagoTimestamp(now),
       signedAtUtc: now.toISOString(),
       signerEmail: fields.email,
-      ipAddress: clientIp(request),
+      ipAddress,
       userAgent: clean(request.headers?.["user-agent"] || request.headers?.["User-Agent"], 300) || "unknown"
     };
 
     let pdfBytes;
     try {
       pdfBytes = await buildPdf({ fields, signature: parsed.signature, audit });
-    } catch (error) {
-      console.error("Stud agreement PDF generation failed.", { error: error?.message || String(error), agreementId });
+    } catch {
+      console.error("Stud agreement PDF generation failed.", { agreementId });
       return response.status(500).json({ message: "Unable to generate the signed PDF. Please call or text us." });
+    }
+
+    // Schedule independently of SMTP. Neither a failed upload nor a missing
+    // platform lifecycle hook should prevent the signer receiving their PDF.
+    const pdfBase64 = Buffer.from(pdfBytes).toString("base64");
+    const archive = Promise.resolve()
+      .then(() => savePdf({ agreementId, pdfBase64 }))
+      .catch(() => console.error("Stud agreement Drive save unconfirmed.", { agreementId }));
+    try {
+      schedule(archive);
+    } catch {
+      console.error("Stud agreement background scheduling failed.", { agreementId });
     }
 
     const fileName = `Red-Ranch-Dogs-Stud-Agreement-${safeFilePart(fields.studName)}-${safeFilePart(fields.damName)}.pdf`;
@@ -163,8 +218,9 @@ export function createStudAgreementHandler(dependencies = {}) {
       "The signed PDF is attached."
     ].filter(Boolean).join("\n");
 
+    let delivery = { client: false, owner: false };
     try {
-      await sendEmail({
+      const info = await sendEmail({
         to: [STUD_OWNER_EMAIL, fields.email],
         subject,
         text,
@@ -172,15 +228,22 @@ export function createStudAgreementHandler(dependencies = {}) {
         fileName,
         replyTo: fields.email
       });
-    } catch (error) {
-      console.error("Stud agreement email delivery failed.", { error: error?.message || String(error), agreementId });
-      return response.status(502).json({
-        message: "The agreement was signed, but the email could not be sent. Please call or text us."
-      });
+      delivery = {
+        client: smtpAccepted(info, fields.email),
+        owner: smtpAccepted(info, STUD_OWNER_EMAIL)
+      };
+    } catch {
+      // SMTP exceptions can include addresses and credentials. Log only the outcome below.
+    }
+    const complete = delivery.client && delivery.owner;
+    if (!complete) {
+      console.error("Stud agreement email acceptance incomplete.", { agreementId, delivery });
     }
 
-    return response.status(200).json({
-      message: "Agreement signed.",
+    response.setHeader("Cache-Control", "no-store");
+    return response.status(complete ? 200 : 502).json({
+      message: emailMessage(delivery),
+      delivery,
       agreementId,
       signedAtCt: audit.signedAtCt,
       signedAtUtc: audit.signedAtUtc,
@@ -189,7 +252,7 @@ export function createStudAgreementHandler(dependencies = {}) {
       damOwnerName: fields.damOwnerName,
       signerEmail: fields.email,
       fileName,
-      pdfBase64: Buffer.from(pdfBytes).toString("base64")
+      pdfBase64
     });
   };
 }
