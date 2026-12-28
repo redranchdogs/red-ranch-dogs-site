@@ -5,8 +5,14 @@
     "pluralName": "Goldendoodle Puppies",
     "shortName": "Goldendoodles",
     "route": "/puppies/goldendoodle-puppies",
-    "heroTitle": "Goldendoodle Puppies",
-    "intro": "Friendly, intelligent doodles known for teddy-bear looks, family-focused temperaments, and beautiful low-shedding coat possibilities.",
+    "heroTitle": "Petite Mini Goldendoodles in Texas",
+    "intro": "Red Ranch Dogs is a family-run Goldendoodle breeder in Salado, Texas. We raise Micro, Petite Mini and Mini Goldendoodles here in Central Texas.",
+    "adultSizes": [
+      { "label": "Micro", "range": "10–15 lbs" },
+      { "label": "Petite Mini", "range": "15–20 lbs" },
+      { "label": "Mini", "range": "20–40 lbs" }
+    ],
+    "exampleLitter": "evie-waylon-october-2026",
     "idealFamilyFit": "Often a good fit for families wanting an affectionate, trainable companion with a playful but people-focused personality.",
     "expectedSizeRange": "Micro, petite mini, and mini sizes are planned by pairing and can vary by litter.",
     "temperament": "Social, bright, eager to engage, and typically quick to bond with their people.",
@@ -39,8 +45,13 @@
     "pluralName": "Bernedoodle Puppies",
     "shortName": "Bernedoodles",
     "route": "/puppies/bernedoodle-puppies",
-    "heroTitle": "Bernedoodle Puppies",
-    "intro": "Loyal, affectionate doodles with Bernese sweetness and Poodle intelligence.",
+    "heroTitle": "Micro Bernedoodles in Texas",
+    "intro": "We raise Micro and Mini Bernedoodles in Salado, Texas. Our Micro Bernedoodles are expected to weigh 15–25 pounds as adults, depending on the pairing.",
+    "adultSizes": [
+      { "label": "Micro", "range": "15–25 lbs" },
+      { "label": "Mini", "range": "25–40 lbs" }
+    ],
+    "exampleLitter": "tilly-cash",
     "idealFamilyFit": "Often a good fit for families wanting a calm, connected dog with a steady temperament.",
     "expectedSizeRange": "Micro and mini ranges are planned by pairing and individual litter genetics.",
     "temperament": "Affectionate, loyal, steady, and people-oriented.",
