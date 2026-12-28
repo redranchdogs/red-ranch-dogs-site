@@ -21,16 +21,36 @@ try {
   const type = page.getByRole("button", { name: "Type" });
   const typed = page.locator('[name="typedSignature"]');
   const canvas = page.locator(".stud-agreement-pad");
+  await canvas.waitFor();
+  // App restores route scroll for up to 900ms after first paint. Drawing before
+  // that settle can miss the pad when the page jumps back to the top.
+  await page.waitForTimeout(1000);
   assert.ok(await sign.isDisabled());
   assert.match(await page.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
 
-  async function addStroke() {
+  async function drawStroke() {
     await canvas.scrollIntoViewIfNeeded();
     const { x, y } = await canvas.boundingBox();
     await page.mouse.move(x + 20, y + 30);
     await page.mouse.down();
     await page.mouse.move(x + 120, y + 80, { steps: 6 });
     await page.mouse.up();
+  }
+
+  async function addStroke() {
+    await drawStroke();
+    try {
+      await page.waitForFunction(() => {
+        const button = [...document.querySelectorAll("button")].find((node) => node.textContent.trim() === "Sign Agreement");
+        return Boolean(button && !button.disabled);
+      }, null, { timeout: 1500 });
+    } catch {
+      await drawStroke();
+      await page.waitForFunction(() => {
+        const button = [...document.querySelectorAll("button")].find((node) => node.textContent.trim() === "Sign Agreement");
+        return Boolean(button && !button.disabled);
+      });
+    }
     assert.ok(await sign.isEnabled());
   }
   await addStroke();
