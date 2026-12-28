@@ -3,7 +3,7 @@ import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js
 import { breedGuideFor } from "./breedGuides.js";
 import { buildFAQPage } from "./faqSeo.js";
 import { breedSeo, buyerPageSeo, litterSeo, parentSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import FAQItem from "./FAQItem.jsx";
 import PuppyPhotos from "./PuppyPhotos.jsx";
 import PuppyDetailCard from "./PuppyDetailCard.jsx";
@@ -7489,14 +7489,35 @@ const categories = {
   }
 };
 
+class ResourceBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    // A rejected lazy import stays cached until the document is reloaded.
+    return (
+      <section className="content-section">
+        <div role="alert"><h1>This page couldn’t load.</h1></div>
+        <button type="button" className="button secondary" onClick={() => window.location.reload()}>Reload page</button>
+      </section>
+    );
+  }
+}
+
 function ResourcePage({ path, education = false }) {
   return (
     <Layout>
-      <Suspense fallback={<section aria-busy="true" style={{ minHeight: "100vh" }} />}>
-        {education
-          ? <BreedEducation coats={path.endsWith("/coat-traits")} Link={Link} PageHero={PageHero} SectionHeader={SectionHeader} CTASection={CTASection} />
-          : <PuppyGuide path={path} Link={Link} />}
-      </Suspense>
+      <ResourceBoundary key={path}>
+        <Suspense fallback={<div className="content-section" style={{ minHeight: "100vh" }} aria-busy="true"><p role="status">Loading page…</p></div>}>
+          {education
+            ? <BreedEducation coats={path.endsWith("/coat-traits")} Link={Link} PageHero={PageHero} SectionHeader={SectionHeader} CTASection={CTASection} />
+            : <PuppyGuide path={path} Link={Link} />}
+        </Suspense>
+      </ResourceBoundary>
     </Layout>
   );
 }
@@ -7554,14 +7575,30 @@ export default function App() {
     const cancelInitialScroll = hash
       ? scheduleRouteScroll(hash, "smooth")
       : scheduleRoutePosition(savedScrollY);
-    const routeScrollTimers = [100, 250, 500, 900].map((delay) => window.setTimeout(() => {
+    const restore = () => {
       if (hash) scrollToRouteTarget(hash, "auto");
       else scrollToRoutePosition(savedScrollY);
-    }, delay));
+    };
+    const delays = hash || savedScrollY ? [100, 250, 500, 900] : [];
+    const routeScrollTimers = delays.map((delay) => window.setTimeout(restore, delay));
+    // A slow route chunk or gallery can finish after the layout retries.
+    // Observe only while this navigation still owns a pending scroll.
+    const main = document.getElementById("main-content");
+    const pending = () => main?.querySelector('[aria-busy="true"]');
+    let observer;
+    if ((hash || savedScrollY) && pending()) {
+      observer = new window.MutationObserver(() => {
+        if (pending()) return;
+        observer.disconnect();
+        restore();
+      });
+      observer.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-busy"] });
+    }
     // Late image/layout retries must never override someone already reading,
     // focusing a field, or activating a link on the newly rendered route.
     const stopRestoring = () => {
       cancelInitialScroll();
+      observer?.disconnect();
       routeScrollTimers.forEach((timer) => window.clearTimeout(timer));
     };
     const interactionEvents = ["pointerdown", "wheel", "touchstart", "keydown"];

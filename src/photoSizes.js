@@ -15,7 +15,7 @@ export const photoSizes = {
 export function imageAttributes(src, variant, slot) {
   if (!variant) return {};
   const { width, height, key, widths, format = "webp" } = variant;
-  if (!widths.length) return { width, height };
+  if (!Array.isArray(widths) || !widths.length) return { width, height };
   const candidates = widths.map(pixels => `/assets/photos/${key}-${pixels}.${format} ${pixels}w`);
   if (widths.at(-1) < width) candidates.push(`${src} ${width}w`);
   // React 18 sets DOM attributes in order. Setting srcSet before sizes

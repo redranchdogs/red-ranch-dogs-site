@@ -103,6 +103,7 @@ try {
     const multiple = await fixture("hold");
     await multiple.page.goto(origin + "/puppies/twain");
     const galleries = multiple.page.locator(".puppy-weekly-photo-group").filter({ hasText: /Week [45] photos/ }).locator(".image-gallery");
+    await galleries.nth(1).waitFor();
     assert.equal(await galleries.count(), 2, "Regression must exercise separate Week 5 and Week 4 galleries");
     await galleries.nth(0).locator(".gallery-photo-button").first().click();
     await multiple.page.getByRole("button", { name: "Cancel gallery", exact: true }).waitFor();

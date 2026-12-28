@@ -83,7 +83,7 @@ async function splitPuppyPhotos(profiles, emit) {
     const { weeks, extras, sources } = galleries[i];
     if (!weeks.length && !extras.length) return profile;
     const photos = Object.fromEntries(sources.filter(src => variants[src]).map(src => [src, variants[src]]));
-    const source = JSON.stringify({ weeks, extras, photos });
+    const source = JSON.stringify({ slug: profile.slug, weeks, extras, photos });
     const digest = createHash("sha256").update(source).digest("hex").slice(0, 16);
     const fileName = `assets/galleries/${digest}.json`;
     emit({ type: "asset", fileName, source });

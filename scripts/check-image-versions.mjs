@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { checkDeferredContent } from "./check-deferred-content.mjs";
 import { chromium } from "playwright";
 import { imageVersions, resolveImageReferences, resolveImageUrl } from "../src/imageVersions.js";
 
@@ -73,6 +74,7 @@ try {
   }
   assert(ready, "Image version preview server did not become ready.");
   browser = await chromium.launch({ headless: true });
+  await checkDeferredContent(browser, base, sourceData[0]);
   const routes = ["/parents/mabel", "/puppies/columbo", "/puppies/merryweather", "/puppies/posy", "/puppies/evie-orange-collar-boy", "/litters/daisy-waylon-october-2026", "/parents/waylon-jennings", "/parents/studs", "/georgia-waylon-may-2026", "/whitley-waylon-april-2026", "/june-waylon"];
   routes.push("/litters/whitley-wyatt-november-2026", ...Object.keys(whitleyCovers).map((name) => `/puppies/whitley-${name}`));
   for (const width of [390, 1440]) {
