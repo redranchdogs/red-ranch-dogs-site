@@ -1,4 +1,5 @@
 import { createPrivateKey, sign } from "node:crypto";
+import { sendPuppyAlertWelcomeEmail } from "../lib/puppy-alert-welcome.js";
 import { attributionPage, sanitizeLeadTouch } from "../src/lead-source.mjs";
 
 const allowedForms = new Set(["application", "contact", "guardian", "newsletter", "stud", "waitlist"]);
@@ -718,12 +719,87 @@ async function appendSheet(payload) {
   });
 
   return {
+    duplicate: Boolean(result.duplicate),
     notificationFailed: Boolean(result.notifications?.error && !result.notifications?.sent),
     skipped: false
   };
 }
 
-export default async function handler(request, response) {
+function clientIp(request) {
+  const forwarded = String(
+    request.headers?.["x-vercel-forwarded-for"] ||
+      request.headers?.["x-forwarded-for"] ||
+      request.headers?.["X-Forwarded-For"] ||
+      ""
+  ).trim();
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return String(request.headers?.["x-real-ip"] || request.socket?.remoteAddress || "").trim() || "unknown";
+}
+
+// Best effort per warm instance. Same pattern as the Stud Agreement POST limiter.
+function createPostLimiter() {
+  const buckets = new Map();
+  return (ip, now) => {
+    for (const [key, bucket] of buckets) {
+      if (bucket.expires > now) break;
+      buckets.delete(key);
+    }
+    let bucket = buckets.get(ip);
+    if (!bucket) {
+      if (buckets.size >= 4096) buckets.delete(buckets.keys().next().value);
+      bucket = { count: 0, expires: now + 10 * 60 * 1000 };
+      buckets.set(ip, bucket);
+    }
+    bucket.count += 1;
+    return bucket.count > 5 ? Math.ceil((bucket.expires - now) / 1000) : 0;
+  };
+}
+
+function createWelcomeDedupe() {
+  const seen = new Map();
+  return {
+    has(email, now) {
+      for (const [key, expires] of seen) {
+        if (expires > now) break;
+        seen.delete(key);
+      }
+      const normalized = String(email || "").trim().toLowerCase();
+      return Boolean(normalized && seen.get(normalized) > now);
+    },
+    remember(email, now) {
+      const normalized = String(email || "").trim().toLowerCase();
+      if (!normalized) return;
+      if (seen.size >= 4096) seen.delete(seen.keys().next().value);
+      seen.set(normalized, now + 24 * 60 * 60 * 1000);
+    }
+  };
+}
+
+export function createFormsHandler(dependencies = {}) {
+  const sendWelcome = dependencies.sendPuppyAlertWelcomeEmail || sendPuppyAlertWelcomeEmail;
+  const limitWelcome = createPostLimiter();
+  const welcomedEmails = createWelcomeDedupe();
+
+  async function maybeSendPuppyAlertWelcome(payload, request, sheetResult) {
+    if (payload.formType !== "newsletter") return;
+    if (sheetResult?.duplicate) return;
+
+    const now = Date.now();
+    if (limitWelcome(clientIp(request), now)) return;
+    if (welcomedEmails.has(payload.email, now)) return;
+
+    try {
+      const result = await sendWelcome({ to: payload.email });
+      if (!result?.skipped) welcomedEmails.remember(payload.email, now);
+    } catch {
+      console.error("Puppy Alert welcome email failed.", {
+        formType: payload.formType,
+        submissionId: payload.submissionId
+      });
+    }
+  }
+
+  return async function handler(request, response) {
   if (request.method !== "POST") {
     response.setHeader("Allow", "POST");
     return response.status(405).json({ message: "Method not allowed." });
@@ -936,6 +1012,7 @@ export default async function handler(request, response) {
     }
 
     if (emailDelivered || sheetDelivered) {
+      await maybeSendPuppyAlertWelcome(payload, request, sheetResult);
       return response.status(200).json({
         message: "Thank you. We received your submission.",
         formType: payload.formType,
@@ -955,6 +1032,7 @@ export default async function handler(request, response) {
       return response.status(500).json({ message: "Form delivery is not configured yet." });
     }
 
+    await maybeSendPuppyAlertWelcome(payload, request, sheetResult);
     return response.status(200).json({
       message:
         emailResult.skipped && sheetResult.skipped
@@ -975,4 +1053,7 @@ export default async function handler(request, response) {
       message: "Unable to submit right now. Please call or text us, and we can help."
     });
   }
+  };
 }
+
+export default createFormsHandler();

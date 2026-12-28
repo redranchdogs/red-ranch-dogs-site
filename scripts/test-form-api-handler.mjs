@@ -13,7 +13,12 @@ const externalEnvKeys = [
   "FORM_TO_EMAIL",
   "FORM_FROM_EMAIL",
   "CRM_INTAKE_URL",
-  "CRM_INTAKE_PRIVATE_KEY"
+  "CRM_INTAKE_PRIVATE_KEY",
+  "SMTP_USER",
+  "SMTP_PASS",
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "ALERT_FROM"
 ];
 
 externalEnvKeys.forEach((key) => {
