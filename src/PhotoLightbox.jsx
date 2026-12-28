@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { lockGalleryScroll } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
 
@@ -97,15 +97,13 @@ export default function PhotoLightbox({ items = [], activeIndex = 0, onClose, on
           </button>
         </div>
         <div className="photo-lightbox-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          <button className="icon-button photo-lightbox-nav previous" type="button" aria-label="Previous photo" onClick={goToPrevious} disabled={!hasPrevious}>
-            <ChevronLeft size={26} aria-hidden="true" />
-          </button>
           <img key={activeItem.src} src={activeItem.src} alt={activeItem.alt || activeItem.caption || title} />
-          <button className="icon-button photo-lightbox-nav next" type="button" aria-label="Next photo" onClick={goToNext} disabled={!hasNext}>
-            <ChevronRight size={26} aria-hidden="true" />
-          </button>
         </div>
-        <p className="photo-lightbox-count" role="status" aria-live="polite" aria-atomic="true">{activeIndex + 1} / {items.length}</p>
+        <div className="photo-lightbox-controls">
+          <button className="photo-lightbox-nav" type="button" aria-label="Previous photo" onClick={goToPrevious} disabled={!hasPrevious}>Previous</button>
+          <p className="photo-lightbox-count" role="status" aria-live="polite" aria-atomic="true">{activeIndex + 1} / {items.length}</p>
+          <button className="photo-lightbox-nav" type="button" aria-label="Next photo" onClick={goToNext} disabled={!hasNext}>Next</button>
+        </div>
       </div>
     </div>
   );

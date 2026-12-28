@@ -23,10 +23,8 @@ import { submitFormPayload } from "./formSubmission.js";
 import { captureCurrentAttribution, collectTrackingPayload } from "./attribution.js";
 import { attributionPage } from "./lead-source.mjs";
 import {
-  ArrowUpRight,
   Camera,
   CheckCircle2,
-  ChevronDown,
   Heart,
   Home as HomeIcon,
   Instagram,
@@ -1121,7 +1119,7 @@ function AccordionNav({ item, currentPath, onNavigate, index, openGroup, onToggl
         onClick={() => onToggle(item.label)}
       >
         {item.label}
-        <ChevronDown size={18} />
+        <span className="disclosure-icon" aria-hidden="true" />
       </button>
       <div className="mobile-submenu" id={panelId} data-open={expanded} ref={panelRef} aria-hidden={!expanded} inert={expanded ? undefined : ""}>
         {item.links.map((link) => (
@@ -1376,12 +1374,6 @@ function ImagePlaceholder({ label, tall = false }) {
 const aboutStoryImage = "/images/about/red-ranch-dogs-our-story-family.jpg";
 const contactPuppyImage = "/images/puppies/honey-bram-2026/bumble-micro-goldendoodle-puppy-honey-bram-week-6-red-ranch-dogs.jpg";
 const guardianApplicationImage = "/images/guardian/red-ranch-dogs-guardian-application-family.jpg";
-const reviewHeroStats = [
-  { value: "100+", label: "Google reviews" },
-  { value: "Family", label: "communication focused" },
-  { value: "Texas", label: "raised in Salado" }
-];
-
 const reviewThemes = [
   {
     title: "Clear communication",
@@ -2166,11 +2158,8 @@ function ProcessStepCards({ steps, className = "" }) {
     <div className={`process-step-cards ${className}`.trim()}>
       {steps.map(([title, copy], index) => (
         <article className="process-step-card" key={title}>
-          <span className="step-number">{index + 1}</span>
-          <div>
-            <h2>{title}</h2>
-            <p>{copy}</p>
-          </div>
+          <h2><span className="step-number">{index + 1}.</span> {title}</h2>
+          <p>{copy}</p>
         </article>
       ))}
     </div>
@@ -2703,7 +2692,7 @@ function TestimonialSection({ items = testimonialProfiles }) {
   );
 }
 
-function CTASection({ title = "Ready to take the next step?", copy = "Apply now or view current puppy availability.", primaryHref = "/apply", primaryLabel = "Apply", secondaryHref = "/puppies/available", secondaryLabel = "Available Puppies", className = "", additionalHref = "", additionalLabel = "", children }) {
+function CTASection({ title = "Ready to take the next step?", copy, primaryHref = "/apply", primaryLabel = "Apply", secondaryHref = "/puppies/available", secondaryLabel = "Available Puppies", className = "", additionalHref = "", additionalLabel = "", children }) {
   return (
     <section className={`content-section narrow ${className}`.trim()}>
       <article className="group-panel">
@@ -2712,9 +2701,9 @@ function CTASection({ title = "Ready to take the next step?", copy = "Apply now 
         {children}
         <div className="actions">
           <Link href={primaryHref} className="button primary">{primaryLabel}</Link>
-          {secondaryHref && secondaryLabel && <Link href={secondaryHref} className="button secondary">{secondaryLabel}</Link>}
+          {secondaryHref && secondaryHref !== primaryHref && secondaryLabel && <Link href={secondaryHref} className="inline-link">{secondaryLabel}</Link>}
         </div>
-        {additionalHref && additionalLabel && <Link href={additionalHref} className="home-upcoming-link">{additionalLabel}</Link>}
+        {additionalHref && additionalHref !== primaryHref && additionalHref !== secondaryHref && additionalLabel && <Link href={additionalHref} className="home-upcoming-link">{additionalLabel}</Link>}
       </article>
     </section>
   );
@@ -2733,34 +2722,6 @@ function ListingStatusStrip({ items = [], className = "" }) {
           <p>{item.label}</p>
         </article>
       ))}
-    </section>
-  );
-}
-
-function SmartEmptyState({ title, copy, steps = [], primaryHref = "/apply", primaryLabel = "Apply for a Puppy", secondaryHref, secondaryLabel, className = "" }) {
-  const hasPrimaryAction = Boolean(primaryHref && primaryLabel);
-  const hasSecondaryAction = Boolean(secondaryHref && secondaryLabel);
-
-  return (
-    <section className={`content-section narrow availability-empty-panel smart-empty-state ${className}`.trim()}>
-      <h2>{title}</h2>
-      {copy && <p>{copy}</p>}
-      {steps.length > 0 && (
-        <div className="availability-empty-steps" role="group" aria-label="Best next steps">
-          {steps.map((step, index) => (
-            <article key={step}>
-              <span>{index + 1}</span>
-              <p>{step}</p>
-            </article>
-          ))}
-        </div>
-      )}
-      {(hasPrimaryAction || hasSecondaryAction) && (
-        <div className="actions">
-          {hasPrimaryAction && <Link href={primaryHref} className="button primary">{primaryLabel}</Link>}
-          {hasSecondaryAction && <Link href={secondaryHref} className="button secondary">{secondaryLabel}</Link>}
-        </div>
-      )}
     </section>
   );
 }
@@ -3096,7 +3057,6 @@ const isReservedPuppy = (puppy) => ["reserved", "matched"].includes(normalizedSt
 const isWaitlistMatchingPuppy = (puppy) => statusMatches(puppy, "waitlist matching");
 const isWaitlistPendingPuppy = (puppy) => statusMatches(puppy, "waitlist pending");
 const litterDateSortValue = (litter) => sortableLitterDate(litter?.goHomeDate || litter?.goHome || litter?.birthDate || "");
-const noAvailabilityTitle = "Explore our upcoming litters";
 const listedAvailablePuppies = () => puppyData
   .filter((puppy) => listsOnAvailablePuppyPages(puppy, litterProfileBySlug.get(puppy.litterSlug)))
   .sort((first, second) => {
@@ -3887,7 +3847,7 @@ function LitterPage({ litter }) {
                 <strong>About This Litter</strong>
                 {aboutPreview && <span className="litter-about-preview">{aboutPreview}</span>}
               </span>
-              <span className="litter-about-toggle-label" aria-hidden="true"><ChevronDown size={24} /></span>
+              <span className="disclosure-icon" aria-hidden="true" />
             </summary>
             <div className="litter-about-panel">
               <div className="litter-about-copy">
@@ -4083,7 +4043,6 @@ function ParentDetailPage({ parent }) {
       </section>
       <CTASection
         title={`Interested in ${parent.name}'s puppies?`}
-        copy=""
         primaryLabel="Apply for a Puppy"
         secondaryHref="/contact"
         secondaryLabel="Ask a Question"
@@ -4192,20 +4151,9 @@ function PuppiesOverviewPage() {
           )}
         </section>
       ) : (
-        <SmartEmptyState
-          title="No current litters posted"
-          copy="When puppies are growing now, this page will point families toward the right current litter page."
-          primaryLabel="Apply for a Puppy"
-        />
+        <p className="content-section narrow">No current litters are posted.</p>
       )}
-      {currentLitterProfiles.length > 0 && (
-        <CTASection
-          title={availableNow.length ? "Puppies are available now" : noAvailabilityTitle}
-          copy=""
-          primaryLabel="Apply for a Puppy"
-          secondaryHref=""
-        />
-      )}
+      <CTASection title="Interested in a puppy?" primaryLabel="Apply for a Puppy" secondaryHref="" />
     </Layout>
   );
 }
@@ -4271,21 +4219,16 @@ function ProcessOverviewPage() {
 
     return {
       ...link,
-      copy: copyByHref[link.href] || "Open this process guide."
+      copy: copyByHref[link.href]
     };
   });
 
   return (
     <ProcessPageTemplate
       title="From application to go-home day"
-      copy="Follow the five parts of the Red Ranch Dogs puppy journey, with the details you need at each step."
       stats={processOverviewStats}
     >
       <section className="content-section page-hub-path-section process-overview-path-section">
-        <SectionHeader
-          title="Start where you are"
-          copy="Each guide gives you the essentials and points clearly to what comes next."
-        />
         <OverviewPathGrid links={processPathLinks} />
       </section>
       <CTASection
@@ -4309,12 +4252,12 @@ function PickupDeliveryPage() {
     >
       <StreamlinedProcessList items={pickupDeliveryCards} label="Pickup and delivery overview" />
       <section className="content-section pickup-day-basics-section" id="photos-and-pickup">
-        <SectionHeader title="Go-home basics" copy="The exact appointment details are confirmed by litter, but families can expect these same practical pickup reminders." />
+        <SectionHeader title="Go-home basics" />
         <p>Looking for your puppy’s photos? Choose your litter from <Link href="/puppies/current-litters">current litters</Link> or the <Link href="/puppies/previous-litters">previous litter photo archives</Link>.</p>
         <CompactTextCardGrid columns="four" className="go-home-guidance-grid" items={goHomeDayGuidanceCards} />
       </section>
       <CTASection
-        title="Ready to start the puppy journey?"
+        title="Choosing a puppy"
         copy="Apply now and we will help you understand breed fit, timing, and availability."
         primaryHref="/apply"
         primaryLabel="Apply for a Puppy"
@@ -4332,7 +4275,7 @@ function GuardianOpportunitiesPage() {
 
   return (
     <Layout>
-      <PageHero title="Current Guardian Opportunities" copy="Openings are shared when Red Ranch Dogs is looking for the right local guardian family fit." />
+      <PageHero title="Current Guardian Opportunities" />
       <ListingStatusStrip items={guardianOpportunityStats} className="process-status-strip" />
       {currentGuardianOpportunities.length > 0 && (
         <section className="guardian-opportunity-list" aria-label="Current guardian opportunities">
@@ -4355,12 +4298,8 @@ function GuardianOpportunitiesPage() {
                   ) : (
                     <ImagePlaceholder label={`${puppy.name} photo`} />
                   )}
-                  <figcaption>{puppy.name}</figcaption>
                 </figure>
                 <div className="guardian-opportunity-body">
-                  <div className="card-kicker-row">
-                    <span className="status-badge status-guardian-candidate">{opportunity.badge || "Local Fit"}</span>
-                  </div>
                   <h2>{puppy.name}</h2>
                   <p>
                     {opportunity.summary || `${puppy.name} is a female from the ${puppy.litter} litter being considered for a local guardian family.`}
@@ -4372,7 +4311,6 @@ function GuardianOpportunitiesPage() {
                   </dl>
                   <p className="small-note">{opportunity.bestFit || "Best fit: a loving home near Salado with a fenced yard, clear communication, and comfort staying connected with Red Ranch Dogs."}</p>
                   <div className="puppy-card-actions">
-                    <Link href="/guardian-program/application" className="button primary">Guardian Application</Link>
                     <Link href={`/puppies/${puppy.slug}`} className="button secondary">Meet {puppy.name}</Link>
                   </div>
                 </div>
@@ -4382,19 +4320,9 @@ function GuardianOpportunitiesPage() {
         </section>
       )}
       {currentGuardianOpportunities.length === 0 && (
-        <SmartEmptyState
-          title="No current guardian openings are posted."
-          copy="Guardian opportunities are only shown when a specific future mama or stud is actively looking for the right local family fit."
-          steps={[
-            "Read the guardian program expectations.",
-            "Apply early if you are local and interested.",
-            "We will follow up when timing, dog, distance, and family fit line up."
-          ]}
-          primaryHref="/guardian-program/application"
-          primaryLabel="Guardian Application"
-          secondaryHref="/guardian-program/faq"
-          secondaryLabel="Guardian FAQ"
-        />
+        <section className="content-section narrow">
+          <h2>No current guardian openings are posted.</h2>
+        </section>
       )}
       <CompactTextCardGrid items={guardianOpportunityCards} />
       <CTASection
@@ -4429,7 +4357,7 @@ function ReproductiveServicesPage() {
 function GuardianFaqPage() {
   return (
     <Layout>
-      <PageHero title="Guardian Program FAQ" copy="Common questions about guardian families, distance from Salado, timing, communication, and ownership transfer." />
+      <PageHero title="Guardian Program FAQ" />
       <section className="faq-list">
         {guardianProgram.faqs.map(([question, answer], index) => (
           <details key={question} open={index === 0}>
@@ -4470,24 +4398,10 @@ function AboutOverviewPage() {
     <Layout>
       <PageHero
         title="About Red Ranch Dogs"
-        copy="Meet the family and team behind Red Ranch Dogs."
         className="compact-page-hero about-overview-hero"
       />
       <section className="content-section page-hub-path-section about-overview-path-section">
-        <SectionHeader
-          title="Get to know Red Ranch"
-        />
         <OverviewPathGrid links={aboutLinks} />
-      </section>
-      <section className="content-section narrow about-overview-note-section">
-        <article className="group-panel about-overview-note">
-          <h2>Family-raised puppies and clear communication.</h2>
-          <p>We focus on thoughtful matching and practical support before and after go-home day.</p>
-          <div className="actions">
-            <Link href="/about/reviews" className="button secondary">Read Reviews</Link>
-            <Link href="/contact" className="button primary">Contact Us</Link>
-          </div>
-        </article>
       </section>
     </Layout>
   );
@@ -4971,7 +4885,7 @@ function LitterBreedAccordionGroup({ countLabel, detailLabel, detailValue, group
           <strong id={headingId}>{group.label}</strong>
           <span>{countLabel} · {detailLabel}: {detailValue}</span>
         </span>
-        <ChevronDown aria-hidden="true" className="upcoming-breed-toggle-icon" size={24} />
+        <span className="disclosure-icon" aria-hidden="true" />
       </button>
       {isOpen && (
         <div className="upcoming-litter-panel" id={panelId}>
@@ -5032,7 +4946,7 @@ function PreviousLitterBreedAccordionGroup({ archive, isOpen, litters, onToggle 
         <span className="upcoming-breed-toggle-copy">
           <strong id={headingId}>{archiveBreed}</strong>
         </span>
-        <ChevronDown aria-hidden="true" className="upcoming-breed-toggle-icon" size={24} />
+        <span className="disclosure-icon" aria-hidden="true" />
       </button>
       {isOpen && (
         <div className="upcoming-litter-panel previous-litter-panel" id={panelId}>
@@ -5314,14 +5228,13 @@ function LitterDetailPage({ litter }) {
 function StudDetailPage({ stud }) {
   const facts = [
     ["Breed group", stud.group],
-    ["Type", stud.type],
     ["Weight", stud.weight],
     ["Stud fee", stud.fee]
   ];
 
   return (
     <Layout>
-      <PageHero title={stud.name} copy={stud.type} image={stud.image} className="animal-profile-hero" />
+      <PageHero title={stud.name} copy={stud.type} className="compact-page-hero animal-profile-hero" />
       <section className="content-section stud-profile">
         <article className="group-panel">
           <h2>Profile</h2>
@@ -5383,7 +5296,7 @@ function PricingPage() {
       title="Puppy Prices & Deposits"
       stats={pricingStats}
       cta={{
-        title: "Next: understand the waitlist",
+        title: "Joining the waitlist",
         copy: "See how the deposit, breed order, puppy picks, and passing work before you apply.",
         primaryHref: "/process/application-and-waitlist",
         primaryLabel: "How the Waitlist Works",
@@ -5402,7 +5315,6 @@ function PricingPage() {
         className="pricing-included-grid"
         items={[{
           title: "What is included with each puppy?",
-          copy: "Every puppy goes home with the essentials families need for a clear transition.",
           items: includedWithPuppy,
           icon: ShieldCheck
         }]}
@@ -5425,7 +5337,6 @@ function FaqPage() {
       title="Puppy FAQ"
       cta={{
         title: "Still have questions?",
-        copy: "Send an application or contact us and we will help you understand the next best step.",
         primaryLabel: "Apply for a Puppy",
         secondaryHref: "/contact",
         secondaryLabel: "Contact Us"
@@ -5450,15 +5361,14 @@ function ContactPage() {
           <h2>Call or text</h2>
           <p>{brand.phone}</p>
           <div className="contact-method-actions">
-            <a className="button primary small" href={brand.sms}>Text Us</a>
+            <a className="button secondary small" href={brand.sms}>Text Us</a>
             <a className="button secondary small" href={`tel:+1${brand.phone.replace(/\D/g, "")}`}>Call</a>
           </div>
         </article>
         <article className="text-card contact-method-card">
           <Mail size={24} />
           <h2>Email</h2>
-          <p>{brand.email}</p>
-          <a className="button small" href={`mailto:${brand.email}`}>Email</a>
+          <a className="inline-link" href={`mailto:${brand.email}`}>{brand.email}</a>
         </article>
         <LeadForm formType="contact" title="Send a Message" compact />
       </section>
@@ -5529,11 +5439,9 @@ function PrivacyPage() {
       </section>
       <CTASection
         title="Questions about your information?"
-        copy="Send us a note and we will help update, correct, or clarify the information connected to your inquiry."
         primaryHref="/contact"
         primaryLabel="Contact Red Ranch Dogs"
-        secondaryHref="/apply"
-        secondaryLabel="Apply for a Puppy"
+        secondaryHref=""
       />
     </Layout>
   );
@@ -5551,7 +5459,6 @@ function TeamPage() {
     <Layout>
       <PageHero
         title="Meet the Team"
-        copy="Meet the people helping keep puppy care, parent dog care, communication, and weekly updates moving at Red Ranch Dogs."
         className="team-page-hero"
       />
       <section className="content-section team-compact-section">
@@ -5632,18 +5539,15 @@ function ReviewsPage() {
     <Layout>
       <PageHero
         title="Kind Words from Puppy Families"
-        copy="Families often mention the communication, care, and confidence they felt throughout the Red Ranch Dogs process."
         image="/images/home/red-ranch-dogs-mobile-testimony-banner.jpg"
         className="reviews-page-hero"
       />
-      <ListingStatusStrip items={reviewHeroStats} className="reviews-status-strip" />
       <section className="content-section reviews-intro-panel">
         <article className="group-panel">
           <h2>Trusted by puppy families</h2>
           <p>We are grateful to have more than 100 Google reviews and a 5.0-star rating from puppy families who trusted Red Ranch Dogs with one of the sweetest decisions they will make.</p>
           <div className="actions">
             <a className="button primary" href={brand.googleReviews} target="_blank" rel="noreferrer">Read Google Reviews</a>
-            <Link className="button secondary" href="/apply">Apply for a Puppy</Link>
           </div>
         </article>
       </section>
@@ -5658,8 +5562,7 @@ function ReviewsPage() {
       </section>
       <TestimonialSection items={reviewItems} />
       <CTASection
-        title="Ready to talk through your puppy fit?"
-        copy="Start with the application and we will help you understand timing, availability, and the best next step."
+        title="Finding your puppy"
         primaryHref="/apply"
         primaryLabel="Apply for a Puppy"
         secondaryHref="/puppies/current-litters"
@@ -5675,7 +5578,7 @@ function WhatsIncludedPage() {
       <PageHero title="What Comes With Your Puppy?" copy="Every puppy is prepared for home with health care, early socialization, confidence-building, and transition support." />
       <ChecklistCardGrid items={puppyIncludedSections} />
       <CTASection
-        title="Next: plan go-home day"
+        title="Planning for go-home day"
         copy="See how pickup, travel coordination, records, and ride-home details are handled."
         primaryHref="/process/pickup-and-delivery"
         primaryLabel="Pickup & Delivery"
@@ -5690,7 +5593,7 @@ function ParentsPage({ type = "all" }) {
   const cards = type === "studs" ? parentDogs.studs : type === "dams" ? parentDogs.dams : [...parentDogs.dams, ...parentDogs.studs];
   return (
     <Layout>
-      <PageHero title={type === "studs" ? "Studs" : type === "dams" ? "Dams" : "Parent Dogs"} copy="Meet the parent dogs behind the program, including health testing, photos, traits, and litter history." />
+      <PageHero title={type === "studs" ? "Studs" : type === "dams" ? "Dams" : "Parent Dogs"} />
       <section className="tile-grid">
         {cards.map((dog) => (
           <article className="text-card parent-card" key={dog.name}>
@@ -5729,13 +5632,12 @@ function DamGroupPage({ group }) {
 function DamDetailPage({ dam }) {
   const facts = [
     ["Breed group", dam.group],
-    ["Type", dam.type],
     ["Weight", dam.weight]
   ];
 
   return (
     <Layout>
-      <PageHero title={dam.name} copy={dam.type} image={dam.image} className="animal-profile-hero" />
+      <PageHero title={dam.name} copy={dam.type} className="compact-page-hero animal-profile-hero" />
       <section className="content-section stud-profile">
         <article className="group-panel">
           <h2>Profile</h2>
@@ -5758,7 +5660,7 @@ function DamDetailPage({ dam }) {
           <img src={dam.image} alt={dam.name} />
         </article>
       </section>
-      <section className="tile-grid three">
+      <section className="tile-grid dam-records">
         <article className="text-card">
           <ShieldCheck size={24} />
           <h2>Health Testing</h2>
@@ -5777,11 +5679,6 @@ function DamDetailPage({ dam }) {
             <p>Ask us about current or planned pairings connected to this parent dog.</p>
           )}
         </article>
-        <article className="text-card">
-          <Camera size={24} aria-hidden="true" />
-          <h2>Photos</h2>
-          <p>See more of this parent dog in the profile photos above.</p>
-        </article>
       </section>
     </Layout>
   );
@@ -5799,16 +5696,13 @@ function ApplicationProcessPage() {
   return (
     <ProcessPageTemplate
       title="How It Works"
-      copy="Five clear steps from your first application to bringing your puppy home."
       stats={processOverviewStats}
     >
       <section className="content-section process-compact-section">
-        <SectionHeader title="The path families follow" />
         <ProcessStepCards steps={steps} />
       </section>
       <CTASection
         title="Ready for the first step?"
-        copy="Go directly to the puppy application, or review pricing before you begin."
         primaryHref="/apply"
         primaryLabel="Apply for a Puppy"
         secondaryHref="/process/pricing"
@@ -5900,16 +5794,11 @@ function applicationInterestContext() {
 }
 
 function ApplicationInterestHero({ interest }) {
-  const eyebrow = interest.type === "puppy" ? "Puppy interest" : interest.type === "breed" ? "Breed interest" : "Litter interest";
-
   return (
     <section className={`application-reserve-hero${interest.photo ? "" : " without-photo"}`} aria-labelledby="application-reserve-title">
       {interest.photo && <img src={interest.photo} alt="" loading="eager" />}
       <div className="application-interest-summary">
-        <div className="application-interest-heading">
-          <p className="eyebrow">{eyebrow}</p>
-          <h1 id="application-reserve-title">{interest.title}</h1>
-        </div>
+        <h1 id="application-reserve-title">{interest.title}</h1>
         <div className="application-interest-details">
           {interest.detail && <p>{interest.detail}</p>}
           {interest.size && <p>Est. adult size · {interest.size}</p>}
@@ -5922,12 +5811,10 @@ function ApplicationInterestHero({ interest }) {
         {interest.litterHref && (
           <a href={interest.litterHref} className="application-litter-link" target="_blank" rel="noreferrer" aria-label={`View litter details ${interest.litterName} (opens in a new tab)`}>
             <span><span className="application-link-label">View litter details</span><span className="application-link-detail">{interest.litterName}</span></span>
-            <ArrowUpRight size={20} aria-hidden="true" />
           </a>
         )}
         <a href="/process/how-it-works" className="application-inline-link" target="_blank" rel="noreferrer" aria-label="How our application process works (opens in a new tab)">
           <span>How our application process works</span>
-          <ArrowUpRight size={18} aria-hidden="true" />
         </a>
       </nav>
     </section>
@@ -6067,14 +5954,8 @@ function JoinWaitlistPage() {
 function StudServicesPage() {
   return (
     <Layout>
-      <PageHero title="Health-Tested Stud Services" copy="Health-tested studs and inquiry details for approved breeding programs." image={images.studGoldendoodle} />
+      <PageHero title="Health-Tested Stud Services" copy="Stud services for approved breeding programs." image={images.studGoldendoodle} />
       <ListingStatusStrip items={studServiceStats} className="process-status-strip" />
-      <section className="content-section process-compact-section">
-        <SectionHeader
-          title="Tell us about your program"
-          copy="Share your female, timing, and preferred stud. If you are still comparing traits, tell us your goals."
-        />
-      </section>
       <CompactTextCardGrid items={studServiceStepCards} className="stud-service-steps" />
       <StudCatalogSection />
       <section className="form-shell stud-inquiry-shell" id="stud-inquiry">
@@ -6109,12 +5990,7 @@ function GuardianProgramPage() {
         copy="A guardian family welcomes a future Red Ranch mama at no puppy purchase cost. She lives with you while Red Ranch Dogs retains breeding rights."
         image={guardianApplicationImage}
         imageAlt="Red Ranch Dogs guardian family with a puppy"
-        actions={(
-          <>
-            <Link href="/guardian-program/application" className="button primary">Guardian Application</Link>
-            <Link href="/guardian-program/faq" className="button secondary">Guardian FAQ</Link>
-          </>
-        )}
+        actions={<Link href="/guardian-program/faq" className="inline-link">Guardian FAQ</Link>}
         className="guardian-program-hero"
       />
       <section className="guardian-fit-strip" aria-label="Guardian family fit snapshot">
@@ -6130,20 +6006,16 @@ function GuardianProgramPage() {
       </section>
       <section className="content-section narrow">
         <article className="group-panel guardian-process-card">
-          <h2>Your family dog. A future Red Ranch mama.</h2>
+          <h2>How the guardian program works</h2>
           <ProcessStepCards steps={guardianProgram.process} className="guardian-process-steps" />
         </article>
       </section>
       <section className="content-section guardian-benefits-section">
-        <SectionHeader
-          title="The financial and ownership pieces."
-        />
+        <SectionHeader title="Costs and ownership" />
       </section>
       <CompactTextCardGrid items={guardianProgram.benefits} className="guardian-benefit-grid" />
       <section className="content-section guardian-expectations-section">
-        <SectionHeader
-          title="The everyday guardian commitment."
-        />
+        <SectionHeader title="Everyday care" />
       </section>
       <CompactTextCardGrid items={guardianProgram.expectations} className="guardian-expectation-grid" />
       <section className="faq-list guardian-faq-list">
@@ -6171,7 +6043,6 @@ function GuardianApplicationPage() {
     <Layout>
       <PageHero
         title="Guardian Application"
-        copy="Apply if you live near Salado and want to become a guardian family."
         image={guardianApplicationImage}
         className="guardian-application-hero"
       />
@@ -6200,7 +6071,7 @@ function GuardianApplicationPage() {
         </article>
       </section>
       <section className="form-shell">
-        <LeadForm formType="guardian" title="Guardian Application" guardianFields />
+        <LeadForm formType="guardian" title="Guardian Application" guardianFields compact />
       </section>
     </Layout>
   );
@@ -6435,7 +6306,6 @@ function DoodleGenerationsPage() {
       <section className="content-section doodle-generation-grid-section">
         <SectionHeader
           title="What the generation labels mean"
-          copy="These definitions are intentionally simple. The label matters, but parent selection and trait testing are what make the label useful."
         />
         <div className="doodle-generation-grid">
           {doodleGenerationCards.map((generation) => (
@@ -6483,7 +6353,6 @@ function DoodleGenerationsPage() {
       </section>
       <CTASection
         title="Want help choosing the right fit?"
-        copy="Tell us what matters most: size, coat, temperament, timing, and family rhythm. We will help point you toward the right Red Ranch path."
         primaryHref="/apply"
         primaryLabel="Apply for a Puppy"
         secondaryHref="/puppies/current-litters"
@@ -6554,8 +6423,7 @@ function CategoryPage({ title, copy, links }) {
       <section className="tile-grid">
         {links.map((link) => (
           <article className="text-card" key={link.href}>
-            <h2>{link.label}</h2>
-            <Link href={link.href} className="inline-link">View page</Link>
+            <h2><Link href={link.href} className="inline-link">{link.label}</Link></h2>
           </article>
         ))}
       </section>
@@ -6696,7 +6564,6 @@ function FormSuccessPanel({ formType }) {
   return (
     <div className="form-success-panel">
       <div className="form-success-heading">
-        <p className="eyebrow">Receipt confirmed</p>
         <h3>What happens next</h3>
       </div>
       <div className="form-success-steps">
@@ -6815,9 +6682,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
     <div className="application-form-sections">
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 1</p>
           <h3>Contact Info</h3>
-          <p>Required contact details are marked by the browser. Location is optional.</p>
         </div>
         <div className="field-grid">
           <label>
@@ -6859,7 +6724,6 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
 
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 2</p>
           <h3>Puppy Interest</h3>
           <p>Choose a breed, then add as much or as little detail as you have.</p>
         </div>
@@ -6921,9 +6785,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
           )}
           </div>
           <div className="form-section-heading">
-            <p className="eyebrow">Optional</p>
             <h3>Fit and Logistics</h3>
-            <p>These optional details help us recommend the clearest next step.</p>
           </div>
           <div className="field-grid">
           <label>
@@ -6973,9 +6835,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
 
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 3</p>
           <h3>Review and Send</h3>
-          <p>Confirm the required agreement and signature.</p>
         </div>
         <div className="field-grid">
           <label className="checkbox-line full">
@@ -7095,7 +6955,7 @@ function StudInquiryFields() {
   return (
     <div className="application-form-sections">
       <div className="application-form-note">
-        <p>Stud inquiries are for breeding programs. A short note is enough to start the conversation.</p>
+        <p>Share your female, timing, and preferred stud. If you are still comparing traits, tell us your goals.</p>
         <div className="application-form-links" role="group" aria-label="Helpful stud service links">
           <Link href="/stud-services/our-studs">View studs</Link>
           <Link href="/stud-services/reproductive-services">Service details</Link>
@@ -7104,9 +6964,7 @@ function StudInquiryFields() {
 
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 1</p>
           <h3>Breeder Contact</h3>
-          <p>Tell us who to follow up with and the best way to coordinate timing.</p>
         </div>
         <div className="field-grid">
           <label>
@@ -7130,7 +6988,6 @@ function StudInquiryFields() {
 
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 2</p>
           <h3>Stud Interest</h3>
           <p>Let us know if you already have a stud in mind or what traits you are hoping to pair for.</p>
         </div>
@@ -7171,7 +7028,6 @@ function StudInquiryFields() {
 
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 3</p>
           <h3>Your Female</h3>
           <p>Just the basics are enough for the first inquiry. We can request records once timing is closer.</p>
         </div>
@@ -7213,7 +7069,6 @@ function GuardianFields() {
     <div className="application-form-sections">
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 1</p>
           <h3>Contact Info</h3>
           <p>Tell us who to follow up with and where your family is located.</p>
         </div>
@@ -7239,7 +7094,6 @@ function GuardianFields() {
 
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 2</p>
           <h3>Home Fit</h3>
           <p>Guardian families need a stable home setup and clear communication with Red Ranch Dogs.</p>
         </div>
@@ -7314,7 +7168,6 @@ function GuardianFields() {
 
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Step 3</p>
           <h3>Guardian Interest</h3>
           <p>A short note helps us understand whether the program may be a good fit.</p>
         </div>

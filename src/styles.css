@@ -248,13 +248,21 @@ body.menu-locked {
   cursor: pointer;
 }
 
-.mobile-menu-trigger svg {
+.disclosure-icon {
+  flex: 0 0 auto;
+  width: 1.25rem;
   color: var(--brand-red);
-  transition: transform 180ms var(--ease-premium);
+  font: 500 1.4rem/1 var(--font-body);
+  text-align: center;
 }
 
-.mobile-menu-trigger[aria-expanded="true"] svg {
-  transform: rotate(180deg);
+.disclosure-icon::before {
+  content: "+";
+}
+
+[aria-expanded="true"] > .disclosure-icon::before,
+details[open] > summary > .disclosure-icon::before {
+  content: "−";
 }
 
 .mobile-submenu {
@@ -363,9 +371,8 @@ body.menu-locked {
 .image-placeholder span {
   position: relative;
   z-index: 1;
-  font-size: 0.78rem;
-  font-weight: 900;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .hero-image-frame {
@@ -969,7 +976,6 @@ body.menu-locked .sticky-mobile-cta.visible {
     padding: 18px 24px 16px;
   }
 
-
   .footer-bottom {
     display: flex;
     justify-content: center;
@@ -1509,15 +1515,6 @@ main {
   font-weight: 500;
 }
 
-.eyebrow {
-  margin: 0 0 12px;
-  color: var(--clay);
-  font-weight: 800;
-  letter-spacing: 0;
-  text-transform: uppercase;
-  font-size: 0.78rem;
-}
-
 .lead {
   max-width: 58ch;
   margin: 18px 0 0;
@@ -1676,7 +1673,7 @@ main {
   line-height: 1.05;
 }
 
-.home-ready-puppy-body p:not(.eyebrow) {
+.home-ready-puppy-body p {
   color: var(--premium-muted);
   font-size: 0.84rem;
   line-height: 1.3;
@@ -1795,7 +1792,6 @@ h3 {
   color: white;
 }
 
-.newsletter .eyebrow,
 .newsletter p {
   color: #f4e7c9;
 }
@@ -1826,10 +1822,8 @@ h3 {
   align-items: flex-start;
   gap: 10px;
   margin: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgba(255, 250, 242, 0.76);
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
   color: var(--muted);
   font-weight: 800;
   line-height: 1.35;
@@ -1882,10 +1876,6 @@ h3 {
   border: 1px solid var(--line);
 }
 
-.application-reserve-hero .eyebrow {
-  margin-bottom: 8px;
-}
-
 .application-reserve-hero h1 {
   margin: 0;
   font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
@@ -1901,7 +1891,7 @@ h3 {
   text-wrap: balance;
 }
 
-.application-reserve-hero p:not(.eyebrow) {
+.application-reserve-hero p {
   margin: 10px 0 0;
   color: var(--muted);
   line-height: 1.35;
@@ -1945,8 +1935,6 @@ h3 {
 .application-litter-link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   min-height: 64px;
   padding: 12px 16px;
   color: var(--brand-red);
@@ -1981,8 +1969,6 @@ h3 {
 .application-inline-link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   min-height: 44px;
   padding: 8px 0;
   color: var(--brand-red);
@@ -1991,10 +1977,6 @@ h3 {
   line-height: 1.5;
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-.application-interest-links svg {
-  flex: 0 0 auto;
 }
 
 .application-form-sections {
@@ -2017,10 +1999,8 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 12px 18px;
-  padding: 14px 16px;
-  background: rgba(255, 250, 242, 0.72);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
 }
 
 .application-form-note p {
@@ -2041,29 +2021,22 @@ h3 {
   min-height: 44px;
   color: var(--brand-red);
   font-size: 0.88rem;
-  font-weight: 900;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-transform: uppercase;
 }
 
 .form-section {
   display: grid;
   gap: 16px;
-  padding: 16px;
-  background: rgba(255, 250, 242, 0.76);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
 }
 
 .form-section-heading {
   display: grid;
   gap: 6px;
   max-width: 680px;
-}
-
-.form-section-heading .eyebrow {
-  margin-bottom: 0;
 }
 
 .form-section-heading h3 {
@@ -2101,10 +2074,8 @@ h3 {
 
 .required-mark {
   color: var(--brand-red);
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .field-label {
@@ -2116,10 +2087,8 @@ h3 {
 
 .optional-mark {
   color: var(--muted);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .option-grid {
@@ -2275,9 +2244,8 @@ textarea {
   margin-bottom: 3px;
   color: var(--ink);
   font-size: 0.9rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1.15;
-  text-transform: uppercase;
 }
 
 .form-success-steps p {
@@ -2524,7 +2492,7 @@ textarea {
   letter-spacing: 0;
 }
 
-.previous-litter-overview-panel > p:not(.eyebrow) {
+.previous-litter-overview-panel > p {
   margin: 0;
   color: var(--muted);
   font-size: clamp(1rem, 1.5vw, 1.18rem);
@@ -2950,24 +2918,6 @@ textarea {
   border-bottom: 1px solid var(--line);
 }
 
-.litter-about-toggle-label {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid rgba(156, 31, 22, 0.32);
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 900;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.litter-about-disclosure[open] .litter-about-toggle-label {
-  color: var(--clay-dark);
-  background: rgba(156, 31, 22, 0.08);
-}
-
 .litter-about-panel {
   display: grid;
   grid-template-columns: minmax(0, 1.48fr) minmax(250px, 0.78fr);
@@ -3074,9 +3024,8 @@ textarea {
 
 .details dt {
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .details dd {
@@ -3154,7 +3103,7 @@ textarea {
   line-height: 0.92;
 }
 
-.generation-callout-panel p:not(.eyebrow) {
+.generation-callout-panel p {
   max-width: 780px;
   margin: 10px 0 0;
   color: var(--premium-muted);
@@ -3192,7 +3141,7 @@ textarea {
   line-height: 0.9;
 }
 
-.doodle-generation-answer-copy p:not(.eyebrow) {
+.doodle-generation-answer-copy p {
   margin: 0;
   color: var(--premium-muted);
   font-size: clamp(1rem, 1.45vw, 1.1rem);
@@ -3264,7 +3213,7 @@ textarea {
   line-height: 0.9;
 }
 
-.doodle-generation-principle p:not(.eyebrow),
+.doodle-generation-principle p,
 .doodle-generation-ranch-copy p,
 .doodle-generation-faq-grid p {
   margin: 0;
@@ -3465,6 +3414,12 @@ textarea {
   display: grid;
   gap: 10px;
   padding: 18px;
+}
+
+@media (min-width: 641px) {
+  .tile-grid.dam-records {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .stud-profile {
@@ -3740,6 +3695,15 @@ summary {
   font-size: clamp(1.65rem, 2.8vw, 2.15rem);
 }
 
+.actions .inline-link,
+.contact-method-card .inline-link {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
 .inline-link {
   display: inline-flex;
   align-items: center;
@@ -4008,13 +3972,7 @@ summary {
     line-height: 1.02;
   }
 
-  .application-reserve-hero .eyebrow {
-    margin-bottom: 6px;
-    font-size: 0.65rem;
-    letter-spacing: 0.08em;
-  }
-
-  .application-reserve-hero p:not(.eyebrow) {
+  .application-reserve-hero p {
     font-size: 0.85rem;
     line-height: 1.5;
   }
@@ -4041,17 +3999,11 @@ summary {
   .application-form-note {
     align-items: flex-start;
     flex-direction: column;
-    padding: 13px 14px;
     margin-bottom: 4px;
   }
 
   .form-section {
     gap: 12px;
-    padding: 12px 0;
-    background: transparent;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
   }
 
   .form-section-heading h3 {
@@ -4059,7 +4011,6 @@ summary {
   }
 
   .form-next-step {
-    padding: 11px 12px;
     font-size: 0.95rem;
   }
 
@@ -4932,7 +4883,7 @@ summary {
   overflow-wrap: anywhere;
 }
 
-.breed-program-body > p:not(.eyebrow) {
+.breed-program-body > p {
   margin: 0;
   color: var(--premium-muted);
   font-size: clamp(1.02rem, 1.6vw, 1.18rem);
@@ -5005,7 +4956,7 @@ summary {
   font-size: clamp(2.4rem, 4vw, 3.4rem);
 }
 
-.breed-size-guide-intro p:not(.eyebrow) {
+.breed-size-guide-intro p {
   margin: 0;
   color: var(--premium-muted);
   line-height: 1.48;
@@ -5448,6 +5399,7 @@ summary {
   min-height: 0;
   background: #171512;
   touch-action: pan-y pinch-zoom;
+  max-height: 100%;
 }
 
 .photo-lightbox-stage img {
@@ -5459,30 +5411,34 @@ summary {
   user-select: none;
 }
 
+.photo-lightbox-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
 .photo-lightbox-nav {
-  position: absolute;
-  top: 50%;
-  z-index: 2;
-  transform: translateY(-50%);
-  border-color: rgba(255, 250, 242, 0.34);
-  background: rgba(255, 250, 242, 0.9);
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-red);
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.photo-lightbox-nav.previous {
-  left: 10px;
-}
-
-.photo-lightbox-nav.next {
-  right: 10px;
+.photo-lightbox-nav:focus-visible {
+  outline: 2px solid var(--brand-red);
+  outline-offset: -4px;
 }
 
 .photo-lightbox-nav:disabled {
-  opacity: 0.35;
+  opacity: .5;
   cursor: default;
 }
 
 .photo-lightbox-count {
-  padding: 8px 12px 10px;
+  padding: 8px 4px;
   text-align: center;
 }
 
@@ -5545,9 +5501,8 @@ summary {
   background: var(--brand-red);
   border-radius: var(--radius-sm);
   box-shadow: 0 10px 24px rgba(33, 29, 23, 0.18);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .puppy-video-section,
@@ -5674,10 +5629,9 @@ summary {
 .parent-card-facts dt {
   margin: 0 0 2px;
   color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 900;
+  font-size: 0.85rem;
+  font-weight: 700;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .parent-card-facts dd {
@@ -5817,10 +5771,9 @@ summary {
   background: rgba(255, 250, 240, 0.72);
   border: 1px solid rgba(156, 31, 22, 0.16);
   border-radius: 999px;
-  font-size: 0.76rem;
-  font-weight: 900;
+  font-size: 0.85rem;
+  font-weight: 700;
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 .parent-directory-nav a.active {
@@ -5841,7 +5794,7 @@ summary {
   align-items: center;
 }
 
-.breed-parent-preview .group-panel p:not(.eyebrow) {
+.breed-parent-preview .group-panel p {
   max-width: 62ch;
   margin: 12px 0 0;
   color: var(--muted);
@@ -6086,12 +6039,6 @@ summary {
     font-size: clamp(1.55rem, 7vw, 2rem);
   }
 
-  .litter-about-toggle-label {
-    min-height: 32px;
-    padding-inline: 10px;
-    font-size: 0.68rem;
-  }
-
   .litter-about-copy {
     gap: 12px;
   }
@@ -6146,19 +6093,6 @@ summary {
 
   .photo-lightbox-stage img {
     max-height: 74vh;
-  }
-
-  .photo-lightbox-nav {
-    width: 36px;
-    height: 36px;
-  }
-
-  .photo-lightbox-nav.previous {
-    left: 6px;
-  }
-
-  .photo-lightbox-nav.next {
-    right: 6px;
   }
 
   .litter-puppy-card {
@@ -6341,40 +6275,6 @@ summary {
   letter-spacing: 0.01em;
 }
 
-.card-kicker-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.card-kicker-row .eyebrow {
-  margin-bottom: 0;
-}
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  min-height: 30px;
-  padding: 0 10px;
-  color: var(--brand-red);
-  background: rgba(156, 31, 22, 0.08);
-  border: 1px solid rgba(156, 31, 22, 0.22);
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-
-.status-guardian-candidate {
-  color: var(--clay);
-  background: rgba(175, 118, 51, 0.12);
-  border-color: rgba(175, 118, 51, 0.24);
-}
-
 .small-note {
   color: var(--muted);
   font-size: 0.95rem;
@@ -6394,9 +6294,7 @@ summary {
   min-width: 0;
   min-height: 118px;
   padding: 18px;
-  background: rgba(255, 250, 242, 0.74);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border-top: 1px solid var(--line);
 }
 
 .availability-summary-band span {
@@ -6410,9 +6308,8 @@ summary {
   max-width: 18ch;
   margin: 0;
   color: var(--muted);
-  font-weight: 850;
+  font-weight: 700;
   line-height: 1.25;
-  text-transform: uppercase;
   overflow-wrap: break-word;
 }
 
@@ -6535,29 +6432,6 @@ summary {
   min-height: 152px;
 }
 
-.about-overview-note-section {
-  padding-top: 2px;
-  padding-bottom: 56px;
-}
-
-.about-overview-note {
-  display: grid;
-  gap: 12px;
-}
-
-.about-overview-note h2 {
-  max-width: 18ch;
-  margin: 0;
-  font-size: clamp(2.1rem, 4.5vw, 3.35rem);
-}
-
-.about-overview-note p:not(.eyebrow) {
-  max-width: 58ch;
-  margin: 0;
-  font-size: clamp(1rem, 1.4vw, 1.1rem);
-  line-height: 1.45;
-}
-
 .puppy-overview-current-groups.listing-content-section {
   padding-top: 10px;
   padding-bottom: 48px;
@@ -6629,15 +6503,6 @@ summary {
   font-size: clamp(0.92rem, 1.7vw, 1.05rem);
   font-weight: 800;
   line-height: 1.25;
-}
-
-.upcoming-breed-toggle-icon {
-  color: var(--brand-red);
-  transition: transform 160ms ease;
-}
-
-.upcoming-litter-group.is-open .upcoming-breed-toggle-icon {
-  transform: rotate(180deg);
 }
 
 .upcoming-litter-panel {
@@ -6861,10 +6726,8 @@ summary {
 
 .litter-browser-facts dt {
   color: var(--brand-red);
-  font-size: 0.7rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .litter-browser-facts dd {
@@ -6909,11 +6772,9 @@ summary {
   display: block;
   margin-bottom: 4px;
   color: #766858;
-  font-size: 0.5625rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: 0.85rem;
+  font-weight: 700;
   line-height: 1.25;
-  text-transform: uppercase;
 }
 
 .litter-card-price strong {
@@ -7177,12 +7038,10 @@ summary {
   grid-row: 2;
   padding: 8px 2px 0;
   color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 900;
+  font-size: 0.85rem;
+  font-weight: 700;
   line-height: 1.25;
   text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.035em;
 }
 
 .available-empty-path-card > div {
@@ -7555,21 +7414,6 @@ summary {
   object-fit: contain;
 }
 
-.guardian-opportunity-photo figcaption {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  padding: 7px 13px;
-  color: var(--paper);
-  background: rgba(43, 36, 27, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  border-radius: 999px;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
 .guardian-opportunity-body {
   display: grid;
   align-content: center;
@@ -7658,14 +7502,7 @@ summary {
 }
 
 .step-number {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  color: var(--paper);
-  background: var(--brand-red);
-  border-radius: 999px;
-  font-weight: 900;
+  color: var(--brand-red);
 }
 
 .process-step-cards {
@@ -7676,9 +7513,6 @@ summary {
 }
 
 .process-step-card {
-  display: grid;
-  align-content: start;
-  gap: 16px;
   min-width: 0;
   padding: 20px;
   background: rgba(255, 250, 242, 0.74);
@@ -7792,69 +7626,6 @@ summary {
   color: var(--muted);
 }
 
-.availability-empty-panel {
-  display: grid;
-  gap: 16px;
-  padding-top: clamp(28px, 4vw, 42px);
-  padding-bottom: clamp(44px, 5vw, 64px);
-}
-
-.availability-empty-panel h2 {
-  max-width: 18ch;
-  margin: 0;
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
-  font-size: clamp(3rem, 5.6vw, 4.6rem);
-  line-height: 0.92;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-.availability-empty-panel > p:not(.eyebrow) {
-  max-width: 64ch;
-  margin: 0;
-  color: var(--muted);
-  font-size: clamp(1.02rem, 1.55vw, 1.18rem);
-  line-height: 1.45;
-}
-
-.availability-empty-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.availability-empty-steps article {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-  min-width: 0;
-  padding: 14px;
-  background: rgba(255, 250, 242, 0.68);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.availability-empty-steps span {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  color: var(--paper);
-  background: var(--brand-red);
-  border-radius: 999px;
-  font-weight: 900;
-  font-size: 0.8rem;
-}
-
-.availability-empty-steps p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.94rem;
-  line-height: 1.35;
-}
-
 .grouped-faq {
   gap: 22px;
 }
@@ -7917,7 +7688,7 @@ summary {
 
   .availability-summary-band p {
     max-width: none;
-    font-size: 0.68rem;
+    font-size: 0.85rem;
     line-height: 1.2;
   }
 
@@ -7964,40 +7735,6 @@ summary {
     font-size: clamp(1.9rem, 10vw, 2.7rem);
   }
 
-  .about-overview-note-section {
-    padding-bottom: 42px;
-  }
-
-  .about-overview-note .actions {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .availability-empty-panel {
-    gap: 14px;
-    padding-top: 28px;
-    padding-bottom: 52px;
-  }
-
-  .availability-empty-panel h2 {
-    max-width: 10ch;
-    font-size: clamp(2.75rem, 14vw, 4.1rem);
-  }
-
-  .availability-empty-steps {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .availability-empty-steps article {
-    padding: 13px;
-  }
-
-  .availability-empty-panel .actions {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
   .available-puppy-card {
     gap: 10px;
     padding: 10px;
@@ -8010,8 +7747,6 @@ summary {
   }
 
   .process-step-card {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 14px;
     padding: 15px;
   }
 
@@ -8209,7 +7944,7 @@ summary {
 }
 
 .guardian-process-steps .process-step-card h2 {
-  font-size: 1rem;
+  font-size: 1.65rem;
 }
 
 .guardian-benefits-section,
@@ -8529,8 +8264,7 @@ summary {
   gap: 10px 14px;
 }
 
-.process-card-grid .compact-card svg,
-.process-card-grid .compact-card .step-number {
+.process-card-grid .compact-card svg {
   grid-row: span 2;
 }
 
@@ -8638,10 +8372,9 @@ summary {
 .pricing-profile-list dt {
   color: var(--muted-strong);
   font-family: var(--font-display);
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: 0.85rem;
+  font-weight: 700;
   line-height: 1.05;
-  text-transform: uppercase;
 }
 
 .pricing-profile-list dd {
@@ -9095,7 +8828,7 @@ summary {
   text-transform: uppercase;
 }
 
-.story-panel p:not(.eyebrow) {
+.story-panel p {
   max-width: 74ch;
   margin: 0 0 12px;
   line-height: 1.5;
@@ -9175,10 +8908,9 @@ summary {
   display: block;
   margin-top: 4px;
   color: var(--brand-red);
-  font-size: 0.72rem;
-  font-weight: 900;
+  font-size: 0.85rem;
+  font-weight: 700;
   line-height: 1.15;
-  text-transform: uppercase;
 }
 
 .team-collective-copy {
@@ -9214,11 +8946,6 @@ summary {
   color: var(--muted);
   font-size: 0.98rem;
   line-height: 1.36;
-}
-
-.reviews-status-strip {
-  padding-top: 4px;
-  padding-bottom: 12px;
 }
 
 .reviews-intro-panel {
@@ -9323,9 +9050,8 @@ summary {
 
 .review-card footer span {
   color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 900;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .contact-page-grid {
@@ -9657,7 +9383,7 @@ summary {
     line-height: 1;
   }
 
-  .home-ready-puppy-body p:not(.eyebrow) {
+  .home-ready-puppy-body p {
     font-size: 0.82rem;
     line-height: 1.25;
   }
@@ -9999,10 +9725,9 @@ summary {
 
 .litter-primary-fact dt {
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 900;
+  font-size: 0.85rem;
+  font-weight: 700;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .litter-primary-fact dd {
@@ -10120,27 +9845,6 @@ summary {
   line-height: 1.35;
 }
 
-.litter-about-toggle-label {
-  display: grid;
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  min-height: 0;
-  padding: 0;
-  place-items: center;
-  border: 0;
-  background: transparent;
-  color: var(--brand-red);
-}
-
-.litter-about-toggle-label svg {
-  transition: transform 180ms ease;
-}
-
-.litter-about-disclosure[open] .litter-about-toggle-label svg {
-  transform: rotate(180deg);
-}
-
 .litter-past-litter-link {
   width: fit-content;
 }
@@ -10216,7 +9920,7 @@ summary {
   }
 
   .litter-primary-fact dt {
-    font-size: 0.68rem;
+    font-size: 0.85rem;
   }
 
   .litter-primary-fact dd {
@@ -10263,11 +9967,6 @@ summary {
     font-size: 0.84rem;
   }
 
-  .litter-about-toggle-label {
-    width: 34px;
-    height: 34px;
-  }
-
   .litter-primary-cta-section {
     gap: 6px;
     padding-top: 0;
@@ -10293,8 +9992,6 @@ summary {
   min-height: 44px;
 }
 .faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary svg { flex: 0 0 auto; transition: transform 180ms ease-out; }
-.faq-item[open] summary svg { transform: rotate(180deg); }
 .faq-item summary:focus-visible,
 .button:focus-visible,
 .icon-button:focus-visible {
@@ -10561,7 +10258,6 @@ summary {
   text-underline-offset: 3px;
 }
 
-
 /* Compact current-mama preview in the existing homepage litter callout. */
 .home-litter-options {
   padding-top: 30px;
@@ -10619,7 +10315,6 @@ summary {
   .home-mama-preview { gap: 16px; margin-top: 18px; }
   .home-mama-link { width: calc(50% - 8px); }
 }
-
 
 /* Keep reservation status unmistakable while leaving the puppy's face clear. */
 
@@ -10767,11 +10462,9 @@ summary {
 .puppy-profile-facts dt {
   margin: 0 0 6px;
   color: var(--premium-muted);
-  font-size: 0.72rem;
-  font-weight: 800;
+  font-size: 0.85rem;
+  font-weight: 700;
   line-height: 1.3;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .puppy-profile-facts dd {
@@ -10940,7 +10633,7 @@ summary {
 .litter-puppy-summary { margin: 4px 0 0; font-size: 0.94rem; line-height: 1.5; }
 .litter-puppy-collar { margin: 4px 0 0; color: var(--premium-muted); font-size: 0.87rem; line-height: 1.5; }
 .litter-puppy-timing { margin: 18px 0; padding: 15px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.litter-puppy-timing dt { margin: 0 0 5px; color: var(--premium-muted); font-size: 0.7rem; line-height: 1.3; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.litter-puppy-timing dt { margin: 0 0 5px; color: var(--premium-muted); font-size: 0.85rem; line-height: 1.3; font-weight: 700; }
 .litter-puppy-timing dd { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.45; }
 .litter-puppy-actions { display: grid; gap: 4px; }
 .litter-puppy-actions .litter-puppy-primary { width: 100%; min-width: 0; min-height: 48px; padding: 12px 16px; border-radius: 6px; font-size: 0.95rem; line-height: 1.4; text-align: center; white-space: normal; }
@@ -11109,7 +10802,6 @@ summary {
   .puppy-profile-actions { gap: 6px; }
   .application-interest-links { gap: 0; padding-top: 0; }
   .application-litter-link {
-    gap: 8px;
     padding: 6px 0;
     min-height: 44px;
     border: 0;
