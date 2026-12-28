@@ -220,18 +220,53 @@ try {
   await page.waitForURL(`**${minnowHref}`);
   assert((await page.locator(".puppy-weekly-photo-group").count()) > 0, "Archived puppy links retain photo history");
   await page.goBack();
-  const weeklyPhoto = page.locator(".previous-weekly-photo-list .gallery-photo-button").first();
+  const photos = page.locator(".previous-weekly-photo-group").first().locator(".gallery-photo-button");
+  const weeklyPhoto = photos.first();
   await weeklyPhoto.click();
   const gallery = page.getByRole("dialog");
   await gallery.waitFor();
+  const close = gallery.getByRole("button", { name: "Close photo gallery" });
+  const previous = gallery.getByRole("button", { name: "Previous photo" });
+  const next = gallery.getByRole("button", { name: "Next photo" });
+  const focused = (locator) => locator.evaluate((el) => el === document.activeElement);
   const counter = gallery.getByRole("status");
-  const first = await counter.innerText();
-  await gallery.getByRole("button", { name: "Next photo" }).click();
-  assert.match(await counter.innerText(), /^2 \/ /);
-  await gallery.getByRole("button", { name: "Previous photo" }).click();
-  assert.equal(await counter.innerText(), first);
+  const total = await photos.count();
+  assert(total > 1 && await previous.isDisabled() && await focused(close));
+  const image = gallery.getByRole("img");
+  const firstSrc = await image.getAttribute("src");
+  await next.click();
+  assert.equal(await image.getAttribute("src"), await photos.nth(1).locator("img").getAttribute("src"));
+  await previous.click();
+  assert.equal(await image.getAttribute("src"), firstSrc);
+  await page.keyboard.press("Tab");
+  assert(await focused(next));
+  for (let index = 2; index <= total; index++) {
+    await page.keyboard.press("Enter");
+    assert.equal(await counter.innerText(), `${index} / ${total}`);
+  }
+  assert(await next.isDisabled() && await focused(close), "Focus stays in the gallery at the last photo");
+  await page.keyboard.press("Shift+Tab");
+  assert(await focused(previous));
+  for (let index = total - 1; index >= 1; index--) {
+    await page.keyboard.press("Enter");
+    assert.equal(await counter.innerText(), `${index} / ${total}`);
+  }
+  assert(await previous.isDisabled() && await focused(close), "Focus stays in the gallery at the first photo");
   await page.keyboard.press("Escape");
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await gallery.waitFor({ state: "hidden" });
+  await page.waitForFunction(() => document.activeElement === document.querySelector(".previous-weekly-photo-group .gallery-photo-button"));
+
+  const single = parents.find((parent) => parent.mainPhoto && !(parent.photos?.length > 1));
+  if (single) {
+    await visit(page, `/parents/${single.slug}`);
+    await page.locator(".parent-gallery-section .gallery-photo-button").click();
+    await gallery.waitFor();
+    assert.equal(await gallery.getByRole("button").count(), 1, "A single portrait needs only a close button");
+    await page.keyboard.press("Tab");
+    assert(await focused(close));
+    await close.click();
+    await gallery.waitFor({ state: "hidden" });
+  }
   await visit(page, "/parents/mamas");
   await page.getByRole("navigation", { name: "Parent dog categories" }).getByRole("link", { name: "Studs", exact: true }).click();
   await page.waitForURL("**/parents/studs");
