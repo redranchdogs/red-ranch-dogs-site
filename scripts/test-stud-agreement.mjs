@@ -3,6 +3,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import vm from "node:vm";
+import { saveStudAgreementPdf } from "../lib/stud-agreement-drive.js";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createStudAgreementHandler } from "../api/stud-agreement.js";
 import { buildSignedStudAgreementPdf } from "../lib/stud-agreement-pdf.js";
@@ -13,7 +15,8 @@ import {
   containsForbiddenDash,
   FEMALE_PRIORITY_CLAUSE,
   filledStudAgreement,
-  resolveStudName
+  resolveStudName,
+  STUD_OWNER_EMAIL
 } from "../src/studAgreementContract.js";
 
 const TINY_PNG = Buffer.from(
@@ -79,6 +82,8 @@ assert.equal(containsForbiddenDash(agreementPlainText(sampleFields())), false);
 assert.equal(containsForbiddenDash(AGREEMENT_CHECKBOX_LABEL), false);
 assert.match(agreementPlainText(sampleFields()), /Priority of Red Ranch Dogs Females/);
 assert.match(filledStudAgreement(sampleFields()).intro, /December 26, 2026/);
+assert.ok(filledStudAgreement({ ...sampleFields(), damOwnerName: "  " }).intro.endsWith('and the Dam Owner named below:'));
+assert.ok(filledStudAgreement(sampleFields()).intro.endsWith('and Jordan Hale ("Dam Owner"):'));
 assert.match(filledStudAgreement(sampleFields()).sections[0].blocks[0].text, /Wyatt Earp/);
 assert.match(filledStudAgreement(sampleFields()).sections[0].blocks[0].text, /Maple/);
 
@@ -124,13 +129,17 @@ const outDir = mkdtempSync(path.join(tmpdir(), "stud-agreement-"));
 writeFileSync(path.join(outDir, "typed.pdf"), typedPdf);
 writeFileSync(path.join(outDir, "drawn.pdf"), drawnPdf);
 
+// Never touch a configured bridge during tests.
+const skipDrive = async () => {};
 const sent = [];
 const handler = createStudAgreementHandler({
+  savePdf: skipDrive,
   now: () => new Date("2026-12-26T18:00:00Z"),
   createId: () => "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
   emailConfigured: () => true,
   sendEmail: async (payload) => {
     sent.push(payload);
+    return { accepted: payload.to, rejected: [] };
   }
 });
 
@@ -202,6 +211,7 @@ await handler(
   successResponse
 );
 assert.equal(successResponse.state.statusCode, 200, successResponse.state.body?.message);
+assert.deepEqual(successResponse.state.body.delivery, { client: true, owner: true });
 assert.equal(sent.length, 1);
 assert.deepEqual(sent[0].to, ["adam@redranchdogs.com", "jordan@example.com"]);
 assert.equal(sent[0].subject, "Signed Stud Agreement: Wyatt Earp x Maple (Jordan Hale)");
@@ -233,38 +243,156 @@ await handler(
 );
 assert.equal(drawnResponse.state.statusCode, 200, drawnResponse.state.body?.message);
 
-const failedEmail = createStudAgreementHandler({
+const validBody = {
+  ...sampleFields(),
+  agreed: true,
+  signatureMode: "type",
+  typedSignature: "Sample Signer",
+  signatureImage: `data:image/png;base64,${TINY_PNG.toString("base64")}`
+};
+const post = (route, body = validBody, ip = "203.0.113.20") =>
+  route({ method: "POST", headers: { "x-forwarded-for": ip }, body }, createResponse());
+
+const client = validBody.email;
+const owner = STUD_OWNER_EMAIL;
+const fixtures = {
+  savePdf: skipDrive,
   emailConfigured: () => true,
-  sendEmail: async () => {
-    throw new Error("smtp unavailable");
+  buildPdf: async () => typedPdf,
+  sendEmail: async ({ to }) => ({ accepted: to })
+};
+for (const email of [
+  "bad", "one,another@example.com", "one;another@example.com", "a@example.org,b@example.org",
+  "a@example.org;b@example.org", "a@example.org,extra", "one..two@example.org", "one@-example.org",
+  "Name <one@example.org>", "a@example.com\nBcc:other", [client], [client, owner],
+  "a@" + "b".repeat(60) + "." + "c".repeat(60) + "." + "d".repeat(32) + ".com,extra"
+]) {
+  const invalid = await post(createStudAgreementHandler(fixtures), { ...validBody, email });
+  assert.equal(invalid.statusCode, 400);
+  assert.match(invalid.body.message, /one valid email/);
+}
+assert.equal((await post(createStudAgreementHandler(fixtures), { ...validBody, email: "first.last+test@example.org" })).statusCode, 200);
+
+const errors = [];
+const originalError = console.error;
+try {
+  console.error = (...args) => errors.push(args);
+  for (const [info, expected, message] of [
+    [{ accepted: [owner], rejected: [client] }, { client: false, owner: true }, /could not confirm your copy/],
+    [{ accepted: [client.toUpperCase()] }, { client: true, owner: false }, /could not confirm the Red Ranch Dogs copy/],
+    [{ accepted: [client, owner], rejected: [owner] }, { client: true, owner: false }, /could not confirm the Red Ranch Dogs copy/],
+    [undefined, { client: false, owner: false }, /could not confirm either/],
+    [new Error("simulated SMTP exception"), { client: false, owner: false }, /could not confirm either/]
+  ]) {
+    const route = createStudAgreementHandler({
+      ...fixtures,
+      sendEmail: async () => {
+        if (info instanceof Error) throw info;
+        return info;
+      }
+    });
+    const result = await post(route);
+    assert.equal(result.statusCode, 502);
+    assert.deepEqual(result.body.delivery, expected);
+    assert.match(result.body.message, message);
+    assert.equal(result.body.pdfBase64, typedPdf.toString("base64"));
+    assert.deepEqual(errors.pop(), [
+      "Stud agreement email acceptance incomplete.", { agreementId: result.body.agreementId, delivery: expected }
+    ]);
+  }
+} finally {
+  console.error = originalError;
+}
+
+let time = Date.parse("2026-12-26T18:00:00Z");
+let pdfCount = 0;
+const limited = createStudAgreementHandler({
+  ...fixtures,
+  now: () => new Date(time),
+  buildPdf: async () => { pdfCount += 1; return typedPdf; }
+});
+for (let i = 0; i < 5; i += 1) assert.equal((await post(limited)).statusCode, 200);
+const blocked = await post(limited);
+assert.equal(blocked.statusCode, 429);
+assert.equal(blocked.headers["Retry-After"], "600");
+assert.equal(pdfCount, 5);
+assert.equal((await post(limited, validBody, "203.0.113.21")).statusCode, 200);
+time += 600000;
+assert.equal((await post(limited)).statusCode, 200);
+
+const archiveInput = { agreementId: sampleAudit().agreementId, pdfBase64: typedPdf.toString("base64") };
+const env = { RED_RANCH_BRIDGE_URL: "https://example.invalid", RED_RANCH_BRIDGE_SECRET: "fixture" };
+let calls = 0;
+for (const missing of Object.keys(env)) {
+  await saveStudAgreementPdf(archiveInput, {
+    env: { ...env, [missing]: "" },
+    request: () => { calls += 1; }
+  });
+}
+assert.equal(calls, 0);
+
+const files = [];
+const bridge = vm.createContext({
+  PropertiesService: { getScriptProperties: () => ({ getProperty: () => env.RED_RANCH_BRIDGE_SECRET }) },
+  ContentService: {
+    MimeType: { JSON: "json" },
+    createTextOutput: (json) => ({ setMimeType: () => JSON.parse(json) })
+  },
+  Utilities: {
+    base64Decode: (data) => Buffer.from(data, "base64"),
+    newBlob: (bytes, type, name) => ({ bytes, type, name })
+  },
+  DriveApp: { getFolderById: (folder) => ({ createFile: (blob) => files.push({ folder, ...blob }) }) }
+});
+vm.runInContext(readFileSync("scripts/website-bridge-apps-script.js", "utf8"), bridge);
+const postBridge = (body) => bridge.doPost({ postData: { contents: JSON.stringify(body) } });
+await saveStudAgreementPdf(archiveInput, {
+  env,
+  request: async (url, options) => {
+    assert.equal(url, env.RED_RANCH_BRIDGE_URL);
+    const body = JSON.parse(options.body);
+    assert.equal(postBridge({ ...body, secret: "" }).ok, false);
+    assert.equal(postBridge({ ...body, pdfBase64: "invalid" }).ok, false);
+    return { ok: true, json: async () => postBridge({ ...body, folderId: "ignored" }) };
   }
 });
-const failedResponse = createResponse();
-await failedEmail(
-  {
-    method: "POST",
-    headers: {},
-    body: {
-      studName: "Wyatt Earp",
-      damOwnerName: "Jordan Hale",
-      email: "jordan@example.com",
-      phone: "254-555-0199",
-      damName: "Maple",
-      agreed: true,
-      signatureMode: "type",
-      typedSignature: "Jordan Hale",
-      signatureImage: `data:image/png;base64,${TINY_PNG.toString("base64")}`
-    }
+assert.equal(files.length, 1);
+assert.equal(files[0].folder, "1WEtZla2LrlNK6TdzlaQBOHTMQsCyciGZ");
+assert.equal(files[0].name, `Stud-Agreement-${archiveInput.agreementId}.pdf`);
+assert.equal(files[0].type, "application/pdf");
+assert.ok(files[0].bytes.equals(typedPdf));
+await assert.rejects(saveStudAgreementPdf(archiveInput, {
+  env, request: async () => ({ ok: true, json: async () => ({ ok: false }) })
+}), /archive was not confirmed/);
+
+let background;
+let failUpload;
+let archived;
+const slowArchive = createStudAgreementHandler({
+  ...fixtures,
+  savePdf: (input) => {
+    archived = input;
+    return new Promise((resolve, reject) => { failUpload = reject; });
   },
-  failedResponse
-);
-assert.equal(failedResponse.state.statusCode, 502);
-assert.match(failedResponse.state.body.message, /email could not be sent/);
+  waitUntil: (task) => { background = task; }
+});
+const signed = await post(slowArchive);
+assert.equal(signed.statusCode, 200);
+assert.deepEqual(archived, { agreementId: signed.body.agreementId, pdfBase64: signed.body.pdfBase64 });
+try {
+  console.error = (...args) => errors.push(args);
+  failUpload(new Error("simulated Drive error"));
+  await background;
+  assert.deepEqual(errors.pop(), ["Stud agreement Drive save unconfirmed.", { agreementId: signed.body.agreementId }]);
+} finally {
+  console.error = originalError;
+}
 
 const sourceFiles = [
   "src/studAgreementContract.js",
   "src/StudAgreement.jsx",
   "lib/stud-agreement-pdf.js",
+  "lib/stud-agreement-drive.js",
   "lib/stud-agreement-email.js",
   "api/stud-agreement.js"
 ];

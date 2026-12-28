@@ -65,6 +65,18 @@ export function publicStudOptions(parents = []) {
     .sort((left, right) => left.name.localeCompare(right.name));
 }
 
+// Accept a single mailbox, never a display name, list, or truncated input.
+export function isStudAgreementEmail(value) {
+  if (typeof value !== "string" || value.length > 160 || /[,;\s]/.test(value)) return false;
+  const parts = value.split("@");
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  const labels = domain.split(".");
+  return local.length <= 64 && /^[a-z0-9!#$%&'*+/=?^_`{|}~.-]+$/i.test(local)
+    && !local.startsWith(".") && !local.endsWith(".") && !local.includes("..")
+    && labels.length > 1 && labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+}
+
 function blank(value, fallback) {
   const text = String(value || "").trim();
   return text || fallback;
@@ -78,13 +90,13 @@ export function filledStudAgreement(fields = {}) {
   const phone = blank(fields.phone, "");
   const studName = blank(fields.studName, "");
   const damName = blank(fields.damName, "");
-  const damOwnerLabel = damOwnerName || '("Dam Owner")';
+  const damOwnerLabel = damOwnerName ? `${damOwnerName} ("Dam Owner")` : "the Dam Owner named below";
   const studLabel = studName || '("Stud Dog")';
   const damLabel = damName || "____________________";
 
   return {
     title: STUD_AGREEMENT_TITLE,
-    intro: `This contract ("Contract") is made and entered into on ${date} (date), by and between Red Ranch Dogs ("Stud Owner") and ${damOwnerLabel}${damOwnerName ? ' ("Dam Owner")' : ""}:`,
+    intro: `This contract ("Contract") is made and entered into on ${date} (date), by and between Red Ranch Dogs ("Stud Owner") and ${damOwnerLabel}:`,
     partyLines: [
       `Name: ${damOwnerName || "____________________________________"}`,
       `Program Name: ${programName || "____________________________"}`,
