@@ -6255,11 +6255,10 @@ function DoodleGenerationsPage() {
         <div className="doodle-generation-grid">
           {doodleGenerationCards.map((generation) => (
             <article className={`doodle-generation-card ${generation.label === "Multigen" ? "featured" : ""}`} key={generation.label}>
-              <div className="generation-card-topline">
-                <span>{generation.label}</span>
-                <p>{generation.title}</p>
-              </div>
-              <h3>{generation.formula}</h3>
+              <h3 className="generation-card-topline">
+                <span>{generation.label}</span> {generation.title}
+              </h3>
+              <strong>{generation.formula}</strong>
               <p>{generation.copy}</p>
               <ul>
                 {generation.signals.map((signal) => <li key={signal}>{signal}</li>)}

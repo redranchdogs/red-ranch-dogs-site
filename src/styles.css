@@ -3149,6 +3149,7 @@ textarea {
   align-content: start;
   gap: 14px;
   min-width: 0;
+  overflow-wrap: anywhere;
   padding: 18px;
 }
 
@@ -3158,34 +3159,26 @@ textarea {
 }
 
 .generation-card-topline {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  margin: 0;
+  color: var(--premium-muted);
+  font-size: 0.95rem;
+  line-height: 1.4;
 }
 
 .generation-card-topline span {
+  display: block;
+  margin-bottom: 6px;
   color: var(--brand-red);
   font-family: var(--font-display);
-  font-size: 3.4rem;
-  line-height: 0.84;
+  font-size: 2.75rem;
+  font-weight: 400;
+  line-height: 1;
 }
 
-.generation-card-topline p {
-  max-width: 120px;
-  margin: 0;
-  color: var(--premium-muted);
-  font-size: 0.78rem;
-  font-weight: 900;
-  line-height: 1.2;
-  text-align: right;
-}
-
-.doodle-generation-card h3 {
-  margin: 0;
+.doodle-generation-card > strong {
   color: var(--premium-ink);
   font-size: 1.15rem;
-  line-height: 1.15;
+  line-height: 1.3;
 }
 
 .doodle-generation-card > p {
@@ -7172,19 +7165,6 @@ summary {
   .doodle-generation-card {
     padding: 16px;
   }
-
-  .generation-card-topline p {
-    max-width: 150px;
-  }
-
-  .doodle-generation-card.featured .generation-card-topline {
-    flex-wrap: wrap;
-  }
-
-  .doodle-generation-card.featured .generation-card-topline p {
-    max-width: none;
-    text-align: left;
-  }
 }
 
 .guardian-opportunity-list {
@@ -10583,7 +10563,7 @@ summary {
   .available-litter-jumps > div:only-of-type .litter-apply-link { max-width: 5.25rem; font-size: .82rem; }
 }
 
-.stud-agreement-page { padding: 24px 0 56px; }
+.stud-agreement-page { padding: 24px 0 56px; overflow-wrap: anywhere; }
 .stud-agreement-document { margin: 24px 0; padding: 16px; background: var(--warm-paper); border: 1px solid var(--line); }
 .stud-agreement-bullet { display: grid; grid-template-columns: 1.1em 1fr; gap: 8px; }
 .stud-agreement-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -10595,4 +10575,4 @@ summary {
 .stud-agreement-pad { width: 100%; height: 180px; border: 1px solid var(--line); touch-action: none; }
 .stud-agreement-typed-preview { display: block; font: 600 2.1rem/1.1 Caveat, cursive; }
 .stud-agreement-confirm { display: grid; gap: 10px; margin: 18px 0; }
-.stud-agreement-signature { margin: 0; padding: 0; border: 0; }
+.stud-agreement-signature { min-width: 0; margin: 0; padding: 0; border: 0; }

@@ -33,7 +33,7 @@ async function visit(page, route) {
   await page.locator("h1").waitFor();
   await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((_, reject) => window.setTimeout(() => reject(new Error("Timed out loading page fonts")), 15000))]));
   assert.equal(await page.locator("h1").count(), 1, `${route}: one page title`);
-  const overflow = await page.locator(".guide-article-header h1, .breed-program-body h2, .previous-puppy-photo-card h3, .litter-primary-fact dd, .generation-card-topline").evaluateAll((items) =>
+  const overflow = await page.locator(".guide-article-header h1, .guide-card h3, .breed-program-body h2, .previous-puppy-photo-card h3, .litter-primary-fact dd, .doodle-generation-card, .generation-card-topline").evaluateAll((items) =>
     items.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.innerText)
   );
   assert.deepEqual(overflow, [], `${route}: names and facts fit their own containers`);
@@ -136,6 +136,8 @@ try {
         for (const link of await card.locator(".parent-profile-link").all()) assert((await link.boundingBox()).height >= 48, `${route} at ${width}px: 48px profile action target`);
       }
     }
+    await visit(page, "/puppies/doodle-generations");
+    assert.equal(await page.locator(".doodle-generation-grid h3").count(), 4);
     for (const route of [guidePath, ...guideArticles.map(articlePath)]) {
       await visit(page, route);
       for (const card of await page.locator(".guide-card").all()) await cardSurface(card);
@@ -195,7 +197,7 @@ try {
     assert.equal(await page.locator(".litter-primary-fact-emphasis").count(), 2, "Price and size stay prominent");
   }
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const route of ["/puppies/doodle-generations", "/june-waylon", "/phoebe-fynn-2"]) {
+  for (const route of ["/june-waylon", "/phoebe-fynn-2"]) {
     await visit(page, route);
   }
   await page.setViewportSize({ width: 390, height: 900 });
