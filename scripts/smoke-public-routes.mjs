@@ -573,7 +573,10 @@ async function auditRoute(context, config, viewportName) {
 
   try {
     const response = await page.goto(`${baseUrl}${config.route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
-    await page.locator("main").waitFor({ state: "visible", timeout: 10000 });
+    // The static fallback and the route loading shell can both contain a main
+    // before the page content and weekly photos are ready for assertions.
+    await page.locator("main#main-content").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator('main#main-content [aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 10000 });
     const status = response?.status() || 0;
     if (status >= 400 || status === 0) failures.push(`HTTP status ${status || "unknown"}`);
 
