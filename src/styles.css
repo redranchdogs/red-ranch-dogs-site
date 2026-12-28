@@ -5630,6 +5630,57 @@ summary {
   line-height: 1.48;
 }
 
+.breed-browse {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  margin-top: 12px;
+  border-top: 1px solid var(--premium-line);
+}
+
+.breed-browse a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand-red);
+  font-size: .93rem;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
+.breed-size-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.breed-size-table caption {
+  padding-block: 6px;
+  color: var(--brand-red-dark);
+  text-align: left;
+  font-weight: 700;
+}
+
+.breed-size-table :is(th, td) {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--premium-line);
+}
+
+.breed-size-table tr > :last-child {
+  text-align: right;
+}
+
+.breed-size-guide-intro .inline-link {
+  display: flex;
+  width: fit-content;
+  margin-top: 4px;
+}
+
+.breed-questions {
+  width: min(1040px, calc(100% - 36px));
+}
+
 .breed-size-visual-card {
   display: grid;
   gap: 16px;

@@ -1,5 +1,6 @@
 import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js";
 import { doodleGenerationFaqs } from "./data/publicFaqs.js";
+import { breedGuideFor } from "./breedGuides.js";
 import { buildFAQPage } from "./faqSeo.js";
 import { breedSeo, buyerPageSeo, litterSeo, parentSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -913,6 +914,9 @@ function pageSpecificSchemaForPath(path) {
 }
 
 function structuredDataFor(path, canonical, meta, primaryImage) {
+  const breed = breedProfiles.find((item) => item.route === path);
+  const guide = breedGuideFor(breed, publicLitterProfiles, publicParentProfiles);
+  const faq = buildFAQPage(path, canonical, publicRecords(faqProfiles), guide);
   const graph = [
     {
       "@type": "Organization",
@@ -997,6 +1001,7 @@ function structuredDataFor(path, canonical, meta, primaryImage) {
     {
       "@type": "WebPage",
       "@id": `${canonical}#webpage`,
+      mainEntity: faq ? { "@id": faq["@id"] } : undefined,
       url: canonical,
       name: meta.title,
       description: meta.description,
@@ -1019,7 +1024,7 @@ function structuredDataFor(path, canonical, meta, primaryImage) {
       }
     },
     breadcrumbDataFor(path),
-    buildFAQPage(path, canonical, publicRecords(faqProfiles)),
+    faq,
     itemListSchemaForPath(path),
     pageSpecificSchemaForPath(path)
   ].filter(Boolean);
@@ -3412,42 +3417,6 @@ function formatWaitlistDate(dateString) {
   });
 }
 
-const standardDoodleSizeGuide = [
-  {
-    label: "Micro",
-    range: "10-15 lbs",
-    scale: 0.64,
-    note: "Our smallest Goldendoodle and Cavapoo range."
-  },
-  {
-    label: "Petite Mini",
-    range: "15-20 lbs",
-    scale: 0.78,
-    note: "Small, sturdy, and easy for families to manage."
-  },
-  {
-    label: "Mini",
-    range: "20-40 lbs",
-    scale: 0.96,
-    note: "The classic Red Ranch family mini range."
-  }
-];
-
-const bernedoodleSizeGuide = [
-  {
-    label: "Micro",
-    range: "15-25 lbs",
-    scale: 0.78,
-    note: "Our smaller Bernedoodle range, planned by pairing."
-  },
-  {
-    label: "Mini",
-    range: "25-40 lbs",
-    scale: 0.98,
-    note: "A sturdy mini Bernedoodle range for family life."
-  }
-];
-
 const breedProgramTraits = {
   "goldendoodle-puppies": ["Friendly", "Low-shedding options", "Family-focused"],
   "cavapoo-puppies": ["Cuddly", "Smaller companion", "People-loving"],
@@ -3461,10 +3430,6 @@ function breedProgramImageFor(breed) {
   });
 
   return homeBreed || {};
-}
-
-function breedProgramSizeGuideFor(breed) {
-  return breed.slug === "bernedoodle-puppies" ? bernedoodleSizeGuide : standardDoodleSizeGuide;
 }
 
 function breedProgramSizeGuideImageFor(breed) {
@@ -3483,11 +3448,11 @@ function breedProgramSizeGuideImageFor(breed) {
   };
 }
 
-function breedPriorityGuideFor(breed) {
+function breedPriorityGuideFor(breed, guide) {
   const isGoldendoodle = breed.slug === "goldendoodle-puppies";
 
   return [
-    ["Size range", `Use the size guide as a starting point, then ask about the specific parents behind each ${breed.shortName || breed.name} pairing.`],
+    guide ? ["Health testing", guide.health] : ["Size range", `Use the size guide as a starting point, then ask about the specific parents behind each ${breed.shortName || breed.name} pairing.`],
     ["Coat and shedding", isGoldendoodle
       ? "Most Red Ranch Goldendoodles are multigen so we can keep selecting for the coat and health traits families ask about most."
       : `Coat expectations still vary by pairing, so we talk through furnishings, texture, grooming, and realistic shedding notes for each ${breed.shortName || breed.name}.`],
@@ -3495,7 +3460,7 @@ function breedPriorityGuideFor(breed) {
   ];
 }
 
-function BreedNextStep({ breed }) {
+function BreedNextStep({ breed, guide }) {
   const openings = listedAvailablePuppies().filter((item) => item.breedSlug === breed.slug);
   const current = currentLitterProfiles.filter((item) => item.breedSlug === breed.slug);
   const upcoming = plannedLitterProfiles.filter((item) => item.breedSlug === breed.slug);
@@ -3533,8 +3498,33 @@ function BreedNextStep({ breed }) {
         {amount && <strong>{amount}</strong>}
       </p>}
       {timing && <p className="breed-next-timing">Go home · {timing}</p>}
-      {href !== waitlist && !openings.length && <Link href={waitlist} className="breed-waitlist-link">How the waitlist works</Link>}
+      {guide ? (
+        <nav className="breed-browse" aria-label={`Explore ${breed.name} puppies`}>
+          {guide.links.filter((link) => link.href !== href).map((link) => (
+            <Link key={link.href} href={link.href}>{link.label}</Link>
+          ))}
+        </nav>
+      ) : href !== waitlist && !openings.length && <Link href={waitlist} className="breed-waitlist-link">How the waitlist works</Link>}
     </div>
+  );
+}
+
+function BreedQuestions({ breed, guide }) {
+  const items = [...guide.faqs];
+  if (breed.slug === "bernedoodle-puppies") {
+    // Only the interactive page shows prices. Use the same listing as /process/pricing.
+    const micro = pricingProfiles.find((group) => group.breed === breed.name)?.items.find((item) => item.startsWith("Micro "));
+    const amount = micro?.split(":")[1]?.trim();
+    if (amount) items.splice(1, 0, {
+      question: "What’s the average price of a Micro Bernedoodle?",
+      answer: `Our listed price for a Micro Bernedoodle is ${amount}. We don’t publish a statewide average. Delivery and flight nanny costs are separate.`
+    });
+  }
+  return (
+    <section className="faq-list breed-questions">
+      <h2>{breed.name} questions</h2>
+      {items.map((item, index) => <FAQItem key={item.question} {...item} initiallyOpen={index === 0} />)}
+    </section>
   );
 }
 
@@ -3547,7 +3537,7 @@ function BreedPageTemplate({ breed }) {
   const parents = publicParentProfiles.filter((parent) => parent.breedSlug === breed.slug);
   const breedImage = breedProgramImageFor(breed);
   const traitChips = breedProgramTraits[breed.slug] || ["Family-ready", "Thoughtfully paired", "Raised with care"];
-  const sizeGuide = breedProgramSizeGuideFor(breed);
+  const guide = breedGuideFor(breed, publicLitterProfiles, publicParentProfiles);
   const sizeGuideImage = breedProgramSizeGuideImageFor(breed);
   const fitSignals = [
     breed.bestFit || breed.idealFamilyFit,
@@ -3591,7 +3581,7 @@ function BreedPageTemplate({ breed }) {
             )}
             {breedImage.image && <figcaption>{breed.name} breed example</figcaption>}
           </figure>
-          <BreedNextStep breed={breed} />
+          <BreedNextStep breed={breed} guide={guide} />
           <div className="breed-program-body">
             <h2>{breed.name} puppies at a glance</h2>
             <p>{breed.positioning || breed.intro}</p>
@@ -3623,58 +3613,29 @@ function BreedPageTemplate({ breed }) {
         <div className="breed-size-guide-intro">
           <p className="eyebrow">Size Guide</p>
           <h2>How big will they get?</h2>
-          <p>Families ask this all the time, so we keep our public size ranges simple and pairing-based.</p>
-        </div>
-        <article className={`breed-size-visual-card size-count-${sizeGuide.length}${sizeGuideImage ? " has-size-guide-image" : ""}`}>
-          {sizeGuideImage ? (
-            <figure className="breed-size-guide-asset">
-              <picture>
-                <source srcSet={sizeGuideImage.avif} type="image/avif" />
-                <img src={sizeGuideImage.src} alt={sizeGuideImage.alt} width="1536" height="1024" loading="lazy" />
-              </picture>
-            </figure>
-          ) : (
+          {guide ? (
             <>
-              <div className="breed-size-visual-stage" aria-hidden="true">
-                <div className="breed-size-person">
-                  <span className="person-head" />
-                  <span className="person-body" />
-                  <span className="person-leg person-leg-left" />
-                  <span className="person-leg person-leg-right" />
-                  <span className="person-label">6 ft adult</span>
-                </div>
-                <div className="breed-size-dog-lineup">
-                  {sizeGuide.map((item) => (
-                    <div className="breed-size-dog-wrap" key={`visual-${item.label}`}>
-                      <div className="breed-size-dog" style={{ "--dog-scale": item.scale }}>
-                        <span className="dog-tail" />
-                        <span className="dog-body" />
-                        <span className="dog-head" />
-                        <span className="dog-ear" />
-                        <span className="dog-leg dog-leg-front" />
-                        <span className="dog-leg dog-leg-back" />
-                      </div>
-                      <span>{item.label}</span>
-                    </div>
+              <table className="breed-size-table">
+                <caption>{guide.caption}</caption>
+                <thead><tr><th scope="col">Size</th><th scope="col">Adult weight</th></tr></thead>
+                <tbody>
+                  {guide.sizes.map(({ label, range }) => (
+                    <tr key={label}><th scope="row">{label}</th><td>{range}</td></tr>
                   ))}
-                </div>
-              </div>
-              <div className="breed-size-guide" role="group" aria-label={`Red Ranch Dogs ${breed.name} size ranges`}>
-                {sizeGuide.map((item) => (
-                  <article className="breed-size-card" key={item.label}>
-                    <div>
-                      <h3>{item.label}</h3>
-                      <p className="breed-size-range">{item.range}</p>
-                      <p>{item.note}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-              <p className="breed-size-note">
-                Size varies by pairing and individual puppy. We use parent size, past litters, and growth patterns to guide expectations.
-              </p>
+                </tbody>
+              </table>
+              <p>Adult weight varies by pairing and puppy. Check each litter for its own estimate.</p>
+              {guide.example && <p>{guide.example.text} <Link className="inline-link" href={guide.example.href}>Meet {guide.example.label}</Link></p>}
             </>
-          )}
+          ) : <p>Families ask this all the time, so we keep our public size ranges simple and pairing-based.</p>}
+        </div>
+        <article className="breed-size-visual-card has-size-guide-image">
+          <figure className="breed-size-guide-asset">
+            <picture>
+              <source srcSet={sizeGuideImage.avif} type="image/avif" />
+              <img src={sizeGuideImage.src} alt={sizeGuideImage.alt} width="1536" height="1024" loading="lazy" />
+            </picture>
+          </figure>
         </article>
       </section>
       <section className="content-section breed-priority-section">
@@ -3683,24 +3644,26 @@ function BreedPageTemplate({ breed }) {
           title={`How to compare ${breed.name} puppies`}
           copy="Families usually make the best decision when size, coat, and timing are considered together instead of as separate questions."
         />
-        <CompactTextCardGrid items={breedPriorityGuideFor(breed)} className="breed-priority-grid" />
+        <CompactTextCardGrid items={breedPriorityGuideFor(breed, guide)} className="breed-priority-grid" />
       </section>
-      <section className="content-section breed-decision-section">
-        <article className="group-panel breed-decision-card">
-          <p className="eyebrow">Breed Fit</p>
-          <h2>Who tends to love {breed.shortName || breed.pluralName}</h2>
-          <ul className="check-list">
-            {fitSignals.map((item) => <li key={item}>{item}</li>)}
-          </ul>
-        </article>
-        <article className="group-panel breed-decision-card">
-          <p className="eyebrow">Good Questions</p>
-          <h2>Questions to ask before choosing this breed</h2>
-          <ul className="check-list">
-            {decisionQuestions.map((item) => <li key={item}>{item}</li>)}
-          </ul>
-        </article>
-      </section>
+      {guide ? <BreedQuestions breed={breed} guide={guide} /> : (
+        <section className="content-section breed-decision-section">
+          <article className="group-panel breed-decision-card">
+            <p className="eyebrow">Breed Fit</p>
+            <h2>Who tends to love {breed.shortName || breed.pluralName}</h2>
+            <ul className="check-list">
+              {fitSignals.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </article>
+          <article className="group-panel breed-decision-card">
+            <p className="eyebrow">Good Questions</p>
+            <h2>Questions to ask before choosing this breed</h2>
+            <ul className="check-list">
+              {decisionQuestions.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </article>
+        </section>
+      )}
       <section className="card-list breed-puppy-card-list">
         <SectionHeader eyebrow="Available Puppies" title={`Available ${breed.name} puppies`} copy="Only puppies truly open for an approved family appear here. Reserved puppies stay on their litter pages." />
         {availableBreedPuppies.length ? availableBreedPuppies.map((puppy) => <PuppyCard puppy={puppy} key={puppy.slug || puppy.name} />) : import.meta.env.CRM_SNAPSHOT && needsReview() ? <p className="small-note">{reviewMessage}</p> : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
@@ -3710,7 +3673,7 @@ function BreedPageTemplate({ breed }) {
         {litters.length ? litters.map((litter) => <LitterCard litter={litter} key={litter.slug || litter.name} />) : <p className="small-note">Litter plans for this breed will be shared as pairings and timing are confirmed.</p>}
       </section>
       <BreedParentsCTA breed={breed} parents={parents} />
-      <FAQSection category={breed.faqCategory} />
+      <FAQSection category={guide && breed.slug === "bernedoodle-puppies" ? "Getting on the waitlist" : breed.faqCategory} />
     </BuyerPageTemplate>
   );
 }

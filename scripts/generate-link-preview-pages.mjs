@@ -115,7 +115,7 @@ function upsertTag(html, selectorRegex, replacement, insertBefore = "</head>") {
 }
 
 function applyMeta(html, route) {
-  const { title, name, description, bodyDescription, jsonLd, links, questions } = getPageContent(route, metaFor(route));
+  const { title, name, description, bodyDescription, jsonLd, links, questions, breedGuide } = getPageContent(route, metaFor(route));
   const canonical = routeUrl(route);
   const escapedTitle = escapeAttribute(title);
   const escapedDescription = escapeAttribute(description);
@@ -159,8 +159,21 @@ function applyMeta(html, route) {
   ).join("");
   const body = route === guidePath || article
     ? renderGuide(article)
-    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${faq}${renderLinks(links)}</main>`;
+    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${renderBreedGuide(breedGuide)}${faq}${renderLinks(links)}</main>`;
   return output.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
+}
+
+function renderBreedGuide(guide) {
+  if (!guide) return "";
+  const rows = guide.sizes.map(({ label, range }) =>
+    `<tr><th scope="row">${escapeText(label)}</th><td>${escapeText(range)}</td></tr>`
+  ).join("");
+  return [
+    `<table><caption>${escapeText(guide.caption)}</caption>`,
+    `<thead><tr><th scope="col">Size</th><th scope="col">Adult weight</th></tr></thead><tbody>${rows}</tbody></table>`,
+    guide.example ? `<p>${escapeText(guide.example.text)} ${renderLink(guide.example)}</p>` : "",
+    `<h2>Health testing</h2><p>${escapeText(guide.health)}</p>`
+  ].join("");
 }
 
 function renderLink(item) {

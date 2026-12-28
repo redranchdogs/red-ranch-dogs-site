@@ -1,3 +1,4 @@
+import { breedGuideFor } from "../src/breedGuides.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
@@ -199,7 +200,13 @@ ${routes.map((route) => `- ${routeUrl(route)}`).join("\n")}
 
 ${sectionList(
   breedProfiles,
-  (breed) => `- ${breed.pluralName}: ${routeUrl(breed.route)}. ${breed.intro || ""}`
+  (breed) => {
+    const summary = `- ${breed.pluralName}: ${routeUrl(breed.route)}. ${breed.intro || ""}`;
+    const guide = breedGuideFor(breed, litters, parents);
+    if (!guide) return summary;
+    const sizes = guide.sizes.map(({ label, range }) => `${label} ${range}`).join(", ");
+    return `${summary} ${guide.caption}: ${sizes}. Adult weight varies by pairing and puppy. ${guide.health}`;
+  }
 )}
 
 ## Puppy Guide
