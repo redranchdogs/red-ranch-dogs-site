@@ -771,6 +771,10 @@ function createWelcomeDedupe() {
       if (!normalized) return;
       if (seen.size >= 4096) seen.delete(seen.keys().next().value);
       seen.set(normalized, now + 24 * 60 * 60 * 1000);
+    },
+    forget(email) {
+      const normalized = String(email || "").trim().toLowerCase();
+      if (normalized) seen.delete(normalized);
     }
   };
 }
@@ -788,10 +792,12 @@ export function createFormsHandler(dependencies = {}) {
     if (limitWelcome(clientIp(request), now)) return;
     if (welcomedEmails.has(payload.email, now)) return;
 
+    welcomedEmails.remember(payload.email, now);
     try {
       const result = await sendWelcome({ to: payload.email });
-      if (!result?.skipped) welcomedEmails.remember(payload.email, now);
+      if (result?.skipped) welcomedEmails.forget(payload.email);
     } catch {
+      welcomedEmails.forget(payload.email);
       console.error("Puppy Alert welcome email failed.", {
         formType: payload.formType,
         submissionId: payload.submissionId

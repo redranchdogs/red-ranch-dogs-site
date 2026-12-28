@@ -174,6 +174,31 @@ await withSmtp(async () => {
 
 await withSmtp(async () => {
   const sent = [];
+  let releaseSend;
+  const sendGate = new Promise((resolve) => {
+    releaseSend = resolve;
+  });
+  const handler = createFormsHandler({
+    sendPuppyAlertWelcomeEmail: async (message) => {
+      sent.push(message);
+      await sendGate;
+      return { skipped: false };
+    }
+  });
+
+  const first = post(handler, newsletterPayload({ email: "concurrent@example.com" }));
+  const second = post(handler, newsletterPayload({ email: "Concurrent@Example.com" }));
+  await Promise.resolve();
+  await Promise.resolve();
+  releaseSend();
+  const [firstResult, secondResult] = await Promise.all([first, second]);
+  assert.equal(firstResult.statusCode, 200);
+  assert.equal(secondResult.statusCode, 200, "concurrent duplicate Puppy Alerts signups should still succeed");
+  assert.equal(sent.length, 1, "concurrent signups for the same address should send only one welcome email");
+});
+
+await withSmtp(async () => {
+  const sent = [];
   const handler = createFormsHandler({
     sendPuppyAlertWelcomeEmail: async (message) => {
       sent.push(message);
