@@ -2249,7 +2249,7 @@ function ChecklistCardGrid({ items = [], columns = "three", className = "" }) {
                         {point.description && <p>{point.description}</p>}
                         {point.disclosure?.length ? (
                           <details className="check-list-disclosure">
-                            <summary>{point.disclosureLabel || "Learn more"}</summary>
+                            <summary>{point.disclosureLabel || "Learn more"}<span className="disclosure-icon" aria-hidden="true" /></summary>
                             <div>
                               {point.disclosure.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                               {point.href ? <a href={point.href} target="_blank" rel="noreferrer">Read the full guarantee</a> : null}
@@ -4360,14 +4360,7 @@ function GuardianFaqPage() {
   return (
     <Layout>
       <PageHero title="Guardian Program FAQ" />
-      <section className="faq-list">
-        {guardianProgram.faqs.map(([question, answer], index) => (
-          <details key={question} open={index === 0}>
-            <summary>{question}</summary>
-            <p>{answer}</p>
-          </details>
-        ))}
-      </section>
+      <FAQSection items={guardianProgram.faqs} />
     </Layout>
   );
 }
@@ -4889,14 +4882,14 @@ function LitterBreedAccordionGroup({ countLabel, detailLabel, detailValue, group
         </span>
         <span className="disclosure-icon" aria-hidden="true" />
       </button>
-      {isOpen && (
-        <div className="upcoming-litter-panel" id={panelId}>
-          {group.copy && <p>{group.copy}</p>}
+      <div className="upcoming-litter-panel" id={panelId} hidden={!isOpen}>
+        {isOpen && group.copy && <p>{group.copy}</p>}
+        {isOpen && (
           <div className="upcoming-litter-card-list">
             {group.litters.map((litter) => <LitterCard litter={litter} key={litter.slug || litter.name} showAvailabilityNote={showAvailabilityNote} />)}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }
@@ -4950,8 +4943,8 @@ function PreviousLitterBreedAccordionGroup({ archive, isOpen, litters, onToggle 
         </span>
         <span className="disclosure-icon" aria-hidden="true" />
       </button>
-      {isOpen && (
-        <div className="upcoming-litter-panel previous-litter-panel" id={panelId}>
+      <div className="upcoming-litter-panel previous-litter-panel" id={panelId} hidden={!isOpen}>
+        {isOpen && (
           <div className="previous-litter-mama-groups">
             {mamaGroups.map((mamaGroup) => (
               <section className="previous-litter-mama-group" key={`${archive.href}-${mamaGroup.id}`}>
@@ -4964,8 +4957,8 @@ function PreviousLitterBreedAccordionGroup({ archive, isOpen, litters, onToggle 
               </section>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }
@@ -6019,10 +6012,7 @@ function GuardianProgramPage() {
       <CompactTextCardGrid items={guardianProgram.expectations} className="guardian-expectation-grid" />
       <section className="faq-list guardian-faq-list">
         {guardianProgram.faqs.map(([question, answer]) => (
-          <details key={question}>
-            <summary>{question}</summary>
-            <p>{answer}</p>
-          </details>
+          <FAQItem key={question} question={question} answer={answer} />
         ))}
       </section>
       <CTASection
@@ -6328,7 +6318,7 @@ function CoatTraitsPage() {
             {coatTextureTraits.map((trait) => <CoatTraitCard trait={trait} kind="texture" key={trait.name} />)}
           </div>
           <details className="coat-guide-genetics">
-            <summary>What about low-shedding genetics?</summary>
+            <summary>What about low-shedding genetics?<span className="disclosure-icon" aria-hidden="true" /></summary>
             <p>Shedding is separate from curl. A “TT” shedding result can point toward lighter shedding, but furnishings and other genes matter too. No coat is guaranteed non-shedding or hypoallergenic.</p>
           </details>
         </section>
@@ -6608,7 +6598,7 @@ function ApplicationOptionalDetails({ startOpen = false, children }) {
         setOpen((current) => (current === nextOpen ? current : nextOpen));
       }}
     >
-      <summary>Add more details (optional)</summary>
+      <summary>Add more details (optional)<span className="disclosure-icon" aria-hidden="true" /></summary>
       <div
         className="application-optional-fields"
         onChange={(event) => {
@@ -7322,7 +7312,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       onReset={() => (pendingSubmission.current = null)}
       onSubmit={onSubmit}
     >
-      {!newsletterOnly && <h2 className={applicationFields ? "application-heading" : undefined}>{title}</h2>}
+      {!newsletterOnly && <h2>{title}</h2>}
       <input type="hidden" name="source" value="red-ranch-dogs-site" />
       {applicationInterest?.breedSlug && <input type="hidden" name="breedSlug" value={applicationInterest.breedSlug} />}
       {applicationInterest?.litterSlug && <input type="hidden" name="litterSlug" value={applicationInterest.litterSlug} />}

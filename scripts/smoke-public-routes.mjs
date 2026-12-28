@@ -420,8 +420,8 @@ const routeExpectations = [
   { route: "/process/application-and-waitlist", requiredSelectors: [".streamlined-process-list"] },
   { route: "/process/pickup-and-delivery", requiredSelectors: ["#photos-and-pickup"] },
   { route: "/process/faq", requiredSelectors: [".faq-item summary"] },
-  { route: "/guardian-program", requiredSelectors: [".guardian-process-card"] },
-  { route: "/guardian-program/faq", requiredSelectors: [".faq-list summary"] },
+  { route: "/guardian-program", requiredSelectors: [".guardian-process-card", ".guardian-faq-list .faq-item summary"] },
+  { route: "/guardian-program/faq", requiredSelectors: [".faq-list .faq-item[open] summary"] },
   { route: "/stud-services/reproductive-services", requiredText: ["Reproductive Services"] },
   { route: "/stud-services/reproductive-education", requiredText: ["Breeding Timing and Progesterone Testing"] },
   { route: "/stud-agreement", requiredSelectors: [".stud-agreement-form"] },
@@ -572,6 +572,17 @@ async function pageHealth(page) {
     if (document.querySelector(".eyebrow, .card-kicker-row, .guide-kicker, .availability-dot, .parent-role-badge")) {
       styleIssues.push("Remove decorative labels, dots and badges.");
     }
+    for (const summary of document.querySelectorAll("main summary")) {
+      if (visibleElement(summary) && summary.getBoundingClientRect().height < 44) {
+        styleIssues.push(`Disclosure target is too small: ${describeElement(summary)}`);
+      }
+    }
+    for (const toggle of document.querySelectorAll("main .upcoming-breed-toggle")) {
+      const panel = document.getElementById(toggle.getAttribute("aria-controls"));
+      if (!panel || visibleElement(panel) !== (toggle.getAttribute("aria-expanded") === "true")) {
+        styleIssues.push(`Disclosure state doesn't match its panel: ${describeElement(toggle)}`);
+      }
+    }
     const actions = Array.from(document.querySelectorAll("a, button"));
     if (actions.some((action) => /[←→↗]/.test(action.textContent) || action.querySelector('svg[class*="lucide-arrow-"], svg[class*="lucide-chevron-"]'))) {
       styleIssues.push("Decorative CTA arrows should be absent.");
@@ -643,6 +654,13 @@ async function auditRoute(context, config, viewportName) {
     }
     for (const selector of config.forbiddenSelectors || []) {
       if (await page.locator(selector).count()) failures.push(`Unexpected selector: ${selector}`);
+    }
+
+    for (const form of await page.locator("main form.lead-form.compact").all()) {
+      const name = await form.getAttribute("aria-label");
+      if (await form.getByRole("heading", { level: 2, name, exact: true }).count() !== 1) {
+        failures.push(`Missing accessible form heading: ${name}`);
+      }
     }
 
     if (config.applicationInterestCheck) {

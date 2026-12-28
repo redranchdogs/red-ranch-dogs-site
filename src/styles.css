@@ -1813,10 +1813,6 @@ h3 {
   overflow: hidden;
 }
 
-.lead-form.compact h2:not(.application-heading) {
-  display: none;
-}
-
 .form-next-step {
   display: flex;
   align-items: flex-start;
@@ -2900,10 +2896,6 @@ textarea {
   cursor: pointer;
 }
 
-.litter-about-disclosure > summary::-webkit-details-marker {
-  display: none;
-}
-
 .litter-about-disclosure > summary strong {
   display: block;
   max-width: 20ch;
@@ -3398,7 +3390,6 @@ textarea {
   padding: 12px 14px;
   color: var(--brand-red);
   font-size: 0.82rem;
-  list-style-position: inside;
 }
 
 .check-list-disclosure[open] summary {
@@ -3443,6 +3434,17 @@ summary {
   cursor: pointer;
   font-weight: 900;
 }
+
+summary:has(> .disclosure-icon) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  list-style: none;
+  min-height: 44px;
+}
+
+summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
 
 .parent-card img,
 .text-card > img {
@@ -6319,7 +6321,7 @@ summary {
   line-height: 1.25;
 }
 
-.upcoming-litter-panel {
+.upcoming-litter-panel:not([hidden]) {
   display: grid;
   gap: 16px;
   padding: 0 18px 18px;
@@ -9682,21 +9684,13 @@ summary {
 }
 
 /* Small, interruptible feedback for the existing buyer journey. */
-.faq-item summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  list-style: none;
-  min-height: 44px;
-}
-.faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary:focus-visible,
+summary:focus-visible,
 .button:focus-visible,
 .icon-button:focus-visible {
   outline: 3px solid var(--clay);
   outline-offset: 4px;
 }
+.litter-about-disclosure > summary:focus-visible { outline-offset: -5px; }
 .button:active:not(:disabled) { transform: translateY(1px); }
 .button:disabled { cursor: wait; transform: none; }
 .gallery-photo-button:active,
@@ -9816,10 +9810,6 @@ summary {
   color: var(--clay-dark);
   cursor: pointer;
   font-weight: 700;
-}
-.coat-guide-genetics summary:focus-visible {
-  outline: 3px solid var(--clay);
-  outline-offset: 4px;
 }
 .coat-guide-genetics p {
   max-width: 70ch;
@@ -10060,7 +10050,7 @@ summary {
   box-shadow: 0 8px 22px rgba(55, 35, 20, 0.045);
 }
 
-.lead-form .application-heading,
+.lead-form.compact > h2,
 .puppy-profile-card .sr-only {
   position: absolute;
   width: 1px;
