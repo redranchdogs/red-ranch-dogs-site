@@ -1,8 +1,8 @@
 // Used by both the prerendered preload and the mounted image. Keep these in
 // sync with the actual column widths, including mobile gutters and card padding.
 export const photoSizes = {
-  mobileHero: "100vw",
-  hero: "(max-width: 1000px) 90vw, min(46vw, 520px)",
+  mobileHero: "(max-width: 640px) 100vw, 460px",
+  hero: "(max-width: 899px) 460px, (max-width: 1199px) 39vw, min(42vw, 520px)",
   breed: "(max-width: 900px) min(100vw - 32px, 718px), min(50vw - 19px, 519px)",
   parent: "(max-width: 640px) calc(50vw - 17px), min(50vw - 22px, 466px)",
   puppy: "(max-width: 760px) min(100vw - 46px, 502px), min(49vw - 45px, 451px)",

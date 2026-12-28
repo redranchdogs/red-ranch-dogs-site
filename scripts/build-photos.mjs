@@ -98,15 +98,23 @@ async function splitPuppyPhotos(profiles, emit) {
 
 export function buildPhotos() {
   const variantsId = "virtual:photo-variants";
+  const puppyFile = path.resolve("src/data/puppies.json");
+  const photoFiles = new Set(["puppies", "litters", "parents", "previousLitters"]
+    .map(name => path.resolve("src/data", name + ".json")));
   let building = false;
   return {
     name: "website-photos",
     enforce: "pre",
     async transform(code, id) {
-      if (!building || id !== path.resolve("src/data/puppies.json")) return;
-      const puppies = resolveImageReferences(JSON.parse(code).filter(publicRecord));
-      const listings = await splitPuppyPhotos(puppies, asset => this.emitFile(asset));
-      return { code: JSON.stringify(listings), map: null };
+      const file = id.split("?")[0];
+      if (!photoFiles.has(file)) return;
+      // Resolve aliases once here instead of cloning the entire catalog on
+      // the main thread at the start of every visit. Dev keeps full galleries.
+      const records = resolveImageReferences(JSON.parse(code));
+      const data = building && file === puppyFile
+        ? await splitPuppyPhotos(records.filter(publicRecord), asset => this.emitFile(asset))
+        : records;
+      return { code: JSON.stringify(data), map: null };
     },
     configResolved(config) { building = config.command === "build"; },
     resolveId(id) { if (id === variantsId) return "\0" + id; },

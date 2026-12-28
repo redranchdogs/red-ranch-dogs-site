@@ -49,7 +49,7 @@ import {
   litterDetails,
   parentDogs,
   previousLitterArchiveGroups,
-  previousLitterDetails as previousLitterData,
+  previousLitterDetails,
   priceGroups,
   puppyIncludedSections,
   reproductiveSections,
@@ -66,7 +66,7 @@ import { withoutStaticAvailability } from "./snapshotCopy.js";
 import puppyProfiles from "./data/puppies.json";
 import litterProfiles from "./data/litters.json";
 import { resolveImageReferences, resolveImageUrl } from "./imageVersions.js";
-import parentProfileData from "./data/parents.json";
+import parentProfiles from "./data/parents.json";
 import testimonialProfiles from "./data/testimonials.json";
 import faqProfiles from "./data/faqs.json";
 import pricingProfiles from "./data/pricing.json";
@@ -82,9 +82,7 @@ const PuppyGuide = import.meta.env.SSR ? (await loadGuide()).default : lazy(load
 const BreedEducation = import.meta.env.SSR ? (await loadEducation()).default : lazy(loadEducation);
 const StudAgreementPage = lazy(() => import("./StudAgreement.jsx"));
 
-const parentProfiles = resolveImageReferences(parentProfileData);
 const studDetails = resolveImageReferences(studDetailData);
-const previousLitterDetails = resolveImageReferences(previousLitterData);
 
 function pathNow() {
   return window.location.pathname.replace(/\/$/, "") || "/";
@@ -1149,6 +1147,7 @@ function AccordionNav({ item, currentPath, onNavigate, index, openGroup, onToggl
 
 function Header({ open, setOpen }) {
   const [openGroup, setOpenGroup] = useState(null);
+  const [menuMounted, setMenuMounted] = useState(false);
   const [dismissedMenu, setDismissedMenu] = useState(null);
   const [scrolled, setScrolled] = useState(false);
   const menuButtonRef = useRef(null);
@@ -1161,9 +1160,12 @@ function Header({ open, setOpen }) {
       setScrolled(window.scrollY > 18);
     };
 
-    onScroll();
+    const cancel = scheduleRouteFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancel();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -1231,7 +1233,10 @@ function Header({ open, setOpen }) {
         ref={menuButtonRef}
         className={`premium-menu-button ${open ? "open" : ""}`}
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          setMenuMounted(true);
+          setOpen((value) => !value);
+        }}
         aria-controls="mobile-primary-menu"
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
@@ -1287,24 +1292,28 @@ function Header({ open, setOpen }) {
         aria-hidden={!open}
         inert={open ? undefined : ""}
       >
-        <nav aria-label="Mobile navigation">
-          {mobilePrimaryNav.map((item, index) => (
-            <AccordionNav
-              item={item}
-              currentPath={currentPath}
-              key={item.label}
-              index={index}
-              onNavigate={closeMenu}
-              openGroup={openGroup}
-              onToggle={toggleMenuGroup}
-            />
-          ))}
-        </nav>
-        <div className="mobile-menu-ctas">
-          <Link href="/apply" className="button primary" aria-current={currentPath === "/apply" ? "page" : undefined} onClick={closeMenu}>Apply for a Puppy</Link>
-          <Link href="/puppies/available" className="button secondary" onClick={closeMenu}>Available Puppies</Link>
-          <a href={brand.sms} className="button text-button" onClick={closeMenu}>Text Us Now</a>
-        </div>
+        {menuMounted && (
+          <>
+            <nav aria-label="Mobile navigation">
+              {mobilePrimaryNav.map((item, index) => (
+                <AccordionNav
+                  item={item}
+                  currentPath={currentPath}
+                  key={item.label}
+                  index={index}
+                  onNavigate={closeMenu}
+                  openGroup={openGroup}
+                  onToggle={toggleMenuGroup}
+                />
+              ))}
+            </nav>
+            <div className="mobile-menu-ctas">
+              <Link href="/apply" className="button primary" aria-current={currentPath === "/apply" ? "page" : undefined} onClick={closeMenu}>Apply for a Puppy</Link>
+              <Link href="/puppies/available" className="button secondary" onClick={closeMenu}>Available Puppies</Link>
+              <a href={brand.sms} className="button text-button" onClick={closeMenu}>Text Us Now</a>
+            </div>
+          </>
+        )}
       </div>
     </header>
   );
@@ -1338,37 +1347,6 @@ function PageHero({ title, copy, note, image = null, imageAlt, actions, children
         </div>
       )}
     </section>
-  );
-}
-
-function FadeInSection({ as: Element = "section", className = "", children, ...props }) {
-  const [visible, setVisible] = useState(false);
-  const [node, setNode] = useState(null);
-
-  useEffect(() => {
-    if (!node) return undefined;
-    const fallback = window.setTimeout(() => setVisible(true), 900);
-    const observer = new window.IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          window.clearTimeout(fallback);
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px -12% 0px" }
-    );
-    observer.observe(node);
-    return () => {
-      window.clearTimeout(fallback);
-      observer.disconnect();
-    };
-  }, [node]);
-
-  return (
-    <Element ref={setNode} className={`${className} reveal-section ${visible ? "visible" : ""}`} {...props}>
-      {children}
-    </Element>
   );
 }
 
@@ -1526,12 +1504,11 @@ function BreedCard({ breed }) {
   return (
     <Link href={breed.route || "/puppies/available"} className="image-card image-card-compact">
       {breed.image ? (
-        <img
+        <img loading="lazy"
           className="image-card-media"
           {...photoProps(breed.image, "card")}
           src={breed.image}
           alt={imageLabel}
-          loading="lazy"
           style={breed.imagePosition ? { objectPosition: breed.imagePosition } : undefined}
         />
       ) : (
@@ -1548,14 +1525,14 @@ function BreedCard({ breed }) {
 
 function HomeDoodles() {
   return (
-    <FadeInSection id="our-doodles" className="page-section page-section-compact home-doodles-section">
+    <section id="our-doodles" className="page-section page-section-compact home-doodles-section">
       <ContentContainer>
         <SectionHeader title="Find the right fit for your family" />
         <div className="card-grid card-grid-3 breed-card-grid">
           {homepageBreeds.map((breed) => <BreedCard breed={breed} key={breed.name} />)}
         </div>
       </ContentContainer>
-    </FadeInSection>
+    </section>
   );
 }
 
@@ -1584,7 +1561,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
           <div className="home-mama-preview" role="group" aria-label="Mamas with current litters">
             {currentMamas.map(({ litter, mama, breedLabel }) => (
               <Link href={`/litters/${litter.slug}`} className="home-mama-link" key={mama.slug}>
-                <img {...photoProps(mama.mainPhoto, "thumbnail")} src={mama.mainPhoto} alt={mama.name} loading="lazy" decoding="async" />
+                <img loading="lazy" {...photoProps(mama.mainPhoto, "thumbnail")} src={mama.mainPhoto} alt={mama.name} decoding="async" />
                 <span className="home-mama-name">{mama.name}</span>
                 <span className="home-mama-breed">{breedLabel}</span>
               </Link>
@@ -1596,7 +1573,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
   }
 
   return (
-    <FadeInSection className="home-ready-strip-section">
+    <section className="home-ready-strip-section">
       <ContentContainer>
         <div className="home-ready-strip-header">
           <h2>Available puppies</h2>
@@ -1613,7 +1590,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
                 <Link href={puppy.slug ? `/puppies/${puppy.slug}` : "/puppies/available"} className="home-ready-puppy-photo">
                   <PuppyStatusBar status={puppy.status} />
                   {photo ? (
-                    <img {...photoProps(photo, "card")} src={photo} alt={`${puppy.name} - ${puppy.breed}`} loading="lazy" decoding="async" />
+                    <img loading="lazy" {...photoProps(photo, "card")} src={photo} alt={`${puppy.name} - ${puppy.breed}`} decoding="async" />
                   ) : (
                     <ImagePlaceholder label={`${puppy.name} photo`} />
                   )}
@@ -1643,7 +1620,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
           })}
         </div>
       </ContentContainer>
-    </FadeInSection>
+    </section>
   );
 }
 
@@ -1667,12 +1644,12 @@ function WhyRedRanch() {
   ];
 
   return (
-    <FadeInSection id="why-red-ranch" className="premium-section trust-section">
+    <section id="why-red-ranch" className="premium-section trust-section">
       <SectionIntro title="How we raise our puppies" />
       <div className="premium-card-grid trust-grid">
         {items.map(([title, copy, Icon]) => <TrustCard title={title} copy={copy} Icon={Icon} key={title} />)}
       </div>
-    </FadeInSection>
+    </section>
   );
 }
 
@@ -1685,7 +1662,7 @@ function WaitlistSteps() {
   ];
 
   return (
-    <FadeInSection className="premium-section waitlist-section">
+    <section className="premium-section waitlist-section">
       <SectionIntro title="How the waitlist works" />
       <div className="waitlist-steps">
         {steps.map(([number, title, copy]) => (
@@ -1700,13 +1677,13 @@ function WaitlistSteps() {
         <Link href="/apply" className="button primary">Apply for a Puppy</Link>
         <Link href="/process/application-and-waitlist" className="button secondary">View Full Process</Link>
       </div>
-    </FadeInSection>
+    </section>
   );
 }
 
 function HomeTestimonials() {
   return (
-    <FadeInSection className="premium-section testimonials-section">
+    <section className="premium-section testimonials-section">
       <div className="testimonial-content">
         <SectionIntro title="Google reviews from puppy families" />
         <div className="testimonial-card-list">
@@ -1729,20 +1706,19 @@ function HomeTestimonials() {
           </Link>
         </div>
       </div>
-    </FadeInSection>
+    </section>
   );
 }
 
 function FinalCta() {
   return (
-    <FadeInSection className="premium-section final-cta-section">
+    <section className="premium-section final-cta-section">
       <div className="final-cta-panel">
-        <img
+        <img loading="lazy"
           className="final-cta-image"
           {...photoProps("/images/home/red-ranch-dogs-home-lifestyle-puppies.jpg", "card")}
           src="/images/home/red-ranch-dogs-home-lifestyle-puppies.jpg"
           alt="Red Ranch Dogs puppies being held"
-          loading="lazy"
           decoding="async"
         />
         <div>
@@ -1753,7 +1729,7 @@ function FinalCta() {
           </div>
         </div>
       </div>
-    </FadeInSection>
+    </section>
   );
 }
 
@@ -1797,11 +1773,12 @@ function useMobileBarVisibility(applyOnly) {
       setVisible(!blocked);
     };
 
-    updateVisibility();
+    const cancel = scheduleRouteFrame(updateVisibility);
     window.addEventListener("scroll", updateVisibility, { passive: true });
     window.addEventListener("resize", updateVisibility);
     window.addEventListener("pageshow", updateVisibility);
     return () => {
+      cancel();
       window.removeEventListener("scroll", updateVisibility);
       window.removeEventListener("resize", updateVisibility);
       window.removeEventListener("pageshow", updateVisibility);
@@ -1914,7 +1891,7 @@ function YouTubeFacade({ title, url, image }) {
       ) : (
         <button className="video-facade-button" type="button" onClick={() => setIsPlaying(true)}>
           {(image || embed.thumbnail) ? (
-            <img {...photoProps(image, "card")} src={image || embed.thumbnail} alt="" loading="lazy" />
+            <img loading="lazy" {...photoProps(image, "card")} src={image || embed.thumbnail} alt="" />
           ) : (
             <ImagePlaceholder label="Video preview" />
           )}
@@ -2035,7 +2012,7 @@ function LitterImageGallery({ images: gallery = [], puppies = [], photoNames, la
                 setActiveIndex(index);
               }}
             >
-              <img src={image.src} alt={image.alt} loading="lazy" />
+              <img loading="lazy" {...photoProps(image.src, "thumbnail")} src={image.src} alt={image.alt} />
             </button>
             {image.puppyName && <figcaption>{image.puppyName}</figcaption>}
           </figure>
@@ -2363,16 +2340,16 @@ function LitterCard({ litter, showAvailabilityNote = true }) {
       {hasPairingPhotos ? (
         <figure className="pairing-photo-grid" aria-label={`${litter.name} parent pairing`}>
           <div>
-            <img {...photoProps(mama.mainPhoto, "thumbnail")} src={mama.mainPhoto} alt={`${mama.name} - mama for ${litter.name}`} loading="lazy" style={mama.slug === "mabel" ? mabelPortraitStyle : undefined} />
+            <img loading="lazy" {...photoProps(mama.mainPhoto, "thumbnail")} src={mama.mainPhoto} alt={`${mama.name} - mama for ${litter.name}`} style={mama.slug === "mabel" ? mabelPortraitStyle : undefined} />
             <figcaption style={mama.slug === "mabel" ? mabelCaptionStyle : undefined}>{mama.name}</figcaption>
           </div>
           <div>
-            <img {...photoProps(stud.mainPhoto, "thumbnail")} src={stud.mainPhoto} alt={`${stud.name} - stud for ${litter.name}`} loading="lazy" />
+            <img loading="lazy" {...photoProps(stud.mainPhoto, "thumbnail")} src={stud.mainPhoto} alt={`${stud.name} - stud for ${litter.name}`} />
             <figcaption>{stud.name}</figcaption>
           </div>
         </figure>
       ) : image ? (
-        <img src={image} alt={litter.imageAlt || litter.name} loading="lazy" />
+        <img loading="lazy" {...photoProps(image, "card")} src={image} alt={litter.imageAlt || litter.name} />
       ) : (
         <ImagePlaceholder label="Litter photo" />
       )}
@@ -2825,7 +2802,7 @@ function ParentCard({ parent }) {
   return (
     <article className="text-card parent-card parent-profile-card">
       <figure className={`parent-card-media ${parent.mainPhoto ? "" : "is-placeholder"}`.trim()}>
-        {parent.mainPhoto ? <img {...photoProps(parent.mainPhoto, "card")} src={parent.mainPhoto} alt={parent.name} loading="lazy" style={portraitStyleFor(parent.mainPhoto)} /> : <ImagePlaceholder label="Parent dog photo" />}
+        {parent.mainPhoto ? <img loading="lazy" {...photoProps(parent.mainPhoto, "card")} src={parent.mainPhoto} alt={parent.name} style={portraitStyleFor(parent.mainPhoto)} /> : <ImagePlaceholder label="Parent dog photo" />}
         <span className="parent-role-badge">{roleLabel}</span>
       </figure>
       <div className="parent-card-body">
@@ -2971,7 +2948,7 @@ function BreedParentsCTA({ breed, parents = [] }) {
           {parentPhotos.length > 0 && (
             <div className="parent-preview-photos" role="group" aria-label={`${breed.name} parent photo preview`}>
               {parentPhotos.map((parent) => (
-                <img {...photoProps(parent.mainPhoto, "card")} src={parent.mainPhoto} alt={parent.name} key={parent.slug} loading="lazy" style={portraitStyleFor(parent.mainPhoto)} />
+                <img loading="lazy" {...photoProps(parent.mainPhoto, "card")} src={parent.mainPhoto} alt={parent.name} key={parent.slug} style={portraitStyleFor(parent.mainPhoto)} />
               ))}
             </div>
           )}
@@ -3025,11 +3002,11 @@ function publicRecords(records = []) {
 }
 
 const publicPuppyProfiles = import.meta.env.CRM_SNAPSHOT
-  ? resolveImageReferences(publicRecords(puppyProfiles)).map(gatedProfile)
-  : resolveImageReferences(publicRecords(puppyProfiles));
+  ? publicRecords(puppyProfiles).map(gatedProfile)
+  : publicRecords(puppyProfiles);
 const publicLitterProfiles = import.meta.env.CRM_SNAPSHOT
-  ? resolveImageReferences(publicRecords(litterProfiles)).map(withoutStaticAvailability)
-  : resolveImageReferences(publicRecords(litterProfiles));
+  ? publicRecords(litterProfiles).map(withoutStaticAvailability)
+  : publicRecords(litterProfiles);
 const publicParentProfiles = publicRecords(parentProfiles);
 const puppyData = publicPuppyProfiles;
 const litterProfileBySlug = new Map(publicLitterProfiles.map((litter) => [litter.slug, litter]));
@@ -4763,8 +4740,8 @@ function AvailablePuppyEmptyHub() {
         </article>
         <article className="available-empty-path-card">
           <figure className="available-empty-pairing">
-            {mama?.mainPhoto && <img {...photoProps(mama.mainPhoto, "thumbnail")} src={mama.mainPhoto} alt={`${mama.name}, mama for ${upcomingPairing.name}`} {...mama.listingPhotoSize} loading={historicalPuppy?.mainPhoto ? "lazy" : "eager"} style={{ "--preview-position": litterBrowserParentFocalPoints[mama.slug], ...(mama.slug === "mabel" ? mabelPortraitStyle : {}) }} />}
-            {stud?.mainPhoto && <img {...photoProps(stud.mainPhoto, "thumbnail")} src={stud.mainPhoto} alt={`${stud.name}, stud for ${upcomingPairing.name}`} {...stud.listingPhotoSize} loading={historicalPuppy?.mainPhoto || mama?.mainPhoto ? "lazy" : "eager"} style={{ "--preview-position": litterBrowserParentFocalPoints[stud.slug] }} />}
+            {mama?.mainPhoto && <img loading={historicalPuppy?.mainPhoto ? "lazy" : "eager"} {...photoProps(mama.mainPhoto, "thumbnail")} src={mama.mainPhoto} alt={`${mama.name}, mama for ${upcomingPairing.name}`} {...mama.listingPhotoSize} style={{ "--preview-position": litterBrowserParentFocalPoints[mama.slug], ...(mama.slug === "mabel" ? mabelPortraitStyle : {}) }} />}
+            {stud?.mainPhoto && <img loading={historicalPuppy?.mainPhoto || mama?.mainPhoto ? "lazy" : "eager"} {...photoProps(stud.mainPhoto, "thumbnail")} src={stud.mainPhoto} alt={`${stud.name}, stud for ${upcomingPairing.name}`} {...stud.listingPhotoSize} style={{ "--preview-position": litterBrowserParentFocalPoints[stud.slug] }} />}
             <figcaption>{upcomingPairing?.name || "Upcoming pairing"}</figcaption>
           </figure>
           <div>
@@ -4855,11 +4832,11 @@ function LitterBrowseCard({ availabilityOverride = "", litter, mama, stud, image
       <LitterAvailabilityBanner availability={availability} />
       {mama?.mainPhoto && stud?.mainPhoto ? (
         <figure className="litter-browser-pairing" aria-label={`${litter.name} parent pairing`}>
-          <div className={isMaisieWyatt && mama.slug === "maisie" ? "maisie-litter-portrait-crop" : undefined}><img {...photoProps(mama.mainPhoto, "thumbnail")} src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} {...mama.listingPhotoSize} loading={photoLoading} style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%", ...(mama.slug === "mabel" ? mabelPortraitStyle : {}) }} /><figcaption style={mama.slug === "mabel" ? mabelCaptionStyle : undefined}>{mama.name}</figcaption></div>
-          <div><img {...photoProps(stud.mainPhoto, "thumbnail")} src={stud.mainPhoto} alt={`${stud.name}, stud for ${litter.name}`} {...stud.listingPhotoSize} loading="lazy" style={{ "--litter-image-position": litterBrowserParentFocalPoints[stud.slug] || "50% 35%" }} /><figcaption>{stud.name}</figcaption></div>
+          <div className={isMaisieWyatt && mama.slug === "maisie" ? "maisie-litter-portrait-crop" : undefined}><img loading={photoLoading} {...photoProps(mama.mainPhoto, "thumbnail")} src={mama.mainPhoto} alt={`${mama.name}, mama for ${litter.name}`} {...mama.listingPhotoSize} style={{ "--litter-image-position": litterBrowserParentFocalPoints[mama.slug] || "50% 35%", ...(mama.slug === "mabel" ? mabelPortraitStyle : {}) }} /><figcaption style={mama.slug === "mabel" ? mabelCaptionStyle : undefined}>{mama.name}</figcaption></div>
+          <div><img loading="lazy" {...photoProps(stud.mainPhoto, "thumbnail")} src={stud.mainPhoto} alt={`${stud.name}, stud for ${litter.name}`} {...stud.listingPhotoSize} style={{ "--litter-image-position": litterBrowserParentFocalPoints[stud.slug] || "50% 35%" }} /><figcaption>{stud.name}</figcaption></div>
         </figure>
       ) : image ? (
-        <img className="litter-browser-image" src={image} alt={litter.imageAlt || `${litter.name} parent pairing`} {...litter.listingPhotoSize} loading={photoLoading} />
+        <img loading={photoLoading} className="litter-browser-image" {...photoProps(image, "card")} src={image} alt={litter.imageAlt || `${litter.name} parent pairing`} {...litter.listingPhotoSize} />
       ) : (
         <ImagePlaceholder label="Litter photo" />
       )}
@@ -7408,7 +7385,7 @@ function Footer({ menuOpen }) {
       <PuppyAlertSignup />
       <div className="footer-main">
         <div className="footer-brand">
-          <img {...photoProps(brand.logo, "logo")} src={brand.logo} alt={brand.name} loading="lazy" />
+          <img loading="lazy" {...photoProps(brand.logo, "logo")} src={brand.logo} alt={brand.name} />
         </div>
         <nav className="footer-links" aria-label="Footer navigation">
           <div className="footer-link-row">

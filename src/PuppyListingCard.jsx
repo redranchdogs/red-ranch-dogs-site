@@ -21,8 +21,8 @@ export default function PuppyListingCard({
     </div>
   );
   const portrait = photo && (
-    <img {...photoProps(photo, "card")} src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize}
-      loading={photoLoading} decoding={photoLoading === "eager" ? "auto" : "async"}
+    <img loading={photoLoading} {...photoProps(photo, "card")} src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize}
+      decoding={photoLoading === "eager" ? "auto" : "async"}
       {...{ fetchpriority: photoLoading === "eager" ? "high" : "low" }} />
   );
   return (
