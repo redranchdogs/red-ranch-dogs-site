@@ -1607,7 +1607,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
                   <p>{[litterName, puppy.estimatedAdultWeight || puppy.size, gender].filter(Boolean).join(" • ")}</p>
                   <Link
                     href={puppyApplyHref(puppy)}
-                    className="button small"
+                    className={readyPuppies.length === 1 ? "button small primary" : "button small secondary"}
                     onClick={() => {
                       trackSiteEvent("cta_reserve_click", {
                         source: "home_ready_strip",
@@ -2097,7 +2097,7 @@ function puppyProfileAction(puppy) {
   return puppyApplicationAction(puppy);
 }
 
-function PuppyCard({ puppy, variant = "default", photoLoading }) {
+function PuppyCard({ puppy, variant = "default", photoLoading, availableCount }) {
   const breed = puppy.breed || "Breed to be announced";
   const gender = puppy.gender || puppy.sex || "To be announced";
   const status = puppy.status || "Status to be announced";
@@ -2145,6 +2145,7 @@ function PuppyCard({ puppy, variant = "default", photoLoading }) {
   return <PuppyListingCard
     {...cardProps}
     {...action}
+    highlightAction={isAvailable && availableCount === 1}
     variant={variant}
     photoLoading={photoLoading}
     birthDate={variant === "default" ? birthDate : ""}
@@ -3564,7 +3565,9 @@ function BreedPageTemplate({ breed }) {
       )}
       <section className="card-list breed-puppy-card-list">
         <SectionHeader title={`Available ${breed.name} puppies`} copy="Only puppies truly open for an approved family appear here. Reserved puppies stay on their litter pages." />
-        {availableBreedPuppies.length ? availableBreedPuppies.map((puppy) => <PuppyCard puppy={puppy} key={puppy.slug || puppy.name} />) : import.meta.env.CRM_SNAPSHOT && needsReview() ? <p className="small-note">{reviewMessage}</p> : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
+        {availableBreedPuppies.length ? availableBreedPuppies.map((puppy) => (
+          <PuppyCard puppy={puppy} availableCount={availableBreedPuppies.length} key={puppy.slug || puppy.name} />
+        )) : import.meta.env.CRM_SNAPSHOT && needsReview() ? <p className="small-note">{reviewMessage}</p> : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
       </section>
       <section className="card-list">
         <SectionHeader title={`${breed.name} litters`} copy="Explore pairings, meet the parents and look back at past litters." />
@@ -3910,7 +3913,9 @@ function LitterPage({ litter }) {
         <>
           {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : undefined}>
             <SectionHeader title="Puppies from this litter" copy={currentWeek} />
-            {puppies.length ? puppies.map((puppy) => <PuppyCard puppy={puppy} variant="litter" key={puppy.slug || puppy.name} />) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
+            {puppies.length ? puppies.map((puppy) => (
+              <PuppyCard puppy={puppy} variant="litter" availableCount={availableProfiles.length} key={puppy.slug || puppy.name} />
+            )) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
           </section>}
           {isBeatrixOffer && availableProfiles.length > 0 && (
             <section className="content-section beatrix-inquiry-section" id="beatrix-inquiry">
@@ -4548,6 +4553,7 @@ function AvailablePuppyBrowser({ puppies }) {
                       key={puppy.slug || puppy.name}
                       puppy={puppy}
                       variant="available"
+                      availableCount={groupPuppies.length}
                       photoLoading={puppy === firstPuppyWithPhoto ? "eager" : "lazy"}
                     />
                   ))}

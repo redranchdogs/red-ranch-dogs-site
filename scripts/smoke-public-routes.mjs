@@ -589,8 +589,7 @@ async function pageHealth(page) {
     }
     const primaryRegions = new Set();
     for (const button of document.querySelectorAll("main .button.primary")) {
-      // Each listing card is an independently actionable article.
-      const region = button.closest("article, section, form, aside, main");
+      const region = button.closest("section, form, aside, main");
       if (primaryRegions.has(region)) styleIssues.push(`Multiple primary buttons in ${describeElement(region)}`);
       primaryRegions.add(region);
     }

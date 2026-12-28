@@ -10382,8 +10382,10 @@ summary:focus-visible,
 .home-ready-puppy-body h3 { font-size: clamp(2rem, 3vw, 2.7rem); }
 .home-ready-puppy-body p.home-ready-puppy-price { font-size: 1.2rem; }
 .home-ready-puppy-body .home-ready-puppy-meta { font-weight: 500; line-height: 1.45; }
-.home-ready-puppy-body .button { width: 100%; min-height: 48px; border: 1px solid var(--brand-red); border-radius: var(--radius-sm); background: var(--brand-red); color: #fff; white-space: normal; text-align: center; }
-.home-ready-puppy-body .button:hover { background: var(--brand-red-dark); border-color: var(--brand-red-dark); }
+.home-ready-puppy-body .button { width: 100%; min-height: 48px; border: 1px solid var(--brand-red); border-radius: var(--radius-sm); white-space: normal; text-align: center; }
+.home-ready-puppy-body .button.primary { background: var(--brand-red); color: white; }
+.home-ready-puppy-body .button.primary:hover { background: var(--brand-red-dark); border-color: var(--brand-red-dark); }
+.home-ready-puppy-body .button.secondary:hover { background: var(--cream); }
 .home-ready-puppy-card a:focus-visible { outline: 3px solid var(--brand-red); outline-offset: -4px; }
 /* Directory cards share the same calm surface without changing their content. */
 .parent-profile-card.text-card {

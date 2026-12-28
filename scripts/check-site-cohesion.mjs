@@ -86,7 +86,8 @@ try {
       const apply = card.getByRole("link", { name: `Apply for ${puppy.name}`, exact: true });
       assert.equal(await apply.getAttribute("href"), `/apply?interest=${encodeURIComponent(puppy.slug)}`);
       assert((await apply.boundingBox()).height >= 48);
-      assert.equal(await apply.evaluate((el) => window.getComputedStyle(el).backgroundColor), "rgb(148, 31, 23)");
+      assert.equal(await apply.evaluate((el) => window.getComputedStyle(el).backgroundColor),
+        listed.length === 1 ? "rgb(148, 31, 23)" : "rgba(0, 0, 0, 0)");
       assert.equal(await card.locator(".home-ready-puppy-photo").getAttribute("href"), `/puppies/${puppy.slug}`);
       assert.equal(await card.locator(".home-ready-puppy-price").innerText(), puppy.price);
     }
