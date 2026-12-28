@@ -3,8 +3,6 @@ import path from "node:path";
 
 const root = process.cwd();
 const assetsDir = path.join(root, "dist", "assets");
-// Includes 62 public/private puppy records and preserved weekly media history.
-// The nine Beatrix profiles add 12.7 KB; retain a tight 540 KB ceiling.
 const maxJsAssetBytes = Number(process.env.BUNDLE_MAX_JS_ASSET_BYTES || 540 * 1024);
 const maxCssAssetBytes = Number(process.env.BUNDLE_MAX_CSS_ASSET_BYTES || 220 * 1024);
 
@@ -39,6 +37,21 @@ assets.forEach((asset) => {
   console.log(`- ${asset.fileName}: ${formatKb(asset.bytes)}`);
 });
 
+// Count the entry, its modulepreloads and styles together so route splits
+// keep deferred work off the initial page.
+const html = fs.readFileSync(path.join(root, "dist/index.html"), "utf8");
+const initial = new Set([...html.matchAll(/(?:href|src)="\/assets\/([^"]+\.(?:js|css))"/g)].map(match => match[1]));
+for (const [type, limit] of [["js", 720 * 1024], ["css", 185 * 1024]]) {
+  const names = [...initial].filter(name => name.endsWith(`.${type}`));
+  if (!names.length) throw new Error(`No initial ${type} assets found`);
+  const size = names.reduce((sum, name) => sum + fs.statSync(path.join(assetsDir, name)).size, 0);
+  console.log(`Initial ${type}: ${formatKb(size)} (limit ${formatKb(limit)})`);
+  if (size > limit) {
+    console.error(`Initial ${type} exceeds the page budget by ${formatKb(size - limit)}.`);
+    process.exitCode = 1;
+  }
+}
+
 if (oversized.length) {
   console.error("\nBundle budget failed:");
   oversized.forEach((asset) => {
@@ -48,4 +61,4 @@ if (oversized.length) {
   process.exit(1);
 }
 
-console.log("Bundle budget passed.");
+if (!process.exitCode) console.log("Bundle budget passed.");

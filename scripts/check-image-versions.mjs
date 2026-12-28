@@ -83,6 +83,8 @@ try {
     for (const route of routes) {
       await page.goto(`${base}${route}`);
       await mounted.waitFor();
+      await page.locator('.puppy-weekly-photo-list[aria-busy="true"]').waitFor({ state: "hidden" });
+      assert.equal(await page.getByText("Photos couldn’t load.", { exact: true }).count(), 0);
       const sources = await page.locator("img").evaluateAll((images) => images.map((image) => image.getAttribute("src")));
       for (const [source, alias] of entries) {
         assert(!sources.includes(source), `Stale canonical image rendered on ${route}`);
@@ -99,6 +101,44 @@ try {
     await page.goto(`${base}/puppies/twain`);
     await mounted.waitFor();
     assert(await page.locator(`img[src="${unchanged}"]`).count(), "Twain's unchanged primary image must render.");
+    // Test the built site, where responsive candidates replace the original
+    // download while the approved source remains available to the lightbox.
+    for (const [route, selector] of [
+      ["/", "#home-hero img"],
+      ["/puppies/goldendoodle-puppies", ".breed-program-media img"],
+      ["/litters/whitley-wyatt-november-2026", ".litter-parent-portrait img"],
+      ["/puppies/whitley-sutton", ".puppy-profile-photo img"]
+    ]) {
+      await page.goto(base + route);
+      const photo = page.locator(selector).first();
+      const hero = await photo.evaluate(async img => {
+        await img.decode();
+        const source = [...(img.closest("picture")?.querySelectorAll("source") || [])]
+          .find(item => window.matchMedia(item.media).matches) || img;
+        const hints = [...document.querySelectorAll('link[rel="preload"][as="image"]')]
+          .filter(link => !link.media || window.matchMedia(link.media).matches);
+        return {
+          url: img.currentSrc,
+          ready: img.hasAttribute("width") && img.hasAttribute("height") && img.loading !== "lazy",
+          priority: img.fetchPriority,
+          matched: hints.length === 1 && hints[0].imageSrcset === source.srcset && hints[0].imageSizes === source.sizes,
+          requests: window.performance.getEntriesByName(img.currentSrc).length
+        };
+      });
+      assert.match(hero.url, /\.(webp|avif)$/);
+      assert(hero.ready && hero.matched && hero.priority === "high", `Hero and preload must agree: ${route} at ${width}px`);
+      assert.equal(hero.requests, 1, `One hero request: ${route} at ${width}px`);
+    }
+    const weekly = page.locator(".puppy-weekly-photo-group img");
+    await weekly.first().waitFor();
+    const puppy = sourceData[0].find(item => item.slug === "whitley-sutton");
+    const expected = resolveImageReferences(puppy.weeklyPhotos.flatMap(group => group.photos));
+    assert.deepEqual(await weekly.evaluateAll(images => images.map(img => img.getAttribute("src"))), expected);
+    assert(await weekly.evaluateAll(images => images.every(img => img.loading === "lazy" && img.width && img.height)));
+    await weekly.first().click();
+    const fullSize = page.locator(".photo-lightbox-stage img");
+    await fullSize.waitFor();
+    assert.equal(await fullSize.getAttribute("src"), expected[0], "Lightbox must retain the full-size original");
     await page.close();
   }
 } finally {
