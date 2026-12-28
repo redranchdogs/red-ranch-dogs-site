@@ -3135,7 +3135,7 @@ textarea {
 }
 
 .doodle-generation-grid-section {
-  padding-top: 30px;
+  padding-top: 0;
 }
 
 .doodle-generation-grid {
@@ -6129,60 +6129,32 @@ summary {
   font-size: 0.95rem;
 }
 
-.availability-summary-band {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 20px 0 6px;
-}
-
-.availability-summary-band article {
-  display: grid;
-  gap: 6px;
-  align-content: center;
-  min-width: 0;
-  min-height: 118px;
-  padding: 18px;
-  border-top: 1px solid var(--line);
-}
-
-.availability-summary-band span {
-  color: var(--brand-red);
-  font-family: "Bebas Neue", Impact, Arial Narrow, sans-serif;
-  font-size: clamp(2.15rem, 4vw, 3.25rem);
-  line-height: 0.9;
-}
-
-.availability-summary-band p {
-  max-width: 18ch;
-  margin: 0;
-  color: var(--muted);
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: break-word;
-}
-
 .listing-status-strip {
-  width: min(1040px, calc(100% - 36px));
-  margin-inline: auto;
-  padding: 14px 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  width: min(1180px, calc(100% - 36px));
+  margin: 0 auto 16px;
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
 }
 
 .listing-status-strip article {
+  flex: 1 1 180px;
   min-width: 0;
-  min-height: 84px;
-  padding: 14px 16px;
-  background: rgba(255, 250, 242, 0.58);
 }
 
-.listing-status-strip span {
-  font-size: clamp(1.55rem, 2.7vw, 2.35rem);
+.listing-status-strip strong {
+  color: var(--brand-red);
+  font-size: 1.1rem;
+  line-height: 1.25;
 }
 
 .listing-status-strip p {
-  max-width: none;
-  font-size: 0.78rem;
-  overflow-wrap: break-word;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.4;
 }
 
 .listing-content-section {
@@ -7510,41 +7482,17 @@ summary {
     gap: 16px;
   }
 
-  .availability-summary-band {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding-top: 16px;
-  }
-
-  .availability-summary-band article {
-    min-height: 96px;
-    padding: 12px 8px;
-    text-align: center;
-  }
-
-  .availability-summary-band p {
-    max-width: none;
-    font-size: 0.85rem;
-    line-height: 1.2;
-  }
-
   .listing-status-strip {
-    gap: 7px;
-    padding-top: 12px;
-    padding-bottom: 6px;
+    gap: 14px;
+    padding: 14px 0;
   }
 
   .listing-status-strip article {
-    min-height: 78px;
-    padding: 11px 7px;
+    flex-basis: calc(50% - 7px);
   }
 
-  .listing-status-strip span {
-    font-size: clamp(1.2rem, 5.2vw, 1.7rem);
-  }
-
-  .listing-status-strip p {
-    font-size: 0.62rem;
+  .listing-status-strip strong {
+    font-size: 1rem;
   }
 
   .page-hub-path-section,
@@ -7654,7 +7602,6 @@ summary {
 
 .parent-profile-hero.with-image {
   grid-template-columns: minmax(0, 0.85fr) minmax(280px, 0.9fr);
-  align-items: start;
 }
 
 .parent-profile-hero .hero-image {
@@ -7714,26 +7661,15 @@ summary {
 }
 
 .guardian-fit-item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-  padding: 16px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  box-shadow: 0 8px 24px rgba(67, 42, 24, 0.06);
-}
-
-.guardian-fit-item svg {
-  color: var(--brand-red);
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
 .guardian-fit-item h2 {
-  margin: 0 0 4px;
-  color: var(--clay-dark);
-  font-size: 0.86rem;
-  font-weight: 900;
-  text-transform: uppercase;
+  margin: 0 0 6px;
+  color: var(--ink);
+  font: 700 1.05rem/1.3 var(--font-body);
+  text-transform: none;
 }
 
 .guardian-fit-item p {
@@ -7877,12 +7813,6 @@ summary {
     width: min(720px, calc(100% - 30px));
     gap: 10px;
     padding-bottom: 16px;
-  }
-
-  .guardian-fit-item {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 13px;
   }
 
   .guardian-process-card {
@@ -8057,31 +7987,6 @@ summary {
   max-width: 54rem;
 }
 
-.page-hero.buyer-page-hero + .listing-status-strip {
-  margin-top: 0;
-}
-
-.process-status-strip {
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  padding-top: 8px;
-  padding-bottom: 18px;
-}
-
-.process-status-strip article {
-  min-height: 74px;
-  padding: 13px 14px;
-}
-
-.process-status-strip span {
-  font-size: clamp(1.45rem, 2.3vw, 2.2rem);
-}
-
-.process-status-strip p {
-  font-size: 0.72rem;
-  line-height: 1.22;
-  overflow-wrap: anywhere;
-}
-
 .process-compact-grid,
 .process-note-grid {
   padding-top: 12px;
@@ -8198,7 +8103,7 @@ summary {
 
 .pricing-profile-list div {
   display: grid;
-  grid-template-columns: minmax(94px, 0.34fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px 12px;
   align-items: start;
   padding-top: 10px;
@@ -8206,11 +8111,8 @@ summary {
 }
 
 .pricing-profile-list dt {
-  color: var(--muted-strong);
-  font-family: var(--font-display);
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1.05;
+  color: var(--ink);
+  font: 600 0.93rem/1.4 var(--font-body);
 }
 
 .pricing-profile-list dd {
@@ -8315,25 +8217,6 @@ summary {
     margin-top: 6px;
     font-size: 0.94rem;
     line-height: 1.42;
-  }
-
-  .process-status-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-top: 6px;
-    padding-bottom: 14px;
-  }
-
-  .process-status-strip article {
-    min-height: 68px;
-    padding: 10px 8px;
-  }
-
-  .process-status-strip span {
-    font-size: clamp(1.25rem, 5vw, 1.75rem);
-  }
-
-  .process-status-strip p {
-    font-size: clamp(0.6rem, 2.45vw, 0.72rem);
   }
 
   .process-compact-grid,

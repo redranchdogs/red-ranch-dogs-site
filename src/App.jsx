@@ -2715,10 +2715,10 @@ function ListingStatusStrip({ items = [], className = "" }) {
   }
 
   return (
-    <section className={`availability-summary-band listing-status-strip ${className}`} aria-label="Page snapshot">
+    <section className={`listing-status-strip ${className}`} aria-label="Key facts">
       {items.map((item) => (
         <article key={`${item.value}-${item.label}`}>
-          <span>{item.value}</span>
+          <strong>{item.value}</strong>
           <p>{item.label}</p>
         </article>
       ))}
@@ -3116,8 +3116,8 @@ const streamlinedWaitlistSteps = [
 const pricingStats = [
   { value: "$500", label: "non-refundable deposit" },
   { value: "Zelle", label: "preferred payment method" },
-  { value: "Before", label: "final payment due before pickup" },
-  { value: "Separate", label: "travel costs if needed" }
+  { value: "Final payment", label: "due before pickup" },
+  { value: "Travel costs", label: "separate if needed" }
 ];
 
 const pricingTimingCards = [
@@ -3158,8 +3158,8 @@ const goHomeDayGuidanceCards = [
 const studServiceStats = [
   { value: "$1,500", label: "most Red Ranch Dogs stud fees" },
   { value: "$2,000", label: "Garth Brooks stud fee" },
-  { value: "AI", label: "side-by-side included in Salado" },
-  { value: "Test", label: "negative brucellosis required" }
+  { value: "Side-by-side AI", label: "included in Salado" },
+  { value: "Brucellosis test", label: "negative result required" }
 ];
 
 const studServiceStepCards = [
@@ -3183,7 +3183,7 @@ const studFitGuideCards = [
 const guardianOpportunityStats = [
   { value: "Local", label: "guardian homes near Salado" },
   { value: "Females", label: "most common placements" },
-  { value: "Fit", label: "conversation before placement" }
+  { value: "Home fit", label: "discussed before placement" }
 ];
 
 const guardianOpportunityCards = [
@@ -5998,11 +5998,8 @@ function GuardianProgramPage() {
       <section className="guardian-fit-strip" aria-label="Guardian family fit snapshot">
         {guardianProgram.fitHighlights.map(([title, copy]) => (
           <article className="guardian-fit-item" key={title}>
-            <CheckCircle2 size={22} />
-            <div>
-              <h2>{title}</h2>
-              <p>{copy}</p>
-            </div>
+            <h2>{title}</h2>
+            <p>{copy}</p>
           </article>
         ))}
       </section>
