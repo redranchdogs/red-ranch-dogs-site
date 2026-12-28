@@ -3779,6 +3779,7 @@ function LitterPage({ litter }) {
       ? litterBrowserHref("current", litter.breedSlug)
       : "/puppies/previous-litters";
   const detailBackLabel = isPlanned ? "Upcoming litters" : isCurrent ? "Current litters" : "Previous litters";
+  const aboutTitle = litter.aboutTitle !== litter.theme ? litter.aboutTitle : "";
   const aboutPreview = isArchived ? "" : litter.litterNumber
     ? `${litter.litterNumber} of ${litter.mama} and ${litter.stud}.`
     : litter.aboutTitle === litter.theme && litter.theme ? "" : litter.aboutTitle || litter.availabilitySummary;
@@ -3851,7 +3852,8 @@ function LitterPage({ litter }) {
             </summary>
             <div className="litter-about-panel">
               <div className="litter-about-copy">
-                <h2>{litter.aboutTitle !== litter.theme && litter.aboutTitle ? litter.aboutTitle : `${litter.name} details`}</h2>
+                <h2>{isArchived ? "Historical pairing notes" : aboutTitle || `${litter.name} details`}</h2>
+                {isArchived && aboutTitle && <p>{aboutTitle}</p>}
                 {aboutParagraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                 {pastLitterHref && (
                   <Link href={pastLitterHref} className="button secondary litter-past-litter-link">
