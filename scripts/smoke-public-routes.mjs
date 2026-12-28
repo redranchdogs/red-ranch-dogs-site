@@ -115,7 +115,7 @@ const routeExpectations = [
   {
     route: "/",
     requiredText: ["red ranch dogs", "available puppies", ...listedAvailablePuppies.map((puppy) => puppy.name), "apply"],
-    forbiddenText: ["hugo poe", "mabel + bram", ...hiddenAvailablePuppies.map((puppy) => puppy.name), ...lunaRosePuppies.map((puppy) => puppy.name)],
+    forbiddenText: ["country-raised doodles", "loved by families nationwide", "our doodles", "hugo poe", "mabel + bram", ...hiddenAvailablePuppies.map((puppy) => puppy.name), ...lunaRosePuppies.map((puppy) => puppy.name)],
     requiredSelectors: [".premium-header", "main", ".premium-footer"],
     homeLitterCheck: {
       label: litters.some((litter) => normalize(litter.status) === "current litter") ? "Current Litters" : "Upcoming Litters",
@@ -130,7 +130,7 @@ const routeExpectations = [
   ].map((state) => ({ route: `/?fixture=${state.fixture}`, requiredSelectors: ["main"], homeLitterCheck: state })),
   {
     route: "/puppies/available",
-    requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "view current litters", "view upcoming litters", "how our waitlist works"],
+    requiredText: listedAvailablePuppies.length ? ["find your puppy", ...defaultListedPuppies.map((puppy) => puppy.name), "bernedoodles"] : ["find your puppy", "no puppies are listed as available right now", "view current litters", "view upcoming litters", "how our waitlist works"],
     forbiddenText: [...(listedAvailablePuppies.length ? ["mabel + bram"] : []), ...hiddenAvailablePuppies.map((puppy) => puppy.name), ...lunaRosePuppies.map((puppy) => puppy.name)],
     requiredSelectors: listedAvailablePuppies.length ? [".puppy-finder-route-nav", ".available-puppy-browser", ".available-puppy-card"] : [".puppy-finder-route-nav", ".available-empty-hub", ".available-empty-path-card"],
     finderNavCheck: { mode: "available", history: !listedAvailablePuppies.length },
@@ -138,20 +138,20 @@ const routeExpectations = [
   },
   {
     route: "/puppies/available?breed=bernedoodle-puppies",
-    requiredText: listedAvailablePuppies.length ? ["find your puppy", "choose a breed", "no bernedoodle puppies are listed as available right now"] : ["find your puppy", "choose a breed", "no puppies are listed as available right now", "view current litters", "view upcoming litters", "how our waitlist works"],
+    requiredText: listedAvailablePuppies.length ? ["find your puppy", "no bernedoodle puppies are listed as available right now"] : ["find your puppy", "no puppies are listed as available right now", "view current litters", "view upcoming litters", "how our waitlist works"],
     forbiddenText: ["hugo poe", ...(listedAvailablePuppies.length ? ["bram"] : []), "salem"],
     requiredSelectors: [".puppy-finder-route-nav", ".available-puppy-browser", listedAvailablePuppies.length ? ".litter-browser-empty" : ".available-empty-hub"],
     finderNavCheck: { mode: "available", selectedBreed: "bernedoodle-puppies" }
   },
   {
     route: "/puppies/available?fixture=populated",
-    requiredText: ["find your puppy", "choose a breed", "layout fixture", "illustrative local fixture", "available"],
+    requiredText: ["find your puppy", "layout fixture", "illustrative local fixture", "available"],
     requiredSelectors: [".puppy-finder-route-nav", ".available-puppy-browser", ".available-puppy-card"],
     finderNavCheck: { mode: "available" }
   },
   {
     route: "/puppies/current-litters?breed=cavapoo-puppies",
-    requiredText: ["current litters", "choose a breed", "no current cavapoo litters are listed right now.", "browse bernedoodles"],
+    requiredText: ["current litters", "no current cavapoo litters are listed right now.", "browse bernedoodles"],
     forbiddenText: ["winnie + wyatt"],
     requiredSelectors: [".litter-browser", ".litter-browser-empty"],
     litterBrowserCheck: { mode: "current", selectedBreed: "cavapoo-puppies" },
@@ -189,7 +189,7 @@ const routeExpectations = [
   {
     route: "/puppies/upcoming-litters?breed=goldendoodle-puppies",
     expectedLitterOrder: ["Mabel + Bram"],
-    requiredText: ["upcoming litters", "choose a breed", "mabel + bram", "micro goldendoodle", "birth date", "december 16, 2026", "$4,500", "availability pending"],
+    requiredText: ["upcoming litters", "mabel + bram", "micro goldendoodle", "birth date", "december 16, 2026", "$4,500", "availability pending"],
     forbiddenText: ["no upcoming goldendoodle litters are listed right now.", "estimated december 16–20", "lulu + bram", "evie + waylon", "birdie + waylon", "daisy + waylon", "whitley + waylon", "due any day", "expected early october", "october 11-16"],
     requiredSelectors: [".litter-browser", ".litter-browser-card", '.litter-browser-card a[href="/litters/mabel-bram-december-2026"]'],
     litterBrowserCheck: { mode: "upcoming", selectedBreed: "goldendoodle-puppies" },
@@ -209,7 +209,7 @@ const routeExpectations = [
   {
     route: "/puppies/upcoming-litters?breed=cavapoo-puppies",
     expectedLitterOrder: ["Maisie + Wyatt"],
-    requiredText: ["choose a breed", "maisie + wyatt", "f1b micro cavapoo", "pregnancy confirmed", "$4,500", "december 31, 2026", "late february 2027", "8–10 lb"],
+    requiredText: ["maisie + wyatt", "f1b micro cavapoo", "pregnancy confirmed", "$4,500", "december 31, 2026", "late february 2027", "8–10 lb"],
     forbiddenText: ["no upcoming cavapoo litters are listed right now.", "beatrix + enzo", "kylie + ranger", "awaiting pregnancy confirmation"],
     requiredSelectors: [".litter-browser", ".litter-browser-card"],
     litterBrowserCheck: { mode: "upcoming", selectedBreed: "cavapoo-puppies" },
@@ -583,6 +583,7 @@ async function auditRoute(context, config, viewportName) {
 
     missingText.forEach((phrase) => failures.push(`Missing text: ${phrase}`));
     forbiddenText.forEach((phrase) => failures.push(`Unexpected text: ${phrase}`));
+    if (await page.locator("main a :is(.lucide-arrow-right, .lucide-chevron-right)").count()) failures.push("Decorative CTA arrows should be absent.");
 
     const routePuppy = puppies.find((puppy) => config.route === `/puppies/${puppy.slug}`);
     const routeLitter = litterBySlug.get(config.route.startsWith("/litters/") ? config.route.slice("/litters/".length) : routePuppy?.litterSlug);
@@ -739,17 +740,28 @@ async function auditRoute(context, config, viewportName) {
           failures.push(`Homepage ${container} must link to /puppies/available with the label "${expectedPuppyLabel}".`);
         }
       }
-      const heroBrowse = page.locator(".hero-actions").getByRole("link", { name: expected.label, exact: true });
-      if (await heroBrowse.count() !== 1 || await heroBrowse.getAttribute("href") !== expected.href) failures.push("Homepage hero litter label/destination does not match current litter status.");
-      const heroUpcoming = page.locator(".premium-hero-copy > .home-upcoming-link");
-      if (await heroUpcoming.count() !== Number(expected.showUpcoming)) failures.push("Homepage alternate Upcoming Litters link does not match available litter categories.");
-      const breedBrowse = page.locator(".home-doodles-section").getByRole("link", { name: expected.label, exact: true });
-      if (await breedBrowse.count() !== 1 || await breedBrowse.getAttribute("href") !== expected.href) failures.push("Homepage breed-section litter action differs from hero.");
+      const main = page.locator("main");
+      const litterLinks = main.locator('a[href="/puppies/current-litters"], a[href="/puppies/upcoming-litters"]');
+      const destinations = [expected];
+      if (expected.showUpcoming) destinations.push({ label: "Upcoming Litters", href: "/puppies/upcoming-litters" });
+      if (await litterLinks.count() !== destinations.length) failures.push("Homepage must show each relevant litter destination once.");
+      const browseSection = main.locator(listedAvailablePuppies.length ? ".premium-hero" : ".home-litter-options");
+      for (const { label, href } of destinations) {
+        const link = browseSection.getByRole("link", { name: label, exact: true });
+        if (await link.count() !== 1 || !await link.isVisible() || await link.getAttribute("href") !== href) failures.push(`Homepage needs a visible ${label} link to ${href}.`);
+      }
+      if (await main.locator(".home-doodles-section .button").count()) failures.push("Breed cards should not repeat homepage buttons.");
+      if (await main.locator('a[href="/apply"]').count() !== 1 || !await main.locator('.waitlist-actions a.primary[href="/apply"]').isVisible()) failures.push("Keep one general application button in the waitlist section.");
+      if (await main.locator("section").evaluateAll((sections) => sections.some((section) => section.querySelectorAll(".button.primary").length > 1))) failures.push("Homepage sections should have at most one primary button.");
+      const alerts = page.locator(".footer-alert").getByRole("button", { name: /^get puppy alerts$/i });
+      if (!await alerts.isVisible() || await alerts.locator("svg").count()) failures.push("Puppy Alerts needs a text-only submit button.");
+      const plainCream = await page.locator("body").evaluate((body) => {
+        const style = window.getComputedStyle(body);
+        return style.backgroundImage === "none" && style.backgroundColor === "rgb(246, 239, 227)";
+      });
+      if (!plainCream) failures.push("Use the plain cream site background.");
       if (!listedAvailablePuppies.length) {
         const options = page.locator(".home-litter-options");
-        const primary = options.getByRole("link", { name: expected.label, exact: true });
-        if (await primary.count() !== 1 || await primary.getAttribute("href") !== expected.href) failures.push("Homepage lower litter action differs from hero.");
-        if (await options.locator(".home-upcoming-link").count() !== Number(expected.showUpcoming)) failures.push("Homepage lower alternate litter link is incorrect.");
         const title = await options.locator("h2").innerText();
         if (!includesText(normalize(title), `Explore our ${expected.label}`)) failures.push("Homepage lower heading promotes the wrong litter category.");
         const mamaLinks = options.locator(".home-mama-link");
@@ -832,6 +844,9 @@ async function auditRoute(context, config, viewportName) {
     }
 
     if (config.finderNavCheck) {
+      const breedTabs = page.getByRole("tablist", { name: "Choose a breed", exact: true });
+      if (await breedTabs.count() !== 1 || !await breedTabs.isVisible()) failures.push("Breed tabs must retain their accessible name.");
+      if (includesText(pageText, "choose a breed")) failures.push("The breed tab label should not repeat above the tabs.");
       const finderLinks = page.locator(".puppy-finder-route-nav a");
       const labels = (await finderLinks.allTextContents()).map((label) => label.trim());
       const expectedLabels = ["Available Now", "Current Litters", "Upcoming Litters"];

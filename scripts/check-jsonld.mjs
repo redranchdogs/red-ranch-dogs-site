@@ -115,7 +115,23 @@ function checkPage(html, nodes, route) {
   }
   assert.equal(breadcrumb.itemListElement.at(-1).item, fullUrl(route), `${route}: breadcrumb must end at the current page`);
   const faq = nodes.filter((node) => node["@type"] === "FAQPage");
-  const expectsFaq = ["/process/faq", "/guardian-program/faq", "/puppies/doodle-generations"].includes(route);
+  const breedGuide = ["/puppies/goldendoodle-puppies", "/puppies/bernedoodle-puppies"].includes(route);
+  const expectsFaq = breedGuide || ["/process/faq", "/guardian-program/faq", "/puppies/doodle-generations"].includes(route);
+  if (breedGuide) {
+    const breed = readData("breeds").find((item) => item.route === route);
+    assert.ok(root.includes(`<h1>${escapeText(breed.heroTitle)}</h1>`), `${route}: missing breed heading`);
+    for (const { label, range } of breed.adultSizes) {
+      assert.ok(root.includes(`<th scope="row">${label}</th><td>${range}</td>`), `${route}: missing adult size row for ${label}`);
+    }
+    for (const section of ["available", "current-litters", "upcoming-litters"]) {
+      assert.ok(root.includes(`href="/puppies/${section}?breed=${breed.slug}"`), `${route}: missing breed link to ${section}`);
+    }
+    assert.ok(root.includes('href="/process/application-and-waitlist"'), `${route}: missing waitlist link`);
+  }
+  if (route === "/puppies/cavapoo-puppies") {
+    assert.match(head, /<title>Micro Cavapoo breeder in Texas/);
+    assert.match(head, /<meta name="description" content="Micro Cavapoo breeder in Texas[^"]*Salado, TX[^"]*health-tested parents[^"]*upcoming litters/);
+  }
   assert.equal(faq.length, Number(expectsFaq), `${route}: unexpected FAQPage count`);
   if (expectsFaq) {
     assert.equal(faq[0]["@id"], `${fullUrl(route)}#faq`);

@@ -1,5 +1,6 @@
 import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js";
 import { doodleGenerationFaqs } from "./data/publicFaqs.js";
+import { breedGuideFor } from "./breedGuides.js";
 import { buildFAQPage } from "./faqSeo.js";
 import { breedSeo, buyerPageSeo, litterSeo, parentSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -22,13 +23,11 @@ import { submitFormPayload } from "./formSubmission.js";
 import { captureCurrentAttribution, collectTrackingPayload } from "./attribution.js";
 import { attributionPage } from "./lead-source.mjs";
 import {
-  ArrowRight,
   ArrowUpRight,
   Camera,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
   Heart,
   Home as HomeIcon,
   Instagram,
@@ -36,7 +35,6 @@ import {
   MessageCircle,
   PawPrint,
   Phone,
-  Send,
   ShieldCheck,
   Star
 } from "lucide-react";
@@ -913,6 +911,9 @@ function pageSpecificSchemaForPath(path) {
 }
 
 function structuredDataFor(path, canonical, meta, primaryImage) {
+  const breed = breedProfiles.find((item) => item.route === path);
+  const guide = breedGuideFor(breed, publicLitterProfiles, publicParentProfiles);
+  const faq = buildFAQPage(path, canonical, publicRecords(faqProfiles), guide);
   const graph = [
     {
       "@type": "Organization",
@@ -997,6 +998,7 @@ function structuredDataFor(path, canonical, meta, primaryImage) {
     {
       "@type": "WebPage",
       "@id": `${canonical}#webpage`,
+      mainEntity: faq ? { "@id": faq["@id"] } : undefined,
       url: canonical,
       name: meta.title,
       description: meta.description,
@@ -1019,7 +1021,7 @@ function structuredDataFor(path, canonical, meta, primaryImage) {
       }
     },
     breadcrumbDataFor(path),
-    buildFAQPage(path, canonical, publicRecords(faqProfiles)),
+    faq,
     itemListSchemaForPath(path),
     pageSpecificSchemaForPath(path)
   ].filter(Boolean);
@@ -1314,11 +1316,10 @@ function Layout({ children }) {
   );
 }
 
-function PageHero({ eyebrow, title, copy, note, image = null, imageAlt, actions, children, className = "" }) {
+function PageHero({ title, copy, note, image = null, imageAlt, actions, children, className = "" }) {
   return (
     <section className={`page-hero ${image ? "with-image" : "text-only"} ${className}`.trim()}>
       <div className="hero-copy">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
         {copy && <p className="lead">{copy}</p>}
         {children}
@@ -1407,7 +1408,7 @@ const socialProofItems = [
   ["Texas-based, family-owned program", HomeIcon]
 ];
 
-function homepageLitterBrowseAction() {
+function homepageLitterBrowseAction(showInHero) {
   const fixture = import.meta.env.DEV ? new window.URLSearchParams(window.location.search).get("fixture") : "";
   const hasCurrent = fixture === "home-current-only" || fixture === "home-both"
     ? true : fixture === "home-upcoming-only" ? false : currentLitterProfiles.length > 0;
@@ -1415,6 +1416,7 @@ function homepageLitterBrowseAction() {
     ? true : fixture === "home-current-only" ? false : plannedLitterProfiles.length > 0;
 
   return {
+    showInHero,
     href: hasCurrent ? "/puppies/current-litters" : "/puppies/upcoming-litters",
     label: hasCurrent ? "Current Litters" : "Upcoming Litters",
     title: hasCurrent ? "Explore our current litters" : "Explore our upcoming litters",
@@ -1427,7 +1429,6 @@ function HomeHero({ browseAction, puppyActionLabel }) {
   return (
     <section className="premium-hero" id="home-hero">
       <div className="premium-hero-copy">
-        <p className="premium-kicker">Country-raised doodles</p>
         <h1>
           <span className="hero-title-line">Goldendoodle, Cavapoo</span>
           <span className="hero-title-line">&amp; Bernedoodle Puppies</span>
@@ -1435,13 +1436,15 @@ function HomeHero({ browseAction, puppyActionLabel }) {
         <p>Lovingly raised in Central Texas.</p>
         <div className="actions hero-actions">
           <Link href="/puppies/available" className="button primary">
-            {puppyActionLabel} <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-          <Link href={browseAction.href} className="button secondary">
-            {browseAction.label}<ArrowRight className="home-browse-arrow" size={15} aria-hidden="true" />
+            {puppyActionLabel}
           </Link>
         </div>
-        {browseAction.showUpcoming && <Link href="/puppies/upcoming-litters" className="home-upcoming-link">Upcoming Litters <ArrowRight size={15} aria-hidden="true" /></Link>}
+        {browseAction.showInHero && (
+          <div className="home-litter-links">
+            <Link href={browseAction.href}>{browseAction.label}</Link>
+            {browseAction.showUpcoming && <Link href="/puppies/upcoming-litters">Upcoming Litters</Link>}
+          </div>
+        )}
       </div>
       <div className="hero-image-frame">
         <picture>
@@ -1468,11 +1471,8 @@ function HomeHero({ browseAction, puppyActionLabel }) {
 
 function SocialProofStrip() {
   return (
-    <section className="social-proof-strip hero-adjacent" aria-labelledby="social-proof-heading">
+    <section className="social-proof-strip hero-adjacent" aria-label="Red Ranch Dogs at a glance">
       <div className="social-proof-inner">
-        <h2 id="social-proof-heading" className="social-proof-heading">
-          <span>Loved by families nationwide</span>
-        </h2>
         <div className="social-proof-grid">
           {socialProofItems.map(([label, Icon]) => (
             <article className="trust-item social-proof-card" key={label}>
@@ -1490,10 +1490,9 @@ function ContentContainer({ children }) {
   return <div className="content-container content-container-standard">{children}</div>;
 }
 
-function SectionHeader({ eyebrow, title, copy }) {
+function SectionHeader({ title, copy }) {
   return (
     <div className="section-header section-header-left">
-      {eyebrow && <p className="premium-kicker">{eyebrow}</p>}
       <h2>{title}</h2>
       {copy && <p>{copy}</p>}
     </div>
@@ -1532,28 +1531,19 @@ function BreedCard({ breed }) {
       <div className="image-card-body">
         <h3>{breed.name}</h3>
         <p>{breed.copy}</p>
-        <span>{`Explore ${breed.name}`} <ArrowRight size={16} /></span>
+        <span>{`Explore ${breed.name}`}</span>
       </div>
     </Link>
   );
 }
 
-function HomeDoodles({ browseAction }) {
+function HomeDoodles() {
   return (
     <FadeInSection id="our-doodles" className="page-section page-section-compact home-doodles-section">
       <ContentContainer>
-        <SectionHeader
-          eyebrow="Our Doodles"
-          title="Find the right fit for your family"
-        />
+        <SectionHeader title="Find the right fit for your family" />
         <div className="card-grid card-grid-3 breed-card-grid">
           {homepageBreeds.map((breed) => <BreedCard breed={breed} key={breed.name} />)}
-        </div>
-        <div className="section-cta-row">
-          <Link href={browseAction.href} className="button primary">
-            {browseAction.label}
-          </Link>
-          <Link href="/apply" className="button secondary">Apply for a Puppy</Link>
         </div>
       </ContentContainer>
     </FadeInSection>
@@ -1576,8 +1566,7 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
         copy={import.meta.env.CRM_SNAPSHOT && needsReview() ? reviewMessage : browseAction.copy}
         primaryHref={browseAction.href}
         primaryLabel={browseAction.label}
-        secondaryHref="/apply"
-        secondaryLabel="Apply for a Puppy"
+        secondaryHref=""
         additionalHref={browseAction.showUpcoming ? "/puppies/upcoming-litters" : ""}
         additionalLabel="Upcoming Litters"
         className="home-litter-options"
@@ -1601,7 +1590,6 @@ function HomeReadySoonStrip({ readyPuppies, browseAction }) {
     <FadeInSection className="home-ready-strip-section">
       <ContentContainer>
         <div className="home-ready-strip-header">
-          <p className="premium-kicker">Meet the puppies</p>
           <h2>Available puppies</h2>
         </div>
         <div className="home-ready-puppy-row" role="region" aria-label="Available puppies" tabIndex={0}>
@@ -1751,8 +1739,7 @@ function FinalCta() {
           <h2>Questions about a puppy?</h2>
           <p>We can help with breed fit, timing, and availability.</p>
           <div className="actions">
-            <Link href="/apply" className="button primary">Apply for a Puppy</Link>
-            <a href={brand.sms} className="button secondary">Text Us Now</a>
+            <a href={brand.sms} className="button primary">Text Us Now</a>
           </div>
         </div>
       </div>
@@ -1841,14 +1828,14 @@ function StickyApplyBar({ href = "/apply", label = "Apply" }) {
 function HomePage() {
   const readyPuppies = listedAvailablePuppies();
   const puppyActionLabel = readyPuppies.length ? "See available puppies" : "Find your puppy";
-  const browseAction = homepageLitterBrowseAction();
+  const browseAction = homepageLitterBrowseAction(readyPuppies.length > 0);
 
   return (
     <Layout>
       <HomeHero browseAction={browseAction} puppyActionLabel={puppyActionLabel} />
       <SocialProofStrip />
       <HomeReadySoonStrip readyPuppies={readyPuppies} browseAction={browseAction} />
-      <HomeDoodles browseAction={browseAction} />
+      <HomeDoodles />
       <WhyRedRanch />
       <WaitlistSteps />
       <HomeTestimonials />
@@ -2679,7 +2666,6 @@ function PricingSection({ items = pricingProfiles }) {
         return (
           <article className="text-card pricing-profile-card" key={title}>
             <div className="pricing-profile-heading">
-              <p className="eyebrow">Breed pricing</p>
               <h2>{title}</h2>
             </div>
             {summary && <p>{summary}</p>}
@@ -2741,7 +2727,7 @@ function CTASection({ title = "Ready to take the next step?", copy = "Apply now 
           <Link href={primaryHref} className="button primary">{primaryLabel}</Link>
           {secondaryHref && secondaryLabel && <Link href={secondaryHref} className="button secondary">{secondaryLabel}</Link>}
         </div>
-        {additionalHref && additionalLabel && <Link href={additionalHref} className="home-upcoming-link">{additionalLabel} <ArrowRight size={15} aria-hidden="true" /></Link>}
+        {additionalHref && additionalLabel && <Link href={additionalHref} className="home-upcoming-link">{additionalLabel}</Link>}
       </article>
     </section>
   );
@@ -2764,13 +2750,12 @@ function ListingStatusStrip({ items = [], className = "" }) {
   );
 }
 
-function SmartEmptyState({ eyebrow = "Update", title, copy, steps = [], primaryHref = "/apply", primaryLabel = "Apply for a Puppy", secondaryHref, secondaryLabel, className = "" }) {
+function SmartEmptyState({ title, copy, steps = [], primaryHref = "/apply", primaryLabel = "Apply for a Puppy", secondaryHref, secondaryLabel, className = "" }) {
   const hasPrimaryAction = Boolean(primaryHref && primaryLabel);
   const hasSecondaryAction = Boolean(secondaryHref && secondaryLabel);
 
   return (
     <section className={`content-section narrow availability-empty-panel smart-empty-state ${className}`.trim()}>
-      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
       <h2>{title}</h2>
       {copy && <p>{copy}</p>}
       {steps.length > 0 && (
@@ -2793,10 +2778,10 @@ function SmartEmptyState({ eyebrow = "Update", title, copy, steps = [], primaryH
   );
 }
 
-function BuyerPageTemplate({ eyebrow, title, copy, note, actions, image, children, cta, heroClassName = "compact-page-hero buyer-page-hero", showMobileApply = false }) {
+function BuyerPageTemplate({ title, copy, note, actions, image, children, cta, heroClassName = "compact-page-hero buyer-page-hero", showMobileApply = false }) {
   return (
     <Layout>
-      <PageHero eyebrow={eyebrow} title={title} copy={copy} note={note} image={image} actions={actions} className={heroClassName} />
+      <PageHero title={title} copy={copy} note={note} image={image} actions={actions} className={heroClassName} />
       {children}
       {cta && <CTASection {...cta} />}
       {showMobileApply && <StickyApplyBar />}
@@ -2804,10 +2789,10 @@ function BuyerPageTemplate({ eyebrow, title, copy, note, actions, image, childre
   );
 }
 
-function ProcessPageTemplate({ eyebrow = "Getting Your Puppy", title, copy, stats = [], children, cta, heroClassName = "" }) {
+function ProcessPageTemplate({ title, copy, stats = [], children, cta, heroClassName = "" }) {
   return (
     <Layout>
-      <PageHero eyebrow={eyebrow} title={title} copy={copy} className={`compact-page-hero ${heroClassName}`.trim()} />
+      <PageHero title={title} copy={copy} className={`compact-page-hero ${heroClassName}`.trim()} />
       {stats.length ? <ListingStatusStrip items={stats} className="process-status-strip" /> : null}
       {children}
       {cta && <CTASection {...cta} />}
@@ -2896,7 +2881,6 @@ function StudCatalogSection() {
   return (
     <section className="content-section stud-catalog-section">
       <SectionHeader
-        eyebrow="Our Studs"
         title="Available stud profiles"
         copy="Browse current Red Ranch Dogs studs by breed, size, fee, and profile details. Breeders can inquire about a specific stud or ask which fit makes sense for their program."
       />
@@ -2970,7 +2954,6 @@ function BreedParentsCTA({ breed, parents = [] }) {
     <section className="content-section breed-parent-preview">
       <article className="group-panel">
         <div>
-          <p className="eyebrow">Parent Dogs</p>
           <h2>Meet our {breed.name} parents</h2>
           <p>Our {breed.name} mamas and studs are selected for health, temperament, size, coat quality, and family-friendly personalities.</p>
         </div>
@@ -3001,7 +2984,6 @@ function ParentRecordsCard({ parent }) {
 
   return (
     <article className="text-card parent-records-card">
-      <p className="eyebrow">Health, genetics & coat traits</p>
       <h3>{parent.name}&rsquo;s records</h3>
       {parent.geneticsSummary && <p>{parent.geneticsSummary}</p>}
       {primaryRecordLink ? (
@@ -3412,42 +3394,6 @@ function formatWaitlistDate(dateString) {
   });
 }
 
-const standardDoodleSizeGuide = [
-  {
-    label: "Micro",
-    range: "10-15 lbs",
-    scale: 0.64,
-    note: "Our smallest Goldendoodle and Cavapoo range."
-  },
-  {
-    label: "Petite Mini",
-    range: "15-20 lbs",
-    scale: 0.78,
-    note: "Small, sturdy, and easy for families to manage."
-  },
-  {
-    label: "Mini",
-    range: "20-40 lbs",
-    scale: 0.96,
-    note: "The classic Red Ranch family mini range."
-  }
-];
-
-const bernedoodleSizeGuide = [
-  {
-    label: "Micro",
-    range: "15-25 lbs",
-    scale: 0.78,
-    note: "Our smaller Bernedoodle range, planned by pairing."
-  },
-  {
-    label: "Mini",
-    range: "25-40 lbs",
-    scale: 0.98,
-    note: "A sturdy mini Bernedoodle range for family life."
-  }
-];
-
 const breedProgramTraits = {
   "goldendoodle-puppies": ["Friendly", "Low-shedding options", "Family-focused"],
   "cavapoo-puppies": ["Cuddly", "Smaller companion", "People-loving"],
@@ -3461,10 +3407,6 @@ function breedProgramImageFor(breed) {
   });
 
   return homeBreed || {};
-}
-
-function breedProgramSizeGuideFor(breed) {
-  return breed.slug === "bernedoodle-puppies" ? bernedoodleSizeGuide : standardDoodleSizeGuide;
 }
 
 function breedProgramSizeGuideImageFor(breed) {
@@ -3483,11 +3425,11 @@ function breedProgramSizeGuideImageFor(breed) {
   };
 }
 
-function breedPriorityGuideFor(breed) {
+function breedPriorityGuideFor(breed, guide) {
   const isGoldendoodle = breed.slug === "goldendoodle-puppies";
 
   return [
-    ["Size range", `Use the size guide as a starting point, then ask about the specific parents behind each ${breed.shortName || breed.name} pairing.`],
+    guide ? ["Health testing", guide.health] : ["Size range", `Use the size guide as a starting point, then ask about the specific parents behind each ${breed.shortName || breed.name} pairing.`],
     ["Coat and shedding", isGoldendoodle
       ? "Most Red Ranch Goldendoodles are multigen so we can keep selecting for the coat and health traits families ask about most."
       : `Coat expectations still vary by pairing, so we talk through furnishings, texture, grooming, and realistic shedding notes for each ${breed.shortName || breed.name}.`],
@@ -3495,7 +3437,7 @@ function breedPriorityGuideFor(breed) {
   ];
 }
 
-function BreedNextStep({ breed }) {
+function BreedNextStep({ breed, guide }) {
   const openings = listedAvailablePuppies().filter((item) => item.breedSlug === breed.slug);
   const current = currentLitterProfiles.filter((item) => item.breedSlug === breed.slug);
   const upcoming = plannedLitterProfiles.filter((item) => item.breedSlug === breed.slug);
@@ -3526,15 +3468,40 @@ function BreedNextStep({ breed }) {
   }
   return (
     <div className="breed-next-step">
-      <p className="eyebrow">{openings.length ? "Available now" : litter ? `${stage} litter` : "Next steps"}</p>
-      <Link href={href} className="breed-next-link">{label}<ArrowRight size={23} aria-hidden="true" /></Link>
+      {litter && <p className="eyebrow">{stage} litter</p>}
+      <Link href={href} className="breed-next-link">{label}</Link>
       {(size || amount) && <p className="breed-next-facts">
         {size && <span>Est. adult size <strong>{size}</strong></span>}
         {amount && <strong>{amount}</strong>}
       </p>}
       {timing && <p className="breed-next-timing">Go home · {timing}</p>}
-      {href !== waitlist && !openings.length && <Link href={waitlist} className="breed-waitlist-link">How the waitlist works</Link>}
+      {guide ? (
+        <nav className="breed-browse" aria-label={`Explore ${breed.name} puppies`}>
+          {guide.links.filter((link) => link.href !== href).map((link) => (
+            <Link key={link.href} href={link.href}>{link.label}</Link>
+          ))}
+        </nav>
+      ) : href !== waitlist && !openings.length && <Link href={waitlist} className="breed-waitlist-link">How the waitlist works</Link>}
     </div>
+  );
+}
+
+function BreedQuestions({ breed, guide }) {
+  const items = [...guide.faqs];
+  if (breed.slug === "bernedoodle-puppies") {
+    // Only the interactive page shows prices. Use the same listing as /process/pricing.
+    const micro = pricingProfiles.find((group) => group.breed === breed.name)?.items.find((item) => item.startsWith("Micro "));
+    const amount = micro?.split(":")[1]?.trim();
+    if (amount) items.splice(1, 0, {
+      question: "What’s the average price of a Micro Bernedoodle?",
+      answer: `Our listed price for a Micro Bernedoodle is ${amount}. We don’t publish a statewide average. Delivery and flight nanny costs are separate.`
+    });
+  }
+  return (
+    <section className="faq-list breed-questions">
+      <h2>{breed.name} questions</h2>
+      {items.map((item, index) => <FAQItem key={item.question} {...item} initiallyOpen={index === 0} />)}
+    </section>
   );
 }
 
@@ -3547,7 +3514,7 @@ function BreedPageTemplate({ breed }) {
   const parents = publicParentProfiles.filter((parent) => parent.breedSlug === breed.slug);
   const breedImage = breedProgramImageFor(breed);
   const traitChips = breedProgramTraits[breed.slug] || ["Family-ready", "Thoughtfully paired", "Raised with care"];
-  const sizeGuide = breedProgramSizeGuideFor(breed);
+  const guide = breedGuideFor(breed, publicLitterProfiles, publicParentProfiles);
   const sizeGuideImage = breedProgramSizeGuideImageFor(breed);
   const fitSignals = [
     breed.bestFit || breed.idealFamilyFit,
@@ -3562,7 +3529,6 @@ function BreedPageTemplate({ breed }) {
 
   return (
     <BuyerPageTemplate
-      eyebrow="Breed Program"
       heroClassName="compact-page-hero buyer-page-hero breed-intro"
       title={breed.heroTitle}
       copy={breed.intro}
@@ -3591,7 +3557,7 @@ function BreedPageTemplate({ breed }) {
             )}
             {breedImage.image && <figcaption>{breed.name} breed example</figcaption>}
           </figure>
-          <BreedNextStep breed={breed} />
+          <BreedNextStep breed={breed} guide={guide} />
           <div className="breed-program-body">
             <h2>{breed.name} puppies at a glance</h2>
             <p>{breed.positioning || breed.intro}</p>
@@ -3613,7 +3579,7 @@ function BreedPageTemplate({ breed }) {
               </div>
             </dl>
             <Link href="/puppies/coat-traits" className="button secondary breed-coat-traits-link">
-              View coat traits <ArrowRight size={18} />
+              View coat traits
             </Link>
           </div>
         </article>
@@ -3621,96 +3587,65 @@ function BreedPageTemplate({ breed }) {
       {breed.slug === "goldendoodle-puppies" && <DoodleGenerationBreedCallout />}
       <section className="breed-size-guide-section">
         <div className="breed-size-guide-intro">
-          <p className="eyebrow">Size Guide</p>
           <h2>How big will they get?</h2>
-          <p>Families ask this all the time, so we keep our public size ranges simple and pairing-based.</p>
-        </div>
-        <article className={`breed-size-visual-card size-count-${sizeGuide.length}${sizeGuideImage ? " has-size-guide-image" : ""}`}>
-          {sizeGuideImage ? (
-            <figure className="breed-size-guide-asset">
-              <picture>
-                <source srcSet={sizeGuideImage.avif} type="image/avif" />
-                <img src={sizeGuideImage.src} alt={sizeGuideImage.alt} width="1536" height="1024" loading="lazy" />
-              </picture>
-            </figure>
-          ) : (
+          {guide ? (
             <>
-              <div className="breed-size-visual-stage" aria-hidden="true">
-                <div className="breed-size-person">
-                  <span className="person-head" />
-                  <span className="person-body" />
-                  <span className="person-leg person-leg-left" />
-                  <span className="person-leg person-leg-right" />
-                  <span className="person-label">6 ft adult</span>
-                </div>
-                <div className="breed-size-dog-lineup">
-                  {sizeGuide.map((item) => (
-                    <div className="breed-size-dog-wrap" key={`visual-${item.label}`}>
-                      <div className="breed-size-dog" style={{ "--dog-scale": item.scale }}>
-                        <span className="dog-tail" />
-                        <span className="dog-body" />
-                        <span className="dog-head" />
-                        <span className="dog-ear" />
-                        <span className="dog-leg dog-leg-front" />
-                        <span className="dog-leg dog-leg-back" />
-                      </div>
-                      <span>{item.label}</span>
-                    </div>
+              <table className="breed-size-table">
+                <caption>{guide.caption}</caption>
+                <thead><tr><th scope="col">Size</th><th scope="col">Adult weight</th></tr></thead>
+                <tbody>
+                  {guide.sizes.map(({ label, range }) => (
+                    <tr key={label}><th scope="row">{label}</th><td>{range}</td></tr>
                   ))}
-                </div>
-              </div>
-              <div className="breed-size-guide" role="group" aria-label={`Red Ranch Dogs ${breed.name} size ranges`}>
-                {sizeGuide.map((item) => (
-                  <article className="breed-size-card" key={item.label}>
-                    <div>
-                      <h3>{item.label}</h3>
-                      <p className="breed-size-range">{item.range}</p>
-                      <p>{item.note}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-              <p className="breed-size-note">
-                Size varies by pairing and individual puppy. We use parent size, past litters, and growth patterns to guide expectations.
-              </p>
+                </tbody>
+              </table>
+              <p>Adult weight varies by pairing and puppy. Check each litter for its own estimate.</p>
+              {guide.example && <p>{guide.example.text} <Link className="inline-link" href={guide.example.href}>Meet {guide.example.label}</Link></p>}
             </>
-          )}
+          ) : <p>Families ask this all the time, so we keep our public size ranges simple and pairing-based.</p>}
+        </div>
+        <article className="breed-size-visual-card has-size-guide-image">
+          <figure className="breed-size-guide-asset">
+            <picture>
+              <source srcSet={sizeGuideImage.avif} type="image/avif" />
+              <img src={sizeGuideImage.src} alt={sizeGuideImage.alt} width="1536" height="1024" loading="lazy" />
+            </picture>
+          </figure>
         </article>
       </section>
       <section className="content-section breed-priority-section">
         <SectionHeader
-          eyebrow="Choosing Well"
           title={`How to compare ${breed.name} puppies`}
           copy="Families usually make the best decision when size, coat, and timing are considered together instead of as separate questions."
         />
-        <CompactTextCardGrid items={breedPriorityGuideFor(breed)} className="breed-priority-grid" />
+        <CompactTextCardGrid items={breedPriorityGuideFor(breed, guide)} className="breed-priority-grid" />
       </section>
-      <section className="content-section breed-decision-section">
-        <article className="group-panel breed-decision-card">
-          <p className="eyebrow">Breed Fit</p>
-          <h2>Who tends to love {breed.shortName || breed.pluralName}</h2>
-          <ul className="check-list">
-            {fitSignals.map((item) => <li key={item}>{item}</li>)}
-          </ul>
-        </article>
-        <article className="group-panel breed-decision-card">
-          <p className="eyebrow">Good Questions</p>
-          <h2>Questions to ask before choosing this breed</h2>
-          <ul className="check-list">
-            {decisionQuestions.map((item) => <li key={item}>{item}</li>)}
-          </ul>
-        </article>
-      </section>
+      {guide ? <BreedQuestions breed={breed} guide={guide} /> : (
+        <section className="content-section breed-decision-section">
+          <article className="group-panel breed-decision-card">
+            <h2>Who tends to love {breed.shortName || breed.pluralName}</h2>
+            <ul className="check-list">
+              {fitSignals.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </article>
+          <article className="group-panel breed-decision-card">
+            <h2>Questions to ask before choosing this breed</h2>
+            <ul className="check-list">
+              {decisionQuestions.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </article>
+        </section>
+      )}
       <section className="card-list breed-puppy-card-list">
-        <SectionHeader eyebrow="Available Puppies" title={`Available ${breed.name} puppies`} copy="Only puppies truly open for an approved family appear here. Reserved puppies stay on their litter pages." />
+        <SectionHeader title={`Available ${breed.name} puppies`} copy="Only puppies truly open for an approved family appear here. Reserved puppies stay on their litter pages." />
         {availableBreedPuppies.length ? availableBreedPuppies.map((puppy) => <PuppyCard puppy={puppy} key={puppy.slug || puppy.name} />) : import.meta.env.CRM_SNAPSHOT && needsReview() ? <p className="small-note">{reviewMessage}</p> : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
       </section>
       <section className="card-list">
-        <SectionHeader eyebrow="Litters" title={`${breed.name} litters`} copy="Explore pairings, meet the parents and look back at past litters." />
+        <SectionHeader title={`${breed.name} litters`} copy="Explore pairings, meet the parents and look back at past litters." />
         {litters.length ? litters.map((litter) => <LitterCard litter={litter} key={litter.slug || litter.name} />) : <p className="small-note">Litter plans for this breed will be shared as pairings and timing are confirmed.</p>}
       </section>
       <BreedParentsCTA breed={breed} parents={parents} />
-      <FAQSection category={breed.faqCategory} />
+      <FAQSection category={guide && breed.slug === "bernedoodle-puppies" ? "Getting on the waitlist" : breed.faqCategory} />
     </BuyerPageTemplate>
   );
 }
@@ -3741,14 +3676,13 @@ function PuppyDetailPage({ puppy }) {
       </section>
       {videoHref && (
         <section className="content-section puppy-video-section">
-          <SectionHeader eyebrow="Video Update" title={`${puppy.name} video`} copy={videoCopy} />
+          <SectionHeader title={`${puppy.name} video`} copy={videoCopy} />
           <YouTubeFacade title={`${puppy.name} puppy video`} url={videoHref} image={puppy.mainPhoto || puppy.image} />
         </section>
       )}
       {weeklyPhotoGroups.length > 0 && (
         <section className="content-section puppy-weekly-photo-section" id="weekly-photos">
           <SectionHeader
-            eyebrow="Photo Updates"
             title={`${puppy.name}'s weekly photos`}
             copy="Follow this puppy's growth with the newest photos first, then scroll back through earlier updates."
           />
@@ -3756,7 +3690,6 @@ function PuppyDetailPage({ puppy }) {
             {weeklyPhotoGroups.map((group) => (
               <article className="group-panel puppy-weekly-photo-group" key={group.week}>
                 <div className="puppy-weekly-photo-heading">
-                  <p className="eyebrow">{group.week}</p>
                   <h2>{group.week} photos</h2>
                 </div>
                 <ImageGallery
@@ -3771,7 +3704,7 @@ function PuppyDetailPage({ puppy }) {
       )}
       {extraPhotos.length > 0 && (
         <section className="content-section litter-gallery-section puppy-detail-gallery">
-          <SectionHeader eyebrow="More Photos" title={`${puppy.name} additional photos`} copy="Additional puppy photos can be added here as this profile grows." />
+          <SectionHeader title={`${puppy.name} additional photos`} copy="Additional puppy photos can be added here as this profile grows." />
           <ImageGallery images={extraPhotos} label={`${puppy.name} puppy photo`} />
         </section>
       )}
@@ -3938,7 +3871,6 @@ function LitterPage({ litter }) {
   const litterCta = litterApplicationAction(litter, puppies, summary);
   const goHomeNote = isFullyReservedLitter
     ? {
-        eyebrow: "Reserved Litter",
         title: "Go-home week is handled directly",
         copy: "Matched families receive exact pickup timing, final payment confirmation, records, and ride-home reminders directly before go-home day.",
         items: [
@@ -3948,7 +3880,6 @@ function LitterPage({ litter }) {
         ]
       }
     : {
-        eyebrow: "Go-Home Planning",
         title: "Approved families receive full go-home guidance",
         copy: "Pickup timing, final records, ride-home tips, and puppy prep details are shared directly before go-home day.",
         items: []
@@ -4022,7 +3953,7 @@ function LitterPage({ litter }) {
                       <h3>{litter.pastPuppyGallery.promptTitle || "Want to see puppies from this pairing nearly full grown?"}</h3>
                     </div>
                     <Link href={pastPuppyGalleryHref} className="button secondary">
-                      See the Photos <ArrowRight size={17} aria-hidden="true" />
+                      See the Photos
                     </Link>
                   </div>
                 )}
@@ -4054,25 +3985,24 @@ function LitterPage({ litter }) {
       {isPlanned && primaryAction}
       {(isPlanned || (isCurrent && litter.publicListingStage === "awaiting-puppy-profiles")) && litter.birthConfirmed && litter.weeklyUpdateStatus?.startsWith("Named puppies:") && (
         <section className="content-section narrow">
-          <SectionHeader eyebrow="Puppies" title="Meet the puppies" />
+          <SectionHeader title="Meet the puppies" />
           <p>{litter.weeklyUpdateStatus}</p>
         </section>
       )}
       {isPlanned && litter.birthConfirmed && gallery.length > 0 && (
         <section className="content-section litter-gallery-section">
-          <SectionHeader eyebrow="Updates" title="Weekly photo gallery" copy="Follow this litter as the puppies grow, with new photos added along the way." />
+          <SectionHeader title="Weekly photo gallery" copy="Follow this litter as the puppies grow, with new photos added along the way." />
           <LitterImageGallery images={gallery} puppies={puppies} label={`${litter.name} weekly update`} />
         </section>
       )}
       {!isPlanned && (
         <>
           {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : undefined}>
-            <SectionHeader eyebrow={currentWeek || "Puppies"} title="Puppies from this litter" />
+            <SectionHeader title="Puppies from this litter" copy={currentWeek} />
             {puppies.length ? puppies.map((puppy) => <PuppyCard puppy={puppy} variant="litter" key={puppy.slug || puppy.name} />) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
           </section>}
           {isBeatrixOffer && availableProfiles.length > 0 && (
             <section className="content-section beatrix-inquiry-section" id="beatrix-inquiry">
-              <p className="eyebrow">Start with a question</p>
               <h2>Ask about a Beatrix puppy</h2>
               <p>Mini Goldendoodles · 25–35 lbs expected adult weight · $2,800 · Planned go-home November 19–21, 2026 · Salado, Texas</p>
               <LeadForm key={litter.slug} formType="contact" title="Quick puppy inquiry" buyerInquiry={{ litter, puppies: availableProfiles.slice() }} />
@@ -4097,7 +4027,6 @@ function LitterPage({ litter }) {
           <article className={`note-panel litter-go-home-note${isFullyReservedLitter ? " reserved-litter-go-home-note" : ""}`}>
             <CheckCircle2 size={24} />
             <div>
-              <p className="eyebrow">{goHomeNote.eyebrow}</p>
               <h2>{goHomeNote.title}</h2>
               <p>{goHomeNote.copy}</p>
               {goHomeNote.items.length > 0 && (
@@ -4127,7 +4056,6 @@ function PastPuppyGalleryPage({ litter }) {
   return (
     <Layout>
       <PageHero
-        eyebrow={gallery.eyebrow || "Past Puppies"}
         title={gallery.title || `Past Puppies From ${litter.name}`}
         copy={gallery.summary}
         className="compact-page-hero past-puppy-gallery-hero"
@@ -4170,7 +4098,6 @@ function ParentDetailPage({ parent }) {
   return (
     <Layout>
       <PageHero
-        eyebrow={`${roleLabel} Profile`}
         title={parent.name}
         copy={parent.description}
         image={parent.mainPhoto || images.doodles}
@@ -4178,7 +4105,6 @@ function ParentDetailPage({ parent }) {
       />
       <section className="content-section parent-profile-template">
         <article className="group-panel parent-snapshot-panel">
-          <p className="eyebrow">Quick Snapshot</p>
           <h2>{parent.name} at a glance</h2>
           <p>{parent.description}</p>
           <dl className="details facts-wide parent-facts">
@@ -4191,7 +4117,6 @@ function ParentDetailPage({ parent }) {
           </dl>
         </article>
         <article className="group-panel parent-role-panel">
-          <p className="eyebrow">Program Role</p>
           <h2>How {parent.name} fits the program</h2>
           <p>
             {parent.name} is part of the Red Ranch Dogs {breed?.name || parent.breed} program. This profile collects the details families ask about most: size, coat, color, personality notes, health testing, photos, and related litters.
@@ -4207,11 +4132,11 @@ function ParentDetailPage({ parent }) {
         <ParentRecordsCard parent={parent} />
       </section>
       <section className="content-section parent-gallery-section">
-        <SectionHeader eyebrow="Photos" title={`${parent.name} photos`} copy={`A closer look at ${parent.name} from the Red Ranch Dogs program.`} />
+        <SectionHeader title={`${parent.name} photos`} copy={`A closer look at ${parent.name} from the Red Ranch Dogs program.`} />
         <ImageGallery images={gallery} label={`${parent.name} photo`} />
       </section>
       <section className="card-list parent-related-list">
-        <SectionHeader eyebrow="Related Litters" title={`${parent.name}'s related litters`} />
+        <SectionHeader title={`${parent.name}'s related litters`} />
         {hasRelatedLitters ? (
           <>
             {relatedCurrentLitters.map((litter) => <LitterCard litter={litter} key={litter.slug} />)}
@@ -4291,7 +4216,6 @@ function PuppiesOverviewPage() {
   return (
     <Layout>
       <PageHero
-        eyebrow="Puppies"
         title="Puppies"
         copy="Start with available puppies, current litters, upcoming pairings, previous litters, or the breed page that fits your family."
       />
@@ -4304,7 +4228,6 @@ function PuppiesOverviewPage() {
       />
       <section className="content-section puppy-hub-path-section">
         <SectionHeader
-          eyebrow="Choose Your Path"
           title="Where do you want to look?"
           copy="Use these quick paths when you already know whether you want puppies available now, litters growing now, future timing, or breed details."
         />
@@ -4312,7 +4235,6 @@ function PuppiesOverviewPage() {
       </section>
       <section className="content-section narrow puppy-overview-availability-section">
         <article className="group-panel puppy-overview-availability-card">
-          <p className="eyebrow">Current Availability</p>
           <h2>{availableNow.length ? "Puppies are available now" : noAvailabilityTitle}</h2>
           <p>
             {availableNow.length
@@ -4327,7 +4249,7 @@ function PuppiesOverviewPage() {
       </section>
       {currentLitterProfiles.length ? (
         <section className="upcoming-litter-groups listing-content-section puppy-overview-current-groups">
-          <SectionHeader eyebrow="Growing Now" title="Current litters by breed" />
+          <SectionHeader title="Current litters by breed" />
           {currentBreedGroups.map((group) => (
             <LitterBreedAccordionGroup
               countLabel={`${group.litters.length} ${group.litters.length === 1 ? "current litter" : "current litters"}`}
@@ -4359,7 +4281,6 @@ function PuppiesOverviewPage() {
         </section>
       ) : (
         <SmartEmptyState
-          eyebrow="Current Litter Update"
           title="No current litters posted"
           copy="When puppies are growing now, this page will point families toward the right current litter page."
           primaryLabel="Apply for a Puppy"
@@ -4380,7 +4301,6 @@ function OverviewPathGrid({ links }) {
             <strong>{link.label}</strong>
             {link.copy && <small>{link.copy}</small>}
           </span>
-          <ArrowRight aria-hidden="true" size={22} />
         </Link>
       ))}
     </div>
@@ -4401,7 +4321,7 @@ function ParentsDirectoryPage({ role }) {
 
   return (
     <Layout>
-      <PageHero eyebrow="Parents" title={title} copy={heroCopy} />
+      <PageHero title={title} copy={heroCopy} />
       <ParentDirectoryNav />
       <section className="tile-grid three parent-directory-grid">
         {filteredParents.length ? filteredParents.map((parent) => <ParentCard parent={parent} key={parent.slug} />) : <p className="small-note">Ask us which parent dogs are connected to current and planned Red Ranch Dogs litters.</p>}
@@ -4416,7 +4336,7 @@ function BreedParentDirectoryPage({ breedSlug }) {
 
   return (
     <Layout>
-      <PageHero eyebrow="Parents" title={`${breed?.name || "Breed"} Parents`} copy="Meet the parent dogs in this part of the Red Ranch Dogs program, with profile details, traits, photos, and related litters." />
+      <PageHero title={`${breed?.name || "Breed"} Parents`} copy="Meet the parent dogs in this part of the Red Ranch Dogs program, with profile details, traits, photos, and related litters." />
       <ParentDirectoryNav />
       <section className="tile-grid three parent-directory-grid">
         {filteredParents.length ? filteredParents.map((parent) => <ParentCard parent={parent} key={parent.slug} />) : <p className="small-note">Ask us which parent dogs are connected to this breed program.</p>}
@@ -4444,14 +4364,12 @@ function ProcessOverviewPage() {
 
   return (
     <ProcessPageTemplate
-      eyebrow="Getting Your Puppy"
       title="From application to go-home day"
       copy="Follow the five parts of the Red Ranch Dogs puppy journey, with the details you need at each step."
       stats={processOverviewStats}
     >
       <section className="content-section page-hub-path-section process-overview-path-section">
         <SectionHeader
-          eyebrow="Your Puppy Journey"
           title="Start where you are"
           copy="Each guide gives you the essentials and points clearly to what comes next."
         />
@@ -4478,7 +4396,7 @@ function PickupDeliveryPage() {
     >
       <StreamlinedProcessList items={pickupDeliveryCards} label="Pickup and delivery overview" />
       <section className="content-section pickup-day-basics-section" id="photos-and-pickup">
-        <SectionHeader eyebrow="Pickup Day" title="Go-home basics" copy="The exact appointment details are confirmed by litter, but families can expect these same practical pickup reminders." />
+        <SectionHeader title="Go-home basics" copy="The exact appointment details are confirmed by litter, but families can expect these same practical pickup reminders." />
         <p>Looking for your puppy’s photos? Choose your litter from <Link href="/puppies/current-litters">current litters</Link> or the <Link href="/puppies/previous-litters">previous litter photo archives</Link>.</p>
         <CompactTextCardGrid columns="four" className="go-home-guidance-grid" items={goHomeDayGuidanceCards} />
       </section>
@@ -4501,7 +4419,7 @@ function GuardianOpportunitiesPage() {
 
   return (
     <Layout>
-      <PageHero eyebrow="Guardian Program" title="Current Guardian Opportunities" copy="Openings are shared when Red Ranch Dogs is looking for the right local guardian family fit." />
+      <PageHero title="Current Guardian Opportunities" copy="Openings are shared when Red Ranch Dogs is looking for the right local guardian family fit." />
       <ListingStatusStrip items={guardianOpportunityStats} className="process-status-strip" />
       {currentGuardianOpportunities.length > 0 && (
         <section className="guardian-opportunity-list" aria-label="Current guardian opportunities">
@@ -4528,7 +4446,6 @@ function GuardianOpportunitiesPage() {
                 </figure>
                 <div className="guardian-opportunity-body">
                   <div className="card-kicker-row">
-                    <p className="eyebrow">Guardian Opportunity</p>
                     <span className="status-badge status-guardian-candidate">{opportunity.badge || "Local Fit"}</span>
                   </div>
                   <h2>{puppy.name}</h2>
@@ -4553,7 +4470,6 @@ function GuardianOpportunitiesPage() {
       )}
       {currentGuardianOpportunities.length === 0 && (
         <SmartEmptyState
-          eyebrow="Guardian Update"
           title="No current guardian openings are posted."
           copy="Guardian opportunities are only shown when a specific future mama or stud is actively looking for the right local family fit."
           steps={[
@@ -4583,7 +4499,7 @@ function GuardianOpportunitiesPage() {
 function ReproductiveServicesPage() {
   return (
     <Layout>
-      <PageHero eyebrow="Stud Services" title="Reproductive Services" copy="Stud service timing, records, and coordination for breeder inquiries." />
+      <PageHero title="Reproductive Services" copy="Stud service timing, records, and coordination for breeder inquiries." />
       <CompactTextCardGrid items={reproductiveServiceCards} className="stud-service-steps" />
       <CTASection
         title="Ready to ask about stud services?"
@@ -4600,7 +4516,7 @@ function ReproductiveServicesPage() {
 function GuardianFaqPage() {
   return (
     <Layout>
-      <PageHero eyebrow="Guardian Program" title="Guardian Program FAQ" copy="Common questions about guardian families, distance from Salado, timing, communication, and ownership transfer." />
+      <PageHero title="Guardian Program FAQ" copy="Common questions about guardian families, distance from Salado, timing, communication, and ownership transfer." />
       <section className="faq-list">
         {guardianProgram.faqs.map(([question, answer], index) => (
           <details key={question} open={index === 0}>
@@ -4640,21 +4556,18 @@ function AboutOverviewPage() {
   return (
     <Layout>
       <PageHero
-        eyebrow="About"
         title="About Red Ranch Dogs"
         copy="Meet the family and team behind Red Ranch Dogs."
         className="compact-page-hero about-overview-hero"
       />
       <section className="content-section page-hub-path-section about-overview-path-section">
         <SectionHeader
-          eyebrow="Start Here"
           title="Get to know Red Ranch"
         />
         <OverviewPathGrid links={aboutLinks} />
       </section>
       <section className="content-section narrow about-overview-note-section">
         <article className="group-panel about-overview-note">
-          <p className="eyebrow">Family-Run in Salado</p>
           <h2>Family-raised puppies and clear communication.</h2>
           <p>We focus on thoughtful matching and practical support before and after go-home day.</p>
           <div className="actions">
@@ -4693,8 +4606,7 @@ function PuppyFinderRouteNav({ mode, breedSlug = litterBrowserBreeds[0].slug }) 
 function PuppyBreedSelector({ selectedBreed, selectBreed, handleKeyDown, tabRefs, idPrefix, panelId }) {
   return (
     <div className="puppy-breed-selector">
-      <h2 id={`${idPrefix}-heading`}>Choose a breed</h2>
-      <div className="litter-browser-tabs" role="tablist" aria-labelledby={`${idPrefix}-heading`}>
+      <div className="litter-browser-tabs" role="tablist" aria-label="Choose a breed">
         {litterBrowserBreeds.map((breed, index) => {
           const selected = breed.slug === selectedBreed.slug;
           return (
@@ -4729,7 +4641,7 @@ function OtherBreedActions({ mode, selectedBreed }) {
           href={mode === "available" ? `/puppies/available?breed=${encodeURIComponent(breed.slug)}` : litterBrowserHref(mode, breed.slug)}
           key={breed.slug}
         >
-          Browse {breed.label} <ChevronRight aria-hidden="true" size={20} />
+          Browse {breed.label}
         </Link>
       ))}
     </div>
@@ -4827,7 +4739,7 @@ function AvailablePuppyBrowser({ puppies }) {
               ? <h2>{reviewMessage}</h2>
               : <h2>No {selectedBreed.breedName} puppies are listed as available right now.</h2>}
             <OtherBreedActions mode="available" selectedBreed={selectedBreed} />
-            <Link className="litter-browser-next-link" href={litterBrowserHref("upcoming", selectedBreed.slug)}>View upcoming {selectedBreed.breedName} litters <ChevronRight aria-hidden="true" size={18} /></Link>
+            <Link className="litter-browser-next-link" href={litterBrowserHref("upcoming", selectedBreed.slug)}>View upcoming {selectedBreed.breedName} litters</Link>
           </div>
         )}
       </div>
@@ -4864,7 +4776,7 @@ function AvailablePuppyEmptyHub() {
           <div>
             <h2>Current Litters</h2>
             <p>{hasCurrentLitters ? "Meet the litters growing up here." : "No current litters are posted at the moment."}</p>
-            <Link href={litterBrowserHref("current", currentLitterProfiles[0]?.breedSlug || "cavapoo-puppies")} className="button primary available-empty-path-action">View current litters <ChevronRight aria-hidden="true" size={20} /></Link>
+            <Link href={litterBrowserHref("current", currentLitterProfiles[0]?.breedSlug || "cavapoo-puppies")} className="button primary available-empty-path-action">View current litters</Link>
           </div>
         </article>
         <article className="available-empty-path-card">
@@ -4876,13 +4788,13 @@ function AvailablePuppyEmptyHub() {
           <div>
             <h2>Upcoming Litters</h2>
             <p>See planned pairings and estimated dates.</p>
-            <Link href={litterBrowserHref("upcoming", upcomingPairing?.breedSlug || "goldendoodle-puppies")} className="button secondary available-empty-path-action">View upcoming litters <ChevronRight aria-hidden="true" size={20} /></Link>
+            <Link href={litterBrowserHref("upcoming", upcomingPairing?.breedSlug || "goldendoodle-puppies")} className="button secondary available-empty-path-action">View upcoming litters</Link>
           </div>
         </article>
       </div>
       <div className="available-empty-note">
         <p>{hasCurrentLitters ? "A current litter may already have families waiting." : "Planning ahead for a future puppy?"}</p>
-        <Link href="/process/application-and-waitlist">How our waitlist works <ChevronRight aria-hidden="true" size={18} /></Link>
+        <Link href="/process/application-and-waitlist">How our waitlist works</Link>
       </div>
     </section>
   );
@@ -5009,11 +4921,10 @@ function LitterBrowserEmptyState({ mode, breed, allCurrentEmpty = false }) {
       {!allCurrentEmpty && <OtherBreedActions mode={mode} selectedBreed={breed} />}
       <Link href={actionHref} className={allCurrentEmpty ? "button primary litter-browser-empty-link" : "litter-browser-next-link"}>
         {allCurrentEmpty ? "View upcoming litters" : currentCanShowUpcoming ? `View upcoming ${breed.breedName} litters` : `See the ${breed.breedName} waitlist process`}
-        {!allCurrentEmpty && <ChevronRight aria-hidden="true" size={18} />}
       </Link>
       {upcomingCanShowCurrent && (
         <Link href={litterBrowserHref("current", breed.slug)} className="litter-browser-next-link">
-          View current {breed.breedName} litters <ChevronRight aria-hidden="true" size={18} />
+          View current {breed.breedName} litters
         </Link>
       )}
     </div>
@@ -5326,14 +5237,12 @@ function PreviousLitterArchivePage({ archive }) {
   return (
     <Layout>
       <PageHero
-        eyebrow="Previous Litters"
         title={`${pairingBreed} pairings`}
         copy={archive.copy}
         className="previous-litters-hero"
       />
       <section className="card-list listing-content-section previous-litter-archive-list">
         <SectionHeader
-          eyebrow="Pairings"
           title={`Past ${pairingBreed.toLowerCase()} litters`}
           copy="Each card opens a past litter page with the parent pairing and puppy names from that litter."
         />
@@ -5375,7 +5284,7 @@ function PreviousLitterDetailPage({ litter, href }) {
 
   return (
     <Layout>
-      <PageHero eyebrow="Previous Litter" title={litter.name} copy={litter.breed}>
+      <PageHero title={litter.name} copy={litter.breed}>
         <LitterTheme theme={litter.theme} />
       </PageHero>
       <section className="previous-litter-detail-shell">
@@ -5387,7 +5296,6 @@ function PreviousLitterDetailPage({ litter, href }) {
           </div>
         </article>
         <article className="group-panel previous-litter-overview-panel">
-          <p className="eyebrow">Pairing Reference</p>
           <h2>{litter.name} at a glance</h2>
           <p>
             This past litter shows the parent pairing and puppies from a previous Red Ranch Dogs litter.
@@ -5408,7 +5316,7 @@ function PreviousLitterDetailPage({ litter, href }) {
         </article>
       </section>
       <section className="content-section previous-puppy-section">
-        <SectionHeader eyebrow="Puppies" title="Puppies from this litter" />
+        <SectionHeader title="Puppies from this litter" />
         {roster.size ? (
           <div className="previous-puppy-photo-grid">
             {[...roster].map(([key, name]) => {
@@ -5460,7 +5368,7 @@ function PreviousLitterDetailPage({ litter, href }) {
 function LitterDetailPage({ litter }) {
   return (
     <Layout>
-      <PageHero eyebrow="Litter Detail" title={litter.name} copy={litter.breed} image={litter.image}>
+      <PageHero title={litter.name} copy={litter.breed} image={litter.image}>
         <LitterTheme theme={litter.theme} />
       </PageHero>
       <section className="content-section">
@@ -5522,7 +5430,7 @@ function StudDetailPage({ stud }) {
 
   return (
     <Layout>
-      <PageHero eyebrow="Stud Profile" title={stud.name} copy={stud.type} image={stud.image} className="animal-profile-hero" />
+      <PageHero title={stud.name} copy={stud.type} image={stud.image} className="animal-profile-hero" />
       <section className="content-section stud-profile">
         <article className="group-panel">
           <h2>Profile</h2>
@@ -5581,7 +5489,6 @@ function StudDetailPage({ stud }) {
 function PricingPage() {
   return (
     <ProcessPageTemplate
-      eyebrow={null}
       title="Puppy Prices & Deposits"
       stats={pricingStats}
       cta={{
@@ -5624,7 +5531,6 @@ function PricingPage() {
 function FaqPage() {
   return (
     <ProcessPageTemplate
-      eyebrow={null}
       title="Puppy FAQ"
       cta={{
         title: "Still have questions?",
@@ -5692,7 +5598,6 @@ function PrivacyPage() {
   return (
     <Layout>
       <PageHero
-        eyebrow="Privacy"
         title="Privacy Policy"
         copy="This page explains how Red Ranch Dogs handles information submitted through our website forms and everyday communication."
         className="compact-page-hero"
@@ -5804,7 +5709,6 @@ function FamilyPage() {
   return (
     <Layout>
       <PageHero
-        eyebrow="Our Story"
         title="Callie & Adam"
         copy="Our family, our mentors, and our love of dogs shaped Red Ranch Dogs into a responsible breeding program focused on health, temperament, and a smooth transition into family life."
         className="family-page-hero"
@@ -5817,7 +5721,6 @@ function FamilyPage() {
       <section className="content-section family-story-section">
         <article className="story-panel">
           <div>
-            <p className="eyebrow">Red Ranch Dogs</p>
             <h2>A family-run program in Salado, Texas</h2>
             {familyStory.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
           </div>
@@ -5837,7 +5740,6 @@ function ReviewsPage() {
   return (
     <Layout>
       <PageHero
-        eyebrow="Google Reviews"
         title="Kind Words from Puppy Families"
         copy="Families often mention the communication, care, and confidence they felt throughout the Red Ranch Dogs process."
         image="/images/home/red-ranch-dogs-mobile-testimony-banner.jpg"
@@ -5846,7 +5748,6 @@ function ReviewsPage() {
       <ListingStatusStrip items={reviewHeroStats} className="reviews-status-strip" />
       <section className="content-section reviews-intro-panel">
         <article className="group-panel">
-          <p className="eyebrow">Google feedback</p>
           <h2>Trusted by puppy families</h2>
           <p>We are grateful to have more than 100 Google reviews and a 5.0-star rating from puppy families who trusted Red Ranch Dogs with one of the sweetest decisions they will make.</p>
           <div className="actions">
@@ -5880,7 +5781,7 @@ function ReviewsPage() {
 function WhatsIncludedPage() {
   return (
     <Layout>
-      <PageHero eyebrow="Puppy Care" title="What Comes With Your Puppy?" copy="Every puppy is prepared for home with health care, early socialization, confidence-building, and transition support." />
+      <PageHero title="What Comes With Your Puppy?" copy="Every puppy is prepared for home with health care, early socialization, confidence-building, and transition support." />
       <ChecklistCardGrid items={puppyIncludedSections} />
       <CTASection
         title="Next: plan go-home day"
@@ -5898,7 +5799,7 @@ function ParentsPage({ type = "all" }) {
   const cards = type === "studs" ? parentDogs.studs : type === "dams" ? parentDogs.dams : [...parentDogs.dams, ...parentDogs.studs];
   return (
     <Layout>
-      <PageHero eyebrow="Parents" title={type === "studs" ? "Studs" : type === "dams" ? "Dams" : "Parent Dogs"} copy="Meet the parent dogs behind the program, including health testing, photos, traits, and litter history." />
+      <PageHero title={type === "studs" ? "Studs" : type === "dams" ? "Dams" : "Parent Dogs"} copy="Meet the parent dogs behind the program, including health testing, photos, traits, and litter history." />
       <section className="tile-grid">
         {cards.map((dog) => (
           <article className="text-card parent-card" key={dog.name}>
@@ -5918,7 +5819,7 @@ function DamGroupPage({ group }) {
 
   return (
     <Layout>
-      <PageHero eyebrow="Dams" title={group.name} copy={group.copy} image={group.image} />
+      <PageHero title={group.name} copy={group.copy} image={group.image} />
       <section className="tile-grid">
         {profiles.map((profile) => (
           <article className="text-card parent-card" key={profile.href}>
@@ -5943,7 +5844,7 @@ function DamDetailPage({ dam }) {
 
   return (
     <Layout>
-      <PageHero eyebrow="Dam Profile" title={dam.name} copy={dam.type} image={dam.image} className="animal-profile-hero" />
+      <PageHero title={dam.name} copy={dam.type} image={dam.image} className="animal-profile-hero" />
       <section className="content-section stud-profile">
         <article className="group-panel">
           <h2>Profile</h2>
@@ -6006,13 +5907,12 @@ function ApplicationProcessPage() {
 
   return (
     <ProcessPageTemplate
-      eyebrow={brand.location}
       title="How It Works"
       copy="Five clear steps from your first application to bringing your puppy home."
       stats={processOverviewStats}
     >
       <section className="content-section process-compact-section">
-        <SectionHeader eyebrow="How It Works" title="The path families follow" />
+        <SectionHeader title="The path families follow" />
         <ProcessStepCards steps={steps} />
       </section>
       <CTASection
@@ -6166,7 +6066,6 @@ function ApplicationPage() {
         <ApplicationInterestHero interest={interest} />
       ) : (
         <PageHero
-          eyebrow="Application & Waitlist"
           title="Puppy Application"
           className="application-page-hero"
         />
@@ -6192,7 +6091,6 @@ function WaitlistPage() {
   const lastUpdated = formatWaitlistDate(liveWaitlistData?.updatedAt);
   return (
     <ProcessPageTemplate
-      eyebrow={null}
       title="Current Waitlist"
       cta={{
         title: "Ready to join a waitlist?",
@@ -6255,7 +6153,6 @@ function WaitlistPage() {
 function JoinWaitlistPage() {
   return (
     <ProcessPageTemplate
-      eyebrow={null}
       title="How the Waitlist Works"
       heroClassName="streamlined-process-hero"
     >
@@ -6279,11 +6176,10 @@ function JoinWaitlistPage() {
 function StudServicesPage() {
   return (
     <Layout>
-      <PageHero eyebrow="Stud Services" title="Health-Tested Stud Services" copy="Health-tested studs and inquiry details for approved breeding programs." image={images.studGoldendoodle} />
+      <PageHero title="Health-Tested Stud Services" copy="Health-tested studs and inquiry details for approved breeding programs." image={images.studGoldendoodle} />
       <ListingStatusStrip items={studServiceStats} className="process-status-strip" />
       <section className="content-section process-compact-section">
         <SectionHeader
-          eyebrow="Breeder Inquiry"
           title="Tell us about your program"
           copy="Share your female, timing, and preferred stud. If you are still comparing traits, tell us your goals."
         />
@@ -6300,7 +6196,7 @@ function StudServicesPage() {
 function ReproEducationPage() {
   return (
     <Layout>
-      <PageHero eyebrow="Education" title="Breeding Timing and Progesterone Testing" copy="Educational guidance for breeders who want clearer timing, fewer missed windows, and better conversations around stud availability." />
+      <PageHero title="Breeding Timing and Progesterone Testing" copy="Educational guidance for breeders who want clearer timing, fewer missed windows, and better conversations around stud availability." />
       <ChecklistCardGrid items={reproductiveSections} className="repro-education-grid" />
       <CTASection
         title="Interested in using one of our studs?"
@@ -6318,7 +6214,6 @@ function GuardianProgramPage() {
   return (
     <Layout>
       <PageHero
-        eyebrow="Guardian Program"
         title="Guardian Family Program"
         copy="A guardian family welcomes a future Red Ranch mama at no puppy purchase cost. She lives with you while Red Ranch Dogs retains breeding rights."
         image={guardianApplicationImage}
@@ -6344,21 +6239,18 @@ function GuardianProgramPage() {
       </section>
       <section className="content-section narrow">
         <article className="group-panel guardian-process-card">
-          <p className="eyebrow">How It Works</p>
           <h2>Your family dog. A future Red Ranch mama.</h2>
           <ProcessStepCards steps={guardianProgram.process} className="guardian-process-steps" />
         </article>
       </section>
       <section className="content-section guardian-benefits-section">
         <SectionHeader
-          eyebrow="The Practical Side"
           title="The financial and ownership pieces."
         />
       </section>
       <CompactTextCardGrid items={guardianProgram.benefits} className="guardian-benefit-grid" />
       <section className="content-section guardian-expectations-section">
         <SectionHeader
-          eyebrow="Your Part"
           title="The everyday guardian commitment."
         />
       </section>
@@ -6387,7 +6279,6 @@ function GuardianApplicationPage() {
   return (
     <Layout>
       <PageHero
-        eyebrow="Guardian Program"
         title="Guardian Application"
         copy="Apply if you live near Salado and want to become a guardian family."
         image={guardianApplicationImage}
@@ -6395,7 +6286,6 @@ function GuardianApplicationPage() {
       />
       <section className="content-section narrow">
         <article className="group-panel guardian-before-apply">
-          <p className="eyebrow">Before You Apply</p>
           <h2>Guardian family fit</h2>
           <p>Guardian families should be close enough to Salado for breeding-related visits, comfortable with clear communication, and ready to keep the dog as a loved indoor family pet.</p>
           <dl className="compact-details">
@@ -6428,7 +6318,7 @@ function GuardianApplicationPage() {
 function StopMarkingPage() {
   return (
     <Layout>
-      <PageHero eyebrow="Marking Reset Guide" title="Stop Indoor Marking" copy="A practical 2 to 4 week reset for preventing indoor marks and rebuilding a strong outside routine." image={images.doodles} />
+      <PageHero title="Stop Indoor Marking" copy="A practical 2 to 4 week reset for preventing indoor marks and rebuilding a strong outside routine." image={images.doodles} />
       <ChecklistCardGrid
         items={stopMarkingGuide.map((section) => ({
           ...section,
@@ -6595,12 +6485,11 @@ function DoodleGenerationBreedCallout() {
     <section className="content-section goldendoodle-generation-callout">
       <article className="group-panel generation-callout-panel">
         <div>
-          <p className="eyebrow">Goldendoodle Generations</p>
           <h2>Why our Goldendoodle program leans multigen</h2>
           <p>Families often ask if F1B is automatically the best choice. It can be a helpful label, but Red Ranch primarily works with multigen Goldendoodles because it allows us to keep selecting for the coat, temperament, size, health, and family traits we want to preserve.</p>
         </div>
         <Link href="/puppies/doodle-generations" className="button secondary">
-          Doodle generations explained <ArrowRight size={18} />
+          Doodle generations explained
         </Link>
       </article>
     </section>
@@ -6611,14 +6500,12 @@ function DoodleGenerationsPage() {
   return (
     <Layout>
       <PageHero
-        eyebrow="Doodle Education"
         title="Doodle Generations Explained"
         copy="F1, F1B, F1BB, and multigen labels can be helpful, but they are only one part of choosing the right puppy. The pairing, parent dogs, coat genetics, temperament, health, and long-term program choices matter too."
       />
       <section className="content-section doodle-generation-answer-section">
         <article className="doodle-generation-answer-panel">
           <div className="doodle-generation-answer-copy">
-            <p className="eyebrow">Short Answer</p>
             <h2>Generation labels help, but they are not the whole decision.</h2>
             <p>For Red Ranch Dogs, F1, F1B, F1BB, and multigen labels are a starting point. The more useful family-fit question is how the exact pairing is planned: parent dogs, coat genetics, health traits, size, temperament, and what the program has selected for over time.</p>
           </div>
@@ -6634,7 +6521,6 @@ function DoodleGenerationsPage() {
       </section>
       <section className="content-section doodle-generation-hero">
         <article className="doodle-generation-principle">
-          <p className="eyebrow">The Red Ranch View</p>
           <h2>Generation is a starting clue, not a guarantee.</h2>
           <p>Families sometimes hear that one generation is always better than another. In real life, a good breeder looks deeper. A generation label tells you the type of pairing, but it does not promise a specific coat, allergy result, temperament, or adult size.</p>
           <p>Red Ranch Dogs primarily works with multigenerational Goldendoodles because multigen planning lets us keep back dogs with desirable coat traits, desirable health traits, steady family temperaments, and size ranges that fit our program.</p>
@@ -6657,7 +6543,6 @@ function DoodleGenerationsPage() {
       </section>
       <section className="content-section doodle-generation-grid-section">
         <SectionHeader
-          eyebrow="Quick Comparison"
           title="What the generation labels mean"
           copy="These definitions are intentionally simple. The label matters, but parent selection and trait testing are what make the label useful."
         />
@@ -6680,7 +6565,6 @@ function DoodleGenerationsPage() {
       <section className="content-section doodle-generation-ranch-section">
         <article className="doodle-generation-ranch-card">
           <div className="doodle-generation-ranch-copy">
-            <p className="eyebrow">Why Multigen Matters Here</p>
             <h2>Red Ranch selection happens over time.</h2>
             <p>Multigen breeding gives us room to make more intentional decisions instead of chasing a label. We can evaluate the dogs in front of us, keep back the traits we want to preserve, and continue refining for family life.</p>
             <p>That does not mean every multigen puppy is identical. It means the pairing is planned with more information: parent dogs, coat genetics, health traits, structure, size, temperament, and what previous generations have shown us.</p>
@@ -6695,7 +6579,6 @@ function DoodleGenerationsPage() {
       </section>
       <section className="content-section doodle-generation-faq">
         <div className="section-heading">
-          <p className="eyebrow">Family Questions</p>
           <h2>What this means when choosing a puppy</h2>
         </div>
         <div className="doodle-generation-faq-grid">
@@ -6724,7 +6607,6 @@ function CoatTraitsPage() {
     <Layout>
       <PageHero
         className="coat-guide-hero"
-        eyebrow="Coat Traits"
         title="Coat traits, at a glance"
         copy="See the colors, textures, and white markings families ask us about most."
       />
@@ -6767,7 +6649,7 @@ function CoatTraitsPage() {
             <p>Use these examples when telling us what you hope to find. Every puppy’s coat is individual.</p>
             <p className="coat-guide-related">Curious about F1, F1B, or multigen? <Link href="/puppies/doodle-generations" className="inline-link">Read the generations guide</Link>.</p>
           </div>
-          <Link href="/puppies/available" className="button primary">Find Your Puppy <ArrowRight size={18} aria-hidden="true" /></Link>
+          <Link href="/puppies/available" className="button primary">Find Your Puppy</Link>
         </div>
       </div>
     </Layout>
@@ -6777,7 +6659,7 @@ function CoatTraitsPage() {
 function CategoryPage({ title, copy, links }) {
   return (
     <Layout>
-      <PageHero eyebrow="Red Ranch Dogs" title={title} copy={copy} />
+      <PageHero title={title} copy={copy} />
       <section className="tile-grid">
         {links.map((link) => (
           <article className="text-card" key={link.href}>
@@ -7260,7 +7142,6 @@ function ContactFields({ buyerInquiry = null }) {
     <div className="application-form-sections">
       <section className="form-section">
         <div className="form-section-heading">
-          <p className="eyebrow">Contact</p>
           <h3>Send Us a Note</h3>
           <p>Ask about puppy availability, upcoming litters, waitlist timing, or anything else you need help with.</p>
         </div>
@@ -7814,7 +7695,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
         </div>
       )}
       {!submitted && <button className="button primary" disabled={busy} type="submit">
-        {busy ? "Sending..." : submitLabel} <Send size={16} aria-hidden="true" />
+        {busy ? "Sending..." : submitLabel}
       </button>}
       {status && (
         <div ref={statusRef} id={statusId} tabIndex={-1} className={`form-status ${statusType}`} role={statusType === "error" ? "alert" : "status"} aria-live="polite">

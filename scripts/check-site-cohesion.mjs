@@ -86,9 +86,29 @@ try {
       assert.equal(await card.locator(".home-ready-puppy-photo").getAttribute("href"), `/puppies/${puppy.slug}`);
       assert.equal(await card.locator(".home-ready-puppy-price").innerText(), puppy.price);
     }
-    if (screenshotDir && [390, 1440].includes(width)) await page.locator(".home-ready-strip-section").screenshot({ path: `${screenshotDir}/home-${width}.png`, style: ".premium-header,.sticky-mobile-cta,.skip-link{visibility:hidden!important}" });
+    if (screenshotDir && listed.length && [390, 1440].includes(width)) await page.locator(".home-ready-strip-section").screenshot({ path: `${screenshotDir}/home-${width}.png`, style: ".premium-header,.sticky-mobile-cta,.skip-link{visibility:hidden!important}" });
     for (const breed of breeds) {
       await visit(page, breed.route);
+      if (breed.adultSizes) {
+        const rows = await page.locator(".breed-size-table tbody tr").evaluateAll((rows) =>
+          rows.map((row) => Array.from(row.cells, (cell) => cell.textContent)));
+        assert.deepEqual(rows, breed.adultSizes.map(({ label, range }) => [label, range]));
+        const graph = JSON.parse(await page.locator('script[data-schema="red-ranch-dogs-schema"]').textContent())["@graph"];
+        const faq = graph.find((node) => node["@type"] === "FAQPage");
+        assert.equal(graph.find((node) => node["@type"] === "WebPage").mainEntity["@id"], faq["@id"]);
+        const answers = await page.locator(".breed-questions details").evaluateAll((entries) =>
+          entries.map((item) => [item.querySelector("summary").textContent, item.querySelector("p").textContent]));
+        assert.deepEqual(faq.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]),
+          answers.filter(([, answer]) => !answer.includes("$")), `${breed.route}: markup matches the visible non-price FAQs`);
+        if (breed.slug === "bernedoodle-puppies") {
+          const pricing = JSON.parse(fs.readFileSync("src/data/pricing.json", "utf8"));
+          const micro = pricing.find((item) => item.breed === breed.name).items.find((item) => item.startsWith("Micro "));
+          assert.ok(answers.some(([question, answer]) => question.includes("price") && answer.includes(micro.split(": ")[1])));
+        }
+        if (screenshotDir && [390, 1440].includes(width)) {
+          await page.locator(".breed-size-guide-section").screenshot({ path: `${screenshotDir}/${breed.slug}-sizes-${width}.png` });
+        }
+      }
       const expected = available.filter((p) => p.breedSlug === breed.slug);
       assert.equal(await page.locator(".breed-puppy-card").count(), expected.length);
       for (const puppy of expected) {

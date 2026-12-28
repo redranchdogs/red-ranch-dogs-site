@@ -1,4 +1,5 @@
 import { homeHeroImage } from "../src/seoImages.js";
+import { breedGuideFor } from "../src/breedGuides.js";
 import { buildFAQPage } from "../src/faqSeo.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
@@ -250,7 +251,7 @@ const litterLinks = ["/puppies/current-litters", "/puppies/upcoming-litters", "/
 const breedLinks = breeds.map((breed) => entry(breed.route, breed.pluralName));
 const groupPath = (group) => `/previous-litters-${group?.toLowerCase()}`;
 
-function nextLinks(route, breed) {
+function nextLinks(route, breed, guide) {
   if (route === "/" || route === "/puppies") {
     return [availableLink, ...litterLinks, ...breedLinks, entry("/parents", "Parent Dogs"),
       entry(guidePath, "Puppy Guide"), entry("/process", "Getting Your Puppy"),
@@ -260,6 +261,7 @@ function nextLinks(route, breed) {
   if (breed) {
     const pairings = litters.filter((litter) => litter.breedSlug === breed.slug
       && /current|planned|upcoming/i.test(litter.status));
+    if (guide) return [...entriesForLitters(pairings), ...guide.links];
     return [...entriesForLitters(pairings), availableLink, entry("/process/application-and-waitlist", "How the waitlist works")];
   }
   if (route === "/puppies/previous-litters") {
@@ -290,15 +292,17 @@ function genericContent(route, metadata) {
   const article = articleForPath(route);
   const parent = parentByPath.get(route);
   const breed = breedByPath.get(route);
+  const guide = breedGuideFor(breed, litters, parents);
   const section = `/${route.split("/")[1]}`;
   const list = collectionList(route);
   return {
     name: heading || article?.title || parent?.name || breed?.heroTitle || metadata.title.split(" | ")[0],
     description: cleanPublicText(article?.description || metadata.description) || copy,
-    bodyDescription: copy,
+    bodyDescription: guide ? breed.intro : copy,
+    guide,
     images: realPhotoUrls([article?.image, parent?.mainPhoto, route === "/" ? homeHeroPhoto : undefined]),
     parents: section !== route && sectionLabels[section] ? [entry(section, sectionLabels[section])] : [],
-    links: [...(list?.entries || []), ...nextLinks(route, breed)],
+    links: [...(list?.entries || []), ...nextLinks(route, breed, guide)],
     list
   };
 }
@@ -331,7 +335,7 @@ export function getPageContent(route, metadata) {
     }))
   };
   const video = puppy && videoForPuppy(puppy, canonical, description, images[0]);
-  const faq = buildFAQPage(route, canonical, puppyFaqs);
+  const faq = buildFAQPage(route, canonical, puppyFaqs, content.guide);
   const business = route === "/" || route === "/contact" || route === "/process" || route.startsWith("/process/");
   const webpage = {
     "@type": "WebPage",
@@ -351,6 +355,7 @@ export function getPageContent(route, metadata) {
     name,
     title: content.title || metadata.title,
     questions: faq?.mainEntity || [],
+    breedGuide: content.guide,
     description,
     bodyDescription: content.bodyDescription || description,
     links: links.length ? links : [home],

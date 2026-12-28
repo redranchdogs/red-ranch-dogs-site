@@ -4,11 +4,12 @@ import { doodleGenerationFaqs, guardianFaqs } from "./data/publicFaqs.js";
 // repeat excerpts from the puppy FAQ. Omit whole answers that mention prices.
 const priceText = /[$€£]\s*\d|\b(?:price[sd]?|pricing|priceCurrency|priceRange|offers|aggregateOffer|offerCatalog|hasOfferCatalog|USD)\b/i;
 
-export function buildFAQPage(path, canonical, puppyFaqs) {
+export function buildFAQPage(path, canonical, puppyFaqs, breedGuide) {
   let records;
   if (path === "/process/faq") records = puppyFaqs;
   else if (path === "/guardian-program/faq") records = guardianFaqs.map(([question, answer]) => ({ question, answer }));
   else if (path === "/puppies/doodle-generations") records = doodleGenerationFaqs;
+  else if (breedGuide) records = breedGuide.faqs;
   else return null;
 
   const mainEntity = records

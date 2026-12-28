@@ -1,4 +1,4 @@
-import { ArrowRight, CirclePlay } from "lucide-react";
+import { CirclePlay } from "lucide-react";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
 
 // Presentation only: availability, destinations, notes, and photos are resolved
@@ -13,7 +13,7 @@ export default function PuppyDetailCard({
     <article className="detail-puppy-card puppy-profile-card">
       {showAvailableLink && (
         <Link className="profile-browse-link" href="/puppies/available">
-          See available puppies <ArrowRight size={18} aria-hidden="true" />
+          See available puppies
         </Link>
       )}
       <figure className="puppy-profile-photo">
@@ -53,13 +53,13 @@ export default function PuppyDetailCard({
         )}
         <div className="puppy-profile-actions">
           <Link href={primaryHref} className="button primary puppy-profile-primary">
-            {primaryLabel}<ArrowRight size={22} aria-hidden="true" />
+            {primaryLabel}
           </Link>
-          {inquiryHref && <Link href={inquiryHref} className="puppy-profile-inquiry">Ask about {puppy.name}<ArrowRight size={18} aria-hidden="true" /></Link>}
+          {inquiryHref && <Link href={inquiryHref} className="puppy-profile-inquiry">Ask about {puppy.name}</Link>}
           {(videoHref || litterRoute) && (
             <div className="puppy-profile-secondary">
               {videoHref && <a href={videoHref} target="_blank" rel="noreferrer"><CirclePlay size={20} aria-hidden="true" />{videoLabel}</a>}
-              {litterRoute && <Link href={litterRoute}>View Litter<ArrowRight size={20} aria-hidden="true" /></Link>}
+              {litterRoute && <Link href={litterRoute}>View Litter</Link>}
             </div>
           )}
         </div>

@@ -202,6 +202,18 @@ export function puppySeo(puppy) {
 }
 
 export function breedSeo(breed) {
+  if (breed.slug === "cavapoo-puppies") return {
+    title: "Micro Cavapoo breeder in Texas | Red Ranch Dogs",
+    description: "Micro Cavapoo breeder in Texas based in Salado, TX. Meet our health-tested parents, see upcoming litters and find out how to join the Cavapoo waitlist."
+  };
+  if (breed.slug === "goldendoodle-puppies") return {
+    title: "Petite Mini Goldendoodle Breeder in Texas | Red Ranch Dogs",
+    description: "Meet our Petite Mini and Mini Goldendoodles in Salado, Texas. Compare adult weights and coats, meet health-tested parents and explore upcoming litters."
+  };
+  if (breed.slug === "bernedoodle-puppies") return {
+    title: "Micro Bernedoodle Breeder in Texas | Red Ranch Dogs",
+    description: "Our Micro Bernedoodles in Salado, Texas are expected to weigh 15–25 lbs as adults. Meet health-tested parents and see litter plans, pickup and delivery options."
+  };
   return {
     title: `${breed.pluralName} in Texas | Red Ranch Dogs`,
     description: `Explore ${breed.name} puppies in Salado, Texas. Compare sizes and coats, meet the parents and see our litter plans and waitlist steps.`
