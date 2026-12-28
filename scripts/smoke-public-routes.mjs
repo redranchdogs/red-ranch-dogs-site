@@ -805,8 +805,21 @@ async function auditRoute(context, config, viewportName) {
           if (await mamaLinks.count() !== expectedMamas.length) failures.push("Homepage mama preview is missing a current litter.");
           for (const litter of expectedMamas) {
             const link = options.locator(`.home-mama-link[href="/litters/${litter.slug}"]`);
-            if (await link.count() !== 1) failures.push(`Homepage mama link missing for ${litter.slug}.`);
-            else if (!await link.locator("img").evaluate((img) => img.complete && img.naturalWidth > 0)) failures.push(`Homepage mama photo did not load for ${litter.slug}.`);
+            if (await link.count() !== 1) {
+              failures.push(`Homepage mama link missing for ${litter.slug}.`);
+              continue;
+            }
+            const photo = link.locator("img");
+            await photo.scrollIntoViewIfNeeded();
+            const loaded = await photo.evaluate(async (img) => {
+              try {
+                await img.decode();
+                return img.complete && img.naturalWidth > 0;
+              } catch {
+                return false;
+              }
+            });
+            if (!loaded) failures.push(`Homepage mama photo did not load for ${litter.slug}.`);
           }
           if (await options.locator(".group-panel > p").count()) failures.push("Homepage current-litter box still shows the removed descriptive sentence.");
         } else if (await mamaLinks.count()) failures.push("Upcoming-only homepage incorrectly shows current mamas.");
