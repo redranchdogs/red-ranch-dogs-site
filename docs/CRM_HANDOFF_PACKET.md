@@ -433,22 +433,21 @@ Bridge purpose:
 - Append website lead rows.
 - Rebuild or format the submissions workbook.
 - Send notification email when a new row is appended to `Website Leads`.
-- Support Drive folder creation for website photo workflows.
+- The bridge retains legacy folder creation actions. The website [media planner](DRIVE_FOLDERS.md) now reads a private ID index offline and refuses folder creation.
 
 Apps Script script properties:
 
 - `BRIDGE_SECRET`: required; must match `RED_RANCH_BRIDGE_SECRET`.
 - `NOTIFY_EMAIL`: optional; defaults to `adam@redranchdogs.com`.
 
-Supported bridge actions currently used by this repo:
+Bridge actions in this historical handoff include the following.
 
 - `getSheetValues`
 - `replaceSheet`
 - `appendRows`
 - `deleteSheet`
 - `setupWebsiteSubmissionsWorkbook`
-- `ensureFolder`
-- `ensurePath`
+- `ensureFolder` and `ensurePath` are legacy actions. Do not use them to resolve litter folders.
 
 ## Environment Variable Names And Integrations
 

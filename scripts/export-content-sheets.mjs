@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { mediaRootHint } from "./drive-folders.mjs";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 
 const root = process.cwd();
@@ -291,7 +292,7 @@ function fileName(value = "") {
 
 function photoFolder(weeklyPhotos = []) {
   const folderHint = weeklyPhotos?.[0]?.folderHint || "";
-  return folderHint.replace(/ \/ Week \d+$/, "");
+  return mediaRootHint(folderHint) || folderHint;
 }
 
 function clean(value) {

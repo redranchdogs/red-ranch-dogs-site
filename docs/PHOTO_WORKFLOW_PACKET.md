@@ -2,6 +2,8 @@
 
 Generated: 11/18/2026, 2:31:39 PM Central
 
+Historical snapshot. [Folder references](DRIVE_FOLDERS.md) were checked on December 29, 2026. Regenerate the report before using it for a media day. The November 8 Whitley row still shows the original label. Its media belongs to `Whitley + Wyatt`. The May litter has its own `Whitley 1 + Waylon` folder.
+
 This is the working packet for weekly puppy media, parent photo cleanup, and previous-litter media backfill. It is intentionally internal: it describes Google Drive paths and matching rules so the public website can stay clean.
 
 ## Media Day Rules
@@ -16,7 +18,7 @@ This is the working packet for weekly puppy media, parent photo cleanup, and pre
 
 ## Standard Weekly Media Runbook
 
-1. Confirm the Drive path: `Website Hub / Weekly Media Drops / Current Litters or Previous Litters / Mama LitterNumber + Stud / Week N / Photos`.
+1. Check the [litter folder ID](DRIVE_FOLDERS.md) under `Website Hub / Weekly Media Drops` before using `Week N / Photos`. New names follow `<Dam> <litter number> + <Sire>`.
 2. Confirm the sibling `Videos` folder exists, even when there are no public videos yet.
 3. Build or review a collar map from the photo set before selecting public images.
 4. Copy selected images into the matching `public/images/puppies/.../` folder with website-safe file names.
@@ -37,9 +39,9 @@ This is the working packet for weekly puppy media, parent photo cleanup, and pre
 
 | Litter | Latest website photos | Next photo upload folder | Puppies | Website statuses |
 | --- | --- | --- | --- | --- |
-| Birdie + Waylon | Week 3 | https: / drive.google.com / drive / folders / 19RqcMv9OAR8okpgvRo6IaGeLaQUUK6r- / Week 4 / Photos | 7 | 6 Available, 1 Reserved |
-| Daisy + Waylon | Week 2 | https: / drive.google.com / drive / folders / 1XrvHH-bgM3Gmn32ZASqQOM87LtzeUJdG / Week 3 / Photos | 6 | 6 Available |
-| Whitley + Waylon | Not started | _No folder hint_ | 0 | No public puppies yet |
+| Birdie + Waylon | Week 3 | Website Hub / Weekly Media Drops / Previous Litters / Birdie + Waylon / Week 4 / Photos | 7 | 6 Available, 1 Reserved |
+| Daisy + Waylon | Week 2 | Website Hub / Weekly Media Drops / Previous Litters / Daisy + Waylon / Week 3 / Photos | 6 | 6 Available |
+| Whitley + Waylon | Not started | Website Hub / Weekly Media Drops / Previous Litters / Whitley + Wyatt / Week 1 / Photos | 0 | No public puppies yet |
 
 ## Puppy Matching Checklist
 
@@ -85,45 +87,45 @@ Includes previous litters with live puppy profiles. Locate their week folder in 
 
 | Pairing | Drive folder | Current website images | Rule |
 | --- | --- | --- | --- |
-| Sylvee + Rooster | Website Hub / Weekly Media Drops / Upcoming Litters / Sylvee + Rooster | 0 | Use parent pairing images only until puppy photos are ready. |
-| Maisie + Wyatt | _No folder hint_ | 0 | Use parent pairing images only until puppy photos are ready. |
+| Sylvee + Rooster | _Verify folder ID_ | 0 | Use parent pairing images only until puppy photos are ready. |
+| Maisie + Wyatt | Website Hub / Weekly Media Drops / Current Litters / Maisie 1 + Wyatt Earp | 0 | Use parent pairing images only until puppy photos are ready. |
 
 ## Parent Photo Cleanup
 
 | Role | Name | Breed | Website photo | Drive folder |
 | --- | --- | --- | --- | --- |
-| Mama | Faye | AKC Standard Poodle | Has website photo | Website Hub / Photos / Parents / Mamas / Faye |
+| Mama | Faye | AKC Standard Poodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Faye |
 | Mama | Maisie | F1 Cavapoo | Has website photo | Original Dog Breeder Pro parent portrait |
-| Mama | Penny | F1 Cavapoo | Has website photo | Website Hub / Photos / Parents / Mamas / Penny |
-| Mama | Reece | F1 Cavapoo | Has website photo | Website Hub / Photos / Parents / Mamas / Reece |
-| Mama | Winnie | F1 Cavapoo | Has website photo | Website Hub / Photos / Parents / Mamas / Winnie |
-| Mama | Beatrix | F1 Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Beatrix |
-| Mama | Ginny | F1 Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Ginny |
-| Mama | Whitley | F1 Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Whitley |
-| Mama | Birdie | F1 Mini Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Birdie |
-| Mama | Daisy | F1 Mini Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Daisy |
-| Mama | Georgia | F1 Mini Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Georgia |
-| Mama | June | F1 Mini Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / June |
-| Mama | Sylvee | F1b Bernedoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Sylvee |
-| Mama | Phoebe | Multigen Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Phoebe |
-| Mama | Honey | Multigen Micro Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Honey |
-| Mama | Evie Nicks | Multigen Mini Goldendoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Evie Nicks |
+| Mama | Penny | F1 Cavapoo | Has website photo | Website Hub / Website Photos / Parents / Mamas / Penny |
+| Mama | Reece | F1 Cavapoo | Has website photo | Website Hub / Website Photos / Parents / Mamas / Reece |
+| Mama | Winnie | F1 Cavapoo | Has website photo | Website Hub / Website Photos / Parents / Mamas / Winnie |
+| Mama | Beatrix | F1 Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Beatrix |
+| Mama | Ginny | F1 Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Ginny |
+| Mama | Whitley | F1 Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Whitley |
+| Mama | Birdie | F1 Mini Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Birdie |
+| Mama | Daisy | F1 Mini Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Daisy |
+| Mama | Georgia | F1 Mini Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Georgia |
+| Mama | June | F1 Mini Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / June |
+| Mama | Sylvee | F1b Bernedoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Sylvee |
+| Mama | Phoebe | Multigen Goldendoodle | Has website photo | _Verify folder ID_ |
+| Mama | Honey | Multigen Micro Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Honey |
+| Mama | Evie Nicks | Multigen Mini Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Evie Nicks |
 | Mama | Lulu | Multigen Mini Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Lulu |
-| Mama | Kylie | Ultra Bernedoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Kylie |
-| Mama | Tilly | Ultra Bernedoodle | Has website photo | Website Hub / Photos / Parents / Mamas / Tilly |
-| Stud | Bodhe | AKC Cavalier King Charles Spaniel | Has website photo | Website Hub / Photos / Parents / Studs / Bodhe |
-| Stud | Robert Redford | AKC Moyen Poodle | Has website photo | Website Hub / Photos / Parents / Studs / Robert Redford |
-| Stud | Johnny Cash | AKC Toy Poodle | Has website photo | Website Hub / Photos / Parents / Studs / Johnny Cash |
-| Stud | Wyatt Earp | AKC Toy Poodle | Has website photo | Website Hub / Photos / Parents / Studs / Wyatt Earp |
-| Stud | Beau | F1 Mini Bernedoodle | Has website photo | Website Hub / Photos / Parents / Studs / Beau |
-| Stud | Hank Williams | F1 Mini Bernedoodle | Has website photo | Website Hub / Photos / Parents / Studs / Hank Williams |
-| Stud | Knox | F1b Mini Goldendoodle | Has website photo | Website Hub / Photos / Parents / Studs / Knox |
-| Stud | Butch Cassidy | Micro Goldendoodle | Has website photo | Website Hub / Photos / Parents / Studs / Butch Cassidy |
-| Stud | Enzo | Micro Goldendoodle | Has website photo | Website Hub / Photos / Parents / Studs / Enzo |
-| Stud | Sundance | Micro Goldendoodle | Has website photo | Website Hub / Photos / Parents / Studs / Sundance |
+| Mama | Kylie | Ultra Bernedoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Kylie |
+| Mama | Tilly | Ultra Bernedoodle | Has website photo | Website Hub / Website Photos / Parents / Mamas / Tilly |
+| Stud | Bodhe | AKC Cavalier King Charles Spaniel | Has website photo | Website Hub / Website Photos / Parents / Studs / Bodhe |
+| Stud | Robert Redford | AKC Moyen Poodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Robert Redford |
+| Stud | Johnny Cash | AKC Toy Poodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Johnny Cash |
+| Stud | Wyatt Earp | AKC Toy Poodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Wyatt Earp |
+| Stud | Beau | F1 Mini Bernedoodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Beau |
+| Stud | Hank Williams | F1 Mini Bernedoodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Hank Williams |
+| Stud | Knox | F1b Mini Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Knox |
+| Stud | Butch Cassidy | Micro Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Butch Cassidy |
+| Stud | Enzo | Micro Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Enzo |
+| Stud | Sundance | Micro Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Sundance Kid |
 | Stud | Tex | Micro Goldendoodle | Has website photo | _No folder hint_ |
-| Stud | Garth Brooks | Multigen Mini Bernedoodle | Has website photo | Website Hub / Photos / Parents / Studs / Garth Brooks |
-| Stud | Waylon Jennings | Multigen Mini Goldendoodle | Has website photo | Website Hub / Photos / Parents / Studs / Waylon Jennings |
+| Stud | Garth Brooks | Multigen Mini Bernedoodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Garth Brooks |
+| Stud | Waylon Jennings | Multigen Mini Goldendoodle | Has website photo | Website Hub / Website Photos / Parents / Studs / Waylon Jennings |
 
 ## Previous Litter Backfill
 

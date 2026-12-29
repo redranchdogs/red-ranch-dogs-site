@@ -7,6 +7,7 @@ import { breeds } from "../src/data/siteData.js";
 import { homeHeroImage } from "../src/seoImages.js";
 import { resolveImageReferences, resolveImageUrl } from "../src/imageVersions.js";
 import { litterCardPhoto } from "../src/litterCardAvailability.js";
+import { publicPhotoJson } from "./drive-folders.mjs";
 
 const publicRecord = (item) => !["hidden", "private"].includes(String(item.visibility).trim().toLowerCase());
 const cache = path.resolve("node_modules/.cache/website-photos");
@@ -114,7 +115,7 @@ export function buildPhotos() {
       const data = building && file === puppyFile
         ? await splitPuppyPhotos(records.filter(publicRecord), asset => this.emitFile(asset))
         : records;
-      return { code: JSON.stringify(data), map: null };
+      return { code: publicPhotoJson(data), map: null };
     },
     configResolved(config) { building = config.command === "build"; },
     resolveId(id) { if (id === variantsId) return "\0" + id; },

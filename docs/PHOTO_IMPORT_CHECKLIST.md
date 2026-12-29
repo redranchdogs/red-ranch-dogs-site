@@ -8,7 +8,7 @@ The latest rehearsal packet is available at `docs/PHOTO_DAY_REHEARSAL.md`.
 
 ## Before Editing Website Data
 
-1. Confirm the Google Drive folder name matches the litter pattern: `Mama LitterNumber + Stud`.
+1. Verify the litter folder by ID using [Weekly media folders](DRIVE_FOLDERS.md). New names follow `<Dam> <litter number> + <Sire>`.
 2. Confirm the week folder exists under `Website Hub / Weekly Media Drops / Current Litters` or `Website Hub / Weekly Media Drops / Previous Litters`.
 3. Confirm the week folder has `Photos` and `Videos` subfolders.
 4. Match every puppy by name and collar color before choosing public photos.

@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { indexedRootHint, readDriveIndex } from "./drive-folders.mjs";
 
 const root = process.cwd();
+const index = readDriveIndex();
 const reportPath = path.join(root, "docs", "WEEKLY_UPDATE_QUEUE.md");
 const rosterPath = path.join(root, "outputs", "weekly-photo-roster.tsv");
 
@@ -160,13 +162,14 @@ currentLitters.forEach((litter) => {
   });
 });
 
+if (!index.parents) parentIssues.push("Verify parent folder IDs with the private Drive index.");
 publicParents.forEach((parent) => {
   if (!parent.mainPhoto || !publicPathExists(parent.mainPhoto)) {
     parentIssues.push(`${parent.name}: public parent profile needs a valid main photo.`);
   }
 
-  if (!parent.photoFolderHint) {
-    parentIssues.push(`${parent.name}: missing photoFolderHint for Drive workflow.`);
+  if (index.parents && !indexedRootHint(index, parent, "parents")) {
+    parentIssues.push(`${parent.name}: verify the parent photo folder ID.`);
   }
 });
 
@@ -203,7 +206,7 @@ currentLitters.forEach((litter) => {
     rosterRows.push([
       litter.slug,
       litter.name,
-      litter.photoFolderHint || "",
+      indexedRootHint(index, litter),
       latestWeek,
       puppy.slug,
       puppy.name,
@@ -233,7 +236,7 @@ const upcomingRows = upcomingLitters.map((litter) => {
 const parentRows = publicParents
   .filter((parent) => normalize(parent.status) === "active")
   .sort((first, second) => first.role.localeCompare(second.role) || first.breed.localeCompare(second.breed) || first.name.localeCompare(second.name))
-  .map((parent) => `| ${titleCase(parent.role)} | ${parent.name} | ${parent.breed} | ${parent.mainPhoto && publicPathExists(parent.mainPhoto) ? "Yes" : "Needs photo"} | ${parent.photoFolderHint || ""} |`);
+  .map((parent) => `| ${titleCase(parent.role)} | ${parent.name} | ${parent.breed} | ${parent.mainPhoto && publicPathExists(parent.mainPhoto) ? "Yes" : "Needs photo"} | ${indexedRootHint(index, parent, "parents") || "_Verify folder ID_"} |`);
 
 const report = `# Weekly Update Queue
 

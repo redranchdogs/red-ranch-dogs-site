@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { indexedRootHint, indexedWeekPhotoHint, readDriveIndex } from "./drive-folders.mjs";
 
 const root = process.cwd();
+const index = readDriveIndex();
 const reportPath = path.join(root, "docs", "PHOTO_WORKFLOW_PACKET.md");
 const checklistPath = path.join(root, "outputs", "photo-intake-checklist.tsv");
 
@@ -81,26 +83,6 @@ function nextWeekLabel(latest) {
   return `Week ${parsed + 1}`;
 }
 
-function folderForWeek(baseFolderHint, weekLabel, childFolder = "Photos") {
-  if (!baseFolderHint) return "";
-  const normalizedWeek = normalize(weekLabel);
-  const parts = String(baseFolderHint)
-    .split("/")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const last = normalize(parts.at(-1));
-
-  if (last === "photos" || last === "videos") parts.pop();
-
-  const alreadyIncludesWeek = parts.some((part) => normalize(part) === normalizedWeek);
-
-  if (alreadyIncludesWeek) return [...parts, childFolder].join(" / ");
-
-  const baseParts = normalizedWeek !== "newborn photos" && normalize(parts.at(-1)) === "newborn photos" ? parts.slice(0, -1) : parts;
-
-  return [...baseParts, weekLabel, childFolder].join(" / ");
-}
-
 function imageFolder(publicPath = "") {
   return path.dirname(publicPath).replace(/^\.$/, "");
 }
@@ -170,7 +152,7 @@ const currentLitterRows = currentLitters.map((litter) => {
     puppyCount: litterPuppies.length,
     latest,
     next,
-    nextFolder: folderForWeek(litter.photoFolderHint, next),
+    nextFolder: indexedWeekPhotoHint(index, litter, next),
     statuses: statusCounts(litterPuppies) || "No public puppies yet",
   };
 });
@@ -181,8 +163,7 @@ const puppyChecklist = photoUpdateLitters.flatMap((litter) => {
   const litterPuppies = puppiesByLitter.get(litter.slug) || [];
   const latest = latestWeek(litter, litterPuppies);
   const next = nextWeekLabel(latest);
-  const nextFolder = isCurrentLitter(litter) ? folderForWeek(litter.photoFolderHint, next) :
-    `Weekly Media Drops → ${litter.name} → ${next} / Photos (verify the litter folder)`;
+  const nextFolder = indexedWeekPhotoHint(index, litter, next);
 
   return litterPuppies.map((puppy) => {
     const hasMainPhoto = Boolean(puppy.mainPhoto && publicPathExists(puppy.mainPhoto));
@@ -211,7 +192,7 @@ const puppyChecklist = photoUpdateLitters.flatMap((litter) => {
       suggestedFileName: suggestedPhotoName({ puppy, litter, weekLabel: next }),
       hasMainPhoto,
       hasWeeklyPhotos,
-      recommendedAction,
+      recommendedAction: nextFolder ? recommendedAction : `Verify ${next} Photos by ID`,
       sheetSyncCommand: "npm run sync:puppies && npm run sync:litters && npm run review:sheets",
       notes,
     };
@@ -221,7 +202,7 @@ const puppyChecklist = photoUpdateLitters.flatMap((litter) => {
 const upcomingChecklist = upcomingLitters.map((litter) => ({
   taskType: "upcoming-litter-parent-photo",
   label: litter.name,
-  driveFolder: litter.photoFolderHint || "",
+  driveFolder: indexedRootHint(index, litter),
   notes: "Use parent pairing images only until puppy photos are ready.",
   currentPhotoCount: litter.weeklyUpdateGallery?.filter(publicPathExists).length || 0,
 }));
@@ -232,7 +213,7 @@ const parentChecklist = activeParents
   .map((parent) => ({
     taskType: "parent-photo",
     parent,
-    driveFolder: parent.photoFolderHint || "",
+    driveFolder: indexedRootHint(index, parent, "parents"),
     currentPhoto: parent.mainPhoto || "",
     photoStatus: parent.mainPhoto && publicPathExists(parent.mainPhoto) ? "Has website photo" : "Needs website photo",
   }));
@@ -246,7 +227,7 @@ const previousBackfill = previousLitters
     return {
       litter,
       missing,
-      driveFolder: litter.photoFolderHint || "",
+      driveFolder: indexedRootHint(index, litter),
     };
   })
   .filter((item) => item.missing.length);
@@ -323,7 +304,7 @@ parentChecklist.forEach((item) => {
     item.driveFolder,
     item.currentPhoto,
     "",
-    item.photoStatus === "Has website photo" ? "Review only" : "Select website photo",
+    !item.driveFolder ? "Verify folder ID" : item.photoStatus === "Has website photo" ? "Review only" : "Select website photo",
     item.photoStatus === "Has website photo" ? "yes" : "no",
     "",
     "npm run sync:parents && npm run review:sheets",
@@ -343,7 +324,7 @@ previousBackfill.forEach((item) => {
     item.driveFolder,
     item.litter.image || "",
     "",
-    "Backfill archive photos",
+    item.driveFolder ? "Backfill archive photos" : "Verify folder ID",
     "",
     "",
     "npm run sync:previous-litters && npm run review:sheets",
@@ -372,7 +353,7 @@ This is the working packet for weekly puppy media, parent photo cleanup, and pre
 
 ## Standard Weekly Media Runbook
 
-1. Confirm the Drive path: \`Website Hub / Weekly Media Drops / Current Litters or Previous Litters / Mama LitterNumber + Stud / Week N / Photos\`.
+1. Check the [litter folder ID](DRIVE_FOLDERS.md) under \`Website Hub / Weekly Media Drops\` before using \`Week N / Photos\`. New names follow \`<Dam> <litter number> + <Sire>\`.
 2. Confirm the sibling \`Videos\` folder exists, even when there are no public videos yet.
 3. Build or review a collar map from the photo set before selecting public images.
 4. Copy selected images into the matching \`public/images/puppies/.../\` folder with website-safe file names.
@@ -395,7 +376,7 @@ ${table(
   currentLitterRows,
   ["Litter", "Latest website photos", "Next photo upload folder", "Puppies", "Website statuses"],
   (item) =>
-    `| ${item.litter.name} | ${item.latest} | ${item.nextFolder || "_No folder hint_"} | ${item.puppyCount} | ${item.statuses} |`,
+    `| ${item.litter.name} | ${item.latest} | ${item.nextFolder || "_Verify folder ID_"} | ${item.puppyCount} | ${item.statuses} |`,
 )}
 
 ## Puppy Matching Checklist
