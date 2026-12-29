@@ -52,6 +52,46 @@ assert.deepEqual(
   []
 );
 
+const expectedBirthOrders = {
+  "luna-rose-sundance-december-2026": [
+    ["luna-rose-fezzik", 1],
+    ["luna-rose-westley", 2],
+    ["luna-rose-inigo", 3],
+    ["luna-rose-buttercup", 4],
+    ["luna-rose-valerie", 5]
+  ],
+  "whitley-wyatt-november-2026": [
+    ["whitley-liberty", 1],
+    ["whitley-astoria", 2],
+    ["whitley-ellis", 3],
+    ["whitley-astor", 4],
+    ["whitley-lennox", 5],
+    ["whitley-sutton", 6],
+    ["whitley-mercer", 7],
+    ["whitley-macy", 8],
+    ["whitley-crosby", 9]
+  ]
+};
+
+for (const [litterSlug, expected] of Object.entries(expectedBirthOrders)) {
+  const litterPuppies = puppies.filter((puppy) => puppy.litterSlug === litterSlug);
+  assert.deepEqual(
+    litterPuppies.map((puppy) => [puppy.slug, puppy.birthOrder]),
+    expected,
+    `${litterSlug}: puppies.json records follow birth order`
+  );
+  assert.deepEqual(
+    litters.find((litter) => litter.slug === litterSlug)?.puppySlugs,
+    expected.map(([slug]) => slug),
+    `${litterSlug}: puppySlugs follow birth order`
+  );
+  assert.deepEqual(
+    sortPuppiesByBirthOrder(litterPuppies, puppies).map((puppy) => puppy.slug),
+    expected.map(([slug]) => slug),
+    `${litterSlug}: rendered sort follows birth order`
+  );
+}
+
 for (const litter of litters) {
   const litterPuppies = puppies.filter((puppy) => puppy.litterSlug === litter.slug);
   const sorted = sortPuppiesByBirthOrder(litterPuppies, puppies);
