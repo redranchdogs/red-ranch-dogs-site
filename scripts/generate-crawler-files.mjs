@@ -1,4 +1,5 @@
 import { breedGuideFor } from "../src/breedGuides.js";
+import { goHomeAgeSummary } from "../src/data/brand.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
@@ -162,6 +163,7 @@ Apply: ${siteOrigin}/apply
 - Location: Salado, Texas
 - Program type: family-run doodle puppy program and breeder support resource
 - Main breeds: Goldendoodles, Cavapoos, Bernedoodles
+- ${goHomeAgeSummary}
 - Application path: families should start at ${siteOrigin}/apply
 - Current litter path: families can follow current litter updates at ${siteOrigin}/puppies/current-litters
 - Waitlist/process path: families can review timing and next steps at ${siteOrigin}/process/application-and-waitlist
@@ -247,6 +249,7 @@ ${sectionList(
 
 ## Common FAQ Topics
 
+- When can a puppy go home? ${goHomeAgeSummary}
 ${sectionList(faqs.slice(0, 20), (faq) => `- ${faq.question}: ${faq.answer}`)}
 
 ## Citation Guidance

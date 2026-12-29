@@ -11,7 +11,7 @@ import PuppyListingCard from "./PuppyListingCard.jsx";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
 import { publicPuppyLitterHref, publicParentProfileHref } from "./publicProfileLinks.js";
 import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyGuideIndex.js";
-import { brand, localBusinessDetails, pickupAreaSummary } from "./data/brand.js";
+import { brand, goHomeAgeSummary, localBusinessDetails, minimumGoHomeWeeks, pickupAreaSummary } from "./data/brand.js";
 import { hasActiveGallery } from "./gallerySession.js";
 import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
 import { listWithoutDollarAmounts, listsOnAvailablePuppyPages, litterCardAvailability, litterCardPhoto, litterCardPrice, publicPuppyPrice, textWithoutDollarAmounts } from "./litterCardAvailability.js";
@@ -3094,7 +3094,7 @@ function litterAvailabilityLabel(litter, litterPuppies, summary = litterPuppySum
 const processOverviewStats = [
   { value: "$500", label: "deposit applies toward final puppy price" },
   { value: "3", label: "separate breed waitlists" },
-  { value: "7-8", label: "weeks old at go-home" }
+  { value: minimumGoHomeWeeks, label: "weeks minimum at go-home" }
 ];
 
 const streamlinedWaitlistSteps = [
@@ -3884,7 +3884,7 @@ function LitterPage({ litter }) {
           {isBeatrixOffer && availableProfiles.length > 0 && (
             <section className="content-section beatrix-inquiry-section" id="beatrix-inquiry">
               <h2>Ask about a Beatrix puppy</h2>
-              <p>Mini Goldendoodles · 25–35 lbs expected adult weight · $2,800 · Planned go-home November 19–21, 2026 · Salado, Texas</p>
+              <p>Mini Goldendoodles · {displaySize} expected for this litter · $2,800 · Planned go-home November 19–21, 2026 · Salado, Texas</p>
               <LeadForm key={litter.slug} formType="contact" title="Quick puppy inquiry" buyerInquiry={{ litter, puppies: availableProfiles.slice() }} />
               <Link href={`/apply?litter=${encodeURIComponent(litter.slug)}`} className="inline-link">Ready for the full application? Apply for this litter</Link>
             </section>
@@ -5655,7 +5655,7 @@ function ApplicationProcessPage() {
     ["Join the right list", "A $500 non-refundable deposit secures your place on that breed's waitlist and applies toward your puppy."],
     ["Get updates", "We notify the matching breed waitlist when litters are planned or born and share updates as puppies grow."],
     ["Pick or pass", "You can move forward with a litter or pass and remain on that breed's waitlist for a future opportunity."],
-    ["Go home", "Puppies go home at 7-8 weeks old with vet records, vaccines, and starter guidance."]
+    ["Go home", `${goHomeAgeSummary} They leave with vet records, vaccines, and starter guidance.`]
   ];
 
   return (
@@ -6264,23 +6264,27 @@ const studInquiryOptions = Array.from(
   new Set(Object.values(studDetails).map((stud) => stud.name).filter(Boolean))
 );
 
-function ChoiceGroup({ legend, name, options, required = false, optional = false, defaultValues = [] }) {
+function ChoiceGroup({ legend, name, options, required = false, optional = false, defaultValues = [], onChange }) {
   const selectedValues = new Set(defaultValues.filter(Boolean));
 
   return (
-    <fieldset className="choice-group">
+    <fieldset className="choice-group" onChange={onChange}>
       <legend>
         {legend}
         {required && <span className="required-mark">Required</span>}
         {optional && <OptionalMark />}
       </legend>
       <div className="option-grid">
-        {options.map((option) => (
-          <label className="checkbox-line" key={option}>
-            <input name={name} type="checkbox" value={option} defaultChecked={selectedValues.has(option)} />
-            <span>{option}</span>
-          </label>
-        ))}
+        {options.map((option) => {
+          const label = option.label || option;
+          const value = option.range ? `${label} (${option.range})` : label;
+          return (
+            <label className="checkbox-line" key={label}>
+              <input name={name} type="checkbox" value={value} defaultChecked={selectedValues.has(value)} />
+              <span>{value}</span>
+            </label>
+          );
+        })}
       </div>
     </fieldset>
   );
@@ -6346,6 +6350,10 @@ function ApplicationOptionalDetails({ startOpen = false, children }) {
 function ApplicationFields({ initialInterest, applicationInterest, onInterestChange }) {
   const specificInterestDefault = initialInterest?.label || "";
   const breedInterestDefault = [initialInterest?.breed].filter(Boolean);
+  const [selectedBreed, setSelectedBreed] = useState(initialInterest?.breed);
+  // With multiple breeds there is no single weight range for a given size.
+  const sizes = breedProfiles.find((breed) => breed.name === selectedBreed)?.adultSizes
+    || ["Micro", "Petite Mini", "Mini"];
 
   return (
     <div className="application-form-sections">
@@ -6403,6 +6411,10 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
             options={["Goldendoodle", "Cavapoo", "Bernedoodle", "Not sure yet"]}
             required
             defaultValues={breedInterestDefault}
+            onChange={(event) => {
+              const checked = event.currentTarget.querySelectorAll("input:checked");
+              setSelectedBreed(checked.length === 1 ? checked[0].value : null);
+            }}
           />
         </div>
         <ApplicationOptionalDetails startOpen={applicationOptionalStartsOpen(initialInterest)}>
@@ -6419,7 +6431,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
           <ChoiceGroup
             legend="Size preference"
             name="sizePreference"
-            options={["Micro mini (10-15 lbs)", "Mini (15-35 lbs)", "Not sure yet"]}
+            options={[...sizes, "Not sure yet"]}
             optional
           />
           <label>

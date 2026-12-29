@@ -711,8 +711,8 @@ export const studDetails = {
 };
 
 export const priceGroups = [
-  ["Goldendoodle Prices", ["Micro (15 lbs and under): $4,500", "Petite Mini (15-25 lbs): $3,200-$3,800", "Mini (25-40 lbs): $2,800"]],
-  ["Bernedoodle Prices", ["Micro (15-25 lbs): $4,500", "Mini (25-50 lbs): $3,500-$4,500"]],
+  ["Goldendoodle Prices", ["Micro (10–15 lbs): $4,500", "Petite Mini (15–20 lbs): $3,200-$3,800", "Mini (20–40 lbs): $2,800"]],
+  ["Bernedoodle Prices", ["Micro (15–25 lbs): $4,500", "Mini (25–40 lbs): $3,500-$4,500"]],
   ["Cavapoo Prices", ["Micro (15 lbs and under): $4,500", "Petite Mini (15-20 lbs): $3,800", "Mini (20-40 lbs): $2,800"]],
   ["Poodle Prices", ["Toy Poodle (~5 lbs): $4,500"]]
 ];

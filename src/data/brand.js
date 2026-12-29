@@ -18,6 +18,8 @@ export const brand = {
 
 export const pickupAreas = [locality, "Central Texas"];
 export const pickupAreaSummary = `Most families pick up in ${pickupAreas.join(" or ")}.`;
+export const minimumGoHomeWeeks = 8;
+export const goHomeAgeSummary = `Puppies go home when they are at least ${minimumGoHomeWeeks} weeks old.`;
 
 export const localBusinessDetails = {
   name: brand.name,

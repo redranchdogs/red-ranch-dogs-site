@@ -163,6 +163,18 @@ try {
   assert((await generalForm.locator('input[name="preferredBreed"]:checked').count()) === 0, "General Apply should not preselect a breed.");
   assert((await page.locator(".application-reserve-hero").count()) === 0, "General Apply should use the general application introduction.");
 
+  const sizeChoices = generalForm.locator('input[name="sizePreference"]');
+  const breeds = JSON.parse(readFileSync(new URL("../src/data/breeds.json", import.meta.url), "utf8"));
+  for (const { name, adultSizes } of breeds.filter((breed) => breed.adultSizes)) {
+    const checkbox = generalForm.locator(`input[name="preferredBreed"][value="${name}"]`);
+    await checkbox.check();
+    const actual = await sizeChoices.evaluateAll((choices) => choices.map((choice) => choice.value));
+    const expected = [...adultSizes.map(({ label, range }) => `${label} (${range})`), "Not sure yet"];
+    assert(JSON.stringify(actual) === JSON.stringify(expected), `Use the ${name} size chart in the application.`);
+    await checkbox.uncheck();
+  }
+  assert(await sizeChoices.evaluateAll((choices) => choices.every((choice) => !choice.value.includes("lbs"))), "No universal size ranges.");
+
   await fillRequiredApplication(generalForm);
   const optionalDetails = generalForm.locator(".application-optional-details");
   assert((await optionalDetails.getAttribute("open")) === null, "Optional application details start closed.");

@@ -70,6 +70,7 @@ async function auditRoute(page, route) {
   const status = response.status();
 
   await page.locator("header.premium-header").waitFor({ state: "attached", timeout: 5000 });
+  await page.locator('main#main-content [aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 10000 });
   const metadata = await page.evaluate((html) => {
     const served = new window.DOMParser().parseFromString(html, "text/html");
     const issues = [];

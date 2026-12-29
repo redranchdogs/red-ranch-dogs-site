@@ -1,4 +1,4 @@
-// Use the breed chart for adult estimates. Pricing categories have different cutoffs.
+// Pairing estimates can be narrower than the general adult size chart.
 function pairingExample(breed, litters, parents) {
   const litter = litters.find((item) => item.slug === breed.exampleLitter && item.breedSlug === breed.slug);
   if (!litter?.expectedSize) return null;
