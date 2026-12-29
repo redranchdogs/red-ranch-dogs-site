@@ -293,7 +293,7 @@ litters.filter(isPublicRecord).forEach((litter) => {
     );
   }
 
-  if (statusText.includes("planned") && textSuggestsDeliveredLitter(`${timingText} ${availabilityText}`) && !bornAwaitingProfiles) {
+  if (statusText.includes("planned") && (litter.birthConfirmed || textSuggestsDeliveredLitter(`${litter.birthDate} ${timingText} ${availabilityText}`))) {
     blockers.push(
       `${litter.litterName || litterSlug} is public as a planned litter, but its timing/copy suggests it has delivered. Make it current with puppy photos/details, or set visibility to hidden until ready.`
     );

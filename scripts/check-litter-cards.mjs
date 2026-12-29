@@ -31,6 +31,10 @@ for (const [litter, puppies, fallback, label, tone] of cases) {
 
 const priced = (status, price) => ({ status, price });
 const exactPrice = (value) => ({ label: "Puppy price", value, isRange: false });
+const awaitingProfiles = {
+  ...current, publicListingStage: "awaiting-puppy-profiles", featuredAvailable: false,
+  puppySlugs: [], priceRange: "$4,500", litterPriceConfirmed: true
+};
 const priceCases = [
   [current, [], null],
   [{ ...current, litterAvailabilityConfirmed: true, priceRange: "$3,200" }, [], null],
@@ -53,11 +57,12 @@ const priceCases = [
   [{ status: "Planned Litter", pregnancyConfirmed: true, priceRange: "$4,500" }, [], null],
   [{ status: "Planned Litter", pregnancyConfirmed: true, priceRange: "$4,500", litterPriceConfirmed: true }, [], exactPrice("$4,500")],
   [{ status: "Planned Litter", pregnancyConfirmed: true, birthConfirmed: true, priceRange: "$4,500", litterPriceConfirmed: true }, [], null],
-  [{ status: "Planned Litter", birthConfirmed: true, publicListingStage: "awaiting-puppy-profiles", featuredAvailable: false, puppySlugs: [], priceRange: "$4,500", litterPriceConfirmed: true }, [], exactPrice("$4,500")],
-  [{ status: "Planned Litter", birthConfirmed: true, publicListingStage: "awaiting-puppy-profiles", featuredAvailable: false, puppySlugs: [], priceRange: "$4,500", litterPriceConfirmed: false }, [], null],
-  [{ status: "Planned Litter", birthConfirmed: true, publicListingStage: "awaiting-puppy-profiles", featuredAvailable: true, puppySlugs: [], priceRange: "$4,500", litterPriceConfirmed: true }, [], null],
-  [{ status: "Planned Litter", birthConfirmed: true, publicListingStage: "awaiting-puppy-profiles", featuredAvailable: false, puppySlugs: ["missing"], priceRange: "$4,500", litterPriceConfirmed: true }, [], null],
-  [{ status: "Planned Litter", birthConfirmed: true, publicListingStage: "awaiting-puppy-profiles", featuredAvailable: false, puppySlugs: [], priceRange: "$4,500", litterPriceConfirmed: true }, puppiesWith("Reserved"), null],
+  [awaitingProfiles, [], exactPrice("$4,500")],
+  [{ ...awaitingProfiles, status: "Planned Litter" }, [], null],
+  [{ ...awaitingProfiles, litterPriceConfirmed: false }, [], null],
+  [{ ...awaitingProfiles, featuredAvailable: true }, [], null],
+  [{ ...awaitingProfiles, puppySlugs: ["missing"] }, [], null],
+  [awaitingProfiles, puppiesWith("Reserved"), null],
   [{ status: "Planned Litter", pregnancyConfirmed: true, priceRange: "$4,500", litterPriceConfirmed: true }, puppiesWith("Reserved"), null],
   [{ status: "Previous Litter" }, [priced("Available", "$3,200")], null],
   ...[undefined, "", "$0", "$-10", "$3,20", "USD 3200", "$2,800–$3,200", "From $3,200"].map((value) => [current, [priced("Available", value)], null]),

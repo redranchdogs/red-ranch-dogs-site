@@ -2962,7 +2962,7 @@ function litterTiming(litter) {
 
 function sortableLitterDate(value = "") {
   const text = String(value).trim();
-  const rangeMatch = text.match(/^([A-Za-z]+)\s+(\d{1,2})(?:-\d{1,2})?,\s*(\d{4})$/);
+  const rangeMatch = text.match(/^(?:Estimated\s+)?([A-Za-z]+)\s+(\d{1,2})(?:\s*[-–]\s*\d{1,2})?,\s*(\d{4})$/i);
   const monthMatch = text.match(/^([A-Za-z]+)\s+(\d{4})$/);
   const monthInTextMatch = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/i);
   const seasonMatch = text.match(/\b(early summer|late summer|spring|summer|fall|autumn|winter)\s+(\d{4})\b/i);
