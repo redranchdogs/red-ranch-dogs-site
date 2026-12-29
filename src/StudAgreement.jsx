@@ -338,7 +338,6 @@ export default function StudAgreementPage() {
     return (
       <section className="stud-agreement-page form-shell">
         <div>
-          <p className="eyebrow">Stud agreement signed</p>
           <h1>Your signed agreement is ready</h1>
           <p className="lead" role={result.delivery?.client && result.delivery?.owner ? "status" : "alert"}>
             {result.message}
@@ -376,7 +375,6 @@ export default function StudAgreementPage() {
   return (
     <section className="stud-agreement-page form-shell">
       <div>
-        <p className="eyebrow">Red Ranch Dogs</p>
         <h1>{studName ? `Stud Agreement for ${studName}` : "Stud Agreement"}</h1>
         <p className="lead">
           Read every section, then sign below. This page is for approved breeding programs completing a Red Ranch Dogs stud agreement.

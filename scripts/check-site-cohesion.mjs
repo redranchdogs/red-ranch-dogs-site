@@ -8,6 +8,10 @@ import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 
+for (const file of ["src/styles.css", "src/puppyGuide.css"]) {
+  assert.doesNotMatch(fs.readFileSync(file, "utf8"), /(?:linear|radial|conic)-gradient\s*\(/i, `${file}: use solid backgrounds`);
+}
+
 const isPublic = (p) => !["private", "hidden"].includes(String(p.visibility || "public").trim().toLowerCase());
 const sourceFiles = ["puppies", "litters", "parents", "previousLitters", "breeds"].map((name) => `src/data/${name}.json`);
 const before = sourceFiles.map((file) => fs.readFileSync(file));
@@ -29,7 +33,7 @@ async function visit(page, route) {
   await page.locator("h1").waitFor();
   await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((_, reject) => window.setTimeout(() => reject(new Error("Timed out loading page fonts")), 15000))]));
   assert.equal(await page.locator("h1").count(), 1, `${route}: one page title`);
-  const overflow = await page.locator(".guide-article-header h1, .breed-program-body h2, .previous-puppy-photo-card h3, .litter-primary-fact dd, .generation-card-topline").evaluateAll((items) =>
+  const overflow = await page.locator(".guide-article-header h1, .guide-card h3, .breed-program-body h2, .previous-puppy-photo-card h3, .litter-primary-fact dd, .doodle-generation-card, .generation-card-topline").evaluateAll((items) =>
     items.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.innerText)
   );
   assert.deepEqual(overflow, [], `${route}: names and facts fit their own containers`);
@@ -82,7 +86,8 @@ try {
       const apply = card.getByRole("link", { name: `Apply for ${puppy.name}`, exact: true });
       assert.equal(await apply.getAttribute("href"), `/apply?interest=${encodeURIComponent(puppy.slug)}`);
       assert((await apply.boundingBox()).height >= 48);
-      assert.equal(await apply.evaluate((el) => window.getComputedStyle(el).backgroundColor), "rgb(148, 31, 23)");
+      assert.equal(await apply.evaluate((el) => window.getComputedStyle(el).backgroundColor),
+        listed.length === 1 ? "rgb(148, 31, 23)" : "rgba(0, 0, 0, 0)");
       assert.equal(await card.locator(".home-ready-puppy-photo").getAttribute("href"), `/puppies/${puppy.slug}`);
       assert.equal(await card.locator(".home-ready-puppy-price").innerText(), puppy.price);
     }
@@ -132,10 +137,14 @@ try {
         for (const link of await card.locator(".parent-profile-link").all()) assert((await link.boundingBox()).height >= 48, `${route} at ${width}px: 48px profile action target`);
       }
     }
+    await visit(page, "/puppies/doodle-generations");
+    assert.equal(await page.locator(".doodle-generation-grid h3").count(), 4);
     for (const route of [guidePath, ...guideArticles.map(articlePath)]) {
       await visit(page, route);
       for (const card of await page.locator(".guide-card").all()) await cardSurface(card);
-      for (const link of await page.locator(".guide-read-link,.guide-contact,.guide-all-link,.guide-related-links a,.guide-section-heading > a,.guide-contents nav a,.puppy-guide .button").all()) assert((await link.boundingBox()).height >= 44, "Guide action target");
+      const articles = guideArticles.filter((article) => articlePath(article) !== route);
+      assert.deepEqual(await page.locator("a.guide-card").evaluateAll((links) => links.map((link) => link.getAttribute("href"))), articles.map(articlePath), "One link per guide card");
+      for (const link of await page.locator(".guide-card,.guide-cta a,.guide-related-links a,.guide-section-heading > a,.guide-contents nav a,.puppy-guide .button").all()) assert((await link.boundingBox()).height >= 44, "Guide action target");
     }
     await page.close();
   }
@@ -189,7 +198,7 @@ try {
     assert.equal(await page.locator(".litter-primary-fact-emphasis").count(), 2, "Price and size stay prominent");
   }
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const route of ["/puppies/doodle-generations", "/june-waylon", "/phoebe-fynn-2"]) {
+  for (const route of ["/june-waylon", "/phoebe-fynn-2"]) {
     await visit(page, route);
   }
   await page.setViewportSize({ width: 390, height: 900 });
@@ -214,11 +223,53 @@ try {
   await page.waitForURL(`**${minnowHref}`);
   assert((await page.locator(".puppy-weekly-photo-group").count()) > 0, "Archived puppy links retain photo history");
   await page.goBack();
-  const weeklyPhoto = page.locator(".previous-weekly-photo-list .gallery-photo-button").first();
+  const photos = page.locator(".previous-weekly-photo-group").first().locator(".gallery-photo-button");
+  const weeklyPhoto = photos.first();
   await weeklyPhoto.click();
-  await page.getByRole("dialog").waitFor();
+  const gallery = page.getByRole("dialog");
+  await gallery.waitFor();
+  const close = gallery.getByRole("button", { name: "Close photo gallery" });
+  const previous = gallery.getByRole("button", { name: "Previous photo" });
+  const next = gallery.getByRole("button", { name: "Next photo" });
+  const focused = (locator) => locator.evaluate((el) => el === document.activeElement);
+  const counter = gallery.getByRole("status");
+  const total = await photos.count();
+  assert(total > 1 && await previous.isDisabled() && await focused(close));
+  const image = gallery.getByRole("img");
+  const firstSrc = await image.getAttribute("src");
+  await next.click();
+  assert.equal(await image.getAttribute("src"), await photos.nth(1).locator("img").getAttribute("src"));
+  await previous.click();
+  assert.equal(await image.getAttribute("src"), firstSrc);
+  await page.keyboard.press("Tab");
+  assert(await focused(next));
+  for (let index = 2; index <= total; index++) {
+    await page.keyboard.press("Enter");
+    assert.equal(await counter.innerText(), `${index} / ${total}`);
+  }
+  assert(await next.isDisabled() && await focused(close), "Focus stays in the gallery at the last photo");
+  await page.keyboard.press("Shift+Tab");
+  assert(await focused(previous));
+  for (let index = total - 1; index >= 1; index--) {
+    await page.keyboard.press("Enter");
+    assert.equal(await counter.innerText(), `${index} / ${total}`);
+  }
+  assert(await previous.isDisabled() && await focused(close), "Focus stays in the gallery at the first photo");
   await page.keyboard.press("Escape");
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await gallery.waitFor({ state: "hidden" });
+  await page.waitForFunction(() => document.activeElement === document.querySelector(".previous-weekly-photo-group .gallery-photo-button"));
+
+  const single = parents.find((parent) => parent.mainPhoto && !(parent.photos?.length > 1));
+  if (single) {
+    await visit(page, `/parents/${single.slug}`);
+    await page.locator(".parent-gallery-section .gallery-photo-button").click();
+    await gallery.waitFor();
+    assert.equal(await gallery.getByRole("button").count(), 1, "A single portrait needs only a close button");
+    await page.keyboard.press("Tab");
+    assert(await focused(close));
+    await close.click();
+    await gallery.waitFor({ state: "hidden" });
+  }
   await visit(page, "/parents/mamas");
   await page.getByRole("navigation", { name: "Parent dog categories" }).getByRole("link", { name: "Studs", exact: true }).click();
   await page.waitForURL("**/parents/studs");

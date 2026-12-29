@@ -51,10 +51,22 @@ try {
   });
   for (const [path, card] of [["", ".home-ready-puppy-card"], ["puppies/available?breed=" + breedSlug, ".available-puppy-card"]]) {
     fail = false;
+    rows[1].status = "available";
+    duration = 60000;
+    await page.goto(base + path);
+    await page.locator(card).nth(1).waitFor();
+    const applications = page.locator(card).locator('a[href^="/apply?interest="]');
+    assert.deepEqual(await applications.evaluateAll((links) => links.map((link) => link.getAttribute("href")).sort()),
+      puppies.map((puppy) => `/apply?interest=${puppy.slug}`).sort());
+    assert(await applications.evaluateAll((links) => links.every((link) =>
+      link.classList.contains("secondary") && window.getComputedStyle(link).backgroundColor === "rgba(0, 0, 0, 0)"
+    )), "A populated list must not give every puppy a filled button");
+    rows[1].status = "reserved";
     duration = 1500;
     await page.goto(base + path);
     await page.locator(card).filter({ hasText: "Juniper" }).waitFor();
     assert.equal(await page.locator(card).count(), 1);
+    assert.equal(await applications.evaluate((link) => window.getComputedStyle(link).backgroundColor), "rgb(148, 31, 23)");
     assert.equal(await page.locator('a[href="/puppies/pippin"]').count(), 0);
     assert.doesNotMatch(await page.locator(card).innerText(), /reserved|pippin/i);
     fail = true;

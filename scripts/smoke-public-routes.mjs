@@ -410,6 +410,26 @@ const routeExpectations = [
     requiredText: ["contact us", "send us a note", "preferred reply", "what can we help with"],
     requiredSelectors: [".contact-page-grid", ".lead-form", "select[name='preferredContactMethod']", "select[name='inquiryType']"]
   },
+  { route: "/puppies", requiredSelectors: [".puppy-hub-path-section"] },
+  { route: "/puppies/previous-litters", requiredSelectors: [".previous-litter-breed-groups"] },
+  { route: "/puppies/coat-traits", requiredSelectors: [".coat-guide"] },
+  { route: "/parents", requiredSelectors: [".parent-directory-nav", ".parent-directory-grid"] },
+  { route: "/process", requiredSelectors: [".process-overview-path-section"] },
+  { route: "/process/how-it-works", requiredSelectors: [".process-compact-section"] },
+  { route: "/process/pricing", requiredSelectors: [".pricing-factor-grid"] },
+  { route: "/process/application-and-waitlist", requiredSelectors: [".streamlined-process-list"] },
+  { route: "/process/pickup-and-delivery", requiredSelectors: ["#photos-and-pickup"] },
+  { route: "/process/faq", requiredSelectors: [".faq-item summary"] },
+  { route: "/guardian-program", requiredSelectors: [".guardian-process-card", ".guardian-faq-list .faq-item summary"] },
+  { route: "/guardian-program/faq", requiredSelectors: [".faq-list .faq-item[open] summary"] },
+  { route: "/stud-services/reproductive-services", requiredText: ["Reproductive Services"] },
+  { route: "/stud-services/reproductive-education", requiredText: ["Breeding Timing and Progesterone Testing"] },
+  { route: "/stud-agreement", requiredSelectors: [".stud-agreement-form"] },
+  { route: "/about", requiredSelectors: [".about-overview-hero"] },
+  { route: "/about/our-family", requiredSelectors: [".family-page-hero"] },
+  { route: "/about/meet-the-team", requiredSelectors: [".team-page-hero"] },
+  { route: "/about/reviews", requiredSelectors: [".reviews-page-hero"] },
+  { route: "/privacy", requiredText: ["Privacy"] },
   {
     route: "/guardian-program/application",
     requiredText: ["guardian application", "guardian interest", "distance from salado", "secure fenced yard"],
@@ -544,9 +564,39 @@ async function pageHealth(page) {
       .slice(0, 8);
     const h1Count = Array.from(document.querySelectorAll("h1")).filter(visibleElement).length;
     const bodyHeight = Math.max(body.scrollHeight, documentElement.scrollHeight);
+    const styleIssues = [];
+    const background = window.getComputedStyle(body);
+    if (background.backgroundImage !== "none" || background.backgroundColor !== "rgb(246, 239, 227)") {
+      styleIssues.push("Use the plain cream site background.");
+    }
+    if (document.querySelector(".eyebrow, .card-kicker-row, .guide-kicker, .availability-dot, .parent-role-badge")) {
+      styleIssues.push("Remove decorative labels, dots and badges.");
+    }
+    for (const summary of document.querySelectorAll("main summary")) {
+      if (visibleElement(summary) && summary.getBoundingClientRect().height < 44) {
+        styleIssues.push(`Disclosure target is too small: ${describeElement(summary)}`);
+      }
+    }
+    for (const toggle of document.querySelectorAll("main .upcoming-breed-toggle")) {
+      const panel = document.getElementById(toggle.getAttribute("aria-controls"));
+      if (!panel || visibleElement(panel) !== (toggle.getAttribute("aria-expanded") === "true")) {
+        styleIssues.push(`Disclosure state doesn't match its panel: ${describeElement(toggle)}`);
+      }
+    }
+    const actions = Array.from(document.querySelectorAll("a, button"));
+    if (actions.some((action) => /[←→↗]/.test(action.textContent) || action.querySelector('svg[class*="lucide-arrow-"], svg[class*="lucide-chevron-"]'))) {
+      styleIssues.push("Decorative CTA arrows should be absent.");
+    }
+    const primaryRegions = new Set();
+    for (const button of document.querySelectorAll("main .button.primary")) {
+      const region = button.closest("section, form, aside, main");
+      if (primaryRegions.has(region)) styleIssues.push(`Multiple primary buttons in ${describeElement(region)}`);
+      primaryRegions.add(region);
+    }
 
     return {
       bodyHeight,
+      styleIssues,
       duplicateIds,
       horizontalOverflow,
       h1Count,
@@ -574,6 +624,7 @@ async function auditRoute(context, config, viewportName) {
   try {
     const response = await page.goto(`${baseUrl}${config.route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
     await page.locator("main").waitFor({ state: "visible", timeout: 10000 });
+    if (config.route === "/stud-agreement") await page.locator(".stud-agreement-form").waitFor();
     const status = response?.status() || 0;
     if (status >= 400 || status === 0) failures.push(`HTTP status ${status || "unknown"}`);
 
@@ -583,7 +634,6 @@ async function auditRoute(context, config, viewportName) {
 
     missingText.forEach((phrase) => failures.push(`Missing text: ${phrase}`));
     forbiddenText.forEach((phrase) => failures.push(`Unexpected text: ${phrase}`));
-    if (await page.locator("main a :is(.lucide-arrow-right, .lucide-chevron-right)").count()) failures.push("Decorative CTA arrows should be absent.");
 
     const routePuppy = puppies.find((puppy) => config.route === `/puppies/${puppy.slug}`);
     const routeLitter = litterBySlug.get(config.route.startsWith("/litters/") ? config.route.slice("/litters/".length) : routePuppy?.litterSlug);
@@ -603,6 +653,13 @@ async function auditRoute(context, config, viewportName) {
     }
     for (const selector of config.forbiddenSelectors || []) {
       if (await page.locator(selector).count()) failures.push(`Unexpected selector: ${selector}`);
+    }
+
+    for (const form of await page.locator("main form.lead-form.compact").all()) {
+      const name = await form.getAttribute("aria-label");
+      if (await form.getByRole("heading", { level: 2, name, exact: true }).count() !== 1) {
+        failures.push(`Missing accessible form heading: ${name}`);
+      }
     }
 
     if (config.applicationInterestCheck) {
@@ -755,11 +812,6 @@ async function auditRoute(context, config, viewportName) {
       if (await main.locator("section").evaluateAll((sections) => sections.some((section) => section.querySelectorAll(".button.primary").length > 1))) failures.push("Homepage sections should have at most one primary button.");
       const alerts = page.locator(".footer-alert").getByRole("button", { name: /^get puppy alerts$/i });
       if (!await alerts.isVisible() || await alerts.locator("svg").count()) failures.push("Puppy Alerts needs a text-only submit button.");
-      const plainCream = await page.locator("body").evaluate((body) => {
-        const style = window.getComputedStyle(body);
-        return style.backgroundImage === "none" && style.backgroundColor === "rgb(246, 239, 227)";
-      });
-      if (!plainCream) failures.push("Use the plain cream site background.");
       if (!listedAvailablePuppies.length) {
         const options = page.locator(".home-litter-options");
         const title = await options.locator("h2").innerText();
@@ -770,8 +822,21 @@ async function auditRoute(context, config, viewportName) {
           if (await mamaLinks.count() !== expectedMamas.length) failures.push("Homepage mama preview is missing a current litter.");
           for (const litter of expectedMamas) {
             const link = options.locator(`.home-mama-link[href="/litters/${litter.slug}"]`);
-            if (await link.count() !== 1) failures.push(`Homepage mama link missing for ${litter.slug}.`);
-            else if (!await link.locator("img").evaluate((img) => img.complete && img.naturalWidth > 0)) failures.push(`Homepage mama photo did not load for ${litter.slug}.`);
+            if (await link.count() !== 1) {
+              failures.push(`Homepage mama link missing for ${litter.slug}.`);
+              continue;
+            }
+            const photo = link.locator("img");
+            await photo.scrollIntoViewIfNeeded();
+            const loaded = await photo.evaluate(async (img) => {
+              try {
+                await img.decode();
+                return img.complete && img.naturalWidth > 0;
+              } catch {
+                return false;
+              }
+            });
+            if (!loaded) failures.push(`Homepage mama photo did not load for ${litter.slug}.`);
           }
           if (await options.locator(".group-panel > p").count()) failures.push("Homepage current-litter box still shows the removed descriptive sentence.");
         } else if (await mamaLinks.count()) failures.push("Upcoming-only homepage incorrectly shows current mamas.");
@@ -1031,6 +1096,7 @@ async function auditRoute(context, config, viewportName) {
     }
 
     const health = await pageHealth(page);
+    failures.push(...health.styleIssues);
     if (health.bodyHeight < 500) failures.push(`Body height looks too small: ${health.bodyHeight}px`);
     if (health.h1Count !== 1) failures.push(`Expected exactly one visible h1, found ${health.h1Count}`);
     if (health.horizontalOverflow > 6) failures.push(`Horizontal overflow: ${Math.round(health.horizontalOverflow)}px`);

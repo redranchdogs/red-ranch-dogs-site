@@ -63,6 +63,11 @@ async function checkLitterJumps(page, selectedPuppies, sourceLitters = litters) 
     assert.equal(await apply.textContent(), "Apply for this litter");
     assert((await link.boundingBox()).height >= 44);
     const group = page.getByRole("region", { name: litter.name, exact: true });
+    assert.equal(await group.locator(".button.primary").count(), Number(members.length === 1), "Multiple puppies share equal-weight application links");
+    for (const action of await group.locator(".litter-puppy-primary").all()) {
+      assert.equal(await action.evaluate((el) => window.getComputedStyle(el).backgroundColor),
+        members.length === 1 ? "rgb(148, 31, 23)" : "rgba(0, 0, 0, 0)");
+    }
     const heading = group.getByRole("heading", { level: 2, name: litter.name, exact: true });
     assert.equal(await heading.getAttribute("id"), target);
     const profiles = await group.locator("h3 a").evaluateAll((links) => links.map((item) => item.getAttribute("href")).sort());
@@ -128,7 +133,6 @@ async function checkCard(page, puppy, width) {
   assert.equal(await card.getByRole("heading", { level: 3 }).getByRole("link", { name: puppy.name, exact: true }).getAttribute("href"), `/puppies/${puppy.slug}`);
   assert.equal((await primary.innerText()).toLowerCase(), `apply for ${puppy.name}`.toLowerCase());
   assert.equal(await primary.getAttribute("href"), `/apply?interest=${encodeURIComponent(puppy.slug)}`);
-  assert.equal(await primary.evaluate((el) => window.getComputedStyle(el).backgroundColor), "rgb(148, 31, 23)");
   assert.equal(await card.getByRole("link", { name: "View Litter", exact: true }).getAttribute("href"), puppy.litterSlug ? `/litters/${puppy.litterSlug}` : puppy.litterHref);
   const video = [puppy.youtube_video_url, puppy.youtubeVideoUrl, puppy.videoUrl, puppy.youtube_short_url, puppy.youtubeShortUrl, puppy.youtube_playlist_url, puppy.youtubePlaylistUrl].find(Boolean);
   let safeVideo = "";
