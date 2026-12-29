@@ -1041,15 +1041,15 @@
       "Both parent Embark profiles available"
     ],
     "puppySlugs": [
+      "whitley-liberty",
+      "whitley-astoria",
       "whitley-ellis",
+      "whitley-astor",
+      "whitley-lennox",
       "whitley-sutton",
       "whitley-mercer",
-      "whitley-lennox",
-      "whitley-liberty",
       "whitley-macy",
-      "whitley-astoria",
-      "whitley-crosby",
-      "whitley-astor"
+      "whitley-crosby"
     ],
     "photoFolderHint": "Website Hub / Weekly Media Drops / Previous Litters / Whitley + Wyatt",
     "weeklyUpdateStatus": "Meet Ellis, Sutton, Mercer, Lennox, Liberty, Macy, Astoria, Crosby, and Astor. Week 6 photos are here.",
@@ -1130,8 +1130,8 @@
       "Born December 1, 2026"
     ],
     "puppySlugs": [
-      "luna-rose-westley",
       "luna-rose-fezzik",
+      "luna-rose-westley",
       "luna-rose-inigo",
       "luna-rose-buttercup",
       "luna-rose-valerie"
