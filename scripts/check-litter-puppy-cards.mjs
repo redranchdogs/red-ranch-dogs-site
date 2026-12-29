@@ -37,7 +37,7 @@ const pageFor = async (width) => {
   return page;
 };
 const cardFor = (page, puppy) => page.locator(".litter-puppy-profile").filter({ has: page.getByRole("heading", { name: puppy.name, exact: true }) });
-async function checkCard(page, puppy, width, screenshot = false) {
+async function checkCard(page, puppy, roster, width, screenshot = false) {
   const card = cardFor(page, puppy);
   const { label, tone } = litterPuppyStatus(puppy.status);
   assert.equal(await card.count(), 1, `${puppy.slug}: one card`);
@@ -48,9 +48,10 @@ async function checkCard(page, puppy, width, screenshot = false) {
   assert.equal(await banner.evaluate((el) => window.getComputedStyle(el).backgroundColor),
     { available: "rgb(43, 86, 61)", reserved: "rgb(148, 31, 23)", neutral: "rgb(232, 226, 216)" }[tone], "Correct actual status color");
   const primary = card.locator(".litter-puppy-primary");
-  assert((await primary.getAttribute("class")).split(" ").includes(tone === "available" ? "primary" : "secondary"));
+  const highlight = tone === "available" && roster.filter((item) => litterPuppyStatus(item.status).tone === "available").length === 1;
+  assert((await primary.getAttribute("class")).split(" ").includes(highlight ? "primary" : "secondary"));
   const ctaStyle = await primary.evaluate((el) => ({ background: window.getComputedStyle(el).backgroundColor, color: window.getComputedStyle(el).color }));
-  assert.deepEqual(ctaStyle, tone === "available" ? { background: "rgb(148, 31, 23)", color: "rgb(255, 255, 255)" } : { background: "rgba(0, 0, 0, 0)", color: "rgb(111, 22, 15)" }, "Filled available action / outlined other actions");
+  assert.deepEqual(ctaStyle, highlight ? { background: "rgb(148, 31, 23)", color: "rgb(255, 255, 255)" } : { background: "rgba(0, 0, 0, 0)", color: "rgb(111, 22, 15)" }, "Only a sole available puppy gets a filled action");
   const photo = puppy.mainPhoto || puppy.image;
   if (photo) {
     const img = card.locator(".litter-puppy-portrait img");
@@ -116,7 +117,7 @@ try {
       await page.evaluate(() => document.fonts.ready);
       const expected = puppies.filter((puppy) => puppy.litterSlug === litter.slug);
       assert.equal(await page.locator(".litter-puppy-profile").count(), expected.length, "Same public puppy roster");
-      for (const puppy of expected) await checkCard(page, puppy, width, [390, 1440].includes(width));
+      for (const puppy of expected) await checkCard(page, puppy, expected, width, [390, 1440].includes(width));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `${litter.slug}: no page overflow ${width}px`);
       if (expected.length > 1) {
         const cards = page.locator(".litter-puppy-profile");
@@ -150,7 +151,8 @@ try {
       await page.goto(`${base}/litters/beatrix-enzo-planned-2026`);
       await page.locator(".litter-puppy-profile").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
-      for (const puppy of targets.filter(isPublic)) await checkCard(page, puppy, width);
+      const roster = targets.filter(isPublic);
+      for (const puppy of roster) await checkCard(page, puppy, roster, width);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, "Edge cases fit");
       await cardFor(page, targets[0]).locator(".litter-puppy-inquiry").click();
       await page.waitForURL(/#beatrix-inquiry$/);

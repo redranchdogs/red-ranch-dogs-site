@@ -59,10 +59,7 @@ export default function PuppyPhotos({ puppy, ImageGallery, SectionHeader }) {
       {loading && <p className="sr-only" role="status">Loading photos…</p>}
       {hasWeeks && (
         <section className="content-section puppy-weekly-photo-section" id="weekly-photos">
-          <SectionHeader
-            title={`${name}'s weekly photos`}
-            copy="Follow this puppy's growth with the newest photos first, then scroll back through earlier updates."
-          />
+          <SectionHeader title={`${name}'s weekly photos`} />
           <div className="puppy-weekly-photo-list" aria-busy={loading}>
             {gallery?.weeks.map((group) => (
               <article className="group-panel puppy-weekly-photo-group" key={group.week}>

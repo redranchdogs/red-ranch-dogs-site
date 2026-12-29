@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { X } from "lucide-react";
 import { lockGalleryScroll } from "./gallerySession.js";
 import { containTabFocus } from "./focus.js";
 
@@ -11,11 +11,15 @@ export default function PhotoLightbox({ items = [], activeIndex = 0, onClose, on
   const hasPrevious = activeIndex > 0;
   const hasNext = activeIndex < items.length - 1;
 
-  useEffect(() => {
-    const releaseScroll = lockGalleryScroll();
-    closeButtonRef.current?.focus();
-    return releaseScroll;
-  }, []);
+  useEffect(() => lockGalleryScroll(), []);
+
+  useLayoutEffect(() => {
+    // Disabling a focused end control can move focus to the document body.
+    const focused = document.activeElement;
+    if (!dialogRef.current?.contains(focused) || focused?.disabled) {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [activeIndex]);
 
   useEffect(() => {
     if (!activeItem) return undefined;
@@ -31,7 +35,6 @@ export default function PhotoLightbox({ items = [], activeIndex = 0, onClose, on
       containTabFocus(event, [...dialogRef.current.querySelectorAll("button:not([disabled]):not([tabindex='-1'])")]);
     };
 
-    if (document.activeElement?.disabled) closeButtonRef.current?.focus();
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeIndex, activeItem, hasNext, hasPrevious, onIndexChange]);
@@ -97,15 +100,15 @@ export default function PhotoLightbox({ items = [], activeIndex = 0, onClose, on
           </button>
         </div>
         <div className="photo-lightbox-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          <button className="icon-button photo-lightbox-nav previous" type="button" aria-label="Previous photo" onClick={goToPrevious} disabled={!hasPrevious}>
-            <ChevronLeft size={26} aria-hidden="true" />
-          </button>
           <img key={activeItem.src} src={activeItem.src} alt={activeItem.alt || activeItem.caption || title} />
-          <button className="icon-button photo-lightbox-nav next" type="button" aria-label="Next photo" onClick={goToNext} disabled={!hasNext}>
-            <ChevronRight size={26} aria-hidden="true" />
-          </button>
         </div>
-        <p className="photo-lightbox-count" role="status" aria-live="polite" aria-atomic="true">{activeIndex + 1} / {items.length}</p>
+        {items.length > 1 && (
+          <div className="photo-lightbox-controls">
+            <button className="photo-lightbox-nav" type="button" aria-label="Previous photo" onClick={goToPrevious} disabled={!hasPrevious}>Previous</button>
+            <p className="photo-lightbox-count" role="status" aria-live="polite" aria-atomic="true">{activeIndex + 1} / {items.length}</p>
+            <button className="photo-lightbox-nav" type="button" aria-label="Next photo" onClick={goToNext} disabled={!hasNext}>Next</button>
+          </div>
+        )}
       </div>
     </div>
   );

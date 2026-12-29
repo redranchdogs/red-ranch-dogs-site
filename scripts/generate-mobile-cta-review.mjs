@@ -22,7 +22,7 @@ const routeGoals = [
     secondary: "Browse current and upcoming litters",
     evidence: [
       '<PuppyFinderRouteNav mode="available"',
-      'primaryLabel="Apply for a Puppy"',
+      'actions={availableNow.length ? listingApplyAction : null}',
       'className="available-puppy-path-cta"',
       'className="available-empty-statement">',
       'No puppies are listed as available right now.',
@@ -32,11 +32,12 @@ const routeGoals = [
   },
   {
     route: "/puppies/current-litters",
-    primary: "View litter",
-    secondary: "Upcoming Litters",
+    primary: "Apply",
+    secondary: "View litter or browse upcoming litters",
     evidence: [
       '<LitterBrowser mode="current" />',
-      'href={route} className="button primary litter-browser-card-action">',
+      'title="Current Litters" actions={listingApplyAction}',
+      'href={route} className="button secondary litter-browser-card-action">',
       '"View litter updates" : "View litter"',
       'label: "Upcoming Litters", href: litterBrowserHref("upcoming", breedSlug)',
     ],

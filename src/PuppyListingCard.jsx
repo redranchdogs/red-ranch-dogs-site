@@ -7,7 +7,7 @@ import PuppyStatusBar from "./PuppyStatusBar.jsx";
 // remain with the existing PuppyCard source-of-truth flow.
 export default function PuppyListingCard({
   puppy, breed, gender, photo, goHome, weight, price, photoLoading = "lazy",
-  variant = "litter", primaryHref, primaryLabel, inquiryHref, videoHref, videoLabel,
+  variant = "litter", primaryHref, primaryLabel, highlightAction, inquiryHref, videoHref, videoLabel,
   litterName, litterRoute, profileHref, birthDate, puppyNote, availabilityNote, Link
 }) {
   const { tone } = litterPuppyStatus(puppy.status);
@@ -57,7 +57,7 @@ export default function PuppyListingCard({
           {availabilityNote && <p>{availabilityNote}</p>}
         </div>}
         <div className="litter-puppy-actions">
-          {primaryHref && <Link href={primaryHref} className={`button litter-puppy-primary${tone === "available" ? " primary" : " secondary"}`}>{primaryLabel}</Link>}
+          {primaryHref && <Link href={primaryHref} className={`button litter-puppy-primary ${highlightAction ? "primary" : "secondary"}`}>{primaryLabel}</Link>}
           {inquiryHref && <Link href={inquiryHref} className="litter-puppy-inquiry">Ask about {puppy.name}</Link>}
           {(litterRoute || videoHref) && <div className="puppy-listing-secondary">
             {litterRoute && <Link href={litterRoute} className="puppy-listing-litter-link">View Litter</Link>}

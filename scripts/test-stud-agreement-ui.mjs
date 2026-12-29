@@ -28,6 +28,16 @@ try {
   assert.ok(await sign.isDisabled());
   assert.match(await page.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
 
+  const desktop = page.viewportSize();
+  async function checkNarrowAgreement() {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const overflow = await page.locator(".stud-agreement-page, .stud-agreement-document, .stud-agreement-document p, .stud-agreement-form, .stud-agreement-typed-preview")
+      .evaluateAll((elements) => elements.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className || el.tagName));
+    assert.deepEqual(overflow, [], "Agreement content fits on small screens");
+    await page.setViewportSize(desktop);
+  }
+  await checkNarrowAgreement();
+
   async function drawStroke() {
     await canvas.scrollIntoViewIfNeeded();
     const { x, y } = await canvas.boundingBox();
@@ -85,6 +95,10 @@ try {
   await page.locator(".stud-agreement-agree input").check();
   await typed.fill("Sample Signer");
   const email = page.locator('.stud-agreement-form [name="email"]');
+  await email.fill("long-unbroken-example-address-for-layout@example.test");
+  await typed.fill("LongUnbrokenExampleNameForLayout");
+  await checkNarrowAgreement();
+  await typed.fill("Sample Signer");
   await email.fill("one;two@example.com");
   await sign.click();
   assert.match(await page.getByRole("alert").innerText(), /one valid email/);

@@ -110,21 +110,6 @@ const doodleGenerationQuestions = [
   "How consistent have related litters or program lines been over time?"
 ];
 
-const doodleGenerationAnswerCards = [
-  {
-    title: "What families usually ask",
-    copy: "Families often ask whether F1B is automatically the best doodle generation. The better question is what the specific parent dogs and pairing are likely to produce."
-  },
-  {
-    title: "What the label can tell you",
-    copy: "F1, F1B, F1BB, and multigen labels describe ancestry. They do not guarantee adult size, shedding level, allergy response, coat texture, or temperament."
-  },
-  {
-    title: "What matters at Red Ranch",
-    copy: "Our Goldendoodle program primarily leans multigen so we can keep selecting for desirable coat traits, health traits, size, temperament, and family consistency over time."
-  }
-];
-
 function CoatTraitCard({ trait, kind = "color" }) {
   return (
     <article className={`coat-guide-card coat-guide-card--${kind}`}>
@@ -141,60 +126,19 @@ function DoodleGenerationsPage({ Link, PageHero, SectionHeader, CTASection }) {
   return (
     <>
       <PageHero
+        className="doodle-generation-hero"
         title="Doodle Generations Explained"
-        copy="F1, F1B, F1BB, and multigen labels can be helpful, but they are only one part of choosing the right puppy. The pairing, parent dogs, coat genetics, temperament, health, and long-term program choices matter too."
+        copy="F1, F1B, F1BB, and multigen describe a puppy’s ancestry. The label alone cannot predict coat texture, shedding, allergy response, adult size, or temperament."
       />
-      <section className="content-section doodle-generation-answer-section">
-        <article className="doodle-generation-answer-panel">
-          <div className="doodle-generation-answer-copy">
-            <h2>Generation labels help, but they are not the whole decision.</h2>
-            <p>For Red Ranch Dogs, F1, F1B, F1BB, and multigen labels are a starting point. The more useful family-fit question is how the exact pairing is planned: parent dogs, coat genetics, health traits, size, temperament, and what the program has selected for over time.</p>
-          </div>
-          <div className="doodle-generation-answer-grid">
-            {doodleGenerationAnswerCards.map(({ title, copy }) => (
-              <article key={title}>
-                <h3>{title}</h3>
-                <p>{copy}</p>
-              </article>
-            ))}
-          </div>
-        </article>
-      </section>
-      <section className="content-section doodle-generation-hero">
-        <article className="doodle-generation-principle">
-          <h2>Generation is a starting clue, not a guarantee.</h2>
-          <p>Families sometimes hear that one generation is always better than another. In real life, a good breeder looks deeper. A generation label tells you the type of pairing, but it does not promise a specific coat, allergy result, temperament, or adult size.</p>
-          <p>Red Ranch Dogs primarily works with multigenerational Goldendoodles because multigen planning lets us keep back dogs with desirable coat traits, desirable health traits, steady family temperaments, and size ranges that fit our program.</p>
-          <div className="doodle-generation-actions">
-            <Link href="/puppies/goldendoodle-puppies" className="button primary">Goldendoodle Puppies</Link>
-            <Link href="/puppies/coat-traits" className="button secondary">Coat Traits</Link>
-          </div>
-        </article>
-        <article className="doodle-generation-map" aria-label="Doodle generation planning path">
-          {doodleGenerationCards.map((generation, index) => (
-            <div className={`generation-map-step ${generation.label === "Multigen" ? "featured" : ""}`} key={generation.label}>
-              <span className="generation-map-number">{index + 1}</span>
-              <div>
-                <strong>{generation.label}</strong>
-                <p>{generation.title}</p>
-              </div>
-            </div>
-          ))}
-        </article>
-      </section>
       <section className="content-section doodle-generation-grid-section">
-        <SectionHeader
-          title="What the generation labels mean"
-          copy="These definitions are intentionally simple. The label matters, but parent selection and trait testing are what make the label useful."
-        />
+        <SectionHeader title="What the generation labels mean" />
         <div className="doodle-generation-grid">
           {doodleGenerationCards.map((generation) => (
             <article className={`doodle-generation-card ${generation.label === "Multigen" ? "featured" : ""}`} key={generation.label}>
-              <div className="generation-card-topline">
-                <span>{generation.label}</span>
-                <p>{generation.title}</p>
-              </div>
-              <h3>{generation.formula}</h3>
+              <h3 className="generation-card-topline">
+                <span>{generation.label}</span> {generation.title}
+              </h3>
+              <strong>{generation.formula}</strong>
               <p>{generation.copy}</p>
               <ul>
                 {generation.signals.map((signal) => <li key={signal}>{signal}</li>)}
@@ -206,12 +150,15 @@ function DoodleGenerationsPage({ Link, PageHero, SectionHeader, CTASection }) {
       <section className="content-section doodle-generation-ranch-section">
         <article className="doodle-generation-ranch-card">
           <div className="doodle-generation-ranch-copy">
-            <h2>Red Ranch selection happens over time.</h2>
-            <p>Multigen breeding gives us room to make more intentional decisions instead of chasing a label. We can evaluate the dogs in front of us, keep back the traits we want to preserve, and continue refining for family life.</p>
-            <p>That does not mean every multigen puppy is identical. It means the pairing is planned with more information: parent dogs, coat genetics, health traits, structure, size, temperament, and what previous generations have shown us.</p>
+            <h2>How we plan a pairing</h2>
+            <p>At Red Ranch Dogs, we primarily breed multigenerational Goldendoodles. We look at the parent dogs and their previous generations to plan for coat traits, size, health, and temperament.</p>
+            <div className="actions">
+              <Link href="/puppies/goldendoodle-puppies" className="button primary">Goldendoodle Puppies</Link>
+              <Link href="/puppies/coat-traits" className="inline-link">Coat Traits</Link>
+            </div>
           </div>
           <div className="doodle-generation-question-panel">
-            <h3>Better questions than &ldquo;what generation?&rdquo;</h3>
+            <h3>Questions to ask about a litter</h3>
             <ul className="check-list">
               {doodleGenerationQuestions.map((question) => <li key={question}>{question}</li>)}
             </ul>
@@ -233,7 +180,6 @@ function DoodleGenerationsPage({ Link, PageHero, SectionHeader, CTASection }) {
       </section>
       <CTASection
         title="Want help choosing the right fit?"
-        copy="Tell us what matters most: size, coat, temperament, timing, and family rhythm. We will help point you toward the right Red Ranch path."
         primaryHref="/apply"
         primaryLabel="Apply for a Puppy"
         secondaryHref="/puppies/current-litters"
@@ -262,7 +208,7 @@ function CoatTraitsPage({ Link, PageHero }) {
             {coatTextureTraits.map((trait) => <CoatTraitCard trait={trait} kind="texture" key={trait.name} />)}
           </div>
           <details className="coat-guide-genetics">
-            <summary>What about low-shedding genetics?</summary>
+            <summary>What about low-shedding genetics?<span className="disclosure-icon" aria-hidden="true" /></summary>
             <p>Shedding is separate from curl. A “TT” shedding result can point toward lighter shedding, but furnishings and other genes matter too. No coat is guaranteed non-shedding or hypoallergenic.</p>
           </details>
         </section>

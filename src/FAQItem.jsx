@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
 
 // Native details owns disclosure semantics; animation never owns its final state.
 export default function FAQItem({ question, answer, initiallyOpen = false }) {
@@ -38,7 +37,7 @@ export default function FAQItem({ question, answer, initiallyOpen = false }) {
         previousHeight.current = detailsRef.current.getBoundingClientRect().height;
         setOpen((current) => !current);
       }}>
-        <span>{question}</span><ChevronDown size={18} aria-hidden="true" />
+        <span>{question}</span><span className="disclosure-icon" aria-hidden="true" />
       </summary>
       <p>{answer}</p>
     </details>
