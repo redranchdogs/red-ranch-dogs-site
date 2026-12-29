@@ -61,11 +61,14 @@ for (const litter of currentLitters) {
 
     if (!litter.weeklyUpdateGallery?.length) {
       const parentPhotosReady = [litter.mamaSlug, litter.studSlug].every((slug) => {
-        const parent = parents.find((item) => item.slug === slug && normalize(item.visibility || "public") === "public");
-        return parent && publicPathExists(parent.mainPhoto);
+        const parent = parents.find((item) => item.slug === slug);
+        if (!parent || !publicPathExists(parent.mainPhoto)) return false;
+        // Outside studs may supply a pairing photo without a public profile (CONTENT_OPERATIONS.md).
+        return normalize(parent.visibility || "public") === "public" ||
+          (slug === litter.studSlug && parent.role === "stud" && parent.visibility === "private" && parent.status === "Outside Stud");
       });
       if (awaitingProfiles && Array.isArray(litter.puppySlugs) && linkedPuppies.length === 0 && parentPhotosReady) {
-        addWarning(`Current litter ${litter.slug} is awaiting individual profiles and media; both public parent photos are present.`);
+        addWarning(`Current litter ${litter.slug} is awaiting individual profiles and media; both pairing photos are present.`);
       } else {
         addError(`Current litter ${litter.slug} has no puppy profiles or weeklyUpdateGallery.`);
       }

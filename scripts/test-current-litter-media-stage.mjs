@@ -23,6 +23,12 @@ try {
   let result = run(base);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stderr, /awaiting individual profiles and media/);
+  const outsideStud = { ...parents[1], role: "stud", visibility: "private", status: "Outside Stud" };
+  assert.equal(run(base, [], [parents[0], outsideStud]).status, 0);
+  for (const change of [{ visibility: "hidden" }, { status: "" }, { mainPhoto: "/images/missing.webp" }]) {
+    assert.equal(run(base, [], [parents[0], { ...outsideStud, ...change }]).status, 1);
+  }
+  assert.equal(run(base, [], [{ ...parents[0], visibility: "private" }, outsideStud]).status, 1);
   for (const litter of [
     { ...base, birthConfirmed: false },
     { ...base, publicListingStage: "puppy-profiles-live" },
