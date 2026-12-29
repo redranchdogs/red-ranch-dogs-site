@@ -57,7 +57,7 @@ Best handoff:
 
 - Export/download the full Squarespace media library.
 - Provide any newest puppy photos in original size.
-- Name folders by litter when possible, for example `2026-04-birdie-waylon`.
+- For weekly photos in Drive, [verify the litter by ID](DRIVE_FOLDERS.md). New folders follow `<Dam> <litter number> + <Sire>`.
 
 ## 5. CRM Later
 

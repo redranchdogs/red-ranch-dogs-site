@@ -237,7 +237,7 @@ Use `docs/LAUNCH_DECISION.md` as the automation-readiness summary. Use `docs/PRE
 
 ## Drive Folder Plan
 
-Run this when you want the website data to produce a spreadsheet-friendly list of expected Google Drive folder paths:
+Run the following command to compare the website records with the private Drive index and list any IDs that need review.
 
 ```bash
 npm run drive:folders

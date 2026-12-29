@@ -7,8 +7,8 @@ On December 29, 2026, **Current Litters** held `Luna Rose 1 + Sundance`, `Mabel 
 ## Check a folder
 
 1. Open the litter by its verified Drive ID. Confirm the parent, pairing, birth date when known and week contents. A link to edited photos may be several levels below the litter.
-2. Keep the website slug and folder ID stable across a rename or move. Update the local index path and the human-readable hints. Use the litter root for `photoFolderHint` and the actual source folder for each puppy's `folderHint`.
-3. Run `npm run drive:media-folders` or `npm run drive:folders` for a report that also includes parent folders. Read `outputs/drive-folder-plan.tsv` locally. Each indexed ID appears once, even when multiple sources reference it. The index date records the last metadata check. Confirm a folder in Drive before using it.
+2. Keep the website slug and folder ID stable across a rename or move. Refresh the name and parent in the local index and update the human-readable hints. Use the litter root for `photoFolderHint` and the actual source folder for each puppy's `folderHint`.
+3. Run `npm run drive:media-folders` for litters or `npm run drive:folders` to include parent dogs. Read `outputs/drive-folder-plan.tsv` locally. Each indexed ID appears once, even when multiple sources reference it. The index date records the last metadata check. Confirm a folder in Drive before using it.
 
 The planner runs offline. A missing or conflicting ID produces a review row. A name, path or URL alone never authorizes creation. The old `:write` commands still produce the report, refuse Drive writes and return a nonzero exit code. The previous bridge could create duplicates by walking names.
 

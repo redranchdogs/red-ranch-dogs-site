@@ -100,25 +100,24 @@ Confirm these manually:
 
 ## Weekly Puppy Photo Workflow
 
-Use this pattern in Google Drive:
+Use [Weekly media folders](DRIVE_FOLDERS.md) to verify the litter and week by ID. New litter folders use `<Dam> <litter number> + <Sire>`. These examples show the layout on December 29, 2026.
 
 ```text
 Website Hub/
-  Website Photos/
-    Litters/
-      Mama Number + Stud/
-        Week 6/
+  Weekly Media Drops/
+    Current Litters/
+      Luna Rose 1 + Sundance/
+        Week 4/
+          Photos/
+          Videos/
+    Previous Litters/
+      Birdie 3 + Waylon/
+        Week 4/
+          Photos/
+          Videos/
 ```
 
-Examples:
-
-```text
-Birdie 3 + Waylon/
-  Week 4/
-
-Honey 2 + Bram/
-  Week 6/
-```
+The earlier `Birdie 3 + Waylon` and later `Birdie + Waylon` litters have separate folders. Keep the verified ID when a folder moves.
 
 For a full photo dump, include one clear collar-identification photo or make sure each image filename includes the puppy name or collar color.
 
