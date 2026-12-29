@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { indexedWeekPhotoHint, readDriveIndex } from "./drive-folders.mjs";
 
 const root = process.cwd();
+const index = readDriveIndex();
 const outputPath = path.join(root, "docs", "PHOTO_DAY_REHEARSAL.md");
 
 function readJson(filePath) {
@@ -50,23 +52,6 @@ function nextWeekLabel(latest) {
   return `Week ${parsed + 1}`;
 }
 
-function folderForWeek(baseFolderHint, weekLabel, childFolder = "Photos") {
-  if (!baseFolderHint) return "";
-  const normalizedWeek = normalize(weekLabel);
-  const parts = String(baseFolderHint)
-    .split("/")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const last = normalize(parts.at(-1));
-
-  if (last === "photos" || last === "videos") parts.pop();
-
-  const alreadyIncludesWeek = parts.some((part) => normalize(part) === normalizedWeek);
-  const weekParts = alreadyIncludesWeek ? parts : [...(normalizedWeek !== "newborn photos" && normalize(parts.at(-1)) === "newborn photos" ? parts.slice(0, -1) : parts), weekLabel];
-
-  return [...weekParts, childFolder].join(" / ");
-}
-
 function puppyAction(puppy, nextWeek) {
   const hasMainPhoto = publicPathExists(puppy.mainPhoto);
   const hasWeeklyPhotos = Boolean(puppy.weeklyPhotos?.length);
@@ -106,14 +91,14 @@ const litterRows = litters.map((litter) => {
     latest,
     missingMainPhotos,
     missingWeeklyGroups,
-    nextFolder: folderForWeek(litter.photoFolderHint, nextWeek),
+    nextFolder: indexedWeekPhotoHint(index, litter, nextWeek),
     nextWeek,
   };
 });
 
 const puppyRows = litterRows.flatMap((row) =>
   row.litterPuppies.map((puppy) => ({
-    action: puppyAction(puppy, row.nextWeek),
+    action: row.nextFolder ? puppyAction(puppy, row.nextWeek) : `Verify ${row.nextWeek} Photos by ID`,
     collar: puppy.collarColor || "Missing",
     litter: row.litter.name,
     name: puppy.name,
@@ -121,22 +106,24 @@ const puppyRows = litterRows.flatMap((row) =>
   })),
 );
 
-const blockers = [];
+const review = [];
 const warnings = [];
 
 litterRows.forEach((row) => {
-  if (!row.litter.photoFolderHint) blockers.push(`${row.litter.name} is missing a photoFolderHint.`);
+  if (!row.nextFolder) review.push(`${row.litter.name} needs a verified ${row.nextWeek} Photos folder ID.`);
   if (!row.litterPuppies.length) warnings.push(`${row.litter.name} has no public puppy profiles yet.`);
   if (row.missingMainPhotos.length) warnings.push(`${row.litter.name}: ${row.missingMainPhotos.length} puppies need main photos.`);
   if (row.missingWeeklyGroups.length) warnings.push(`${row.litter.name}: ${row.missingWeeklyGroups.length} puppies need first weekly groups.`);
 });
 
+const missing = litterRows.some(row => !row.nextFolder && !row.litter.photoFolderHint);
+const status = missing ? "FAIL" : review.length ? "REVIEW FOLDER IDS" : "READY";
 const generatedAt = new Date().toLocaleString("en-US", { timeZone: "America/Chicago" });
 const report = `# Photo Day Rehearsal
 
 Generated: ${generatedAt} Central
 
-Status: **${blockers.length ? "FAIL" : "READY"}**
+Status: **${status}**
 
 This is the pre-media-day rehearsal for current litters. It does not move files, edit Google Drive, write Sheets, or publish website changes. It tells us what the next photo or video import should do.
 
@@ -146,7 +133,7 @@ ${table(
   litterRows,
   ["Litter", "Latest website photos", "Next photo folder", "Puppies", "Main-photo needs", "Weekly-group needs"],
   (row) =>
-    `| ${row.litter.name} | ${row.latest} | ${row.nextFolder || "_Missing folder hint_"} | ${row.litterPuppies.length} | ${row.missingMainPhotos.length} | ${row.missingWeeklyGroups.length} |`,
+    `| ${row.litter.name} | ${row.latest} | ${row.nextFolder || "_Verify folder ID_"} | ${row.litterPuppies.length} | ${row.missingMainPhotos.length} | ${row.missingWeeklyGroups.length} |`,
 )}
 
 ## Puppy-Level Import Actions
@@ -159,7 +146,7 @@ ${table(
 
 ## Rehearsal Notes
 
-${blockers.length ? blockers.map((item) => `- BLOCKER: ${item}`).join("\n") : "- No folder blockers flagged."}
+${review.length ? review.map((item) => `- ${item}`).join("\n") : "- All next photo folders are indexed."}
 ${warnings.length ? warnings.map((item) => `- NOTE: ${item}`).join("\n") : "- No photo readiness notes flagged."}
 
 ## After Media Day
@@ -176,9 +163,5 @@ npm run publish:check
 fs.writeFileSync(outputPath, report);
 
 console.log(`Photo day rehearsal written to ${path.relative(root, outputPath)}`);
-console.log(`Status: ${blockers.length ? "FAIL" : "READY"}`);
-
-if (blockers.length) {
-  blockers.forEach((blocker) => console.error(`- ${blocker}`));
-  process.exit(1);
-}
+console.log(`Status: ${status}`);
+if (missing) process.exitCode = 1;
