@@ -6,6 +6,7 @@ import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { readFileSync } from "node:fs";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
+import { sortPuppiesByBirthOrder, sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
 import { publicPuppyLitterHref } from "../src/publicProfileLinks.js";
 import { articleForPath, articlePath, guideArticles, guidePath } from "../src/data/puppyGuide.js";
 import { brand, localBusinessDetails, pickupAreaSummary } from "../src/data/brand.js";
@@ -106,7 +107,7 @@ function puppyPhotos(puppy) {
 }
 
 function puppiesFromLitter(litter) {
-  return puppies.filter((puppy) => puppy.litterSlug === litter.slug);
+  return sortPuppiesByBirthOrder(puppies.filter((puppy) => puppy.litterSlug === litter.slug), puppies);
 }
 
 function puppyEntries(records) {
@@ -210,8 +211,8 @@ function detailContent(route, metadata) {
   if (archive) {
     const linkedLitter = litters.find((item) => /previous/i.test(item.status)
       && (item.slug === route.slice(1) || item.previousLitterHref === route));
-    const links = puppyEntries(puppies.filter((item) => (linkedLitter && item.litterSlug === linkedLitter.slug)
-      || publicPuppyLitterHref(item, litters, archiveByPath) === route));
+    const links = puppyEntries(sortPuppiesByBirthOrder(puppies.filter((item) => (linkedLitter && item.litterSlug === linkedLitter.slug)
+      || publicPuppyLitterHref(item, litters, archiveByPath) === route), puppies));
     return {
       name: archive.name,
       description: cleanPublicText(metadata.description),
@@ -231,7 +232,10 @@ function collectionList(route) {
   let entries;
   if (route === "/puppies/available") {
     if (liveAvailability) return null;
-    entries = puppyEntries(puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterByPath.get(`/litters/${puppy.litterSlug}`))));
+    entries = puppyEntries(sortPuppiesWithinLitters(
+      puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterByPath.get(`/litters/${puppy.litterSlug}`))),
+      puppies
+    ));
   } else if (["/puppies/current-litters", "/puppies/upcoming-litters"].includes(route)) {
     entries = entriesForLitters(litters.filter((litter) => litterSection(litter) === route));
   } else if (route === guidePath) {

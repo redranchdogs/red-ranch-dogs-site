@@ -4,6 +4,7 @@ import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
+import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -124,7 +125,10 @@ const upcomingLitters = litters.filter((litter) => {
   return status.includes("planned") || status.includes("upcoming");
 });
 const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
-const availablePuppies = puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug)));
+const availablePuppies = sortPuppiesWithinLitters(
+  puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug))),
+  puppies
+);
 
 const llms = `# Red Ranch Dogs
 

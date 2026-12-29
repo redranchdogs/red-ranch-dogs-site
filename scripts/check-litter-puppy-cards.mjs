@@ -6,6 +6,7 @@ import { URL } from "node:url";
 import { chromium } from "playwright";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { litterPuppyStatus } from "../src/litterPuppyStatus.js";
+import { sortPuppiesByBirthOrder } from "../src/puppyBirthOrder.js";
 
 const statusCases = [
   ["Available", "Available", "available"], [" available ", "Available", "available"],
@@ -115,8 +116,9 @@ try {
       await page.goto(`${base}/litters/${litter.slug}`);
       await page.locator(".litter-puppy-list").waitFor();
       await page.evaluate(() => document.fonts.ready);
-      const expected = puppies.filter((puppy) => puppy.litterSlug === litter.slug);
+      const expected = sortPuppiesByBirthOrder(puppies.filter((puppy) => puppy.litterSlug === litter.slug), puppies);
       assert.equal(await page.locator(".litter-puppy-profile").count(), expected.length, "Same public puppy roster");
+      assert.deepEqual(await page.locator(".litter-puppy-profile h2").allTextContents(), expected.map((puppy) => puppy.name), `${litter.slug}: puppy cards follow birth order`);
       for (const puppy of expected) await checkCard(page, puppy, expected, width, [390, 1440].includes(width));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `${litter.slug}: no page overflow ${width}px`);
       if (expected.length > 1) {
@@ -177,8 +179,11 @@ try {
   for (const litter of litters.filter((item) => item.status !== "Current Litter")) {
     await page.goto(`${base}/litters/${litter.slug}`);
     await page.locator("h1").waitFor();
-    const expectedArchivedCards = litter.status === "Previous Litter" ? puppies.filter((puppy) => puppy.litterSlug === litter.slug).length : 0;
-    assert.equal(await page.locator(".litter-puppy-profile").count(), expectedArchivedCards, "Archives with puppy profiles keep their cards");
+    const expectedArchived = litter.status === "Previous Litter" ? sortPuppiesByBirthOrder(puppies.filter((puppy) => puppy.litterSlug === litter.slug), puppies) : [];
+    assert.equal(await page.locator(".litter-puppy-profile").count(), expectedArchived.length, "Archives with puppy profiles keep their cards");
+    if (expectedArchived.length) {
+      assert.deepEqual(await page.locator(".litter-puppy-profile h2").allTextContents(), expectedArchived.map((puppy) => puppy.name), `${litter.slug}: archived puppy cards follow birth order`);
+    }
     if (litter.status === "Previous Litter") {
       assert.equal(await page.locator(".litter-puppy-price,.litter-card-price").count(), 0, `${litter.slug}: previous litter hides puppy and litter prices`);
       assert.equal(await page.locator(".litter-primary-facts dt").filter({ hasText: /^Price$/ }).count(), 0, `${litter.slug}: no price fact`);
