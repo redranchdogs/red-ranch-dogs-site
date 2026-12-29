@@ -1,6 +1,6 @@
 # Kylie Week 2 publication, October 7, 2026
 
-Adam authorized Week 2 photos from Weekly Media Drops / Current Litters / Kylie + Ranger / Week 2, moving Kylie to Current Litters, keeping all puppies off Available while the waitlist is worked through, and updating the needed Website Sheets. This follows the completed confirmed-birth-date release f1ed5a3.
+Adam authorized Week 2 photos from Kylie + Ranger (now in `Weekly Media Drops / Previous Litters / Kylie + Ranger / Week 2`), moving Kylie to Current Litters, keeping all puppies off Available while the waitlist is worked through, and updating the needed Website Sheets. This follows the completed confirmed-birth-date release f1ed5a3.
 
 The Barn owner's verified October 7 source capture provides public identity facts: October, Black, Male; Bram, Blue, Male; Hugo Poe, Green, Male; Ophelia Shadow, Pink, Female; Salem, Purple, Female; Raven, Red, Female. All have September 22 birth dates. Actual collar fields were used rather than stale color tokens embedded in legacy identifiers. No weights, health/care records, family assignments or payment data were imported or published.
 

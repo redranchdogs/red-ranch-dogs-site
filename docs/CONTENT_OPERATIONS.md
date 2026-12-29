@@ -4,32 +4,11 @@ This site is moving toward a simple weekly update system: Google Drive and sheet
 
 ## Website Hub Structure
 
-Recommended Drive structure:
+Use [Weekly media folders](DRIVE_FOLDERS.md) to verify each folder by ID.
 
-- `Website Hub`
-  - `Data Sheets`
-    - `Puppy Tracker`
-    - `Litter Sheet`
-    - `Parent Dog Sheet`
-    - `Waitlist Sheet`
-  - `Photos`
-    - `Home`
-    - `Litters`
-      - `Birdie 3 + Waylon`
-        - `Ranger`
-          - `Week 3`
-          - `Week 4`
-        - `Axel`
-          - `Week 3`
-          - `Week 4`
-        - `Other Puppies`
-    - `Parents`
-      - `Mamas`
-      - `Studs`
-    - `Previous Litters`
-      - `Honey 2 + Bram`
-        - `Parent Photos`
-        - `Puppy Gallery`
+- `Website Hub / Website Data Sheets` contains the website workbooks.
+- `Website Hub / Website Photos` contains reusable images, including `Parents / Mamas` and `Parents / Studs`.
+- `Website Hub / Weekly Media Drops` has separate `Current Litters` and `Previous Litters` folders. Each week has sibling `Photos` and `Videos` folders.
 
 ## Website Data Files
 
@@ -224,7 +203,7 @@ docs/PHOTO_WORKFLOW_PACKET.md
 outputs/photo-intake-checklist.tsv
 ```
 
-Use the packet before a Tuesday photo import. The key workflow is still simple: upload the whole litter photo dump into the litter's `Week N` folder, make sure each puppy has at least one clear collar-identification shot, then use the checklist to map photos to puppy records.
+Use the packet before a Tuesday photo import. The key workflow is still simple: place photos in the litter's verified `Week N / Photos` folder, make sure each puppy has at least one clear collar-identification shot, then use the checklist to map photos to puppy records.
 
 For the cleanest pre-photo-day prep, run:
 
@@ -270,13 +249,7 @@ This writes:
 outputs/drive-folder-plan.tsv
 ```
 
-By default, this only creates a plan. It does not touch Google Drive. When the bridge is working and you intentionally want to create missing folders inside the Website Hub folder, run:
-
-```bash
-npm run drive:folders:write
-```
-
-The write command uses the Apps Script bridge `ensurePath` action. If the Website Hub folder ever changes, set `RED_RANCH_WEBSITE_HUB_FOLDER_ID` locally before running the write command.
+The planner reads a [private folder index](DRIVE_FOLDERS.md#private-index) and groups references by ID. It reports missing IDs for review. Both legacy write commands refuse Drive changes because the old bridge created folders by name.
 
 ## Lead Queue Rebuild
 
@@ -530,7 +503,7 @@ Recommended `puppyPhotos` format:
 
 ## Weekly Tuesday Update
 
-1. Upload puppy photos into the correct Drive folder by litter, puppy, and week.
+1. Verify the litter and week by ID before using its Photos folder.
 2. Confirm status changes: Available, Pending, Reserved, Matched, Guardian Candidate, or Private.
 3. Update each puppy's `mainPhoto`, `photos`, `weeklyPhotos`, `status`, and short personality note.
 4. Update the litter's `availabilitySummary`, `availabilityNote`, `puppySlugs`, and `weeklyUpdateStatus`.
