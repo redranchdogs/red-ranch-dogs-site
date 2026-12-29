@@ -9,9 +9,13 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
 const root = process.cwd();
-const port = Number(process.env.PUBLIC_ROUTE_SMOKE_PORT || 5214);
+const preview = process.argv.includes("--preview");
+const port = Number(process.env.PUBLIC_ROUTE_SMOKE_PORT || (preview ? 5215 : 5214));
 const baseUrl = process.env.PUBLIC_ROUTE_SMOKE_BASE_URL || `http://127.0.0.1:${port}`;
 const useExternalServer = Boolean(process.env.PUBLIC_ROUTE_SMOKE_BASE_URL);
+if (preview && !["127.0.0.1", "localhost", "[::1]"].includes(new URL(baseUrl).hostname)) {
+  throw new Error("Run --preview against a local build only.");
+}
 const viewports = [
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
   { name: "desktop", width: 1440, height: 900, isMobile: false, hasTouch: false }
@@ -36,17 +40,18 @@ function isPublicRecord(item = {}) {
   return visibility !== "hidden" && visibility !== "private";
 }
 
-function startDevServer() {
+function startServer() {
   if (useExternalServer) return null;
 
-  return spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
+  const command = preview ? ["preview"] : [];
+  return spawn(process.execPath, ["node_modules/vite/bin/vite.js", ...command, "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
     cwd: root,
     env: process.env,
     stdio: ["ignore", "pipe", "pipe"]
   });
 }
 
-async function stopDevServer(server) {
+async function stopServer(server) {
   if (!server || server.exitCode !== null) return;
 
   const exited = new Promise((resolve) => server.once("exit", resolve));
@@ -64,6 +69,13 @@ async function waitForServer() {
   const started = Date.now();
 
   while (Date.now() - started < 25000) {
+    // A different suite may already be listening on this port. Wait until
+    // our own strict-port Vite process reports a successful bind.
+    if (server && server.exitCode !== null) throw new Error(`Local site failed to start at ${baseUrl}: ${serverOutput}`);
+    if (server && !serverOutput.includes("Local:")) {
+      await delay(100);
+      continue;
+    }
     try {
       const response = await fetch(baseUrl);
       if (response.ok) return;
@@ -1182,7 +1194,11 @@ async function auditMobileMenu(context) {
   }
 }
 
-const server = startDevServer();
+// The fixture switches are guarded by import.meta.env.DEV in the app.
+const routes = preview
+  ? routeExpectations.filter(({ route }) => !new URL(route, baseUrl).searchParams.has("fixture"))
+  : routeExpectations;
+const server = startServer();
 let serverOutput = "";
 
 if (server) {
@@ -1208,7 +1224,12 @@ try {
       hasTouch: viewport.hasTouch
     });
 
-    for (const route of routeExpectations) {
+    if (preview) {
+      // Only Vercel supplies this script. Keep all site asset failures visible.
+      await context.route(new URL("/_vercel/insights/script.js", baseUrl).href, route =>
+        route.fulfill({ contentType: "application/javascript", body: "" }));
+    }
+    for (const route of routes) {
       results.push(await auditRoute(context, route, viewport.name));
     }
 
@@ -1220,12 +1241,12 @@ try {
   }
 } finally {
   if (browser) await browser.close();
-  await stopDevServer(server);
+  await stopServer(server);
 }
 
 const failed = results.filter((result) => result.failures.length);
 
-console.log(`Public route smoke checked ${routeExpectations.length} routes across ${viewports.length} viewports plus mobile menu interaction.`);
+console.log(`Public route smoke checked ${routes.length} routes across ${viewports.length} viewports plus mobile menu interaction.`);
 console.log(`Featured available puppies: ${featuredAvailablePuppies.map((puppy) => puppy.name).join(", ") || "none"}`);
 console.log(`Listed available puppies: ${listedAvailablePuppies.map((puppy) => puppy.name).join(", ") || "none"}`);
 console.log(`Open guardian opportunities: ${openGuardianNames.join(", ") || "none"}`);
