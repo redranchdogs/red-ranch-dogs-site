@@ -2,6 +2,8 @@
 
 Generated: 6/10/2026, 4:04:22 PM Central
 
+Historical snapshot. [Folder references](DRIVE_FOLDERS.md) were checked on December 29, 2026. Regenerate the report before using it for a media day.
+
 Status: **READY**
 
 This is the pre-media-day rehearsal for current litters. It does not move files, edit Google Drive, write Sheets, or publish website changes. It tells us what the next photo or video import should do.
@@ -10,11 +12,11 @@ This is the pre-media-day rehearsal for current litters. It does not move files,
 
 | Litter | Latest website photos | Next photo folder | Puppies | Main-photo needs | Weekly-group needs |
 | --- | --- | --- | --- | --- | --- |
-| Whitley + Waylon | Week 5 | Website Hub / Weekly Media Drops / Current Litters / Whitley 1 + Waylon / Week 6 / Photos | 6 | 0 | 0 |
-| Faye + Sundance | Week 2 | Website Hub / Weekly Media Drops / Current Litters / Faye 4 + Sundance / Week 3 / Photos | 6 | 0 | 0 |
-| Georgia + Waylon | Week 2 | Website Hub / Weekly Media Drops / Current Litters / Georgia 2 + Waylon / Week 3 / Photos | 5 | 0 | 0 |
-| Penny + Wyatt | Week 7 | Website Hub / Weekly Media Drops / Current Litters / Penny 1 + Wyatt / Week 8 / Photos | 6 | 0 | 0 |
-| Ginny + Butch Cassidy | Week 7 | Website Hub / Weekly Media Drops / Current Litters / Ginny 1 + Butch Cassidy / Week 8 / Photos | 6 | 0 | 0 |
+| Whitley + Waylon | Week 5 | Website Hub / Weekly Media Drops / Previous Litters / Whitley 1 + Waylon / Week 6 / Photos | 6 | 0 | 0 |
+| Faye + Sundance | Week 2 | Website Hub / Weekly Media Drops / Previous Litters / Faye 4 + Sundance / Week 3 / Photos | 6 | 0 | 0 |
+| Georgia + Waylon | Week 2 | Website Hub / Weekly Media Drops / Previous Litters / Georgia 2 + Waylon / Week 3 / Photos | 5 | 0 | 0 |
+| Penny + Wyatt | Week 7 | Website Hub / Weekly Media Drops / Previous Litters / Penny 1 + Wyatt / Week 8 / Photos | 6 | 0 | 0 |
+| Ginny + Butch Cassidy | Week 7 | Website Hub / Weekly Media Drops / Previous Litters / Ginny 1 + Butch Cassidy / Week 8 / Photos | 6 | 0 | 0 |
 
 ## Puppy-Level Import Actions
 

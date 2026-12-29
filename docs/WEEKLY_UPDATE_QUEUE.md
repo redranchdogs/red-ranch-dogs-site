@@ -2,6 +2,8 @@
 
 Generated: 6/10/2026, 4:04:20 PM Central
 
+Historical snapshot. [Folder references](DRIVE_FOLDERS.md) were checked on December 29, 2026. Regenerate the report before using it for a media day.
+
 This report is generated from the website data files. Use it as the quick Tuesday photo/update checklist before touching individual pages.
 
 ## Current Litter Photo Queue
@@ -34,35 +36,35 @@ This report is generated from the website data files. Use it as the quick Tuesda
 
 | Role | Name | Breed | Main photo | Drive folder hint |
 | --- | --- | --- | --- | --- |
-| Mama | Faye | AKC Standard Poodle | Yes | Website Hub / Photos / Parents / Mamas / Faye |
-| Mama | Trudy | AKC Toy Poodle | Yes | Website Hub / Photos / Parents / Mamas / Trudy |
-| Mama | Penny | F1 Cavapoo | Yes | Website Hub / Photos / Parents / Mamas / Penny |
-| Mama | Reece | F1 Cavapoo | Yes | Website Hub / Photos / Parents / Mamas / Reece |
-| Mama | Winnie | F1 Cavapoo | Yes | Website Hub / Photos / Parents / Mamas / Winnie |
-| Mama | Beatrix | F1 Goldendoodle | Yes | Website Hub / Photos / Parents / Mamas / Beatrix |
-| Mama | Ginny | F1 Goldendoodle | Yes | Website Hub / Photos / Parents / Mamas / Ginny |
-| Mama | Whitley | F1 Goldendoodle | Yes | Website Hub / Photos / Parents / Mamas / Whitley |
-| Mama | Birdie | F1 Mini Goldendoodle | Yes | Website Hub / Photos / Parents / Mamas / Birdie |
-| Mama | Daisy | F1 Mini Goldendoodle | Yes | Website Hub / Photos / Parents / Mamas / Daisy |
-| Mama | Georgia | F1 Mini Goldendoodle | Yes | Website Hub / Photos / Parents / Mamas / Georgia |
-| Mama | June | F1 Mini Goldendoodle | Yes | Website Hub / Photos / Parents / Mamas / June |
-| Mama | Sylvee | F1b Bernedoodle | Yes | Website Hub / Photos / Parents / Mamas / Sylvee |
-| Mama | Phoebe | Multigen Goldendoodle | Yes | Website Hub / Photos / Parents / Mamas / Phoebe |
-| Mama | Honey | Multigen Micro Goldendoodle | Yes | Website Hub / Photos / Parents / Mamas / Honey |
-| Mama | Kylie | Ultra Bernedoodle | Yes | Website Hub / Photos / Parents / Mamas / Kylie |
-| Mama | Tilly | Ultra Bernedoodle | Yes | Website Hub / Photos / Parents / Mamas / Tilly |
-| Stud | Bodhe | AKC Cavalier King Charles Spaniel | Yes | Website Hub / Photos / Parents / Studs / Bodhe |
-| Stud | Robert Redford | AKC Moyen Poodle | Yes | Website Hub / Photos / Parents / Studs / Robert Redford |
-| Stud | Johnny Cash | AKC Toy Poodle | Yes | Website Hub / Photos / Parents / Studs / Johnny Cash |
-| Stud | Wyatt Earp | AKC Toy Poodle | Yes | Website Hub / Photos / Parents / Studs / Wyatt Earp |
-| Stud | Beau | F1 Mini Bernedoodle | Yes | Website Hub / Photos / Parents / Studs / Beau |
-| Stud | Hank Williams | F1 Mini Bernedoodle | Yes | Website Hub / Photos / Parents / Studs / Hank Williams |
-| Stud | Knox | F1b Mini Goldendoodle | Yes | Website Hub / Photos / Parents / Studs / Knox |
-| Stud | Butch Cassidy | Micro Goldendoodle | Yes | Website Hub / Photos / Parents / Studs / Butch Cassidy |
-| Stud | Enzo | Micro Goldendoodle | Yes | Website Hub / Photos / Parents / Studs / Enzo |
-| Stud | Sundance | Micro Goldendoodle | Yes | Website Hub / Photos / Parents / Studs / Sundance |
-| Stud | Garth Brooks | Multigen Mini Bernedoodle | Yes | Website Hub / Photos / Parents / Studs / Garth Brooks |
-| Stud | Waylon Jennings | Multigen Mini Goldendoodle | Yes | Website Hub / Photos / Parents / Studs / Waylon Jennings |
+| Mama | Faye | AKC Standard Poodle | Yes | Website Hub / Website Photos / Parents / Mamas / Faye |
+| Mama | Trudy | AKC Toy Poodle | Yes | _Verify folder ID_ |
+| Mama | Penny | F1 Cavapoo | Yes | Website Hub / Website Photos / Parents / Mamas / Penny |
+| Mama | Reece | F1 Cavapoo | Yes | Website Hub / Website Photos / Parents / Mamas / Reece |
+| Mama | Winnie | F1 Cavapoo | Yes | Website Hub / Website Photos / Parents / Mamas / Winnie |
+| Mama | Beatrix | F1 Goldendoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Beatrix |
+| Mama | Ginny | F1 Goldendoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Ginny |
+| Mama | Whitley | F1 Goldendoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Whitley |
+| Mama | Birdie | F1 Mini Goldendoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Birdie |
+| Mama | Daisy | F1 Mini Goldendoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Daisy |
+| Mama | Georgia | F1 Mini Goldendoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Georgia |
+| Mama | June | F1 Mini Goldendoodle | Yes | Website Hub / Website Photos / Parents / Mamas / June |
+| Mama | Sylvee | F1b Bernedoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Sylvee |
+| Mama | Phoebe | Multigen Goldendoodle | Yes | _Verify folder ID_ |
+| Mama | Honey | Multigen Micro Goldendoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Honey |
+| Mama | Kylie | Ultra Bernedoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Kylie |
+| Mama | Tilly | Ultra Bernedoodle | Yes | Website Hub / Website Photos / Parents / Mamas / Tilly |
+| Stud | Bodhe | AKC Cavalier King Charles Spaniel | Yes | Website Hub / Website Photos / Parents / Studs / Bodhe |
+| Stud | Robert Redford | AKC Moyen Poodle | Yes | Website Hub / Website Photos / Parents / Studs / Robert Redford |
+| Stud | Johnny Cash | AKC Toy Poodle | Yes | Website Hub / Website Photos / Parents / Studs / Johnny Cash |
+| Stud | Wyatt Earp | AKC Toy Poodle | Yes | Website Hub / Website Photos / Parents / Studs / Wyatt Earp |
+| Stud | Beau | F1 Mini Bernedoodle | Yes | Website Hub / Website Photos / Parents / Studs / Beau |
+| Stud | Hank Williams | F1 Mini Bernedoodle | Yes | Website Hub / Website Photos / Parents / Studs / Hank Williams |
+| Stud | Knox | F1b Mini Goldendoodle | Yes | Website Hub / Website Photos / Parents / Studs / Knox |
+| Stud | Butch Cassidy | Micro Goldendoodle | Yes | Website Hub / Website Photos / Parents / Studs / Butch Cassidy |
+| Stud | Enzo | Micro Goldendoodle | Yes | Website Hub / Website Photos / Parents / Studs / Enzo |
+| Stud | Sundance | Micro Goldendoodle | Yes | Website Hub / Website Photos / Parents / Studs / Sundance Kid |
+| Stud | Garth Brooks | Multigen Mini Bernedoodle | Yes | Website Hub / Website Photos / Parents / Studs / Garth Brooks |
+| Stud | Waylon Jennings | Multigen Mini Goldendoodle | Yes | Website Hub / Website Photos / Parents / Studs / Waylon Jennings |
 
 ## Parent Workflow Issues
 

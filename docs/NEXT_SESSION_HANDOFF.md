@@ -172,7 +172,7 @@ Use `npm run ops:full` for the heavier pass: it rebuilds the lead queue, refresh
 
 - Website Hub is the organizing concept in Google Drive.
 - Use clean folders for reusable assets: Website Photos / Parents / Mamas, Website Photos / Parents / Studs, Website Photos / Litters, and weekly puppy media drops.
-- Current litter puppy media folders generally follow `Weekly Media Drops / Current Litters / Mama number + Stud / Week N / Photos` and `Videos`.
+- Use [Weekly media folders](DRIVE_FOLDERS.md) to verify the litter by ID. New folders use `<Dam> <litter number> + <Sire>` under `Weekly Media Drops / Current Litters`.
 - Previous litter media folders generally live under `Weekly Media Drops / Previous Litters`.
 - Public pages should not show internal housekeeping notes like "photos loaded from Drive drop."
 - Previous litters should show the pairing and puppy photos, not old pricing.
@@ -198,7 +198,7 @@ Use `npm run ops:full` for the heavier pass: it rebuilds the lead queue, refresh
 - Do not switch DNS or custom domain routing.
 - Do not retire Squarespace routing.
 - Do not delete public images just because they are unused candidates.
-- Do not create Drive folders with `npm run drive:folders:write` unless the Website Hub folder path has been confirmed.
+- The folder planner is read-only. Resolve missing IDs with Drive metadata before using a folder.
 - Do not deploy/go live unless Adam explicitly asks for it.
 
 ## Human Review Priorities
