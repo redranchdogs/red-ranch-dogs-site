@@ -86,12 +86,15 @@ function resolveRoot(index, record, group = "litters") {
   if (!validId(id)) return { issue: id ? "invalid root ID" : "missing root ID" };
   if (mapped && id !== mapped.id) return { issue: "conflicting root IDs" };
   const byId = pairs.filter(([, entry]) => entry?.id === id);
+  // An explicit ID can survive a slug change, but a different kind of folder
+  // (including a week's Photos folder) is never a root for this record.
+  if (!byId.length) return { issue: "unindexed root ID" };
   if (byId.length > 1) return { issue: "ambiguous root" };
-  const root = byId[0]?.[1];
-  let path = typeof root?.path === "string" ? root.path : "";
+  const root = byId[0][1];
+  let path = typeof root.path === "string" ? root.path.trim() : "";
   if (group === "litters") {
     // A fresh Drive name and parent ID supersede even the snapshot's old path.
-    if (root && (index.litterParents || root.parentId)) {
+    if (index.litterParents || root.parentId) {
       const parent = root.parentId;
       if (!validId(parent)) return { issue: "missing or invalid litter parent ID" };
       const location = parent === index.litterParents?.current ? "Current Litters"
@@ -103,7 +106,8 @@ function resolveRoot(index, record, group = "litters") {
       path = mediaRootHint(path);
     }
   }
-  return { id, path, weeks: root?.weeks || {} };
+  if (!path) return { issue: "missing or invalid root path" };
+  return { id, path, weeks: root.weeks || {} };
 }
 
 export function indexedRootHint(index, record, group = "litters") {
@@ -143,7 +147,7 @@ export function buildDrivePlan({ litters, previousLitters, puppies, parents, ind
     const source = `src/data/${file}.json:${record.href || key}`;
     const label = record.name;
     const hint = record.photoFolderHint;
-    if (!hint && !record.driveRootId && !root.id && !forecast && !weekLabels.size) return;
+    if (!hint && !record.driveRootId && root.issue === "missing root ID" && !forecast && !weekLabels.size) return;
     const base = { source, rootId: root.id, hint };
     add({ ...base, category, label, id: root.id, path: root.path, issue: root.issue });
     if (!root.id || parent) return;

@@ -88,6 +88,38 @@ test("an explicit ID still resolves the same week after the website slug and fol
   assert.equal(indexedWeekPhotoHint(input.index, renamed, "Week 1"), current + " / Week 1 / Photos");
 });
 
+test("an ID on an unmapped record must be an indexed root of the correct kind", () => {
+  const input = data();
+  const parentId = "sample_parent_id";
+  input.index.parents = { fern: { id: parentId, path: "Website Hub / Website Photos / Parents / Mamas / Fern" } };
+  for (const driveRootId of ["unknown_root_id", week.id, week.photosId, week.videosId, parentId]) {
+    const record = { ...litter, slug: "unmapped", driveRootId };
+    const rows = buildDrivePlan({ ...input, litters: [record], puppies: [] });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].status, "review: unindexed root ID");
+    assert.equal(rows[0].id, "");
+    assert.equal(rows[0].path, "");
+    assert.equal(indexedRootHint(input.index, record), "");
+  }
+  const parent = { slug: "other", name: "Other", driveRootId: rootId };
+  const [row] = buildDrivePlan({ ...input, litters: [], parents: [parent] });
+  assert.equal(row.status, "review: unindexed root ID");
+});
+
+test("a root with no usable location cannot advertise indexed weeks", () => {
+  const input = data();
+  const root = input.index.litters[litter.slug];
+  root.path = "";
+  for (const name of ["", "Fern / Week 1"]) {
+    root.name = name;
+    root.parentId = "sample_current";
+    const index = { ...input.index, litterParents: { current: root.parentId } };
+    const rows = buildDrivePlan({ ...input, index });
+    assert.deepEqual(rows.map(row => row.status), ["review: missing or invalid root path"]);
+    assert.equal(indexedWeekPhotoHint(index, litter, "Week 1"), "");
+  }
+});
+
 test("the intake checklist never invents a missing week or follows an unverified hint", () => {
   const { index } = data();
   index.litters[litter.slug].path = previous;
