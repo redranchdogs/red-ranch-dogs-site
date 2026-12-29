@@ -111,6 +111,12 @@ puppies.forEach((puppy) => {
     addWarning(`Puppy ${puppy.slug} has an unrecognized status: ${puppy.status}`);
   }
 
+  if ("birthOrder" in puppy && puppy.birthOrder != null) {
+    if (!Number.isInteger(puppy.birthOrder) || puppy.birthOrder < 1) {
+      addError(`Puppy ${puppy.slug} birthOrder must be an integer starting at 1 when present.`);
+    }
+  }
+
   puppyVideoFields(puppy).forEach(([field, value]) => {
     if (!isYouTubeUrl(value)) {
       addError(`Puppy ${puppy.slug} ${field} must be a valid YouTube URL.`);

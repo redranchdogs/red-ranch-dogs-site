@@ -62,6 +62,19 @@ function parseWeekLabel(value = "") {
   return "";
 }
 
+const renamedLitterFolders = {
+  "luna-rose-sundance-december-2026": "Weekly Media Drops / Current Litters / Luna Rose 1 + Sundance",
+  "mabel-bram-december-2026": "Weekly Media Drops / Current Litters / Mabel 1 + Bram",
+  "maisie-wyatt-2026": "Weekly Media Drops / Current Litters / Maisie 1 + Wyatt Earp",
+  "whitley-wyatt-november-2026": "Weekly Media Drops / Previous Litters / Whitley + Wyatt",
+  "daisy-waylon-october-2026": "Weekly Media Drops / Previous Litters / Daisy + Waylon"
+};
+
+function defaultLitterFolderHint(litter = {}, previous = false) {
+  if (renamedLitterFolders[litter.slug]) return renamedLitterFolders[litter.slug];
+  return `Weekly Media Drops / ${previous ? "Previous" : "Current"} Litters / ${litter.name}`;
+}
+
 function latestWeekLabel(litter, litterPuppies) {
   const labels = [
     parseWeekLabel(litter.weeklyUpdateStatus || ""),
@@ -183,7 +196,7 @@ litters.filter(isPublicRecord).forEach((litter) => {
   litterPuppies.flatMap((puppy) => puppy.weeklyPhotos || []).forEach((week) => {
     const label = parseWeekLabel(week.week || "");
     if (!label) return;
-    recordedWeeks.set(label, week.folderHint || litter.photoFolderHint || `Weekly Media Drops / Current Litters / ${litter.name}`);
+    recordedWeeks.set(label, week.folderHint || litter.photoFolderHint || defaultLitterFolderHint(litter));
   });
 
   recordedWeeks.forEach((folderHint, weekLabel) => {
@@ -202,7 +215,7 @@ litters.filter(isPublicRecord).forEach((litter) => {
     addMediaWeekPlans({
       category: "litter-next-week",
       label: `${litter.name} ${next}`,
-      weekParts: weekPathParts(litter.photoFolderHint || `Weekly Media Drops / Current Litters / ${litter.name}`, next),
+      weekParts: weekPathParts(litter.photoFolderHint || defaultLitterFolderHint(litter), next),
       source: `src/data/litters.json:${litter.slug}`,
     });
   }
@@ -224,7 +237,7 @@ previousLitters.filter(isPublicRecord).forEach((litter) => {
     addMediaWeekPlans({
       category: "previous-litter-week",
       label: `${litter.name} ${weekLabel}`,
-      weekParts: weekPathParts(litter.photoFolderHint || `Weekly Media Drops / Previous Litters / ${litter.name}`, weekLabel),
+      weekParts: weekPathParts(litter.photoFolderHint || defaultLitterFolderHint(litter, true), weekLabel),
       source: `src/data/previousLitters.json:${litter.href}`,
     });
   });
