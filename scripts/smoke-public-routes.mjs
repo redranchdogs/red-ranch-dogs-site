@@ -3,15 +3,18 @@ import { compareUpcomingLitters } from "../src/upcomingLitterOrder.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
-import { spawn } from "node:child_process";
 import { URL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { createServer, preview as startPreview } from "vite";
 
-const root = process.cwd();
-const port = Number(process.env.PUBLIC_ROUTE_SMOKE_PORT || 5214);
+const preview = process.argv.includes("--preview");
+const port = Number(process.env.PUBLIC_ROUTE_SMOKE_PORT || (preview ? 5215 : 5214));
 const baseUrl = process.env.PUBLIC_ROUTE_SMOKE_BASE_URL || `http://127.0.0.1:${port}`;
 const useExternalServer = Boolean(process.env.PUBLIC_ROUTE_SMOKE_BASE_URL);
+if (preview && !["127.0.0.1", "localhost", "[::1]"].includes(new URL(baseUrl).hostname)) {
+  throw new Error("Run --preview against a local build only.");
+}
 const viewports = [
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
   { name: "desktop", width: 1440, height: 900, isMobile: false, hasTouch: false }
@@ -36,45 +39,24 @@ function isPublicRecord(item = {}) {
   return visibility !== "hidden" && visibility !== "private";
 }
 
-function startDevServer() {
-  if (useExternalServer) return null;
-
-  return spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
-    cwd: root,
-    env: process.env,
-    stdio: ["ignore", "pipe", "pipe"]
-  });
-}
-
-async function stopDevServer(server) {
-  if (!server || server.exitCode !== null) return;
-
-  const exited = new Promise((resolve) => server.once("exit", resolve));
-  server.kill("SIGTERM");
-
-  await Promise.race([
-    exited,
-    delay(3000).then(() => {
-      if (server.exitCode === null) server.kill("SIGKILL");
-    })
-  ]);
-}
-
 async function waitForServer() {
-  const started = Date.now();
+  const signal = globalThis.AbortSignal.timeout(25000);
+  let lastError;
 
-  while (Date.now() - started < 25000) {
+  while (!signal.aborted) {
     try {
-      const response = await fetch(baseUrl);
+      const response = await fetch(baseUrl, { signal });
+      await response.body?.cancel();
       if (response.ok) return;
-    } catch {
-      // Keep polling while the local Vite server starts.
+      lastError = new Error(`HTTP ${response.status}`);
+    } catch (error) {
+      lastError = error;
     }
 
     await delay(400);
   }
 
-  throw new Error(`Public route smoke server did not respond at ${baseUrl}`);
+  throw new Error(`Public route smoke server did not respond at ${baseUrl}`, { cause: lastError });
 }
 
 async function launchBrowser() {
@@ -623,7 +605,10 @@ async function auditRoute(context, config, viewportName) {
 
   try {
     const response = await page.goto(`${baseUrl}${config.route}`, { waitUntil: "domcontentloaded", timeout: 20000 });
-    await page.locator("main").waitFor({ state: "visible", timeout: 10000 });
+    // The static fallback and the route loading shell can both contain a main
+    // before the page content and weekly photos are ready for assertions.
+    await page.locator("main#main-content").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator('main#main-content [aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 10000 });
     if (config.route === "/stud-agreement") await page.locator(".stud-agreement-form").waitFor();
     const status = response?.status() || 0;
     if (status >= 400 || status === 0) failures.push(`HTTP status ${status || "unknown"}`);
@@ -1238,22 +1223,27 @@ async function auditMobileMenu(context) {
   }
 }
 
-const server = startDevServer();
-let serverOutput = "";
-
-if (server) {
-  server.stdout.on("data", (chunk) => {
-    serverOutput += chunk.toString();
-  });
-  server.stderr.on("data", (chunk) => {
-    serverOutput += chunk.toString();
-  });
-}
-
+// The fixture switches are guarded by import.meta.env.DEV in the app.
+const routes = preview
+  ? routeExpectations.filter(({ route }) => !new URL(route, baseUrl).searchParams.has("fixture"))
+  : routeExpectations;
 const results = [];
+let server;
 let browser;
 
 try {
+  if (!useExternalServer) {
+    // Await our own bind before probing. Vite's CLI banner varies with CI colors.
+    const options = { host: "127.0.0.1", port, strictPort: true };
+    const logLevel = process.env.PUBLIC_ROUTE_SMOKE_DEBUG ? "info" : "error";
+    if (preview) {
+      if (!fs.existsSync("dist/index.html")) throw new Error("Run npm run build before --preview.");
+      server = await startPreview({ preview: options, logLevel });
+    } else {
+      server = await createServer({ server: options, logLevel });
+      await server.listen();
+    }
+  }
   await waitForServer();
   browser = await launchBrowser();
 
@@ -1264,7 +1254,12 @@ try {
       hasTouch: viewport.hasTouch
     });
 
-    for (const route of routeExpectations) {
+    if (preview) {
+      // Only Vercel supplies this script. Keep all site asset failures visible.
+      await context.route(new URL("/_vercel/insights/script.js", baseUrl).href, route =>
+        route.fulfill({ contentType: "application/javascript", body: "" }));
+    }
+    for (const route of routes) {
       results.push(await auditRoute(context, route, viewport.name));
     }
 
@@ -1275,13 +1270,16 @@ try {
     await context.close();
   }
 } finally {
-  if (browser) await browser.close();
-  await stopDevServer(server);
+  try {
+    await browser?.close();
+  } finally {
+    await server?.close();
+  }
 }
 
 const failed = results.filter((result) => result.failures.length);
 
-console.log(`Public route smoke checked ${routeExpectations.length} routes across ${viewports.length} viewports plus mobile menu interaction.`);
+console.log(`Public route smoke checked ${routes.length} routes across ${viewports.length} viewports plus mobile menu interaction.`);
 console.log(`Featured available puppies: ${featuredAvailablePuppies.map((puppy) => puppy.name).join(", ") || "none"}`);
 console.log(`Listed available puppies: ${listedAvailablePuppies.map((puppy) => puppy.name).join(", ") || "none"}`);
 console.log(`Open guardian opportunities: ${openGuardianNames.join(", ") || "none"}`);
@@ -1290,9 +1288,6 @@ if (failed.length) {
   failed.forEach((result) => {
     console.error(`- ${result.viewportName} ${result.route}: ${result.failures.join(" | ")}`);
   });
-  if (serverOutput && process.env.PUBLIC_ROUTE_SMOKE_DEBUG) {
-    console.error(serverOutput);
-  }
   process.exit(1);
 }
 

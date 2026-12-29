@@ -1,5 +1,5 @@
 import { brand } from "./data/brand.js";
-import { articleForPath } from "./data/puppyGuide.js";
+import { articleForPath } from "./data/puppyGuideIndex.js";
 import { resolveImageUrl } from "./imageVersions.js";
 
 export const homeHeroImage = {

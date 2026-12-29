@@ -4,6 +4,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { snapshotEnabled } from "./lib/website-snapshot.js";
 import sharp from "sharp";
+import { buildPhotos } from "./scripts/build-photos.mjs";
 import retiredLitterMedia, { retiredLitterMediaPath } from "./api/retired-litter-media.js";
 import studAgreementHandler from "./api/stud-agreement.js";
 import { resolveImageUrl } from "./src/imageVersions.js";
@@ -217,7 +218,7 @@ function galleryChunkUrl() {
 
 export default defineConfig({
   define: { "import.meta.env.CRM_SNAPSHOT": JSON.stringify(snapshotEnabled()) },
-  plugins: [publicLitterData(), listingPhotoSizes(), retiredMediaRoute(), studAgreementApiRoute(), previewNotFoundPages(), galleryChunkUrl()],
+  plugins: [publicLitterData(), listingPhotoSizes(), buildPhotos(), retiredMediaRoute(), studAgreementApiRoute(), previewNotFoundPages(), galleryChunkUrl()],
   build: {
     rolldownOptions: {
       output: {

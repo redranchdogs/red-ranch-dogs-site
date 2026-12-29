@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { guideArticles, articlePath, guidePath } from "./data/puppyGuide.js";
+import { guideArticles, articlePath, articleForPath, guidePath } from "./data/puppyGuide.js";
 import "./puppyGuide.css";
 
 const topics = [
@@ -27,7 +27,12 @@ function GuideCard({ article, Link }) {
   );
 }
 
-export function PuppyGuideHome({ Link }) {
+export default function PuppyGuide({ path, Link }) {
+  const article = articleForPath(path);
+  return article ? <PuppyGuideArticle article={article} Link={Link} /> : <PuppyGuideHome Link={Link} />;
+}
+
+function PuppyGuideHome({ Link }) {
   return (
     <div className="puppy-guide">
       <section className="guide-hero">
@@ -84,7 +89,7 @@ function GuideParagraph({ paragraph, Link }) {
   })}</p>;
 }
 
-export function PuppyGuideArticle({ article, Link }) {
+function PuppyGuideArticle({ article, Link }) {
   return (
     <div className="puppy-guide guide-article-page">
       <header className="guide-article-header">

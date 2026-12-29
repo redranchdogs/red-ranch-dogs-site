@@ -1,3 +1,4 @@
+import { photoProps } from "./photoProps.js";
 import { CirclePlay } from "lucide-react";
 import PuppyStatusBar from "./PuppyStatusBar.jsx";
 
@@ -19,7 +20,7 @@ export default function PuppyDetailCard({
       <figure className="puppy-profile-photo">
         <PuppyStatusBar status={status} />
         {photo ? (
-          <img src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize} {...{ fetchpriority: "high" }} />
+          <img {...photoProps(photo, "puppy")} src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize} {...{ fetchpriority: "high" }} />
         ) : (
           <div className="puppy-profile-photo-placeholder" role="img" aria-label={`${puppy.name} puppy photo coming soon`}>
             Photo coming soon
