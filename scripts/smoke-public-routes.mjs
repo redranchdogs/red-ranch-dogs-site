@@ -397,7 +397,7 @@ const routeExpectations = [
   { route: "/puppies/coat-traits", requiredSelectors: [".coat-guide"] },
   { route: "/parents", requiredSelectors: [".parent-directory-nav", ".parent-directory-grid"] },
   { route: "/process", requiredSelectors: [".process-overview-path-section"] },
-  { route: "/process/how-it-works", requiredSelectors: [".process-compact-section"] },
+  { route: "/process/how-it-works", requiredText: ["weeks minimum at go-home", "at least 8 weeks old"], requiredSelectors: [".process-compact-section"] },
   { route: "/process/pricing", requiredSelectors: [".pricing-factor-grid"] },
   { route: "/process/application-and-waitlist", requiredSelectors: [".streamlined-process-list"] },
   { route: "/process/pickup-and-delivery", requiredSelectors: ["#photos-and-pickup"] },

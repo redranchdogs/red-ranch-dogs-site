@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { goHomeAgeSummary, minimumGoHomeWeeks } from "../src/data/brand.js";
 
 const root = process.cwd();
 const blockers = [];
@@ -49,8 +50,8 @@ function textSuggestsDeliveredLitter(text) {
 }
 
 function publicTextFiles() {
-  const files = [];
-  const stack = ["src"];
+  const files = ["index.html", "scripts/generate-crawler-files.mjs", "scripts/generate-link-preview-pages.mjs", "scripts/prerender-page-data.mjs"];
+  const stack = ["src", "public"];
 
   while (stack.length) {
     const current = stack.pop();
@@ -64,7 +65,7 @@ function publicTextFiles() {
         return;
       }
 
-      if (/\.(jsx?|json|css)$/.test(entry.name)) {
+      if (/\.(jsx?|json|css|html|txt)$/.test(entry.name)) {
         files.push(relative);
       }
     });
@@ -174,6 +175,12 @@ const leakedCopyPatterns = [
 
 publicTextFiles().forEach((filePath) => {
   const contents = read(filePath);
+  // Include the process stat, where the number and "weeks" live in separate fields.
+  const copy = contents.replace(/&(?:ndash|mdash|#8211|#8212);/gi, "-")
+    .replace(/["']\s*,\s*["']?label["']?\s*:\s*["']/g, " ");
+  if (/\b(?:7|seven)\s*(?:[-–—]|to)\s*(?:8|eight)[\s-]*weeks?\b/i.test(copy)) {
+    blockers.push(`${filePath} gives an age range below the 8-week go-home minimum.`);
+  }
 
   leakedCopyPatterns.forEach(([pattern, label]) => {
     if (pattern.test(contents)) {
@@ -181,6 +188,31 @@ publicTextFiles().forEach((filePath) => {
     }
   });
 });
+
+if (minimumGoHomeWeeks !== 8) blockers.push("The earliest go-home age must be 8 weeks.");
+const llmsFull = read("public/llms-full.txt");
+for (const [file, summary] of [["llms.txt", read("public/llms.txt")], ["llms-full.txt", llmsFull]]) {
+  if (!summary.includes(goHomeAgeSummary)) blockers.push(`${file} is missing the go-home minimum. Run npm run seo:crawler.`);
+}
+
+const pricing = readJson("src/data/pricing.json");
+const breeds = readJson("src/data/breeds.json");
+for (const name of ["Goldendoodle", "Bernedoodle"]) {
+  const sizes = breeds.find((breed) => breed.name === name)?.adultSizes;
+  if (!sizes?.length) {
+    blockers.push(`Missing ${name} adult size chart.`);
+    continue;
+  }
+  const labels = pricing.find((group) => group.breed === name)?.items.map((item) => item.split(":")[0]);
+  const expected = sizes.map(({ label, range }) => `${label} (${range})`);
+  if (JSON.stringify(labels) !== JSON.stringify(expected)) {
+    blockers.push(`${name} pricing labels must match the breed chart: ${expected.join(", ")}.`);
+  }
+  const estimates = sizes.map(({ label, range }) => `${label} ${range}`).join(", ");
+  if (!llmsFull.includes(`${name} adult weight estimates: ${estimates}.`)) {
+    blockers.push(`public/llms-full.txt disagrees with the ${name} size chart. Run npm run seo:crawler.`);
+  }
+}
 
 const publicPuppies = puppies.filter(isPublicRecord);
 const publicGuardianOpportunities = publicPuppies.filter((puppy) => puppy.guardianOpportunity);

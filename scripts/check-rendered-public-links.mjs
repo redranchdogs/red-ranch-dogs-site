@@ -1,5 +1,6 @@
 // Complements browser QA: render every public route and follow all emitted local
 // destinations, query states and fragment links. No network requests or submits.
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -31,6 +32,12 @@ const savedWindow = globalThis.window;
 const server = await createServer({ root, server: { middlewareMode: true }, appType: "custom", mode: "production" });
 try {
   const { default: App } = await server.ssrLoadModule("/src/App.jsx");
+  const { priceGroups } = await server.ssrLoadModule("/src/data/siteData.js");
+  const { default: pricing } = await server.ssrLoadModule("/src/data/pricing.json");
+  for (const { breed, items } of pricing) {
+    const fallback = priceGroups.find(([title]) => title === `${breed} Prices`);
+    assert.deepEqual(fallback?.[1], items, `${breed} fallback pricing must match pricing.json`);
+  }
   for (let i = 0; i < queue.length; i += 1) {
     if (i > 1500) throw new Error("Unexpected route expansion; stopped at safety limit.");
     const url = queue[i];

@@ -1,4 +1,5 @@
 import { litterPuppyStatus } from "./litterPuppyStatus.js";
+import { goHomeAgeSummary } from "./data/brand.js";
 
 // Keep initial search snippets and client-side navigation on the same public copy.
 export const buyerPageSeo = {
@@ -108,7 +109,7 @@ export const buyerPageSeo = {
   },
   "/process/how-it-works": {
     title: "How It Works | Red Ranch Dogs",
-    description: "Review the Red Ranch Dogs process from application and deposit through puppy selection and go-home day."
+    description: `Learn how to apply, place a deposit and choose your Red Ranch puppy. ${goHomeAgeSummary}`
   },
   "/process/waitlist": {
     title: "Current Waitlist | Red Ranch Dogs",
