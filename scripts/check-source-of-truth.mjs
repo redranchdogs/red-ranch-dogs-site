@@ -193,6 +193,7 @@ if (minimumGoHomeWeeks !== 8) blockers.push("The earliest go-home age must be 8 
 const llmsFull = read("public/llms-full.txt");
 for (const [file, summary] of [["llms.txt", read("public/llms.txt")], ["llms-full.txt", llmsFull]]) {
   if (!summary.includes(goHomeAgeSummary)) blockers.push(`${file} is missing the go-home minimum. Run npm run seo:crawler.`);
+  if (/Status:\s*Planned\b.*\bBorn\b/i.test(summary)) blockers.push(`${file} labels a born litter as planned.`);
 }
 
 const pricing = readJson("src/data/pricing.json");
