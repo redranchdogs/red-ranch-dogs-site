@@ -27,9 +27,9 @@ Use the existing verified Salado profile. Match its real-world name and public w
 
 ## One optional pickup follow-up by SMS
 
-At the routine check-in seven days after confirmed pickup, use the same timing for every eligible household regardless of sentiment. Confirm texting permission, existing thread, no opt-out, prior invitation or conflict of interest. Verify the exact Salado review link from the profile before use. No reward, suggested rating, keyword request or reminder. Separate send authorization required. [Google review guidance](https://support.google.com/business/answer/3474122) and [contribution rules](https://support.google.com/contributionpolicy/answer/7400114).
+At the routine check-in seven days after confirmed pickup, use the same timing for every eligible household regardless of sentiment. Confirm texting permission and the existing thread. Skip opt-outs, prior invitations and conflicts of interest. Verify the exact Salado review link from the profile before use. No reward, suggested rating, keyword request or reminder. Separate send authorization required. [Google review guidance](https://support.google.com/business/answer/3474122) and [contribution rules](https://support.google.com/contributionpolicy/answer/7400114).
 
-> Hi [first name], how’s [puppy] settling in? We’re here if you need anything. If you’d like to share your experience with Red Ranch Dogs, you can leave an honest Google review here [verified review link]. No pressure at all!
+> Hi [first name], how’s [puppy] settling in? We’re here if you need anything. If you’d like to share your experience with Red Ranch Dogs, you can leave an honest Google review here. [verified review link] No pressure at all!
 
 ## Free shortlist
 
