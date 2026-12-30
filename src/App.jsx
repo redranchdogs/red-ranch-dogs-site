@@ -1,3 +1,4 @@
+import { StudContent, StudDirectoryLink, studGroups, services, directory, coordination, timing } from "./studServices.js";
 import { photoProps } from "./photoProps.js";
 import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js";
 import { BernedoodleGuide, BernedoodleLink, BernedoodleLitters } from "./bernedoodleHub.js";
@@ -52,10 +53,8 @@ import {
   previousLitterDetails,
   priceGroups,
   puppyIncludedSections,
-  reproductiveSections,
   reviews,
   stopMarkingGuide,
-  studCatalog,
   studDetails as studDetailData,
   teamMembers
 } from "./data/siteData.js";
@@ -2794,76 +2793,6 @@ function ParentCard({ parent }) {
   );
 }
 
-function StudCard({ stud }) {
-  const testingStatus = stud.testing?.length ? "Testing noted" : "Records by request";
-  const facts = [
-    stud.group,
-    stud.weight,
-    stud.fee || "$1,500",
-    testingStatus
-  ].filter(Boolean);
-
-  return (
-    <article className="text-card parent-card parent-profile-card stud-card">
-      <figure className={`parent-card-media stud-card-media ${stud.image ? "" : "is-placeholder"}`.trim()}>
-        {stud.image ? <img src={stud.image} alt={`${stud.name} stud at Red Ranch Dogs`} loading="lazy" /> : <ImagePlaceholder label="Stud photo" />}
-      </figure>
-      <div className="parent-card-body stud-card-body">
-        <div className="parent-card-heading stud-card-heading">
-          <h2>{stud.name}</h2>
-          <p>{stud.type}</p>
-        </div>
-        <p className="parent-card-meta">{facts.join(" · ")}</p>
-        {stud.genetics && <p className="stud-card-genetics">{stud.genetics}</p>}
-        <Link href={stud.href} className="button small secondary parent-profile-link">View profile</Link>
-      </div>
-    </article>
-  );
-}
-
-function StudCatalogSection() {
-  return (
-    <section className="content-section stud-catalog-section">
-      <SectionHeader title="Available stud profiles" />
-      <CompactTextCardGrid items={studFitGuideCards} className="stud-fit-guide-grid" />
-      {studCatalog.map((group) => {
-        const groupLabel = group.breed.endsWith("s") ? group.breed.slice(0, -1) : group.breed;
-        return (
-          <article className="stud-group-panel" key={group.breed}>
-            <div className="stud-group-heading">
-              <div>
-                <h2>{groupLabel} Studs</h2>
-                <p>{group.breed === "Poodles" ? "Health-tested poodle studs used across select doodle pairings." : `Health-tested ${groupLabel.toLowerCase()} studs for approved breeding programs.`}</p>
-              </div>
-            </div>
-            <div className="stud-card-grid">
-              {group.dogs.map(([name, type, weight, genetics, href]) => {
-                const stud = studDetails[href] || {};
-                return (
-                  <StudCard
-                    key={`${group.breed}-${name}`}
-                    stud={{
-                      href,
-                      name,
-                      type,
-                      weight,
-                      genetics,
-                      group: groupLabel,
-                      image: stud.image,
-                      fee: stud.fee,
-                      testing: stud.testing
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </article>
-        );
-      })}
-    </section>
-  );
-}
-
 function ParentDirectoryNav() {
   const links = [
     ["All Parents", "/parents"],
@@ -3160,31 +3089,6 @@ const goHomeDayGuidanceCards = [
     copy: "Final payment timing, records, pickup time, and any travel details are confirmed before go-home so each family knows what is due.",
     icon: CheckCircle2
   }
-];
-
-const studServiceStats = [
-  { value: "$1,500", label: "most Red Ranch Dogs stud fees" },
-  { value: "$2,000", label: "Garth Brooks stud fee" },
-  { value: "Side-by-side AI", label: "included in Salado" },
-  { value: "Brucellosis test", label: "negative result required" }
-];
-
-const studServiceStepCards = [
-  ["Start With an Inquiry", "Send the basics about your program, female, timing, and which Red Ranch Dogs stud you are considering.", MessageCircle],
-  ["Text When She Is in Heat", "When your girl comes in, we usually start a group text to coordinate cycle timing, progesterone updates, AI, or shipping.", Heart],
-  ["Confirm Records and Timing", "Before service, we confirm negative brucellosis, timing, payment, and whether you are coming to Salado or using shipped semen.", ShieldCheck]
-];
-
-const reproductiveServiceCards = [
-  ["Stud inquiries", "Share your program, female, timing, and which Red Ranch Dogs stud you are considering.", MessageCircle],
-  ["Timing support", "We help coordinate heat-cycle timing, progesterone updates, side-by-side AI, or shipping details.", Heart],
-  ["Breeder communication", "Once timing is close, we keep records, payment, collection, and delivery details clear.", MessageCircle]
-];
-
-const studFitGuideCards = [
-  ["Coat goals", "Start with the coat traits you are trying to protect or improve, especially furnishing and shedding expectations."],
-  ["Size planning", "Compare the female, the stud, and past pairing history so the expected adult range stays honest for future families.", PawPrint],
-  ["Timing and records", "Negative brucellosis, cycle timing, payment, and AI or shipping plans are confirmed before service.", ShieldCheck]
 ];
 
 const guardianOpportunityStats = [
@@ -4182,7 +4086,7 @@ function ParentsDirectoryPage({ role }) {
 
   return (
     <Layout>
-      <PageHero title={title} />
+      <PageHero title={title}>{role === "stud" && <StudDirectoryLink Link={Link} />}</PageHero>
       <ParentDirectoryNav />
       <section className="tile-grid three parent-directory-grid">
         {filteredParents.length ? filteredParents.map((parent) => <ParentCard parent={parent} key={parent.slug} />) : <p className="small-note">Ask us which parent dogs are connected to current and planned Red Ranch Dogs litters.</p>}
@@ -4335,23 +4239,6 @@ function GuardianOpportunitiesPage() {
         primaryLabel="Guardian Application"
         secondaryHref="/guardian-program/faq"
         secondaryLabel="Guardian FAQ"
-      />
-    </Layout>
-  );
-}
-
-function ReproductiveServicesPage() {
-  return (
-    <Layout>
-      <PageHero title="Reproductive Services" copy="Stud service timing, records, and coordination for breeder inquiries." />
-      <CompactTextCardGrid items={reproductiveServiceCards} className="stud-service-steps" />
-      <CTASection
-        title="Ready to ask about stud services?"
-        copy="Send a short inquiry about stud fit, timing, AI, or shipping."
-        primaryHref="/stud-services#stud-inquiry"
-        primaryLabel="Start Stud Inquiry"
-        secondaryHref="/stud-services/our-studs"
-        secondaryLabel="View Studs"
       />
     </Layout>
   );
@@ -5956,33 +5843,21 @@ function JoinWaitlistPage() {
   );
 }
 
-function StudServicesPage() {
-  return (
-    <Layout>
-      <PageHero title="Health-Tested Stud Services" copy="Stud services for approved breeding programs." image={images.studGoldendoodle} />
-      <ListingStatusStrip items={studServiceStats} className="process-status-strip" />
-      <CompactTextCardGrid items={studServiceStepCards} className="stud-service-steps" />
-      <StudCatalogSection />
-      <section className="form-shell stud-inquiry-shell" id="stud-inquiry">
-        <LeadForm formType="stud" title="Stud Inquiry" />
-      </section>
-    </Layout>
-  );
-}
+const serviceGroups = studGroups(publicParentProfiles);
+const studInquiryOptions = serviceGroups.flatMap(group => group.dogs.map(dog => dog.name));
+// The general agreement and Garth's catalog fee disagree. Never substitute
+// a default fee for an unconfirmed or missing amount.
+const studFees = new Map(Object.values(studDetails)
+  .filter(stud => stud.fee && stud.name !== "Garth Brooks")
+  .map(stud => [stud.name, stud.fee.replace(/(\d)(\d{3})$/, "$1,$2")]));
 
-function ReproEducationPage() {
+function StudServicesPage({ route = services }) {
+  const [preferredStud, setPreferredStud] = useState("");
   return (
     <Layout>
-      <PageHero title="Breeding Timing and Progesterone Testing" copy="Educational guidance for breeders who want clearer timing, fewer missed windows, and better conversations around stud availability." />
-      <ChecklistCardGrid items={reproductiveSections} className="repro-education-grid" />
-      <CTASection
-        title="Interested in using one of our studs?"
-        copy="Reach out early in the heat cycle. If you have progesterone results, include dates, values, and the machine used."
-        primaryHref="/stud-services#stud-inquiry"
-        primaryLabel="Start Stud Inquiry"
-        secondaryHref="/contact"
-        secondaryLabel="Contact Us"
-      />
+      <StudContent route={route} groups={serviceGroups} Link={Link} photoProps={photoProps} fees={studFees} selectStud={setPreferredStud}>
+        <LeadForm formType="stud" title="Stud Inquiry" studPreference={{ preferredStud, setPreferredStud }} />
+      </StudContent>
     </Layout>
   );
 }
@@ -6283,10 +6158,6 @@ function formatList(items) {
   if (items.length === 2) return `${items[0]} and ${items[1]}`;
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
-
-const studInquiryOptions = Array.from(
-  new Set(Object.values(studDetails).map((stud) => stud.name).filter(Boolean))
-);
 
 function ChoiceGroup({ legend, name, options, required = false, optional = false, defaultValues = [], onChange }) {
   const selectedValues = new Set(defaultValues.filter(Boolean));
@@ -6658,17 +6529,16 @@ function ContactFields({ buyerInquiry = null }) {
   );
 }
 
-function StudInquiryFields() {
+function StudInquiryFields({ preferredStud, setPreferredStud }) {
   return (
     <div className="application-form-sections">
-      <div className="application-form-note">
-        <p>Share your female, timing, and preferred stud. If you are still comparing traits, tell us your goals.</p>
-        <div className="application-form-links" role="group" aria-label="Helpful stud service links">
-          <Link href="/stud-services/our-studs">View studs</Link>
-          <Link href="/stud-services/reproductive-services">Service details</Link>
-        </div>
-      </div>
-
+      <label>
+        Preferred stud
+        <select name="preferredStud" aria-label="Preferred stud" value={preferredStud} onChange={event => setPreferredStud(event.target.value)}>
+          <option value="">Not sure yet</option>
+          {studInquiryOptions.map(studName => <option key={studName}>{studName}</option>)}
+        </select>
+      </label>
       <section className="form-section">
         <div className="form-section-heading">
           <h3>Breeder Contact</h3>
@@ -6696,16 +6566,8 @@ function StudInquiryFields() {
       <section className="form-section">
         <div className="form-section-heading">
           <h3>Stud Interest</h3>
-          <p>Let us know if you already have a stud in mind or what traits you are hoping to pair for.</p>
         </div>
         <div className="field-grid">
-          <label>
-            Preferred stud
-            <select name="preferredStud" defaultValue="" aria-label="Preferred stud">
-              <option value="">Not sure yet</option>
-              {studInquiryOptions.map((studName) => <option key={studName}>{studName}</option>)}
-            </select>
-          </label>
           <label>
             Service type
             <select name="serviceType" defaultValue="" aria-label="Service type">
@@ -6907,7 +6769,7 @@ function GuardianFields() {
   );
 }
 
-function LeadForm({ formType, title, compact = false, newsletterOnly = false, guardianFields = false, applicationInterest = null, initialInterest = applicationInterest, onInterestChange, buyerInquiry = null }) {
+function LeadForm({ formType, title, studPreference, compact = false, newsletterOnly = false, guardianFields = false, applicationInterest = null, initialInterest = applicationInterest, onInterestChange, buyerInquiry = null }) {
   const { location, navigator, crypto } = globalThis;
   const [status, setStatus] = useState("");
   const [statusType, setStatusType] = useState("");
@@ -7094,7 +6956,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       </label>
       {!submitted && !newsletterOnly && applicationFields && <ApplicationFields initialInterest={initialInterest} applicationInterest={applicationInterest} onInterestChange={onInterestChange} />}
       {!submitted && !newsletterOnly && contactFields && <ContactFields buyerInquiry={buyerInquiry} />}
-      {!submitted && !newsletterOnly && studInquiryFields && <StudInquiryFields />}
+      {!submitted && !newsletterOnly && studInquiryFields && <StudInquiryFields {...studPreference} />}
       {!submitted && !newsletterOnly && guardianApplicationFields && <GuardianFields />}
       {!submitted && !newsletterOnly && !applicationFields && !contactFields && !studInquiryFields && !guardianApplicationFields && (
         <div className="field-grid">
@@ -7409,9 +7271,9 @@ export default function App() {
       "/process/faq": <FaqPage />,
       "/process/pickup-and-delivery": <PickupDeliveryPage />,
       "/stud-services": <StudServicesPage />,
-      "/stud-services/our-studs": <StudServicesPage />,
-      "/stud-services/reproductive-services": <ReproductiveServicesPage />,
-      "/stud-services/reproductive-education": <ReproEducationPage />,
+      "/stud-services/our-studs": <StudServicesPage route={directory} />,
+      "/stud-services/reproductive-services": <StudServicesPage route={coordination} />,
+      "/stud-services/reproductive-education": <StudServicesPage route={timing} />,
       "/stud-services/shipping-and-collection-info": <StudServicesPage />,
       "/stud-agreement": (
         <Layout>
@@ -7446,8 +7308,8 @@ export default function App() {
       "/dams": <ParentsPage type="dams" />,
       "/evie-nicks": <ParentsPage type="dams" />,
       "/studs": <ParentsPage type="studs" />,
-      "/our-studs": <StudServicesPage />,
-      "/reproductive-education": <ReproEducationPage />,
+      "/our-studs": <StudServicesPage route={directory} />,
+      "/reproductive-education": <StudServicesPage route={timing} />,
       "/guardianprogram": <GuardianProgramPage />,
       "/guardian-application": <GuardianApplicationPage />,
       "/stop-the-marking": <StopMarkingPage />,
