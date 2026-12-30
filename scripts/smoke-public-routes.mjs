@@ -171,6 +171,12 @@ const routeExpectations = [
     requiredSelectors: [".litter-browser-load-state[role='alert']"]
   },
   {
+    route: "/litters/tilly-cash",
+    requiredText: ["Tilly + Cash", "Upcoming litters", "Micro Bernedoodle", "Late February 2027 (tentative)"],
+    forbiddenText: ["Puppies born", "Pregnancy confirmed", "Birth date"],
+    requiredSelectors: [".litter-detail-back[href*='upcoming-litters']"]
+  },
+  {
     route: "/puppies/upcoming-litters?breed=goldendoodle-puppies",
     expectedLitterOrder: [],
     requiredText: ["upcoming litters", "no upcoming goldendoodle litters are listed right now.", "view current goldendoodle litters"],

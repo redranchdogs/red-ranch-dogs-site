@@ -289,6 +289,11 @@ for (const litter of bernedoodleLitters.filter(l => /current|planned|upcoming/i.
     assert.ok(bernedoodleHtml.includes(escapeText(litter.availabilitySummary)));
   }
 }
+const tentativePairing = "/litters/tilly-cash";
+assert.ok(bernedoodleHtml.includes(`href="${tentativePairing}"`));
+assert.ok(pages.get(htmlPath("/puppies/upcoming-litters")).html.includes(`href="${tentativePairing}"`));
+assert.ok(!pages.get(htmlPath("/puppies/current-litters")).html.includes(`href="${tentativePairing}"`));
+assert.match(pages.get(htmlPath(tentativePairing)).html, /Late February 2027 \(tentative\)/);
 assert.doesNotMatch(bernedoodleHtml, /collar[-_ ]*id|mabel-bram/i);
 assert.match(bernedoodleHtml, /<img [^>]*src="\/images\/puppies\//);
 assert.ok(bernedoodleHtml.includes('href="/tilly-redford"'));

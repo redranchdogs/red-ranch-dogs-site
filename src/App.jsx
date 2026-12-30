@@ -2328,7 +2328,7 @@ function LitterCard({ litter, showAvailabilityNote = true }) {
   const archivedRoster = litter.previousLitterHref && clientRedirects[litter.previousLitterHref] === route && isPreviousLitter(litter);
   const pastLitterHref = pastLitterHrefs[0] || (archivedRoster ? `${route}#puppies` : "");
   const pastLitterLabel = pastLitterHrefs.length > 1 ? "View Past Litters" : "View Past Litter";
-  const delivery = litter.birthDate || litter.delivery || "Timing to be announced";
+  const delivery = tentativeTiming(litter) || litter.birthDate || litter.delivery || "Timing to be announced";
   const goHome = litter.goHomeDate || litter.goHome || "Go-home timing to be announced";
   const size = litter.expectedSize || litter.size || "Estimate to be announced";
   const image = litter.parentPairingImage || litter.image || litter.weeklyUpdateGallery?.[0];
@@ -2908,12 +2908,17 @@ const isPlannedLitter = (litter) => {
   return status.includes("planned") || status.includes("upcoming");
 };
 
+function tentativeTiming(litter) {
+  return isPlannedLitter(litter) && !litter.birthConfirmed && litter.pregnancyConfirmed === false
+    ? litter.expectedTiming : "";
+}
+
 function litterTiming(litter) {
   const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
   const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
   const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
   const goHomeLabel = goHomeIsEstimated ? "Estimated Go-Home" : "Go-Home";
-  const displayBirthDate = (litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
+  const displayBirthDate = (tentativeTiming(litter) || litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
   const displayGoHomeDate = (litter.goHomeDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
   return { birthLabel, goHomeLabel, displayBirthDate, displayGoHomeDate };
 }
@@ -3927,7 +3932,7 @@ function PastPuppyGalleryPage({ litter }) {
       </section>
       <CTASection
         title={`Interested in a ${litter.name} puppy?`}
-        copy={pastGoldendoodles ? `See the puppies from their ${litter.birthDate} litter.` : `Return to the current litter for puppy updates, or apply to join the ${waitlistName} waitlist.`}
+        copy={pastGoldendoodles ? `See the puppies from their ${litter.birthDate} litter, or apply to join the ${waitlistName} waitlist.` : `Return to the current litter for puppy updates, or apply to join the ${waitlistName} waitlist.`}
         primaryHref={currentLitterHref}
         primaryLabel={pastGoldendoodles ? "View Litter" : "View Current Litter"}
         secondaryHref="/apply"
