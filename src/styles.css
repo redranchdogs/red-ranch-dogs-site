@@ -1259,24 +1259,21 @@ body.menu-locked .sticky-mobile-cta.visible {
 
 /* Launch polish pass: shared compact templates for process, parent, stud, and team pages. */
 .process-card-grid .compact-card,
-.process-row-list .compact-card,
-.stud-service-steps .compact-card {
+.process-row-list .compact-card {
   box-sizing: border-box;
   min-width: 0;
   overflow: hidden;
 }
 
 .process-card-grid .compact-card h2,
-.process-row-list .compact-card h2,
-.stud-service-steps .compact-card h2 {
+.process-row-list .compact-card h2 {
   max-width: 100%;
   overflow-wrap: normal;
   word-break: normal;
 }
 
 .process-card-grid .compact-card p,
-.process-row-list .compact-card p,
-.stud-service-steps .compact-card p {
+.process-row-list .compact-card p {
   max-width: 74ch;
   overflow-wrap: break-word;
   word-break: normal;
@@ -1294,34 +1291,22 @@ body.menu-locked .sticky-mobile-cta.visible {
   padding-top: 10px;
 }
 
-.stud-service-steps {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-}
-
 .tile-grid.three.parent-directory-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 20px;
   align-items: stretch;
 }
 
-.stud-card-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 20px;
-}
-
-.parent-profile-card,
-.stud-card {
+.parent-profile-card {
   container-type: inline-size;
   overflow: hidden;
 }
 
-.parent-card-body,
-.stud-card-body {
+.parent-card-body {
   min-width: 0;
 }
 
-.parent-card-heading h2,
-.stud-card-heading h2 {
+.parent-card-heading h2 {
   max-width: 100%;
   overflow-wrap: break-word;
   word-break: normal;
@@ -1349,18 +1334,13 @@ body.menu-locked .sticky-mobile-cta.visible {
     grid-template-columns: 1fr;
   }
 
-  .parent-card-heading h2,
-  .stud-card-heading h2 {
+  .parent-card-heading h2 {
     font-size: clamp(2.05rem, 13vw, 2.8rem);
   }
 }
 
 @media (min-width: 1120px) {
   .tile-grid.three.parent-directory-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .stud-card-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -1380,18 +1360,15 @@ body.menu-locked .sticky-mobile-cta.visible {
 
 @media (max-width: 640px) {
   .process-card-grid .compact-card,
-  .process-row-list .compact-card,
-  .stud-service-steps .compact-card {
+  .process-row-list .compact-card {
     padding: 14px;
   }
 
-  .parent-card-media,
-  .stud-card-media {
+  .parent-card-media {
     aspect-ratio: 4 / 4.55;
   }
 
-  .parent-card-body,
-  .stud-card-body {
+  .parent-card-body {
     padding: 14px;
   }
 
@@ -5284,8 +5261,7 @@ summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
   background: var(--line);
 }
 
-.parent-card-media .image-placeholder,
-.stud-card-media .image-placeholder {
+.parent-card-media .image-placeholder {
   display: grid;
   place-items: center;
   padding: 16px;
@@ -5293,8 +5269,7 @@ summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
   border-radius: 0;
 }
 
-.parent-card-media .image-placeholder span,
-.stud-card-media .image-placeholder span {
+.parent-card-media .image-placeholder span {
   max-width: 13ch;
   color: rgba(67, 58, 49, 0.64);
   line-height: 1.2;
@@ -5391,100 +5366,114 @@ summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
   background: rgba(156, 31, 22, 0.08);
 }
 
-.stud-catalog-section {
+.stud-content {
+  width: min(1040px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 36px 0;
+}
+
+.stud-content > header,
+.stud-content > section:not(.form-shell) {
   display: grid;
-  gap: 22px;
-  padding-top: 24px;
+  justify-items: start;
+  gap: 12px;
+  scroll-margin-top: 112px;
 }
 
-.stud-group-panel {
-  display: grid;
-  gap: 16px;
-}
-
-.stud-group-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px 18px;
-  max-width: 100%;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--premium-line);
-}
-
-.stud-group-heading h2 {
+.stud-content > header h1 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2.4rem, 4vw, 3.75rem);
-  font-weight: 400;
-  line-height: 0.92;
-  letter-spacing: 0;
+  font: 400 clamp(2.6rem, 7vw, 4.6rem)/1 var(--font-display);
+  text-wrap: balance;
 }
 
-.stud-group-heading p {
-  max-width: 620px;
+.stud-content > section:not(.form-shell) {
+  margin-top: 28px;
+}
+
+.stud-content :is(header, section:not(.form-shell)) > p,
+.stud-content > p {
+  max-width: 64ch;
   margin: 0;
   color: var(--muted);
-  font-size: 1rem;
-  line-height: 1.42;
+  line-height: 1.55;
 }
 
-.stud-fit-guide-grid.tile-grid {
-  width: 100%;
-  padding-top: 0;
-  padding-bottom: 2px;
+.stud-content > header .button {
+  margin-top: 4px;
+}
+
+.stud-content nav,
+.stud-row-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  align-items: center;
+}
+
+.stud-content nav {
+  margin: 16px 0;
+  padding: 6px 0;
+  border-block: 1px solid var(--line);
+}
+
+@media (max-width: 540px) {
+  .stud-content .stud-breeds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 12px;
+  }
+}
+
+.stud-content a:not(.button),
+.stud-text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--clay-dark);
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .stud-card-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  align-items: stretch;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr));
+  gap: 0 32px;
 }
 
 .stud-card {
-  min-width: 0;
-  color: var(--ink);
-  background: rgba(255, 250, 242, 0.78);
-  border-color: var(--line);
-  box-shadow: none;
-}
-
-.stud-card-media {
   display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 4.7;
-  background: var(--line);
+  align-items: center;
+  grid-template-columns: min(30%, 132px) 1fr;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
 }
 
-.stud-card-media img,
-.stud-card-media .image-placeholder {
+.stud-card img {
   width: 100%;
-  height: 100%;
-  margin: 0;
-  max-width: 100%;
-  object-fit: contain;
-  object-position: center top;
-  background: var(--line);
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
 }
 
-.stud-card-body {
-  padding: 16px;
+.stud-card h3 {
+  font-size: 1.25rem;
 }
 
-.stud-card-heading h2 {
-  font-size: clamp(2.15rem, 3vw, 2.8rem);
-}
-
-.stud-card-genetics {
-  margin: 0;
-  color: var(--muted);
+.stud-card p {
+  margin: 5px 0 0;
   line-height: 1.35;
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 0.94rem;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  color: var(--muted);
+  font-size: 0.96rem;
+}
+
+.stud-content .stud-inquiry-shell {
+  width: 100%;
+  scroll-margin-top: 104px;
 }
 
 .parent-directory-nav {
@@ -8206,46 +8195,6 @@ summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
   }
 }
 
-@media (max-width: 980px) {
-  .stud-card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .stud-catalog-section {
-    gap: 26px;
-    padding-top: 12px;
-  }
-
-  .stud-group-heading {
-    align-items: start;
-    flex-direction: column;
-  }
-
-  .stud-card-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .stud-card-media {
-    aspect-ratio: 4 / 4.7;
-    min-height: 0;
-  }
-
-  .stud-card-body {
-    gap: 10px;
-    padding: 14px;
-  }
-
-  .stud-card-heading h2 {
-    font-size: clamp(2rem, 12vw, 2.85rem);
-  }
-
-  .stud-card-genetics {
-    font-size: 0.9rem;
-  }
-}
-
 /* Shared compact row template for process pages and simple policy cards. */
 .tile-grid.process-row-list,
 .tile-grid.three.process-row-list {
@@ -8282,21 +8231,6 @@ summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
   font-size: 0.96rem;
 }
 
-.stud-service-steps .compact-card {
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px 16px;
-  padding: 18px 20px;
-}
-
-.stud-service-steps .compact-card svg {
-  margin-top: 4px;
-  color: var(--clay);
-}
-
-.stud-service-steps .compact-card h2 {
-  font-size: clamp(1.7rem, 2.7vw, 2.35rem);
-}
-
 .stud-inquiry-shell {
   padding-top: 22px;
   padding-bottom: 58px;
@@ -8312,16 +8246,6 @@ summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
   font-size: clamp(2.7rem, 6vw, 4.4rem);
   font-weight: 400;
   line-height: 0.92;
-}
-
-.stud-inquiry-shell .application-form-note {
-  margin-bottom: 18px;
-}
-
-@media (max-width: 640px) {
-  .stud-service-steps .compact-card {
-    padding: 15px;
-  }
 }
 
 /* Shared about/review page templates. */

@@ -1,3 +1,4 @@
+import { StudContent, StudDirectoryLink, studGroups, services, directory, coordination, timing } from "../src/studServices.js";
 import { breedSeo, buyerPageSeo, litterSeo, parentSeo, puppySeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
@@ -196,9 +197,15 @@ function applyMeta(html, route) {
     body = renderBreedHub(name, bodyDescription, breedGuide, faq, GoldendoodleLitters, GoldendoodleGuide);
   } else if (route === "/puppies/bernedoodle-puppies") {
     body = renderBreedHub(name, bodyDescription, breedGuide, faq, BernedoodleLitters, BernedoodleGuide);
+  } else if ([services, directory, coordination, timing].includes(route)) {
+    // Keep fees in the interactive site, in line with the price-free HTML check.
+    const content = renderToStaticMarkup(createElement(StudContent, {
+      route, groups: studGroups(parents), photoProps: (src, slot) => imageAttributes(src, manifest[src], slot)
+    }));
+    body = `<main>${content}</main>`;
   } else {
     const props = { route, litters, parent: parents.find(parent => route === `/parents/${parent.slug}`) };
-    const context = [GoldendoodleLink, BernedoodleLink].map(Link => renderToStaticMarkup(createElement(Link, props))).join("");
+    const context = (route === "/parents/studs" ? [StudDirectoryLink] : [GoldendoodleLink, BernedoodleLink]).map(Link => renderToStaticMarkup(createElement(Link, props))).join("");
     body = `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${context}${renderBreedGuide(breedGuide)}${faq}${renderLinks(links)}</main>`;
   }
   return output.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);

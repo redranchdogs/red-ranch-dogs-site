@@ -373,12 +373,17 @@ const routeExpectations = [
   },
   {
     route: "/stud-services",
-    requiredText: ["stud services", "coat goals", "bernedoodle studs", "goldendoodle studs", "poodle studs"],
-    requiredSelectors: [".stud-fit-guide-grid", ".stud-group-heading", ".stud-card-grid", ".stud-inquiry-shell"]
+    requiredText: ["stud services", "shipped semen", "bernedoodle studs", "goldendoodle studs", "poodle studs"],
+    requiredSelectors: [".stud-breeds", ".stud-resources", ".stud-inquiry-shell", "a[href='#stud-inquiry']"]
+  },
+  {
+    route: "/parents/garth-brooks",
+    requiredText: ["Garth Brooks", "Stud fee", "$1,500"],
+    forbiddenText: ["$2,000", "$2000"]
   },
   {
     route: "/stud-services/our-studs",
-    requiredText: ["health-tested stud services", "stud inquiry", "preferred stud", "brucellosis status"],
+    requiredText: ["goldendoodle studs", "bernedoodle studs", "poodle studs", "cavalier king charles spaniel studs", "stud inquiry", "preferred stud", "brucellosis status"],
     requiredSelectors: [".stud-card-grid", ".stud-inquiry-shell", ".lead-form", "select[name='preferredStud']", "select[name='serviceType']"]
   },
   {
@@ -655,6 +660,24 @@ async function auditRoute(context, config, viewportName) {
       if (await form.getByRole("heading", { level: 2, name, exact: true }).count() !== 1) {
         failures.push(`Missing accessible form heading: ${name}`);
       }
+    }
+
+    if (config.route === "/stud-services/our-studs") {
+      const rows = page.locator(".stud-card");
+      const preference = page.locator('select[name="preferredStud"]');
+      const names = await rows.locator("h3").allTextContents();
+      const options = await preference.locator("option:not([value=''])").allTextContents();
+      if (!names.includes("Garth Brooks") || JSON.stringify(names) !== JSON.stringify(options)) failures.push("Stud inquiry choices differ from the catalog.");
+      for (const row of await rows.all()) {
+        const name = await row.locator("h3").textContent();
+        if (name === "Garth Brooks" && (await row.innerText()).match(/\$[\d,]+/g)?.join() !== "$1,500") {
+          failures.push("Garth Brooks must show the agreement fee exactly once.");
+        }
+        await row.locator('a[href="#stud-inquiry"]').click();
+        if (await preference.inputValue() !== name) failures.push("Stud preference not carried into inquiry.");
+      }
+      await preference.selectOption("");
+      if (await preference.inputValue()) failures.push("Cannot clear preferred stud.");
     }
 
     if (config.applicationInterestCheck) {

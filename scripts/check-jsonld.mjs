@@ -232,6 +232,24 @@ const pages = new Map(htmlFiles.map((file) => {
   return [location, { html, nodes: readSchema(html, location) }];
 }));
 
+// Breeder pages need real destinations even before the app mounts.
+const studHub = "/stud-services";
+const studDirectory = studHub + "/our-studs";
+const studHtml = pages.get(htmlPath(studDirectory)).html;
+assert.ok(pages.get(htmlPath("/parents/studs")).html.includes('href="' + studDirectory + '"'));
+for (const route of [studHub, studDirectory, studHub + "/reproductive-services", studHub + "/reproductive-education"]) {
+  const html = pages.get(htmlPath(route)).html;
+  const local = route === studHub || route === studDirectory;
+  assert.ok(html.includes('href="' + (local ? "" : studHub) + '#stud-inquiry"'), route + ": missing inquiry link");
+  if (local) assert.ok(html.includes('id="stud-inquiry"'), route + ": missing inquiry target");
+}
+for (const [, id] of pages.get(htmlPath(studHub)).html.matchAll(/href="\/stud-services\/our-studs#([^"]+)"/g)) {
+  assert.ok(studHtml.includes('id="' + id + '"'), "Missing stud group " + id);
+}
+const catalogLinks = [...studHtml.matchAll(/href="(\/parents\/[^"]+)"/g)].map(match => match[1]);
+assert.ok(catalogLinks.length && catalogLinks.length === new Set(catalogLinks).size, "Missing or duplicate stud profiles");
+for (const profile of catalogLinks) assert.ok(routes.has(profile), "Noncanonical stud profile " + profile);
+
 // Verify the actual navigation a reader can follow without JavaScript.
 const hub = "/puppies/goldendoodle-puppies";
 const goldendoodleLitters = litters.filter(l => isPublic(l) && l.breedSlug === "goldendoodle-puppies");
