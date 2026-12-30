@@ -39,7 +39,8 @@ export function BernedoodleLitters({ Link = "a", litters, guide }) {
     current.map(litter => pairing(litter, false)),
     upcoming.map(litter => pairing(litter, true)),
     h("nav", { className: "breed-browse", "aria-label": "Explore Bernedoodle puppies" },
-      guide.links.map(({ href, label }) => h(Link, { key: href, href }, label))));
+      guide.links.map(({ href, label }) => h(Link, { key: href, href }, label)),
+      link(Link, "/apply?breed=" + slug, "Apply for a Bernedoodle")));
 }
 
 export function BernedoodleGuide({ Link = "a", litters, parents, puppies, tillyRedford, photoProps }) {
@@ -72,7 +73,7 @@ export function BernedoodleGuide({ Link = "a", litters, parents, puppies, tillyR
       portraits.length > 0 && h("nav", { className: "bernedoodle-portraits", "aria-label": past.name + " puppy portraits" }, portraits.map(p => {
         const src = resolveImageUrl(p.mainPhoto);
         return h(Link, { key: p.slug, href: "/puppies/" + p.slug, className: "golden-link" },
-          h("img", { loading: "lazy", ...photoProps(src, "thumbnail"), src, alt: p.name + " from " + past.name }), p.name);
+          h("img", { loading: "lazy", ...photoProps(src, "bernedoodlePortrait"), src, alt: p.name + " from " + past.name }), p.name);
       })),
       tillyRedford?.group === "Bernedoodles" && h("p", null, anchor("/tilly-redford", tillyRedford.name), " · ", tillyRedford.breed),
       anchor(archive, "All past Bernedoodle litters")));

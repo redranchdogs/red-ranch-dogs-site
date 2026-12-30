@@ -266,7 +266,8 @@ function nextLinks(route, breed, guide) {
     const pairings = litters.filter((litter) => litter.breedSlug === breed.slug
       && /current|planned|upcoming/i.test(litter.status));
     if (guide) return [...entriesForLitters(pairings), ...guide.links];
-    return [...entriesForLitters(pairings), availableLink, entry("/process/application-and-waitlist", "How the waitlist works")];
+    return [...entriesForLitters(pairings), availableLink, entry("/process/application-and-waitlist", "How the waitlist works"),
+      entry(`/apply?breed=${encodeURIComponent(breed.slug)}`, `Apply for a ${breed.name}`)];
   }
   if (route === "/puppies/previous-litters") {
     const groups = [...new Set(archives.map((item) => item.group))]
@@ -287,7 +288,7 @@ function nextLinks(route, breed, guide) {
     entry("/stud-services/reproductive-services", "Reproductive Services"), entry("/stud-services/reproductive-education", "Reproductive Education")];
   if (route === "/guardian-program") return [entry("/guardian-program/application", "Guardian Application"), entry("/guardian-program/faq", "Guardian FAQ")];
   if (route === "/contact" || route === "/apply") return [entry("/privacy", "Privacy Policy")];
-  if (route === "/puppies/available") return litterLinks.slice(0, 2);
+  if (route === "/puppies/available") return [...litterLinks.slice(0, 2), entry("/apply", "Apply for a Puppy")];
   return [];
 }
 

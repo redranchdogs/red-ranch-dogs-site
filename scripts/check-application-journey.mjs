@@ -349,6 +349,50 @@ try {
     assert(events.length === 1 && (events[0].puppy_slug || "") === (selected?.slug || "") && (events[0].litter_slug || "") === (selected?.litterSlug || ""), "The conversion must match the edited application.");
   }
 
+  // Exercise the actual phone entry links, with both analytics scripts offline.
+  for (const { route, breed } of [{ route: "/" }, { route: "/puppies/available" }, ...breeds.map(breed => ({ route: breed.route, breed }))]) {
+    await page.goto(baseUrl + route, { waitUntil: "networkidle" });
+    const apply = page.locator(".mobile-apply-link");
+    const rect = await apply.boundingBox();
+    assert(rect && rect.y >= 0 && rect.y + rect.height <= 844 && rect.height >= 44 && rect.width >= 44, `Accessible first-screen Apply on ${route}`);
+    await apply.click();
+    const form = page.locator('form[data-form-type="application"]');
+    await form.waitFor();
+    const checked = form.locator('input[name="preferredBreed"]:checked');
+    assert(await checked.count() === (breed ? 1 : 0), "Only a breed page should select a breed.");
+    if (breed) assert(await checked.inputValue() === breed.name, "Keep the visitor's breed.");
+
+    let expectedSlug = breed?.slug || "";
+    if (breed?.name === "Cavapoo") {
+      await form.locator('input[name="preferredBreed"][value="Bernedoodle"]').check();
+      assert(!await form.locator('input[name="breedSlug"]').count(), "Multiple choices must clear a single breed identifier.");
+      await form.locator('input[name="preferredBreed"][value="Cavapoo"]').uncheck();
+      expectedSlug = "bernedoodle-puppies";
+    }
+    const count = submissions.length;
+    await fillRequiredApplication(form, { breed: await checked.count() ? await checked.inputValue() : "Cavapoo" });
+    await form.locator(".application-optional-details summary").click();
+    await form.locator('textarea[name="message"]').fill("Private journey answer");
+    await form.locator('button[type="submit"]').click();
+    await form.locator(".form-success-panel").waitFor();
+    assert(submissions.length === count + 1 && (submissions.at(-1).breedSlug || "") === expectedSlug, "Send the final breed once.");
+    const { ga, vercel } = await page.evaluate(() => ({
+      ga: window.dataLayer.filter(item => item[0] === "event").map(([, name, data]) => ({ name, data })),
+      vercel: window.vaq.filter(item => item[0] === "event").map(item => item[1])
+    }));
+    const shared = ["cta_apply_click", "form_start", "form_submit_success", "puppy_buyer_application_success"];
+    for (const [events, names] of [[ga, shared], [vercel, [...shared, "form_submit_attempt"]]]) {
+      for (const name of names) assert(events.filter(event => event.name === name).length === 1, `Expected one ${name} from ${route}.`);
+      const conversion = events.find(event => event.name === "puppy_buyer_application_success").data;
+      assert((conversion.breed_slug || conversion.breedSlug || "") === expectedSlug, "Track the final breed only.");
+      const serialized = JSON.stringify(events);
+      for (const field of ["name", "email", "phone", "signature", "message", "submissionId"]) {
+        assert(submissions.at(-1)[field] && !serialized.includes(submissions.at(-1)[field]), `Keep ${field} out of analytics.`);
+      }
+    }
+    assert(ga.filter(event => event.name === "page_view").length === 2, "One page view per route.");
+  }
+
   // A conflict needs contact first. The generic retry hint must never contradict it.
   const conflict = "We couldn’t match this application to the original. Please call or text us before submitting again.";
   await page.goto(`${baseUrl}/apply`, { waitUntil: "networkidle" });

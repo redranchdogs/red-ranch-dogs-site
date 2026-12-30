@@ -162,6 +162,27 @@ body.menu-locked {
   justify-self: end;
 }
 
+.mobile-apply-link {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .mobile-apply-link {
+    display: inline-grid;
+    place-items: center;
+    justify-self: end;
+    min-width: 48px;
+    min-height: 44px;
+    color: var(--brand-red-dark);
+    font-weight: 800;
+    text-underline-offset: 4px;
+  }
+
+  .mobile-apply-link + .premium-icon-link {
+    display: none;
+  }
+}
+
 .premium-menu-button {
   position: relative;
   z-index: 2;
@@ -3642,6 +3663,10 @@ summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
 
   .application-form-sections {
     gap: 0;
+  }
+
+  .application-form-sections .form-section + .form-section {
+    border-top: 0;
   }
 
   .page-hero.application-page-hero {
@@ -10159,6 +10184,9 @@ summary:focus-visible,
   .application-reserve-hero { padding-bottom: 2px; }
   .application-form-shell > p { line-height: 1.45; margin-block: 12px; }
   .application-form-shell .lead-form { padding: 16px; }
+  .application-form-sections .option-grid:has(input[name="preferredBreed"]) {
+    grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  }
   .application-form-shell .form-section:first-child { border-top: 0; padding-top: 0; }
 }
 .available-puppy-card h3 a { min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; gap: 12px; max-width: 100%; overflow-wrap: anywhere; color: var(--brand-red-dark); }

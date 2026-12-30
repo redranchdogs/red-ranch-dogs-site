@@ -237,11 +237,15 @@ async function runBrowserContract() {
       const sms = document.createElement("a");
       sms.href = "sms:+15550109999";
       sms.textContent = "Text test";
+      sms.addEventListener("click", event => event.preventDefault());
       document.body.appendChild(sms);
       sms.dispatchEvent(new globalThis.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
       sms.remove();
     });
     await waitForEventCount(page, "cta_text_click", 1);
+    const textTarget = await page.evaluate(() => window.vaq.find(([type, event]) =>
+      type === "event" && event.name === "cta_text_click")?.[1].data.target);
+    assert(textTarget === "sms:", "Vercel must record the channel without a phone number.");
 
     await page.evaluate(() => {
       window.history.pushState({}, "", "/puppies/current-litters?breed=goldendoodle-puppies");
@@ -281,6 +285,7 @@ async function runBrowserContract() {
     assert(eventNames.filter((eventName) => eventName === "page_view").length === 9, "GA4 emitted duplicate or missing page views during route checks.");
 
     assert(eventNames.filter((eventName) => eventName === "cta_apply_click").length === 2, "Breed Apply must retain exactly one application CTA event.");
+    assert(events.find(event => event.name === "cta_text_click").params.link_target === "sms", "Keep the existing GA4 channel label.");
     const serializedEvents = JSON.stringify(events);
     privateTestValues.forEach((privateValue) => {
       assert(!serializedEvents.includes(privateValue), `GA4 dataLayer included private test value: ${privateValue}`);

@@ -72,7 +72,7 @@ function pastExample(litter, puppies, Link, photoProps) {
     return h("article", { key: litter.slug }, link(Link, "/litters/" + litter.slug, litter.name));
   }
   return h("article", { key: litter.slug },
-    h("img", { loading: "lazy", ...photoProps(src, "thumbnail"), src, alt: pup.name + " from " + litter.name }),
+    h("img", { loading: "lazy", ...photoProps(src, "goldenPortrait"), src, alt: pup.name + " from " + litter.name }),
     h("h3", null, link(Link, "/puppies/" + pup.slug, pup.name)),
     h("p", null, link(Link, "/litters/" + litter.slug, litter.name)),
     h("p", null, litter.breed),
