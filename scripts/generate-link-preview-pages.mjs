@@ -9,6 +9,7 @@ import { litterCardPhoto } from "../src/litterCardAvailability.js";
 import { goldendoodleHub } from "../src/pastGoldendoodles.js";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { BernedoodleGuide, BernedoodleLink, BernedoodleLitters } from "../src/bernedoodleHub.js";
 import { GoldendoodleGuide, GoldendoodleLink, GoldendoodleLitters } from "../src/goldendoodleHub.js";
 import { getPageContent } from "./prerender-page-data.mjs";
 import fs from "node:fs";
@@ -192,11 +193,12 @@ function applyMeta(html, route) {
     const detail = history ? renderHistory(history, links) : renderPastGallery(gallery, links);
     body = `<main class="history-page"><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${detail}</main>`;
   } else if (route === "/puppies/goldendoodle-puppies") {
-    body = renderGoldendoodleHub(name, bodyDescription, breedGuide, faq);
+    body = renderBreedHub(name, bodyDescription, breedGuide, faq, GoldendoodleLitters, GoldendoodleGuide);
+  } else if (route === "/puppies/bernedoodle-puppies") {
+    body = renderBreedHub(name, bodyDescription, breedGuide, faq, BernedoodleLitters, BernedoodleGuide);
   } else {
-    const context = renderToStaticMarkup(createElement(GoldendoodleLink, {
-      route, litters, parent: parents.find(parent => route === `/parents/${parent.slug}`)
-    }));
+    const props = { route, litters, parent: parents.find(parent => route === `/parents/${parent.slug}`) };
+    const context = [GoldendoodleLink, BernedoodleLink].map(Link => renderToStaticMarkup(createElement(Link, props))).join("");
     body = `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${context}${renderBreedGuide(breedGuide)}${faq}${renderLinks(links)}</main>`;
   }
   return output.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
@@ -235,15 +237,16 @@ function renderPastGallery(gallery, links) {
   return `<h2>${escapeText(gallery.pair)} Goldendoodles</h2>${photos.join("")}<p>${escapeText(gallery.disclaimer)}</p>${renderLinks([...links, goldendoodleHub])}`;
 }
 
-function renderGoldendoodleHub(name, intro, guide, faq) {
-  const props = { guide, litters, parents, puppies, photoProps: (src, slot) => imageAttributes(src, manifest[src], slot) };
+function renderBreedHub(name, intro, guide, faq, Pairings, Guide) {
+  const tillyRedford = previousLitters.find(item => item.visibility === "public" && item.href === "/tilly-redford");
+  const props = { tillyRedford, guide, litters, parents, puppies, photoProps: (src, slot) => imageAttributes(src, manifest[src], slot) };
   return [
     `<main class="golden-fallback"><h1>${escapeText(name)}</h1><p>${escapeText(intro)}</p>`,
-    renderToStaticMarkup(createElement(GoldendoodleLitters, props)),
+    renderToStaticMarkup(createElement(Pairings, props)),
     '<section class="golden-section"><h2>How big will they get?</h2>',
     renderBreedGuide(guide, true),
     "</section>",
-    renderToStaticMarkup(createElement(GoldendoodleGuide, props)),
+    renderToStaticMarkup(createElement(Guide, props)),
     faq, "</main>"
   ].join("");
 }

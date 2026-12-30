@@ -252,6 +252,30 @@ for (const href of [...guides, "/process/pricing", "/process/pickup-and-delivery
 assert.doesNotMatch(hubHtml, /tilly|collar[-_ ]*id/i);
 assert.match(hubHtml, /<img [^>]*src="\/images\/puppies\//);
 
+const bernedoodle = "/puppies/bernedoodle-puppies";
+const bernedoodleHtml = pages.get(htmlPath(bernedoodle)).html;
+const bernedoodleLitters = litters.filter(l => isPublic(l) && l.breedSlug === "bernedoodle-puppies");
+const profiles = readData("parents").filter(p => isPublic(p) &&
+  bernedoodleLitters.some(l => [l.mamaSlug, l.studSlug].includes(p.slug)) &&
+  [...p.healthTestingLinks || [], ...p.geneticTestingLinks || []].some(url => url.startsWith("https://my.embarkvet.com/")));
+for (const route of ["/process/pricing", "/process/how-it-works", "/parents/bernedoodle-parents",
+  "/puppy-guide/micro-and-mini-doodle-size-estimates", "/previous-litters-bernedoodles",
+  ...profiles.map(p => `/parents/${p.slug}`)]) {
+  assert.ok(bernedoodleHtml.includes(`href="${route}"`), `Missing Bernedoodle link to ${route}`);
+  assert.ok(pages.get(htmlPath(route)).html.includes(`href="${bernedoodle}"`), `Missing Bernedoodle link from ${route}`);
+}
+for (const litter of bernedoodleLitters.filter(l => /current|planned|upcoming/i.test(l.status))) {
+  assert.ok(bernedoodleHtml.includes(`href="/litters/${litter.slug}"`));
+  if (/planned|upcoming/i.test(litter.status) && litter.pregnancyConfirmed === false) {
+    assert.ok(bernedoodleHtml.includes(escapeText(litter.expectedTiming)));
+    assert.ok(bernedoodleHtml.includes(escapeText(litter.availabilitySummary)));
+  }
+}
+assert.doesNotMatch(bernedoodleHtml, /collar[-_ ]*id|mabel-bram/i);
+assert.match(bernedoodleHtml, /<img [^>]*src="\/images\/puppies\//);
+assert.ok(bernedoodleHtml.includes('href="/tilly-redford"'));
+assert.ok(bernedoodleHtml.includes('href="/litters/kylie-ranger-late-summer-2026"'));
+
 // Exercise the positive case even while the public catalog has no confirmed video dates.
 const watch = "https://www.youtube.com/watch?v=abcdefghijk";
 const sampleDate = "2026-01-02T10:15:00Z";

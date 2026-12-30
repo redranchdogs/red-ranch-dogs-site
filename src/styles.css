@@ -10371,3 +10371,21 @@ main.history-page {
   .golden-portraits :is(h3, p) { grid-column: 2; }
   .golden-portraits p { margin: 3px 0; line-height: 1.4; }
 }
+
+.bernedoodle-parent { display: inline-block; }
+
+.bernedoodle-portraits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 560px;
+  margin-block: 16px 24px;
+}
+
+.bernedoodle-portraits img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  margin-bottom: 8px;
+}
