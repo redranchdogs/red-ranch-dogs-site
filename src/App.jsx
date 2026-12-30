@@ -3153,8 +3153,7 @@ const goHomeDayGuidanceCards = [
 ];
 
 const studServiceStats = [
-  { value: "$1,500", label: "most Red Ranch Dogs stud fees" },
-  { value: "$2,000", label: "Garth Brooks stud fee" },
+  { value: "$1,500", label: "Red Ranch Dogs stud fee" },
   { value: "Side-by-side AI", label: "included in Salado" },
   { value: "Brucellosis test", label: "negative result required" }
 ];

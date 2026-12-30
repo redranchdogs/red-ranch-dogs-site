@@ -330,7 +330,7 @@ Links: [local](http://127.0.0.1:5181/stud-services/our-studs) | [production path
 Priority: High
 
 Confirm:
-- [ ] Stud pricing and Garth Brooks exception are correct wherever shown.
+- [ ] Stud pricing is correct wherever shown.
 - [ ] Brucellosis requirement is clear without making the form feel heavy.
 - [ ] Form submission routes as stud lead.
 
