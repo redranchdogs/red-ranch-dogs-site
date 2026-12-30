@@ -1,3 +1,82 @@
+# Wave 6c · Stud services for breeders
+
+December 30, 2026 · [Draft PR #147](https://github.com/redranchdogs/red-ranch-dogs-site/pull/147) · `codex/wave6c-03-stud-services` · Website only
+
+## What changed
+
+Our Studs now lists 13 dogs in the first HTML response, with portraits, breed, weight, profile links and an inquiry for each dog. A breeder can jump to one of four breeds. Choosing **Inquire** fills in the preferred stud and moves to the existing form. The choice can be changed or cleared without losing other fields. **Start stud inquiry** also works without choosing a dog.
+
+The two main pages used to show the same 14,109px page on a phone. Stud Services now covers Salado, side-by-side AI, shipped semen and the existing test requirement, then links to breeds and the two supporting pages. The latter use short excerpts from the existing site. I removed prescriptive testing schedules, outcome language and repetitive steps. The parent directory still includes outside studs and now links breeders to the separate service catalog.
+
+## What the search data says
+
+The brief gives Our Studs 25 clicks on 853 impressions at average position 2.3 (2.93% click-through). The supplied US export for October 1 to December 28, 2026 gives **50 clicks on 1,493 impressions at 3.3** (3.35%) in its all-query page table. The Goldendoodle-only page table has 0 clicks on 4 impressions at 5.0 for this URL. These are separate measurements. The difference between the brief and export is unresolved.
+
+The same all-query table shows 14 clicks on 209 impressions for /parents/studs, 0 on 23 for reproductive education and 0 on 14 for reproductive services. The export has no separate row for the retired shipping URL. Its permanent redirect in vercel.json and client redirect still lead to /stud-services. No new page, redirect, sitemap entry or canonical was needed.
+
+Source file on this Mac is `~/codex-wave6-2026-12-30/inputs/gsc-goldendoodle-us-2026-10-01_2026-12-28.tsv`. After an approved release, compare matching US search filters and date lengths by page and query. Ranking, clicks and actual inquiry volume remain unmeasured for this draft.
+
+## Before and after on a phone
+
+Untouched #146 at `764fb7d` compared with `edd9727`, using the same local production preview at 390 × 844 CSS pixels. Heights include the shared header and footer. Positions are measured from the page top, rounded to the nearest pixel. Links count anchors in the initial main element before JavaScript.
+
+| Page and screenshot | HTML links | Total height (px) | First inquiry link (px) |
+| --- | ---: | ---: | ---: |
+| [Stud Services](docs/visuals/wave6c-studs/stud-services.webp) | 3 → 8 | 14,109 → 3,246 | None → 310 |
+| [Our Studs](docs/visuals/wave6c-studs/our-studs.webp) | 1 → 33 | 14,109 → 5,908 | None → 310 |
+| [Reproductive Services](docs/visuals/wave6c-studs/reproductive-services.webp) | 1 → 3 | 1,892 → 1,418 | 1,035 → 243 |
+| [Reproductive Education](docs/visuals/wave6c-studs/reproductive-education.webp) | 1 → 3 | 2,485 → 1,416 | 1,627 → 310 |
+| [Stud parents](docs/visuals/wave6c-studs/studs.webp) | 14 → 15 | 11,840 → 11,884 | One new link to the catalog |
+
+The first dog moved from 2,071px to 550px. The inquiry section moved from 11,330px to 684px on Stud Services and to 3,346px on Our Studs. Main text on Our Studs went from 760 to 368 words after JavaScript. The new two-column breed links fit the phone width. All five full-page captures were inspected. Original PNGs use the same filenames under `~/codex-wave6c-2026-12-30/results/03-stud-services/screens/`.
+
+## Page titles and search snippets
+
+All five pages retained their self-canonicals and returned 200 from the production preview. The original titles were generic page labels. The new titles below omit the common Red Ranch Dogs suffix.
+
+| URL | New title | Description and link changes |
+| --- | --- | --- |
+| /stud-services | Dog Stud Services in Salado, Texas | Names breeds, location, AI and shipping. Links to the four groups and supporting pages. |
+| /stud-services/our-studs | Goldendoodle & Bernedoodle Studs in Texas | Covers all four breeds and comparison by weight. The original HTML offered only a Home link and no dogs. |
+| /stud-services/reproductive-services | Stud Services in Salado &#124; AI and Shipping | Replaces generic wording with existing coordination language and a direct inquiry. |
+| /stud-services/reproductive-education | Breeding Timing and Progesterone Testing | Identifies the details breeders can share with an inquiry. |
+| /parents/studs | Sires of Red Ranch Litters | Distinguishes the parent directory and outside studs from the breeder catalog. |
+
+## Record checks and exceptions
+
+- Matched the original 3 Bernedoodles, 6 Goldendoodles, 3 Poodles and 1 Cavalier to public parent records. Twelve old links used redirect paths. All 13 now target the canonical parent profiles. No outside stud is promoted for service.
+- Verified 12 profiles display Embark links on the local site. No test results are inferred. Tex has no linked record. The directory points to profiles for genetics instead of duplicating clipped or incomplete genetics lines.
+- The site checks every generated HTML file and both sitemaps for prices. The directory keeps 12 verified $1,500 fees in the interactive UI. The build contains the dog facts and inquiry destinations. Fees and form controls require JavaScript. There is no fallback amount or shipping quote.
+- Garth Brooks has a $2,000 catalog fee and the agreement lists $1,500 with no exception. I omitted his amount from the comparison. I did not edit either source, the agreement route, contract, form delivery or signing flow. The selector now uses only the public catalog, excluding the legacy John Wayne entry.
+- No parent or litter record, litter status, date, puppy order, reservation language, deposit or waitlist changes. Tilly + Cash remains linked from Upcoming Litters and Bernedoodles with tentative timing. No changes to Mabel + Bram, Cavapoo content or homepage title. No messages, live form calls, live record changes or production release.
+
+## Files and merge order
+
+- `src/studServices.js` shares the catalog, page copy, breed anchors and links between React and the generated HTML. `src/data/siteData.js` drops the duplicate catalog fields and retired advice. The underlying stud detail records are unchanged.
+- `src/App.jsx`, `src/buyerSeo.js` and `src/styles.css` handle the picker, page routes, titles, descriptions, phone layout and parent-directory link.
+- `scripts/generate-link-preview-pages.mjs`, `scripts/check-jsonld.mjs` and `scripts/smoke-public-routes.mjs` render and test initial links, profile routes, inquiry selections and the omitted fee. The five WebP captures are under `docs/visuals/wave6c-studs/`. This report retains the inherited reports below.
+
+**Recommended order after approval** is #144, #143, #145, #146, then #147. #142 is independent documentation. All three Wave 6 runner jobs exited successfully. I fetched and reviewed all five earlier branches and fast-forwarded only this job's branch from `5262db6` to #146 at `764fb7d`, which includes #143 and #145. The draft targets #146 so the earlier breed, application, CSS, renderer, schema and report changes remain intact.
+
+The separate #144 branch also touches App, CSS, buyerSeo, the renderer, schema tests, route smoke tests and REPORT.md. At integration preserve both the litter and breeder code paths, assertions, styles and reports. Retarget each child after its prerequisite lands and rerun CI and preview checks. No integration was performed with #144. #138 and #140 were left alone.
+
+## Checks
+
+- The copied dependencies lacked @vercel/functions on the untouched base. Restoring the declared packages locally with npm install --ignore-scripts --no-save --no-audit --no-fund --prefer-offline fixed the build without a manifest or lockfile change. The base then passed the build.
+- `npm run lint` and `npm run build` passed. The build checked 199 sitemap pages and scanned 201 HTML files. No standalone typecheck or generic test script exists.
+- `npm run preview -- --host 127.0.0.1 --port 4283 --strictPort` served the production build. All 62 initial links and fragment targets across the five pages passed. Titles, descriptions, self-canonicals and profile identities were checked. `npm run check:public-routes -- --preview` passed 112 routes at two widths plus the mobile menu.
+- The in-app browser host was unavailable. Playwright Chromium and WebKit passed the production preview at 320, 390, 768 and 1440px. At 390px both engines verified the four breed anchors, four first-screen inquiry links, 13 selections, changing and clearing a preference and preserving other fields. Each form blocked empty submission and sent exactly one intercepted request to a mock on valid input. Live delivery was never attempted.
+- The first CI run stopped when the source scanner parsed an inline arrow function before the selector's accessible label. Moving the label earlier preserved the control and passed `npm run check:form-contract`.
+- The full rerun of `npm run health:change:ci` passed, including the form and stud agreement tests, 173 cohesion checks, 199 sitemap URLs, 109 redirects and 118 routes at two widths plus the mobile menu. Across 215 rendered states, 12,804 internal links produced no errors. Disk free stayed above 100 GiB.
+
+## Facts Adam must supply
+
+- Confirm the fee for Garth Brooks before publishing a figure. The catalog and agreement disagree.
+- Provide Tex’s public testing record if one should be linked.
+- Confirm whether John Wayne still belongs in the inquiry choices. His historical page redirects to the parent directory, and he has no public parent profile or catalog listing.
+
+---
+
 # Wave 6c · From visitor to puppy application
 
 December 30, 2026 · [Draft PR #146](https://github.com/redranchdogs/red-ranch-dogs-site/pull/146) · `codex/wave6c-02-visitor-application` · Website only
