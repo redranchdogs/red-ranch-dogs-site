@@ -69,13 +69,15 @@ export function publicPuppyPrice(puppy, litter) {
 export function litterCardPrice(litter, puppies = []) {
   const status = normalize(litter?.status);
   if (status.includes("previous")) return null;
-  const confirmedLitterPrice = puppies.length === 0 && litter?.litterPriceConfirmed === true;
+  const onlyPendingPuppies = puppies.length > 0 && puppies.every((puppy) => normalize(puppy.status) === "pending");
+  const confirmedLitterPrice = (puppies.length === 0 || onlyPendingPuppies) && litter?.litterPriceConfirmed === true;
   const bornAwaitingProfiles = litter.birthConfirmed === true &&
     litter.publicListingStage === "awaiting-puppy-profiles" &&
     litter.featuredAvailable === false && Array.isArray(litter.puppySlugs) && litter.puppySlugs.length === 0;
   const confirmedPendingPrice = confirmedLitterPrice && (
     (/planned|upcoming/.test(status) && litter.pregnancyConfirmed === true && !litter.birthConfirmed) ||
-    (status.includes("current") && bornAwaitingProfiles && !litter.litterAvailabilityConfirmed)
+    (status.includes("current") && bornAwaitingProfiles && !litter.litterAvailabilityConfirmed) ||
+    (status.includes("current") && onlyPendingPuppies && litter.featuredAvailable === false && !litter.litterAvailabilityConfirmed)
   );
   if (!confirmedPendingPrice && litterCardAvailability(litter, puppies).tone !== "available") return null;
   const available = puppies.filter((puppy) => normalize(puppy.status) === "available");

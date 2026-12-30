@@ -42,16 +42,6 @@ assert.deepEqual(
 
 const puppies = JSON.parse(readFileSync(new URL("../src/data/puppies.json", import.meta.url), "utf8"));
 const litters = JSON.parse(readFileSync(new URL("../src/data/litters.json", import.meta.url), "utf8"));
-assert.equal(
-  puppies.some((puppy) => puppy.litterSlug === "mabel-bram-december-2026"),
-  false,
-  "Mabel + Bram has no puppy records yet"
-);
-assert.deepEqual(
-  litters.find((litter) => litter.slug === "mabel-bram-december-2026")?.puppySlugs,
-  []
-);
-
 const expectedBirthOrders = {
   "luna-rose-sundance-december-2026": [
     ["luna-rose-fezzik", 1],
@@ -59,6 +49,13 @@ const expectedBirthOrders = {
     ["luna-rose-inigo", 3],
     ["luna-rose-buttercup", 4],
     ["luna-rose-valerie", 5]
+  ],
+  "mabel-bram-december-2026": [
+    ["mabel-sinatra", 1],
+    ["mabel-etta", 2],
+    ["mabel-bennett", 3],
+    ["mabel-dean", 4],
+    ["mabel-cole", 5]
   ],
   "whitley-wyatt-november-2026": [
     ["whitley-liberty", 1],
