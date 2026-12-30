@@ -224,6 +224,12 @@ export function breedSeo(breed) {
 export function litterSeo(litter) {
   const past = /previous/i.test(litter.status);
   const planned = /planned|upcoming/i.test(litter.status);
+  if (planned && !litter.birthConfirmed && litter.pregnancyConfirmed === false && litter.expectedTiming) {
+    return {
+      title: profileTitle(litter.name, litter.breed, " Litter"),
+      description: `${litter.name} · Planned ${litter.breed} litter in Salado, Texas. ${litter.expectedTiming}. Pregnancy and timing are not yet confirmed.`
+    };
+  }
   const details = past ? "Look back at this pairing and browse past puppy photos."
     : planned ? "Meet the parents and check estimated timing and waitlist details."
       : "Meet the parents and see puppy updates and go-home dates.";

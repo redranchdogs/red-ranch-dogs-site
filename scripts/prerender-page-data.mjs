@@ -200,8 +200,6 @@ function detailContent(route, metadata) {
     return {
       name: litter.name,
       description: cleanPublicText(metadata.description),
-      bodyDescription: section === "/puppies/upcoming-litters" && !litter.birthConfirmed && litter.pregnancyConfirmed === false
-        ? cleanPublicText([litter.availabilitySummary, litter.expectedTiming].filter(Boolean).join(" ")) : undefined,
       ...pastGoldendoodleContent(litter, route, profiles),
       images: realPhotoUrls([
         ...(litter.weeklyUpdateGallery || []), litter.image, litter.parentPairingImage,
