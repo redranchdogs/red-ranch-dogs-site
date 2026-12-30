@@ -171,6 +171,12 @@ const routeExpectations = [
     requiredSelectors: [".litter-browser-load-state[role='alert']"]
   },
   {
+    route: "/litters/tilly-cash",
+    requiredText: ["Tilly + Cash", "Upcoming litters", "Micro Bernedoodle", "Late February 2027 (tentative)"],
+    forbiddenText: ["Puppies born", "Pregnancy confirmed", "Birth date"],
+    requiredSelectors: [".litter-detail-back[href*='upcoming-litters']"]
+  },
+  {
     route: "/puppies/upcoming-litters?breed=goldendoodle-puppies",
     expectedLitterOrder: [],
     requiredText: ["upcoming litters", "no upcoming goldendoodle litters are listed right now.", "view current goldendoodle litters"],
@@ -335,13 +341,13 @@ const routeExpectations = [
     route: "/litters/georgia-waylon-may-2026",
     requiredText: ["georgia + waylon", "previous litter", "birth date"],
     requiredSelectors: [".litter-detail-hero", ".litter-primary-facts", ".litter-parent-portraits", ".litter-about-disclosure"],
-    litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 5, archive: true, allowArchivedPuppies: true, historyHref: "/georgia-waylon-may-2026" }
+    litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 5, archive: true, allowArchivedPuppies: true, retiredHref: "/georgia-waylon-may-2026" }
   },
   {
     route: "/litters/reece-wyatt-summer-2026",
     requiredText: ["reece + wyatt", "previous litter", "birth date"],
     requiredSelectors: [".litter-detail-hero", ".litter-primary-facts", ".litter-parent-portraits", ".litter-about-disclosure"],
-    litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 6, archive: true, allowArchivedPuppies: true, historyHref: "/reece-wyatt-summer-2026" }
+    litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 6, archive: true, allowArchivedPuppies: true, retiredHref: "/reece-wyatt-summer-2026" }
   },
   ...litters
     .filter((litter) => litter.pastPuppyGallery?.images?.length)
@@ -373,12 +379,17 @@ const routeExpectations = [
   },
   {
     route: "/stud-services",
-    requiredText: ["stud services", "coat goals", "bernedoodle studs", "goldendoodle studs", "poodle studs"],
-    requiredSelectors: [".stud-fit-guide-grid", ".stud-group-heading", ".stud-card-grid", ".stud-inquiry-shell"]
+    requiredText: ["stud services", "shipped semen", "bernedoodle studs", "goldendoodle studs", "poodle studs"],
+    requiredSelectors: [".stud-breeds", ".stud-resources", ".stud-inquiry-shell", "a[href='#stud-inquiry']"]
+  },
+  {
+    route: "/parents/garth-brooks",
+    requiredText: ["Garth Brooks", "Stud fee", "$1,500"],
+    forbiddenText: ["$2,000", "$2000"]
   },
   {
     route: "/stud-services/our-studs",
-    requiredText: ["health-tested stud services", "stud inquiry", "preferred stud", "brucellosis status"],
+    requiredText: ["goldendoodle studs", "bernedoodle studs", "poodle studs", "cavalier king charles spaniel studs", "stud inquiry", "preferred stud", "brucellosis status"],
     requiredSelectors: [".stud-card-grid", ".stud-inquiry-shell", ".lead-form", "select[name='preferredStud']", "select[name='serviceType']"]
   },
   {
@@ -655,6 +666,24 @@ async function auditRoute(context, config, viewportName) {
       if (await form.getByRole("heading", { level: 2, name, exact: true }).count() !== 1) {
         failures.push(`Missing accessible form heading: ${name}`);
       }
+    }
+
+    if (config.route === "/stud-services/our-studs") {
+      const rows = page.locator(".stud-card");
+      const preference = page.locator('select[name="preferredStud"]');
+      const names = await rows.locator("h3").allTextContents();
+      const options = await preference.locator("option:not([value=''])").allTextContents();
+      if (!names.includes("Garth Brooks") || JSON.stringify(names) !== JSON.stringify(options)) failures.push("Stud inquiry choices differ from the catalog.");
+      for (const row of await rows.all()) {
+        const name = await row.locator("h3").textContent();
+        if (name === "Garth Brooks" && (await row.innerText()).match(/\$[\d,]+/g)?.join() !== "$1,500") {
+          failures.push("Garth Brooks must show the agreement fee exactly once.");
+        }
+        await row.locator('a[href="#stud-inquiry"]').click();
+        if (await preference.inputValue() !== name) failures.push("Stud preference not carried into inquiry.");
+      }
+      await preference.selectOption("");
+      if (await preference.inputValue()) failures.push("Cannot clear preferred stud.");
     }
 
     if (config.applicationInterestCheck) {
@@ -946,6 +975,13 @@ async function auditRoute(context, config, viewportName) {
     }
 
     if (config.previewCaptionCheck) {
+      // Browser Back can remount the lazy pairing portraits after DOMContentLoaded.
+      // Wait for loading to finish, then still reject broken or missing portraits.
+      await page.waitForFunction(() => {
+        const figures = document.querySelectorAll(".available-empty-path-card figure");
+        return figures.length === 2 && [...figures].every(figure =>
+          [...figure.querySelectorAll("img")].every(image => image.complete));
+      }, null, { timeout: 5000 });
       const previewResults = await page.locator(".available-empty-path-card figure").evaluateAll((figures) => figures.map((figure) => {
         const images = [...figure.querySelectorAll("img")];
         const caption = figure.querySelector("figcaption");
@@ -956,7 +992,7 @@ async function auditRoute(context, config, viewportName) {
           captionPosition: caption ? window.getComputedStyle(caption).position : "missing",
           captionTop: captionBox?.top ?? 0,
           imageBottom,
-          imagesLoaded: images.every((image) => image.complete && image.naturalWidth > 0),
+          imagesLoaded: images.length > 0 && images.every((image) => image.complete && image.naturalWidth > 0),
           imagePositions: images.map((image) => window.getComputedStyle(image).objectPosition)
         };
       }));
@@ -1059,9 +1095,8 @@ async function auditRoute(context, config, viewportName) {
         if (!(await disclosure.getByText("Historical pairing notes", { exact: true }).isVisible())) failures.push("Archive historical context is missing.");
         const archiveApply = page.locator(".litter-primary-cta-section").getByRole("link", { name: "Apply for a Future Litter", exact: true });
         if (!(await archiveApply.isVisible()) || await archiveApply.getAttribute("href") !== "/apply") failures.push("Archive must offer a general future-litter application.");
-        if (config.litterDetailCheck.historyHref) {
-          const historyLink = disclosure.getByRole("link", { name: "View Litter History", exact: true });
-          if (!(await historyLink.isVisible()) || await historyLink.getAttribute("href") !== config.litterDetailCheck.historyHref) failures.push("Archive history link is missing or incorrect.");
+        if (config.litterDetailCheck.retiredHref && await page.locator(`a[href="${config.litterDetailCheck.retiredHref}"]`).count()) {
+          failures.push("Archive links back to its retired duplicate.");
         }
       }
 

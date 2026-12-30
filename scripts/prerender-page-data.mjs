@@ -1,3 +1,5 @@
+import { canonicalArchiveHref } from "./litter-archive-routes.mjs";
+import { goldendoodleHistory, puppyPortraitAlt } from "../src/pastGoldendoodles.js";
 import { homeHeroImage } from "../src/seoImages.js";
 import { breedGuideFor } from "../src/breedGuides.js";
 import { buildFAQPage } from "../src/faqSeo.js";
@@ -153,6 +155,29 @@ export function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
   };
 }
 
+function pastGoldendoodleContent(litter, route, profiles) {
+  const history = goldendoodleHistory(litter, route, parents);
+  if (!history) return {};
+  // Legacy rosters can have names and approved portraits without public profiles.
+  const names = litter.puppies || profiles.map((profile) => profile.name);
+  const roster = names.map((name) => {
+    const profile = profiles.find((item) => item.name === name);
+    const photo = litter.puppyPhotos?.find((item) => item.name === name)?.image || profile?.mainPhoto;
+    return {
+      name,
+      href: profile && puppyPath(profile),
+      image: realPhotoUrls([photo])[0],
+      alt: puppyPortraitAlt(name, history.pair, photo),
+      gender: profile?.gender || profile?.sex
+    };
+  });
+  return {
+    title: history.title,
+    description: history.description,
+    history: { ...history, roster, pairing: !roster.some((item) => item.image) && realPhotoUrls([litter.image])[0] }
+  };
+}
+
 function detailContent(route, metadata) {
   const puppy = puppyByPath.get(route);
   if (puppy) {
@@ -170,10 +195,12 @@ function detailContent(route, metadata) {
   const litter = litterByPath.get(route);
   if (litter) {
     const section = litterSection(litter);
-    const links = puppyEntries(puppiesFromLitter(litter));
+    const profiles = puppiesFromLitter(litter);
+    const links = puppyEntries(profiles);
     return {
       name: litter.name,
       description: cleanPublicText(metadata.description),
+      ...pastGoldendoodleContent(litter, route, profiles),
       images: realPhotoUrls([
         ...(litter.weeklyUpdateGallery || []), litter.image, litter.parentPairingImage,
         parentByPath.get(`/parents/${litter.mamaSlug}`)?.mainPhoto,
@@ -201,6 +228,11 @@ function detailContent(route, metadata) {
       name,
       ...pastPuppiesSeo(galleryLitter),
       bodyDescription: cleanPublicText(gallery.summary),
+      gallery: galleryLitter.breedSlug === "goldendoodle-puppies" && /previous/i.test(galleryLitter.status) && {
+        pair: galleryLitter.name,
+        images: realPhotoUrls(gallery.images),
+        disclaimer: gallery.disclaimer
+      },
       images: realPhotoUrls(gallery.images).slice(0, 1),
       parents: [entry(section, sectionLabels[section]), litterEntry],
       links: [litterEntry]
@@ -211,14 +243,17 @@ function detailContent(route, metadata) {
   if (archive) {
     const linkedLitter = litters.find((item) => /previous/i.test(item.status)
       && (item.slug === route.slice(1) || item.previousLitterHref === route));
-    const links = puppyEntries(sortPuppiesByBirthOrder(puppies.filter((item) => (linkedLitter && item.litterSlug === linkedLitter.slug)
-      || publicPuppyLitterHref(item, litters, archiveByPath) === route), puppies));
+    const profiles = sortPuppiesByBirthOrder(puppies.filter((item) => (linkedLitter && item.litterSlug === linkedLitter.slug)
+      || publicPuppyLitterHref(item, litters, archiveByPath) === route), puppies);
+    const links = puppyEntries(profiles);
+    const details = pastGoldendoodleContent(archive, route, profiles);
     return {
       name: archive.name,
       description: cleanPublicText(metadata.description),
+      ...details,
       images: realPhotoUrls([archive.image]).slice(0, 1),
       parents: [entry("/puppies/previous-litters", "Previous Litters")],
-      links,
+      links: details.history ? [...links, entry("/previous-litters-goldendoodles", "More past Goldendoodle litters")] : links,
       list: { name: `Puppies from ${archive.name}`, entries: links }
     };
   }
@@ -266,7 +301,8 @@ function nextLinks(route, breed, guide) {
     const pairings = litters.filter((litter) => litter.breedSlug === breed.slug
       && /current|planned|upcoming/i.test(litter.status));
     if (guide) return [...entriesForLitters(pairings), ...guide.links];
-    return [...entriesForLitters(pairings), availableLink, entry("/process/application-and-waitlist", "How the waitlist works")];
+    return [...entriesForLitters(pairings), availableLink, entry("/process/application-and-waitlist", "How the waitlist works"),
+      entry(`/apply?breed=${encodeURIComponent(breed.slug)}`, `Apply for a ${breed.name}`)];
   }
   if (route === "/puppies/previous-litters") {
     const groups = [...new Set(archives.map((item) => item.group))]
@@ -274,7 +310,13 @@ function nextLinks(route, breed, guide) {
     return [...groups.map((group) => entry(groupPath(group), group)), ...entriesForLitters(litters.filter((l) => /previous/i.test(l.status)))];
   }
   if (route.startsWith("/previous-litters-")) {
-    return archives.filter((item) => groupPath(item.group) === route).map((item) => entry(item.href, item.name));
+    const links = archives.filter((item) => groupPath(item.group) === route)
+      .map((item) => entry(canonicalArchiveHref(item.href), item.name));
+    if (route !== "/previous-litters-goldendoodles") return links;
+    const additional = litters.filter((item) => item.archivePuppyProfiles
+      && goldendoodleHistory(item, litterPath(item), parents)
+      && !links.some((link) => link.href === litterPath(item)));
+    return [...entriesForLitters(additional), ...links];
   }
   if (route === "/parents") return [entry("/parents/mamas", "Mamas"), entry("/parents/studs", "Studs"),
     ...breeds.map((item) => entry(`/parents/${item.name.toLowerCase()}-parents`, `${item.name} Parents`))];
@@ -287,7 +329,7 @@ function nextLinks(route, breed, guide) {
     entry("/stud-services/reproductive-services", "Reproductive Services"), entry("/stud-services/reproductive-education", "Reproductive Education")];
   if (route === "/guardian-program") return [entry("/guardian-program/application", "Guardian Application"), entry("/guardian-program/faq", "Guardian FAQ")];
   if (route === "/contact" || route === "/apply") return [entry("/privacy", "Privacy Policy")];
-  if (route === "/puppies/available") return litterLinks.slice(0, 2);
+  if (route === "/puppies/available") return [...litterLinks.slice(0, 2), entry("/apply", "Apply for a Puppy")];
   return [];
 }
 
@@ -360,6 +402,8 @@ export function getPageContent(route, metadata) {
     title: content.title || metadata.title,
     questions: faq?.mainEntity || [],
     breedGuide: content.guide,
+    history: content.history,
+    gallery: content.gallery,
     description,
     bodyDescription: content.bodyDescription || description,
     links: links.length ? links : [home],

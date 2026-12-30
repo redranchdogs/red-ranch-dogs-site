@@ -8,7 +8,9 @@ function pairingExample(breed, litters, parents) {
   return {
     href: `/litters/${litter.slug}`,
     label: litter.name,
-    text: `We estimate the puppies from ${mama} and ${stud} will weigh ${litter.expectedSize.toLowerCase()} as adults.`
+    text: breed.slug === "goldendoodle-puppies" && /previous/i.test(litter.status)
+      ? `For a past litter from ${mama} and ${stud}, we estimated an adult weight of ${litter.expectedSize.toLowerCase()}.`
+      : `We estimate the puppies from ${mama} and ${stud} will weigh ${litter.expectedSize.toLowerCase()} as adults.`
   };
 }
 
@@ -49,7 +51,7 @@ export function breedGuideFor(breed, litters, parents) {
   return {
     sizes: breed.adultSizes,
     caption: `${breed.name} adult weight estimates`,
-    example: pairingExample(breed, litters, parents),
+    example: goldendoodle ? pairingExample(breed, litters, parents) : null,
     health,
     faqs: [...faqs, {
       question: `What health testing do you do for ${breed.name} parents?`,

@@ -92,8 +92,8 @@ export const buyerPageSeo = {
     description: "Meet the Red Ranch Dogs mamas in the Goldendoodle, Cavapoo, and Bernedoodle programs."
   },
   "/parents/studs": {
-    title: "Studs | Red Ranch Dogs",
-    description: "Meet the Red Ranch Dogs studs and outside studs used in current and future pairings."
+    title: "Sires of Red Ranch Litters | Red Ranch Dogs",
+    description: "Meet the Red Ranch Dogs studs and outside studs behind our litters. Breeders can also compare studs for breeding in Salado, Texas."
   },
   "/parents/goldendoodle-parents": {
     title: "Goldendoodle Parents | Red Ranch Dogs",
@@ -124,20 +124,20 @@ export const buyerPageSeo = {
     description: "Review Red Ranch Dogs puppy pickup, travel, and go-home guidance."
   },
   "/stud-services": {
-    title: "Stud Services | Red Ranch Dogs",
-    description: "Browse Red Ranch Dogs stud services, reproductive education, timing, and breeder inquiry information."
+    title: "Dog Stud Services in Salado, Texas | Red Ranch Dogs",
+    description: "Compare Bernedoodle, Goldendoodle, Poodle and Cavalier studs. Ask about side-by-side AI in Salado, shipped semen and timing."
   },
   "/stud-services/our-studs": {
-    title: "Our Studs | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs stud profiles and service information."
+    title: "Goldendoodle & Bernedoodle Studs in Texas | Red Ranch Dogs",
+    description: "Compare Goldendoodle, Bernedoodle, Poodle and Cavalier King Charles Spaniel studs by weight and breed. View profiles and inquire about a specific dog."
   },
   "/stud-services/reproductive-services": {
-    title: "Reproductive Services | Red Ranch Dogs",
-    description: "Review Red Ranch Dogs reproductive service information for stud service inquiries."
+    title: "Stud Services in Salado | AI and Shipping | Red Ranch Dogs",
+    description: "We help coordinate heat-cycle timing, progesterone updates, side-by-side AI, or shipping details."
   },
   "/stud-services/reproductive-education": {
-    title: "Reproductive Education | Red Ranch Dogs",
-    description: "Educational breeding timing and progesterone resources from Red Ranch Dogs."
+    title: "Breeding Timing and Progesterone Testing | Red Ranch Dogs",
+    description: "Reach out early in the heat cycle. If you have progesterone results, include dates, values, and the machine used."
   },
   "/guardian-program": {
     title: "Guardian Program | Red Ranch Dogs",
@@ -224,6 +224,12 @@ export function breedSeo(breed) {
 export function litterSeo(litter) {
   const past = /previous/i.test(litter.status);
   const planned = /planned|upcoming/i.test(litter.status);
+  if (planned && !litter.birthConfirmed && litter.pregnancyConfirmed === false && litter.expectedTiming) {
+    return {
+      title: profileTitle(litter.name, litter.breed, " Litter"),
+      description: `${litter.name} · Planned ${litter.breed} litter in Salado, Texas. ${litter.expectedTiming}. Pregnancy and timing are not yet confirmed.`
+    };
+  }
   const details = past ? "Look back at this pairing and browse past puppy photos."
     : planned ? "Meet the parents and check estimated timing and waitlist details."
       : "Meet the parents and see puppy updates and go-home dates.";
@@ -234,6 +240,12 @@ export function litterSeo(litter) {
 }
 
 export function pastPuppiesSeo(litter) {
+  if (litter.breedSlug === "goldendoodle-puppies" && /previous/i.test(litter.status)) {
+    return {
+      title: `${litter.name} | Earlier Goldendoodle Photos | Red Ranch Dogs`,
+      description: `See photos from ${litter.name}’s earlier Goldendoodle litter and compare them with the puppies born on ${litter.birthDate} in Salado, Texas.`
+    };
+  }
   return {
     title: `Past Puppies From ${litter.name} | Red Ranch Dogs`,
     description: `See photos of puppies from a previous ${litter.name} litter at Red Ranch Dogs in Salado, Texas.`

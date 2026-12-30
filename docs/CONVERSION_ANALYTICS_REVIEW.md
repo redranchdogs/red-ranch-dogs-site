@@ -14,7 +14,7 @@ This is the lightweight analytics contract for the public Red Ranch Dogs website
 | `form_start` | Form lifecycle | Behavior signal only |
 | `form_submit_attempt` | Form lifecycle | Behavior signal only |
 | `form_submit_error` | Form lifecycle | Behavior signal only |
-| `form_submit_success` | Form lifecycle | Match to Lead Queue by submissionId |
+| `form_submit_success` | Form lifecycle | Compare totals by form type with intake records |
 | `form_validation_error` | Form lifecycle | Behavior signal only |
 | `puppy_buyer_application_success` | Form lifecycle | Behavior signal only |
 | `puppy_buyer_inquiry_success` | Form lifecycle | Behavior signal only |
@@ -43,7 +43,8 @@ This is the lightweight analytics contract for the public Red Ranch Dogs website
 | Available Puppies view | `view_available_puppies_click` | Tracked | /puppies/available | Vercel page view + CTA event |
 | Current Litters view | `view_current_litters_click` | Tracked | /puppies/current-litters | Vercel page view + CTA event |
 | Litter detail view | `view_litter_click` | Tracked | /litters/* | Vercel page view + CTA event |
-| Successful form | `form_submit_success` | Tracked | /api/forms | Website Leads + Lead Queue + submissionId |
+| Puppy application received | `puppy_buyer_application_success` | Tracked | /api/forms | CRM application intake |
+| Successful form | `form_submit_success` | Tracked | /api/forms | Website Leads + Lead Queue |
 
 ## Attribution Contract
 
@@ -82,16 +83,16 @@ Tracked attribution fields:
 - `lastGbraid`
 - `lastWbraid`
 
-Google click IDs are stored as metadata only. Do not expose names, emails, phone numbers, addresses, message text, submission IDs, or private lead details through analytics events.
+Google click IDs are stored as metadata only. Keep names, emails, phone numbers, addresses, message text and private answers out of analytics. The application submission ID stays in the delivery payload for retries and CRM intake. Compare application totals by period because neither analytics event includes that ID.
 
 ## GA4 Contract
 
 - GA4 loads only when `VITE_GA_MEASUREMENT_ID` exists.
 - Vercel Analytics stays mounted through `<Analytics />`.
 - GA4 automatic page views are disabled with `send_page_view: false`; the SPA sends one `page_view` event after route changes.
-- GA4 mirrors only the important public behavior events: `form_start`, `form_submit_success`, `cta_apply_click`, `cta_text_click`, `view_available_puppies_click`, and `view_litter_click`.
+- GA4 mirrors `puppy_buyer_application_success`, `puppy_buyer_inquiry_success`, `form_start`, `form_submit_success`, `cta_apply_click`, `cta_text_click`, `view_available_puppies_click`, and `view_litter_click`.
 - GA4 event payloads use non-private labels such as `form_type`, `page_path`, `from_path`, and `link_target`.
-- Recommend marking `form_submit_success` as the GA4 key event after it appears in GA4 Realtime or DebugView.
+- Count `puppy_buyer_application_success` once per confirmed application. The same receipt also emits `form_submit_success` across form types. Adding them double-counts applications.
 - Do not connect GA4 key events to Google Ads until Adam explicitly approves that separate step.
 
 ## First Live Readout

@@ -503,40 +503,6 @@ export const damGroups = {
   }
 };
 
-export const studCatalog = [
-  {
-    breed: "Bernedoodles",
-    dogs: [
-      ["Garth Brooks", "Multigen Mini Bernedoodle", "30 lbs", "Ee kyky atat Bb SS -/- FF, 7:3 Red Intensity, 32% Bernese Mountain Dog", "/garth-brooks"],
-      ["Hank Williams", "F1 Mini Bernedoodle", "42 lbs", "EE kyky atat Bb SS +/-, 6:4 Red Intensity", "/hank-williams"],
-      ["Beau", "F1 Mini Bernedoodle", "43 lbs", "Ee kyky atat Bb Ssp +/-, 6:4 Red Intensity", "/beau"]
-    ]
-  },
-  {
-    breed: "Goldendoodles",
-    dogs: [
-      ["Waylon Jennings", "Multigen Mini Goldendoodle", "19 lbs", "ee KBky atat Bb SS -/- FF, 10:0 Red Intensity, 32% Retriever", "/waylon-jennings"],
-      ["Tex", "Mini Goldendoodle", "19 lbs", "ee KBky ata bb SS, 28.1% Golden Retriever", "/parents/tex"],
-      ["Sundance", "Micro Goldendoodle", "11 lbs", "ee KBky atat bb spsp FF -/- Curl TT Shedding, 22.4% Golden Retriever", "/sundance"],
-      ["Enzo", "Micro Goldendoodle", "13 lbs", "ee KBky aya BB Ssp +/- FF, 10:0 Red Intensity, 94.5% Poodle", "/enzo"],
-      ["Butch Cassidy", "Micro Goldendoodle", "16 lbs", "ee KBky ata Bb Ssp FF -/- Curl TT Shedding, 16% Retriever", "/butch-cassidy"],
-      ["Knox", "F1b Mini Goldendoodle", "10 lbs", "ee KBKB ata BB SS +/- FF, 9:1 Red Intensity, 33% Retriever", "/knox"]
-    ]
-  },
-  {
-    breed: "Poodles",
-    dogs: [
-      ["Robert Redford", "AKC Registered Moyen Poodle", "20 lbs", "ee kyky atat Bb Ssp +/+ FF, 9:1 Red Intensity", "/robert-redford"],
-      ["Johnny Cash", "AKC Registered Toy Poodle", "6 lbs", "Ee kyky ayat Bb Ssp +/+ FF, 5:5 Red Intensity", "/johnn-cash"],
-      ["Wyatt Earp", "AKC Toy Poodle", "4 lbs", "ee KBky atat BB SSp FF, 7:3 Red Intensity", "/wyatt"]
-    ]
-  },
-  {
-    breed: "Cavalier King Charles Spaniel",
-    dogs: [["Bodhe", "AKC Cavalier King Charles Spaniel", "19 lbs", "ee kyky atat BB Ssp, 8:2 Red Intensity", "/bodhe"]]
-  }
-];
-
 export const studDetails = {
   // Legacy path-keyed record retained for historical stud data; public traffic redirects to /parents/garth-brooks.
   "/garth-brooks": {
@@ -546,7 +512,7 @@ export const studDetails = {
     weight: "30 lbs",
     genetics: "Ee kyky atat Bb SS -/- FF, 7:3 Red Intensity, 32% Bernese Mountain Dog",
     image: "/images/studs/garth-brooks-red-ranch-dogs.webp",
-    fee: "$1500",
+    fee: "$1,500",
     testing: ["Embark Testing", "UC Davis Results"],
     semenEvals: ["Total Count: 1 billion 785 million, 94% motility", "Total Count: 900 million, 93% motility", "Total Count: 1 billion 150 million, 95% motility"],
     notes: ["Public page includes Garth photos and litter history sections."]
@@ -849,14 +815,6 @@ export const stopMarkingGuide = [
     copy: "After 3 to 5 clean days, expand access slowly. If marking returns, shrink the space again for a few days and restart.",
     items: ["Expand to one new room at a time", "Keep rewarding outdoor potty trips", "Go back a step after any indoor mark"]
   }
-];
-
-export const reproductiveSections = [
-  ["Quick Clarity", ["Start progesterone testing early enough to trend.", "Identify LH surge and ovulation range.", "Breed in the fertilizable window.", "Use observation to support the data."]],
-  ["Progesterone Machines", ["IDEXX Catalyst and Wondfo Pro DX / PETlife can use different calibration and reference guidance.", "Trending over time matters more than one isolated number.", "Avoid switching analyzers mid-cycle when possible."]],
-  ["Progesterone Stalls", ["A stall can look like repeated similar values or a very slow climb.", "Shorten testing intervals to every 24 hours until movement is clear.", "Do not schedule breedings by calendar days alone in a stall cycle."]],
-  ["What Else To Watch", ["Bleeding amount and color shift.", "Flagging and standing behavior.", "Interest in males.", "Vulvar swelling changes.", "Vaginal cytology or vet exam when uncertain."]],
-  ["Breeding Timing Tips", ["Trend beats one number.", "Test more often as the window approaches.", "One or two breedings can cover the window.", "Semen quality changes timing decisions."]]
 ];
 
 export const migrationChecklist = [

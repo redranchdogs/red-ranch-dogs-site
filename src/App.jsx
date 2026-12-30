@@ -1,5 +1,9 @@
+import { goldendoodleHistory, goldendoodleHub, puppyPortraitAlt } from "./pastGoldendoodles.js";
+import { StudContent, StudDirectoryLink, studGroups, services, directory, coordination, timing } from "./studServices.js";
 import { photoProps } from "./photoProps.js";
 import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js";
+import { BernedoodleGuide, BernedoodleLink, BernedoodleLitters } from "./bernedoodleHub.js";
+import { GoldendoodleGuide, GoldendoodleLink, GoldendoodleLitters } from "./goldendoodleHub.js";
 import { breedGuideFor } from "./breedGuides.js";
 import { buildFAQPage } from "./faqSeo.js";
 import { breedSeo, buyerPageSeo, litterSeo, parentSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
@@ -50,10 +54,8 @@ import {
   previousLitterDetails,
   priceGroups,
   puppyIncludedSections,
-  reproductiveSections,
   reviews,
   stopMarkingGuide,
-  studCatalog,
   studDetails as studDetailData,
   teamMembers
 } from "./data/siteData.js";
@@ -154,6 +156,8 @@ function litterForPastPuppyGalleryPath(path) {
 }
 
 function cleanAnalyticsTarget(value = "") {
+  const channel = /^(sms|tel|mailto):/i.exec(value);
+  if (channel) return channel[0].toLowerCase();
   return String(value || "")
     .replace(siteOrigin, "")
     .replace(/^https?:\/\/(www\.)?redranchdogs\.com/i, "")
@@ -410,6 +414,9 @@ const clientRedirects = Object.fromEntries([
   ["/puppies/birdie-beth", "/puppies/previous-litters"],
   ["/puppies/birdie-amy", "/puppies/previous-litters"],
   ["/puppies/birdie-marmee", "/puppies/previous-litters"],
+  ["/georgia-waylon-may-2026", "/litters/georgia-waylon-may-2026"],
+  ["/reece-wyatt-summer-2026", "/litters/reece-wyatt-summer-2026"],
+  ["/kylie-ranger-late-summer-2026", "/litters/kylie-ranger-late-summer-2026"],
   ["/penny-wyatt", "/penny-wyatt-spring-2026"],
   ["/litters/whitley-waylon-november-2026", "/litters/whitley-wyatt-november-2026"],
   ["/whitley-waylon-november-2026", "/litters/whitley-wyatt-november-2026"],
@@ -505,7 +512,7 @@ function seoFor(path) {
     if (galleryLitter) return pastPuppiesSeo(galleryLitter);
 
     const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
-    if (litter) return litterSeo(litter);
+    if (litter) return goldendoodleHistory(litter, path, publicParentProfiles) || litterSeo(litter);
   }
   if (path.startsWith("/parents/")) {
     const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
@@ -521,7 +528,7 @@ function seoFor(path) {
   }
   if (previousLitterDetails[path]) {
     const litter = previousLitterDetails[path];
-    return {
+    return goldendoodleHistory(litter, path, publicParentProfiles) || {
       title: `${litter.name} | Previous Litter | Red Ranch Dogs`,
       description: `Archive details for the ${litter.name} ${litter.breed} litter from Red Ranch Dogs.`
     };
@@ -1155,6 +1162,9 @@ function Header({ open, setOpen }) {
   const mobileMenuRef = useRef(null);
   const wasOpenRef = useRef(false);
   const currentPath = pathNow();
+  const breed = breedProfiles.find((item) => item.route === currentPath);
+  const applyHref = breed ? `/apply?breed=${encodeURIComponent(breed.slug)}` : "/apply";
+  const showApply = breed || currentPath === "/" || currentPath === "/puppies/available";
 
   useEffect(() => {
     const onScroll = () => {
@@ -1283,6 +1293,7 @@ function Header({ open, setOpen }) {
           </div>
         ))}
       </nav>
+      {showApply && <Link href={applyHref} className="mobile-apply-link" onClick={closeMenu}>Apply</Link>}
       <a className="premium-icon-link" href={brand.instagram} aria-label="Instagram" target="_blank" rel="noreferrer">
         <Instagram size={18} />
       </a>
@@ -1309,7 +1320,7 @@ function Header({ open, setOpen }) {
               ))}
             </nav>
             <div className="mobile-menu-ctas">
-              <Link href="/apply" className="button primary" aria-current={currentPath === "/apply" ? "page" : undefined} onClick={closeMenu}>Apply for a Puppy</Link>
+              <Link href={applyHref} className="button primary" aria-current={currentPath === "/apply" ? "page" : undefined} onClick={closeMenu}>Apply for a Puppy</Link>
               <Link href="/puppies/available" className="button secondary" onClick={closeMenu}>Available Puppies</Link>
               <a href={brand.sms} className="button text-button" onClick={closeMenu}>Text Us Now</a>
             </div>
@@ -1527,6 +1538,7 @@ function HomeDoodles() {
         <div className="card-grid card-grid-3 breed-card-grid">
           {homepageBreeds.map((breed) => <BreedCard breed={breed} key={breed.name} />)}
         </div>
+        <GoldendoodleLink Link={Link} route="/" />
       </ContentContainer>
     </section>
   );
@@ -2090,7 +2102,7 @@ function puppyProfileAction(puppy) {
   return puppyApplicationAction(puppy);
 }
 
-function PuppyCard({ puppy, variant = "default", photoLoading, availableCount }) {
+function PuppyCard({ puppy, variant = "default", photoLoading, availableCount, photoAlt }) {
   const breed = puppy.breed || "Breed to be announced";
   const gender = puppy.gender || puppy.sex || "To be announced";
   const status = puppy.status || "Status to be announced";
@@ -2141,6 +2153,7 @@ function PuppyCard({ puppy, variant = "default", photoLoading, availableCount })
     highlightAction={isAvailable && availableCount === 1}
     variant={variant}
     photoLoading={photoLoading}
+    photoAlt={photoAlt}
     birthDate={variant === "default" ? birthDate : ""}
     profileHref={isAvailableVariant && puppy.slug ? route : ""}
     litterRoute={isAvailableVariant ? litterRoute : ""}
@@ -2271,7 +2284,10 @@ function pastLitterHrefsFor(litter) {
     ...(litter.pastLitterHrefs || [])
   ].filter(Boolean);
 
-  return [...new Set(hrefs)].filter((href) => previousLitterDetails[href]);
+  const destinations = hrefs.filter((href) => previousLitterDetails[href])
+    .map((href) => clientRedirects[href] || href)
+    .filter((href) => href !== `/litters/${litter.slug}`);
+  return [...new Set(destinations)];
 }
 
 function currentLitterHrefForPastLitter(href) {
@@ -2309,9 +2325,10 @@ const portraitStyleFor = (src) => src === mabelPortrait ? mabelPortraitStyle : u
 function LitterCard({ litter, showAvailabilityNote = true }) {
   const route = litter.slug ? `/litters/${litter.slug}` : litter.href;
   const pastLitterHrefs = pastLitterHrefsFor(litter);
-  const pastLitterHref = pastLitterHrefs[0] || "";
+  const archivedRoster = litter.previousLitterHref && clientRedirects[litter.previousLitterHref] === route && isPreviousLitter(litter);
+  const pastLitterHref = pastLitterHrefs[0] || (archivedRoster ? `${route}#puppies` : "");
   const pastLitterLabel = pastLitterHrefs.length > 1 ? "View Past Litters" : "View Past Litter";
-  const delivery = litter.birthDate || litter.delivery || "Timing to be announced";
+  const delivery = tentativeTiming(litter) || litter.birthDate || litter.delivery || "Timing to be announced";
   const goHome = litter.goHomeDate || litter.goHome || "Go-home timing to be announced";
   const size = litter.expectedSize || litter.size || "Estimate to be announced";
   const image = litter.parentPairingImage || litter.image || litter.weeklyUpdateGallery?.[0];
@@ -2465,10 +2482,10 @@ function relatedLittersForParent(parent) {
     litter.studSlug === parent.slug ||
     manualRelatedSlugs.has(litter.slug)
   ));
-  const seenPreviousHrefs = new Set();
+  const seenPreviousHrefs = new Set(currentLitters.map((item) => `/litters/${item.slug}`));
   const previousLitters = Object.entries(previousLitterDetails)
     .filter(([, litter]) => previousLitterMatchesParent(parent, litter))
-    .map(([href, litter]) => ({ href, litter }))
+    .map(([href, litter]) => ({ href: clientRedirects[href] || href, litter }))
     .filter(({ href }) => {
       if (seenPreviousHrefs.has(href)) return false;
       seenPreviousHrefs.add(href);
@@ -2489,6 +2506,12 @@ function previousLitterParentPhoto(litter, name) {
 
 function PreviousLitterPairingMedia({ litter, large = false }) {
   const parentNames = previousLitterParentNames(litter);
+
+  // The older Phoebe + Fynn records have a public pairing portrait only.
+  if (litter.group === "Goldendoodles" && litter.image && !litter.parentPhotos?.length &&
+      parentNames.some((name) => !previousLitterParentProfile(name))) {
+    return <img className="archive-parent-pair" src={litter.image} alt={`${parentNames.join(" and ")}, parents of this Goldendoodle litter`} loading="lazy" />;
+  }
 
   if (parentNames.length >= 2) {
     return (
@@ -2651,6 +2674,7 @@ function PricingSection({ items = pricingProfiles }) {
                 );
               })}
             </dl>
+            {title === "Bernedoodle" && <BernedoodleLink Link={Link} route="/process/pricing" />}
           </article>
         );
       })}
@@ -2784,76 +2808,6 @@ function ParentCard({ parent }) {
   );
 }
 
-function StudCard({ stud }) {
-  const testingStatus = stud.testing?.length ? "Testing noted" : "Records by request";
-  const facts = [
-    stud.group,
-    stud.weight,
-    stud.fee || "$1,500",
-    testingStatus
-  ].filter(Boolean);
-
-  return (
-    <article className="text-card parent-card parent-profile-card stud-card">
-      <figure className={`parent-card-media stud-card-media ${stud.image ? "" : "is-placeholder"}`.trim()}>
-        {stud.image ? <img src={stud.image} alt={`${stud.name} stud at Red Ranch Dogs`} loading="lazy" /> : <ImagePlaceholder label="Stud photo" />}
-      </figure>
-      <div className="parent-card-body stud-card-body">
-        <div className="parent-card-heading stud-card-heading">
-          <h2>{stud.name}</h2>
-          <p>{stud.type}</p>
-        </div>
-        <p className="parent-card-meta">{facts.join(" · ")}</p>
-        {stud.genetics && <p className="stud-card-genetics">{stud.genetics}</p>}
-        <Link href={stud.href} className="button small secondary parent-profile-link">View profile</Link>
-      </div>
-    </article>
-  );
-}
-
-function StudCatalogSection() {
-  return (
-    <section className="content-section stud-catalog-section">
-      <SectionHeader title="Available stud profiles" />
-      <CompactTextCardGrid items={studFitGuideCards} className="stud-fit-guide-grid" />
-      {studCatalog.map((group) => {
-        const groupLabel = group.breed.endsWith("s") ? group.breed.slice(0, -1) : group.breed;
-        return (
-          <article className="stud-group-panel" key={group.breed}>
-            <div className="stud-group-heading">
-              <div>
-                <h2>{groupLabel} Studs</h2>
-                <p>{group.breed === "Poodles" ? "Health-tested poodle studs used across select doodle pairings." : `Health-tested ${groupLabel.toLowerCase()} studs for approved breeding programs.`}</p>
-              </div>
-            </div>
-            <div className="stud-card-grid">
-              {group.dogs.map(([name, type, weight, genetics, href]) => {
-                const stud = studDetails[href] || {};
-                return (
-                  <StudCard
-                    key={`${group.breed}-${name}`}
-                    stud={{
-                      href,
-                      name,
-                      type,
-                      weight,
-                      genetics,
-                      group: groupLabel,
-                      image: stud.image,
-                      fee: stud.fee,
-                      testing: stud.testing
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </article>
-        );
-      })}
-    </section>
-  );
-}
-
 function ParentDirectoryNav() {
   const links = [
     ["All Parents", "/parents"],
@@ -2954,12 +2908,17 @@ const isPlannedLitter = (litter) => {
   return status.includes("planned") || status.includes("upcoming");
 };
 
+function tentativeTiming(litter) {
+  return isPlannedLitter(litter) && !litter.birthConfirmed && litter.pregnancyConfirmed === false
+    ? litter.expectedTiming : "";
+}
+
 function litterTiming(litter) {
   const birthIsEstimated = (isPlannedLitter(litter) && !litter.birthConfirmed) || /^estimated\b/i.test(litter.birthDate || "");
   const goHomeIsEstimated = isPlannedLitter(litter) || /^estimated\b/i.test(litter.goHomeDate || "");
   const birthLabel = birthIsEstimated ? "Estimated Birth" : "Birth Date";
   const goHomeLabel = goHomeIsEstimated ? "Estimated Go-Home" : "Go-Home";
-  const displayBirthDate = (litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
+  const displayBirthDate = (tentativeTiming(litter) || litter.birthDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
   const displayGoHomeDate = (litter.goHomeDate || "Timing to be announced").replace(/^(Estimated|Expected)\s+/i, "");
   return { birthLabel, goHomeLabel, displayBirthDate, displayGoHomeDate };
 }
@@ -3150,30 +3109,6 @@ const goHomeDayGuidanceCards = [
     copy: "Final payment timing, records, pickup time, and any travel details are confirmed before go-home so each family knows what is due.",
     icon: CheckCircle2
   }
-];
-
-const studServiceStats = [
-  { value: "$1,500", label: "Red Ranch Dogs stud fee" },
-  { value: "Side-by-side AI", label: "included in Salado" },
-  { value: "Brucellosis test", label: "negative result required" }
-];
-
-const studServiceStepCards = [
-  ["Start With an Inquiry", "Send the basics about your program, female, timing, and which Red Ranch Dogs stud you are considering.", MessageCircle],
-  ["Text When She Is in Heat", "When your girl comes in, we usually start a group text to coordinate cycle timing, progesterone updates, AI, or shipping.", Heart],
-  ["Confirm Records and Timing", "Before service, we confirm negative brucellosis, timing, payment, and whether you are coming to Salado or using shipped semen.", ShieldCheck]
-];
-
-const reproductiveServiceCards = [
-  ["Stud inquiries", "Share your program, female, timing, and which Red Ranch Dogs stud you are considering.", MessageCircle],
-  ["Timing support", "We help coordinate heat-cycle timing, progesterone updates, side-by-side AI, or shipping details.", Heart],
-  ["Breeder communication", "Once timing is close, we keep records, payment, collection, and delivery details clear.", MessageCircle]
-];
-
-const studFitGuideCards = [
-  ["Coat goals", "Start with the coat traits you are trying to protect or improve, especially furnishing and shedding expectations."],
-  ["Size planning", "Compare the female, the stud, and past pairing history so the expected adult range stays honest for future families.", PawPrint],
-  ["Timing and records", "Negative brucellosis, cycle timing, payment, and AI or shipping plans are confirmed before service.", ShieldCheck]
 ];
 
 const guardianOpportunityStats = [
@@ -3432,10 +3367,13 @@ function BreedQuestions({ breed, guide }) {
 
 function BreedPageTemplate({ breed }) {
   const puppies = puppyData.filter((puppy) => puppy.breedSlug === breed.slug);
-  const availableBreedPuppies = puppies.filter(isAvailablePuppy);
+  const goldendoodle = breed.slug === "goldendoodle-puppies";
+  const bernedoodle = breed.slug === "bernedoodle-puppies";
+  const availableBreedPuppies = goldendoodle || bernedoodle ? sortPuppiesWithinLitters(puppies.filter(isAvailablePuppy), puppies) : puppies.filter(isAvailablePuppy);
   const litters = publicLitterProfiles
     .filter((litter) => litter.breedSlug === breed.slug)
     .sort((first, second) => Number(isPreviousLitter(first)) - Number(isPreviousLitter(second)));
+  const cardLitters = goldendoodle ? litters.filter(litter => isCurrentLitter(litter) || isPlannedLitter(litter)) : litters;
   const parents = publicParentProfiles.filter((parent) => parent.breedSlug === breed.slug);
   const breedImage = breedProgramImageFor(breed);
   const traits = breedProgramTraits[breed.slug] || ["Family-ready", "Thoughtfully paired", "Raised with care"];
@@ -3482,8 +3420,11 @@ function BreedPageTemplate({ breed }) {
               <ImagePlaceholder label={`${breed.name} puppy photo`} />
             )}
           </figure>
-          <BreedNextStep breed={breed} guide={guide} />
-          <div className="breed-program-body">
+          {goldendoodle
+            ? <GoldendoodleLitters Link={Link} guide={guide} litters={litters} puppies={puppies} />
+            : bernedoodle ? <BernedoodleLitters Link={Link} guide={guide} litters={litters} />
+            : <BreedNextStep breed={breed} guide={guide} />}
+          {!goldendoodle && !bernedoodle && <div className="breed-program-body">
             <h2>{breed.name} puppies at a glance</h2>
             <p>{breed.positioning || breed.intro}</p>
             <p className="breed-traits">{traits.join(" · ")}</p>
@@ -3504,10 +3445,9 @@ function BreedPageTemplate({ breed }) {
             <Link href="/puppies/coat-traits" className="button secondary breed-coat-traits-link">
               View coat traits
             </Link>
-          </div>
+          </div>}
         </article>
       </section>
-      {breed.slug === "goldendoodle-puppies" && <DoodleGenerationBreedCallout />}
       <section className="breed-size-guide-section">
         <div className="breed-size-guide-intro">
           <h2>How big will they get?</h2>
@@ -3536,13 +3476,18 @@ function BreedPageTemplate({ breed }) {
           </figure>
         </article>
       </section>
-      <section className="content-section breed-priority-section">
+      {goldendoodle ? (
+        <GoldendoodleGuide Link={Link} guide={guide} litters={litters} parents={publicParentProfiles} puppies={puppies} photoProps={photoProps} />
+      ) : bernedoodle ? (
+        <BernedoodleGuide Link={Link} litters={litters} parents={publicParentProfiles} puppies={puppies}
+          tillyRedford={previousLitterDetails["/tilly-redford"]} photoProps={photoProps} />
+      ) : <section className="content-section breed-priority-section">
         <SectionHeader
           title={`How to compare ${breed.name} puppies`}
           copy="Families usually make the best decision when size, coat, and timing are considered together instead of as separate questions."
         />
         <CompactTextCardGrid items={breedPriorityGuideFor(breed, guide)} className="breed-priority-grid" />
-      </section>
+      </section>}
       {guide ? <BreedQuestions breed={breed} guide={guide} /> : (
         <section className="content-section breed-decision-section">
           <article className="group-panel breed-decision-card">
@@ -3565,11 +3510,11 @@ function BreedPageTemplate({ breed }) {
           <PuppyCard puppy={puppy} availableCount={availableBreedPuppies.length} key={puppy.slug || puppy.name} />
         )) : import.meta.env.CRM_SNAPSHOT && needsReview() ? <p className="small-note">{reviewMessage}</p> : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
       </section>
-      <section className="card-list">
-        <SectionHeader title={`${breed.name} litters`} copy="Explore pairings, meet the parents and look back at past litters." />
-        {litters.length ? litters.map((litter) => <LitterCard litter={litter} key={litter.slug || litter.name} />) : <p className="small-note">Litter plans for this breed will be shared as pairings and timing are confirmed.</p>}
-      </section>
-      <BreedParentsCTA breed={breed} parents={parents} />
+      {!bernedoodle && <section className="card-list">
+        <SectionHeader title={goldendoodle ? "Current and upcoming litter details" : `${breed.name} litters`} copy={goldendoodle ? "" : "Explore pairings, meet the parents and look back at past litters."} />
+        {cardLitters.length ? cardLitters.map((litter) => <LitterCard litter={litter} key={litter.slug || litter.name} />) : <p className="small-note">Litter plans for this breed will be shared as pairings and timing are confirmed.</p>}
+      </section>}
+      {!goldendoodle && !bernedoodle && <BreedParentsCTA breed={breed} parents={parents} />}
       <FAQSection category={guide && breed.slug === "bernedoodle-puppies" ? "Getting on the waitlist" : breed.faqCategory} />
     </BuyerPageTemplate>
   );
@@ -3716,7 +3661,27 @@ function litterApplicationAction(litter, puppies, summary) {
   };
 }
 
+function GoldendoodleHistory({ history }) {
+  if (!history) return null;
+  return (
+    <section className="goldendoodle-history">
+      <h2>Parents and coats</h2>
+      <ul>
+        {history.parents.map(({ name, href, details }) => (
+          <li key={name}>
+            {href ? <Link className="inline-link" href={href}>{name}</Link> : name}
+            {details && ` · ${details}`}
+          </li>
+        ))}
+      </ul>
+      <p>{history.note}</p>
+      <Link className="inline-link" href={goldendoodleHub.href}>{goldendoodleHub.label}</Link>
+    </section>
+  );
+}
+
 function LitterPage({ litter }) {
+  const history = goldendoodleHistory(litter, `/litters/${litter.slug}`, publicParentProfiles);
   const isArchived = isPreviousLitter(litter);
   const isPlanned = isPlannedLitter(litter);
   const isCurrent = isCurrentLitter(litter);
@@ -3742,6 +3707,7 @@ function LitterPage({ litter }) {
   const pastLitterHref = pastLitterHrefs[0] || "";
   const pastLitterLabel = pastLitterHrefs.length > 1 ? "View Past Litters" : "View Past Litter";
   const showHistory = isArchived && pastLitterHref === litter.previousLitterHref;
+  const rosterId = isArchived && clientRedirects[`/${litter.slug}`] ? "puppies" : undefined;
   const pastPuppyGalleryHref = pastPuppyGalleryPath(litter);
   const isLongLitterName = litter.name.length > 18;
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
@@ -3819,6 +3785,7 @@ function LitterPage({ litter }) {
           )}
         </article>
       </section>
+      <GoldendoodleHistory history={history} />
       {hasAboutSection && (
         <section className="content-section litter-about-section">
           <details className="group-panel litter-about-disclosure">
@@ -3887,10 +3854,11 @@ function LitterPage({ litter }) {
       )}
       {!isPlanned && (
         <>
-          {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : undefined}>
+          {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : rosterId}>
             <SectionHeader title="Puppies from this litter" copy={currentWeek} />
             {puppies.length ? puppies.map((puppy) => (
-              <PuppyCard puppy={puppy} variant="litter" availableCount={availableProfiles.length} key={puppy.slug || puppy.name} />
+              <PuppyCard puppy={puppy} variant="litter" availableCount={availableProfiles.length} key={puppy.slug || puppy.name}
+                photoAlt={history && puppyPortraitAlt(puppy.name, history.pair, puppy.mainPhoto)} />
             )) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
           </section>}
           {isBeatrixOffer && availableProfiles.length > 0 && (
@@ -3942,6 +3910,7 @@ function LitterPage({ litter }) {
 }
 function PastPuppyGalleryPage({ litter }) {
   const gallery = litter.pastPuppyGallery;
+  const pastGoldendoodles = isPreviousLitter(litter) && litter.breedSlug === "goldendoodle-puppies";
   const currentLitterHref = `/litters/${litter.slug}`;
   const waitlistName = breedWaitlistName(litter);
 
@@ -3949,28 +3918,29 @@ function PastPuppyGalleryPage({ litter }) {
     <Layout>
       <PageHero
         title={gallery.title || `Past Puppies From ${litter.name}`}
-        copy={gallery.summary}
+        copy={pastGoldendoodles ? `${litter.name} Goldendoodles. ${gallery.summary}` : gallery.summary}
         className="compact-page-hero past-puppy-gallery-hero"
       />
       <section className="content-section past-puppy-gallery-section">
         <ImageGallery
           images={gallery.images}
-          label={`${litter.name} past puppy, ${gallery.ageLabel.toLowerCase()}`}
+          label={pastGoldendoodles ? `Goldendoodle from ${litter.name}’s earlier litter, photo` : `${litter.name} past puppy, ${gallery.ageLabel.toLowerCase()}`}
           className="past-puppy-photo-grid"
         />
         <p className="past-puppy-gallery-note">{gallery.disclaimer}</p>
+        {pastGoldendoodles && <Link className="inline-link" href={goldendoodleHub.href}>{goldendoodleHub.label}</Link>}
       </section>
       <CTASection
         title={`Interested in a ${litter.name} puppy?`}
-        copy={`Return to the current litter for puppy updates, or apply to join the ${waitlistName} waitlist.`}
+        copy={pastGoldendoodles ? `See the puppies from their ${litter.birthDate} litter, or apply to join the ${waitlistName} waitlist.` : `Return to the current litter for puppy updates, or apply to join the ${waitlistName} waitlist.`}
         primaryHref={currentLitterHref}
-        primaryLabel="View Current Litter"
+        primaryLabel={pastGoldendoodles ? "View Litter" : "View Current Litter"}
         secondaryHref="/apply"
         secondaryLabel="Apply for a Puppy"
       />
       <StickyMobileCta
         primaryHref={currentLitterHref}
-        primaryLabel="Current Litter"
+        primaryLabel={pastGoldendoodles ? "View Litter" : "Current Litter"}
         secondaryHref="/apply"
         secondaryLabel="Apply for a Puppy"
       />
@@ -3998,6 +3968,7 @@ function ParentDetailPage({ parent }) {
           <h2>{parent.name} at a glance</h2>
           <dl className="details facts-wide parent-facts">
             <div><dt>Role</dt><dd>{roleLabel}</dd></div>
+            {parent.role === "stud" && parent.fee && <div><dt>Stud fee</dt><dd>{parent.fee}</dd></div>}
             <div><dt>Breed</dt><dd>{parent.breed}</dd></div>
             <div><dt>Weight</dt><dd>{parent.weight}</dd></div>
             <div><dt>Color</dt><dd>{parent.color}</dd></div>
@@ -4013,6 +3984,8 @@ function ParentDetailPage({ parent }) {
       </section>
       <section className="card-list parent-related-list">
         <SectionHeader title={`${parent.name}'s related litters`} />
+        <GoldendoodleLink Link={Link} parent={parent} litters={publicLitterProfiles} />
+        <BernedoodleLink Link={Link} parent={parent} litters={publicLitterProfiles} />
         {hasRelatedLitters ? (
           <>
             {relatedCurrentLitters.map((litter) => <LitterCard litter={litter} key={litter.slug} />)}
@@ -4165,7 +4138,7 @@ function ParentsDirectoryPage({ role }) {
 
   return (
     <Layout>
-      <PageHero title={title} />
+      <PageHero title={title}>{role === "stud" && <StudDirectoryLink Link={Link} />}</PageHero>
       <ParentDirectoryNav />
       <section className="tile-grid three parent-directory-grid">
         {filteredParents.length ? filteredParents.map((parent) => <ParentCard parent={parent} key={parent.slug} />) : <p className="small-note">Ask us which parent dogs are connected to current and planned Red Ranch Dogs litters.</p>}
@@ -4180,7 +4153,10 @@ function BreedParentDirectoryPage({ breedSlug }) {
 
   return (
     <Layout>
-      <PageHero title={`${breed?.name || "Breed"} Parents`} />
+      <PageHero title={`${breed?.name || "Breed"} Parents`}>
+        <GoldendoodleLink Link={Link} route={`/parents/${breedSlug.replace("-puppies", "-parents")}`} />
+        <BernedoodleLink Link={Link} route={`/parents/${breedSlug.replace("-puppies", "-parents")}`} />
+      </PageHero>
       <ParentDirectoryNav />
       <section className="tile-grid three parent-directory-grid">
         {filteredParents.length ? filteredParents.map((parent) => <ParentCard parent={parent} key={parent.slug} />) : <p className="small-note">Ask us which parent dogs are connected to this breed program.</p>}
@@ -4315,23 +4291,6 @@ function GuardianOpportunitiesPage() {
         primaryLabel="Guardian Application"
         secondaryHref="/guardian-program/faq"
         secondaryLabel="Guardian FAQ"
-      />
-    </Layout>
-  );
-}
-
-function ReproductiveServicesPage() {
-  return (
-    <Layout>
-      <PageHero title="Reproductive Services" copy="Stud service timing, records, and coordination for breeder inquiries." />
-      <CompactTextCardGrid items={reproductiveServiceCards} className="stud-service-steps" />
-      <CTASection
-        title="Ready to ask about stud services?"
-        copy="Send a short inquiry about stud fit, timing, AI, or shipping."
-        primaryHref="/stud-services#stud-inquiry"
-        primaryLabel="Start Stud Inquiry"
-        secondaryHref="/stud-services/our-studs"
-        secondaryLabel="View Studs"
       />
     </Layout>
   );
@@ -4575,7 +4534,7 @@ function AvailablePuppyEmptyHub() {
       <div className="available-empty-paths">
         <article className="available-empty-path-card">
           <figure>
-            {historicalPuppy?.mainPhoto ? <img src={historicalPuppy.mainPhoto} alt="Red Ranch Goldendoodle puppy" {...historicalPuppy.listingPhotoSize} loading="eager" style={{ "--preview-position": availableEmptyPuppyFocalPoints[historicalPuppy.slug] }} /> : <ImagePlaceholder label="Red Ranch puppy" />}
+            {historicalPuppy?.mainPhoto ? <img {...historicalPuppy.listingPhotoSize} {...photoProps(historicalPuppy.mainPhoto, "finderPreview")} src={historicalPuppy.mainPhoto} alt="Red Ranch Goldendoodle puppy" loading="eager" style={{ "--preview-position": availableEmptyPuppyFocalPoints[historicalPuppy.slug] }} /> : <ImagePlaceholder label="Red Ranch puppy" />}
           </figure>
           <div>
             <h2>Current Litters</h2>
@@ -4972,7 +4931,7 @@ function previousLitterCards(archive) {
       };
     });
   const historicalArchives = archive.litters
-    .map((href) => ({ href, litter: previousLitterDetails[href] }))
+    .map((href) => ({ href: clientRedirects[href] || href, litter: previousLitterDetails[href] }))
     .filter(({ litter }) => Boolean(litter));
   return [...activeArchives, ...historicalArchives];
 }
@@ -5022,7 +4981,7 @@ function PreviousLittersPage() {
   );
 }
 
-function PreviousLitterArchivePage({ archive }) {
+function PreviousLitterArchivePage({ archive, route }) {
   const litters = previousLitterCards(archive);
   const archiveBreed = archive.title.replace("Previous Litters ", "");
   const pairingBreed = archiveBreed.replace(/s$/, "");
@@ -5036,6 +4995,7 @@ function PreviousLitterArchivePage({ archive }) {
       />
       <section className="card-list listing-content-section previous-litter-archive-list">
         <SectionHeader title={`Past ${pairingBreed.toLowerCase()} litters`} />
+        <BernedoodleLink Link={Link} route={route} />
         {litters.map(({ href, litter }) => <PreviousLitterCard litter={litter} href={href} key={href} />)}
       </section>
       <CTASection
@@ -5050,6 +5010,7 @@ function PreviousLitterArchivePage({ archive }) {
 }
 
 function PreviousLitterDetailPage({ litter, href }) {
+  const history = goldendoodleHistory(litter, href, publicParentProfiles);
   const currentLitterHref = currentLitterHrefForPastLitter(href);
   const archiveHref = archiveHrefForPreviousLitter(href);
   const puppyPhotos = litter.puppyPhotos || [];
@@ -5074,7 +5035,7 @@ function PreviousLitterDetailPage({ litter, href }) {
 
   return (
     <Layout>
-      <PageHero title={litter.name} copy={litter.breed}>
+      <PageHero title={litter.name} copy={history?.breed || litter.breed}>
         <LitterTheme theme={litter.theme} />
       </PageHero>
       <section className="previous-litter-detail-shell">
@@ -5086,7 +5047,7 @@ function PreviousLitterDetailPage({ litter, href }) {
           <dl className="details facts-wide">
             {publicPreviousLitterFacts(litter).map(([label, value]) => (
               <div key={`${label}-${value}`}>
-                <dt>{label}</dt>
+                <dt>{history && label === "Size" ? "Estimated adult size" : label}</dt>
                 <dd>{value}</dd>
               </div>
             ))}
@@ -5097,6 +5058,7 @@ function PreviousLitterDetailPage({ litter, href }) {
           </dl>
         </article>
       </section>
+      <GoldendoodleHistory history={history} />
       <section className="content-section previous-puppy-section">
         <SectionHeader title="Puppies from this litter" />
         {roster.size ? (
@@ -5109,7 +5071,7 @@ function PreviousLitterDetailPage({ litter, href }) {
 
               return (
                 <article className="previous-puppy-photo-card" key={key}>
-                  {photo && <img src={photo} alt={`${name} from ${litter.name}`} loading="lazy" />}
+                  {photo && <img src={photo} alt={history ? puppyPortraitAlt(name, history.pair, photo) : `${name} from ${litter.name}`} loading="lazy" />}
                   <div>
                     <h3>{name}</h3>
                     {profile && <p>{[profile.gender || profile.sex, profile.breed, profile.collarColor && `${profile.collarColor} collar`].filter(Boolean).join(" · ")}</p>}
@@ -5677,6 +5639,7 @@ function ApplicationProcessPage() {
     >
       <section className="content-section process-compact-section">
         <ProcessStepCards steps={steps} />
+        <BernedoodleLink Link={Link} route="/process/how-it-works" />
       </section>
       <CTASection
         title="Ready for the first step?"
@@ -5728,6 +5691,16 @@ function puppyApplicationInterest(puppy) {
   };
 }
 
+function breedApplicationInterest(breed) {
+  return {
+    breed: breed?.name,
+    breedSlug: breed?.slug,
+    label: "",
+    title: breed ? `Apply for a ${breed.name}` : "Puppy Application",
+    type: "breed"
+  };
+}
+
 function applicationInterestContext() {
   const puppy = applicationPuppyFromUrl();
   if (puppy) return puppyApplicationInterest(puppy);
@@ -5736,15 +5709,7 @@ function applicationInterestContext() {
   if (!litter) {
     const breed = breedProfiles.find((item) => item.slug === applicationQueryValue("breed"));
     if (!breed) return null;
-    return {
-      breed: applicationBreedInterest(breed.slug, breed.name),
-      breedSlug: breed.slug,
-      detail: "Your breed interest is selected below. You can change it or choose more than one.",
-      label: "",
-      name: breed.name,
-      title: `Apply for a ${breed.name}`,
-      type: "breed"
-    };
+    return breedApplicationInterest(breed);
   }
 
   const previous = isPreviousLitter(litter);
@@ -5799,7 +5764,11 @@ function ApplicationInterestHero({ interest }) {
 }
 
 function editedApplicationInterest(original, text) {
-  if (text === null || text.trim() === original?.label) return original;
+  if (text === null) return original;
+  if (original?.type === "breed") {
+    return breedApplicationInterest(breedProfiles.find((item) => item.name === text));
+  }
+  if (text.trim() === original?.label) return original;
 
   // Only an exact, unambiguous public name can replace the original selection.
   // Free-form notes still reach the team without a stale puppy or litter ID.
@@ -5833,7 +5802,7 @@ function ApplicationPage() {
           title="Application details"
           applicationInterest={interest}
           initialInterest={initialInterest}
-          onInterestChange={initialInterest?.litterSlug ? (event) => setEditedText(event.target.value) : undefined}
+          onInterestChange={initialInterest ? setEditedText : undefined}
         />
       </section>
     </Layout>
@@ -5928,33 +5897,19 @@ function JoinWaitlistPage() {
   );
 }
 
-function StudServicesPage() {
-  return (
-    <Layout>
-      <PageHero title="Health-Tested Stud Services" copy="Stud services for approved breeding programs." image={images.studGoldendoodle} />
-      <ListingStatusStrip items={studServiceStats} className="process-status-strip" />
-      <CompactTextCardGrid items={studServiceStepCards} className="stud-service-steps" />
-      <StudCatalogSection />
-      <section className="form-shell stud-inquiry-shell" id="stud-inquiry">
-        <LeadForm formType="stud" title="Stud Inquiry" />
-      </section>
-    </Layout>
-  );
-}
+const serviceGroups = studGroups(publicParentProfiles);
+const studInquiryOptions = serviceGroups.flatMap(group => group.dogs.map(dog => dog.name));
+const studFees = new Map(Object.values(studDetails)
+  .filter(stud => stud.fee)
+  .map(stud => [stud.name, stud.fee.replace(/(\d)(\d{3})$/, "$1,$2")]));
 
-function ReproEducationPage() {
+function StudServicesPage({ route = services }) {
+  const [preferredStud, setPreferredStud] = useState("");
   return (
     <Layout>
-      <PageHero title="Breeding Timing and Progesterone Testing" copy="Educational guidance for breeders who want clearer timing, fewer missed windows, and better conversations around stud availability." />
-      <ChecklistCardGrid items={reproductiveSections} className="repro-education-grid" />
-      <CTASection
-        title="Interested in using one of our studs?"
-        copy="Reach out early in the heat cycle. If you have progesterone results, include dates, values, and the machine used."
-        primaryHref="/stud-services#stud-inquiry"
-        primaryLabel="Start Stud Inquiry"
-        secondaryHref="/contact"
-        secondaryLabel="Contact Us"
-      />
+      <StudContent route={route} groups={serviceGroups} Link={Link} photoProps={photoProps} fees={studFees} selectStud={setPreferredStud}>
+        <LeadForm formType="stud" title="Stud Inquiry" studPreference={{ preferredStud, setPreferredStud }} />
+      </StudContent>
     </Layout>
   );
 }
@@ -6078,22 +6033,6 @@ function StopMarkingPage() {
         ]}
       />
     </Layout>
-  );
-}
-
-function DoodleGenerationBreedCallout() {
-  return (
-    <section className="content-section goldendoodle-generation-callout">
-      <article className="group-panel generation-callout-panel">
-        <div>
-          <h2>Why our Goldendoodle program leans multigen</h2>
-          <p>Families often ask if F1B is automatically the best choice. It can be a helpful label, but Red Ranch primarily works with multigen Goldendoodles because it allows us to keep selecting for the coat, temperament, size, health, and family traits we want to preserve.</p>
-        </div>
-        <Link href="/puppies/doodle-generations" className="button secondary">
-          Doodle generations explained
-        </Link>
-      </article>
-    </section>
   );
 }
 
@@ -6272,10 +6211,6 @@ function formatList(items) {
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
 
-const studInquiryOptions = Array.from(
-  new Set(Object.values(studDetails).map((stud) => stud.name).filter(Boolean))
-);
-
 function ChoiceGroup({ legend, name, options, required = false, optional = false, defaultValues = [], onChange }) {
   const selectedValues = new Set(defaultValues.filter(Boolean));
 
@@ -6393,10 +6328,10 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
         </div>
       </section>
 
-      <div className="application-form-note">
+      {initialInterest?.type !== "breed" && <div className="application-form-note">
         {applicationInterest ? (
           <p className="application-interest-confirmation">
-            Starting with: <strong>{applicationInterest.type === "breed" ? applicationInterest.breed : applicationInterest.label}</strong>. You can edit this below.
+            Starting with: <strong>{applicationInterest.label}</strong>. You can edit this below.
           </p>
         ) : (
           <>
@@ -6409,12 +6344,12 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
             </div>
           </>
         )}
-      </div>
+      </div>}
 
       <section className="form-section">
         <div className="form-section-heading">
           <h3>Puppy Interest</h3>
-          <p>Choose a breed, then add as much or as little detail as you have.</p>
+          <p>Choose one or more breeds.</p>
         </div>
         <div className="field-grid">
           <ChoiceGroup
@@ -6425,7 +6360,9 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
             defaultValues={breedInterestDefault}
             onChange={(event) => {
               const checked = event.currentTarget.querySelectorAll("input:checked");
-              setSelectedBreed(checked.length === 1 ? checked[0].value : null);
+              const selection = checked.length === 1 ? checked[0].value : "";
+              setSelectedBreed(selection);
+              if (initialInterest?.type === "breed") onInterestChange(selection);
             }}
           />
         </div>
@@ -6462,7 +6399,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
             <input
               name="specificInterest"
               defaultValue={specificInterestDefault}
-              onChange={onInterestChange}
+              onChange={initialInterest?.litterSlug ? (event) => onInterestChange(event.target.value) : undefined}
               placeholder="Example: a puppy name, Honey + Bram, or not sure yet"
             />
           </label>
@@ -6644,17 +6581,16 @@ function ContactFields({ buyerInquiry = null }) {
   );
 }
 
-function StudInquiryFields() {
+function StudInquiryFields({ preferredStud, setPreferredStud }) {
   return (
     <div className="application-form-sections">
-      <div className="application-form-note">
-        <p>Share your female, timing, and preferred stud. If you are still comparing traits, tell us your goals.</p>
-        <div className="application-form-links" role="group" aria-label="Helpful stud service links">
-          <Link href="/stud-services/our-studs">View studs</Link>
-          <Link href="/stud-services/reproductive-services">Service details</Link>
-        </div>
-      </div>
-
+      <label>
+        Preferred stud
+        <select name="preferredStud" aria-label="Preferred stud" value={preferredStud} onChange={event => setPreferredStud(event.target.value)}>
+          <option value="">Not sure yet</option>
+          {studInquiryOptions.map(studName => <option key={studName}>{studName}</option>)}
+        </select>
+      </label>
       <section className="form-section">
         <div className="form-section-heading">
           <h3>Breeder Contact</h3>
@@ -6682,16 +6618,8 @@ function StudInquiryFields() {
       <section className="form-section">
         <div className="form-section-heading">
           <h3>Stud Interest</h3>
-          <p>Let us know if you already have a stud in mind or what traits you are hoping to pair for.</p>
         </div>
         <div className="field-grid">
-          <label>
-            Preferred stud
-            <select name="preferredStud" defaultValue="" aria-label="Preferred stud">
-              <option value="">Not sure yet</option>
-              {studInquiryOptions.map((studName) => <option key={studName}>{studName}</option>)}
-            </select>
-          </label>
           <label>
             Service type
             <select name="serviceType" defaultValue="" aria-label="Service type">
@@ -6893,7 +6821,7 @@ function GuardianFields() {
   );
 }
 
-function LeadForm({ formType, title, compact = false, newsletterOnly = false, guardianFields = false, applicationInterest = null, initialInterest = applicationInterest, onInterestChange, buyerInquiry = null }) {
+function LeadForm({ formType, title, studPreference, compact = false, newsletterOnly = false, guardianFields = false, applicationInterest = null, initialInterest = applicationInterest, onInterestChange, buyerInquiry = null }) {
   const { location, navigator, crypto } = globalThis;
   const [status, setStatus] = useState("");
   const [statusType, setStatusType] = useState("");
@@ -6977,8 +6905,8 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     }
 
     const payload = collectFormPayload(form);
+    const selectedPuppy = buyerInquiry?.puppies.find((puppy) => puppy.slug === payload.puppySlug);
     if (buyerInquiry) {
-      const selectedPuppy = buyerInquiry.puppies.find((puppy) => puppy.slug === payload.puppySlug);
       payload.specificInterest = selectedPuppy ? `${selectedPuppy.name} - ${buyerInquiry.litter.name}` : buyerInquiry.litter.name;
     }
     const eventContext = {
@@ -6987,7 +6915,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       ...(buyerInquiry || applicationInterest ? {
         breedSlug: buyerInquiry?.litter.breedSlug || applicationInterest?.breedSlug || "",
         litterSlug: buyerInquiry?.litter.slug || applicationInterest?.litterSlug || "",
-        puppySlug: payload.puppySlug || applicationInterest?.puppySlug || ""
+        puppySlug: applicationInterest?.puppySlug || selectedPuppy?.slug || ""
       } : {})
     };
     trackSiteEvent("form_submit_attempt", eventContext);
@@ -7024,7 +6952,8 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     Object.assign(payload, pendingSubmission.current);
     try {
       const serverMessage = await submitFormPayload(payload);
-      eventContext.submissionId = payload.submissionId;
+      // Keep the application ID in the delivery payload, out of both analytics queues.
+      if (formType !== "application") eventContext.submissionId = payload.submissionId;
       trackSiteEvent("form_submit_success", eventContext);
       if (buyerInquiry) trackSiteEvent("puppy_buyer_inquiry_success", eventContext);
       if (formType === "application") {
@@ -7079,7 +7008,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       </label>
       {!submitted && !newsletterOnly && applicationFields && <ApplicationFields initialInterest={initialInterest} applicationInterest={applicationInterest} onInterestChange={onInterestChange} />}
       {!submitted && !newsletterOnly && contactFields && <ContactFields buyerInquiry={buyerInquiry} />}
-      {!submitted && !newsletterOnly && studInquiryFields && <StudInquiryFields />}
+      {!submitted && !newsletterOnly && studInquiryFields && <StudInquiryFields {...studPreference} />}
       {!submitted && !newsletterOnly && guardianApplicationFields && <GuardianFields />}
       {!submitted && !newsletterOnly && !applicationFields && !contactFields && !studInquiryFields && !guardianApplicationFields && (
         <div className="field-grid">
@@ -7394,9 +7323,9 @@ export default function App() {
       "/process/faq": <FaqPage />,
       "/process/pickup-and-delivery": <PickupDeliveryPage />,
       "/stud-services": <StudServicesPage />,
-      "/stud-services/our-studs": <StudServicesPage />,
-      "/stud-services/reproductive-services": <ReproductiveServicesPage />,
-      "/stud-services/reproductive-education": <ReproEducationPage />,
+      "/stud-services/our-studs": <StudServicesPage route={directory} />,
+      "/stud-services/reproductive-services": <StudServicesPage route={coordination} />,
+      "/stud-services/reproductive-education": <StudServicesPage route={timing} />,
       "/stud-services/shipping-and-collection-info": <StudServicesPage />,
       "/stud-agreement": (
         <Layout>
@@ -7431,8 +7360,8 @@ export default function App() {
       "/dams": <ParentsPage type="dams" />,
       "/evie-nicks": <ParentsPage type="dams" />,
       "/studs": <ParentsPage type="studs" />,
-      "/our-studs": <StudServicesPage />,
-      "/reproductive-education": <ReproEducationPage />,
+      "/our-studs": <StudServicesPage route={directory} />,
+      "/reproductive-education": <StudServicesPage route={timing} />,
       "/guardianprogram": <GuardianProgramPage />,
       "/guardian-application": <GuardianApplicationPage />,
       "/stop-the-marking": <StopMarkingPage />,
@@ -7452,7 +7381,7 @@ export default function App() {
     if (litter) return <LitterPage litter={litter} />;
     const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
     if (parent) return <ParentDetailPage parent={parent} />;
-    if (previousLitterArchiveGroups[path]) return <PreviousLitterArchivePage archive={previousLitterArchiveGroups[path]} />;
+    if (previousLitterArchiveGroups[path]) return <PreviousLitterArchivePage route={path} archive={previousLitterArchiveGroups[path]} />;
     if (previousLitterDetails[path]) return <PreviousLitterDetailPage litter={previousLitterDetails[path]} href={path} />;
     if (litterDetails[path]) return <LitterDetailPage litter={litterDetails[path]} />;
     if (studDetails[path]) return <StudDetailPage stud={studDetails[path]} />;
