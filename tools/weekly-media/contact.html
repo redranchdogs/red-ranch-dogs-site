@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src file: 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; form-action 'none'">
 <title>Weekly media review</title>
 <style>
   * { box-sizing: border-box }
@@ -29,35 +29,111 @@
   aside { color: #8a301b; overflow-wrap: anywhere }
   button { margin: .75rem 0; padding: .8rem 1.1rem; background: #783e2c; border: none; color: white; border-radius: .5rem; font: inherit; cursor: pointer }
   output { display: block; overflow-wrap: anywhere; user-select: all; font-family: monospace }
+  fieldset { min-width: 0; padding: 0; border: none; margin: 0 }
+  .grid:empty { display: none }
+  .move { background: transparent; color: #603623; border: 1px solid #ae9684; margin: 0 .25rem .25rem 0; font-size: .9rem; padding: .45rem .6rem }
+  button:disabled { opacity: .45; cursor: default }
+  #status { position: sticky; top: 0; background: #fffaf2; padding: .55rem 0; font-weight: 600 }
+  @media (max-width: 390px) { .grid { grid-template-columns: 1fr } }
 </style>
 <h1>Weekly media · <time style="white-space:nowrap">$date</time></h1>
-<p>Check every group and play each video. Open a photo for the full edit. Choose the cutest forward-facing photo for each puppy.</p>
+<p>Choose the cutest forward-facing photo for each puppy. Play each clip. The first clip goes on the card.</p>
+<p id="status" role="status">Start the local review server to edit.</p>
 $issues
 <form autocomplete="off">
+<fieldset disabled>
 $content
 <footer $hidden>
-  <label><input type="checkbox" required> I’m Adam. I approve these photos, fronts and video matches for local preparation. No ID shots are included.</label>
+  <label><input type="checkbox" required> I’m Adam. I approve the puppy matches, fronts and order for local preparation. No ID shots are included.</label>
   <button>Show approval code</button>
   <output aria-live="polite"></output>
 </footer>
+</fieldset>
 </form>
 <script>
   const form = document.querySelector('form')
+  const fields = form.querySelector('fieldset')
   const result = form.querySelector('output')
-  form.onchange = event => {
-    result.textContent = ''
-    if (event.target.type === 'radio') form.querySelector('[type=checkbox]').checked = false
+  const confirmation = form.querySelector('[type=checkbox]')
+  const notice = document.querySelector('#status')
+  let state
+  function render() {
+    let remaining = 0
+    for (const section of form.querySelectorAll('section')) {
+      const choice = state.order[section.dataset.key]
+      if (!choice.front) remaining++
+      for (const grid of section.querySelectorAll('.grid')) {
+        const kind = grid.dataset.kind
+        const order = choice[kind]
+        order.forEach((id, index) => {
+          const figure = grid.querySelector('[data-id="' + id + '"]')
+          if (grid.children[index] !== figure) grid.insertBefore(figure, grid.children[index])
+          if (kind === 'photos') {
+            figure.querySelector('input').checked = id === choice.front
+          } else {
+            figure.querySelector('.clip').textContent = index ? 'Playlist clip' : 'Card clip'
+          }
+          for (const button of figure.querySelectorAll('button')) button.remove()
+          const start = kind === 'photos' && choice.front ? 1 : 0
+          if (index < start || order.length - start < 2) return
+          for (const step of [-1, 1]) {
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.className = 'move'
+            button.textContent = step < 0 ? 'Earlier' : 'Later'
+            button.disabled = index + step < start || index + step >= order.length
+            button.onclick = () => {
+              order.splice(index, 1)
+              order.splice(index + step, 0, id)
+              save()
+            }
+            figure.append(button)
+          }
+        })
+      }
+    }
+    notice.textContent = state.approved ? 'Approved locally. Changes void approval.'
+      : remaining ? 'Front photos left to choose · ' + remaining
+      : 'Saved locally · Approval needed'
+    fields.disabled = false
   }
-  form.onsubmit = async event => {
-    event.preventDefault()
-    if (form.querySelector('footer').hidden || !form.reportValidity()) return
-    const picks = [...new FormData(form).values()].join(',')
-    const decision = new TextEncoder().encode('Adam:$digest:' + picks)
-    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', decision))
-    const hash = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
-    if (form.checkValidity() && picks === [...new FormData(form).values()].join(',')) {
-      result.textContent = hash + ':' + picks
+  async function sync(options) {
+    try {
+      const response = await fetch('/state', options)
+      if (!response.ok) throw Error()
+      state = await response.json()
+      if (state.review !== '$digest') throw Error()
+      render()
+    } catch {
+      fields.disabled = true
+      notice.textContent = 'Could not verify saved choices. Reload before continuing.'
     }
   }
+  function save() {
+    fields.disabled = true
+    confirmation.checked = false
+    result.textContent = ''
+    notice.textContent = 'Saving…'
+    sync({
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({revision: state.revision, order: state.order})
+    })
+  }
+  form.onchange = event => {
+    result.textContent = ''
+    if (event.target.type !== 'radio') return
+    const choice = state.order[event.target.name]
+    choice.front = Number(event.target.value)
+    choice.photos = [choice.front, ...choice.photos.filter(id => id !== choice.front)]
+    save()
+  }
+  form.onsubmit = event => {
+    event.preventDefault()
+    if (!fields.disabled && confirmation.checked && form.reportValidity()) {
+      result.textContent = state.code
+    }
+  }
+  if (document.querySelector('aside')) notice.textContent = 'Resolve unsure items and review again.'
+  else if (location.protocol === 'http:') sync()
 </script>
 </html>

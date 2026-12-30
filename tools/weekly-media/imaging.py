@@ -3,9 +3,10 @@
 import io
 import subprocess
 
-import cream
 import numpy as np
 from PIL import Image, ImageCms, ImageFilter, ImageOps
+
+import cream
 
 OUT_W, OUT_H = 1120, 1400
 MAX_BYTES = 400 * 1024
@@ -140,20 +141,56 @@ def frame(src, dst):
         raise ValueError("Cannot preview movie. Check file and ffmpeg.") from err
 
 
+def ribbon(mask):
+    """Count narrow runs across rows, allowing a hand to hide part of a ribbon."""
+    widths = mask.sum(axis=1)
+    rows = (widths >= 3) & (widths <= 24)
+    # Scattered pixels, broad patches of fur and short bows are poor ID evidence.
+    span = mask.shape[1] - mask.argmax(axis=1) - mask[:, ::-1].argmax(axis=1)
+    rows &= span <= widths + 6
+    if rows.sum() < 38:
+        return None
+    y = np.flatnonzero(rows)
+    x = mask[rows].argmax(axis=1) + span[rows] / 2
+    slope, intercept = np.polyfit(y, x, 1)
+    aligned = abs(x - (slope * y + intercept)) < 11
+    if (
+        aligned.sum() >= 50
+        and np.ptp(y[aligned]) >= 64
+        and widths[y[aligned]].sum() >= 350
+        and abs(slope) <= 1.1
+        and 12 <= intercept + slope * 62 <= 58
+    ):
+        return "clear"
+    return "weak"
+
+
 def collar(src):
-    """Conservative cue for a saturated ribbon held up in the center of an ID shot.
-    Warm/neutral colors overlap fur, hands and shadows. Leave them to a person.
-    """
+    """Only a single strong ribbon can suggest a color. Never infer from the roster."""
     with Image.open(src) as raw:
         raw.draft("RGB", (400, 600))
         small = ImageOps.exif_transpose(raw).convert("RGB").resize((120, 180))
-    hue, sat, value = np.asarray(small.convert("HSV"))[18:128, 32:88].transpose(2, 0, 1)
-    vivid = (sat >= 95) & (value >= 50)
-    found = []
-    for name, lo, hi in [("blue", 142, 177), ("green", 77, 110), ("purple", 184, 210)]:
-        mask = vivid & (hue >= lo) & (hue <= hi)
-        if mask.mean() >= 0.06 and (mask.sum(axis=1) >= 3).mean() >= 0.45:
-            found.append(name)
-    if len(found) > 1:
+    hue, sat, value = np.asarray(small.convert("HSV"))[12:136, 25:95].transpose(2, 0, 1)
+    vivid = (sat >= 95) & (value >= 42)
+    masks = {
+        "blue": vivid & (hue >= 142) & (hue <= 171),
+        "green": vivid & (hue >= 77) & (hue <= 110),
+        "purple": vivid & (hue >= 177) & (hue <= 215),
+        "pink": (hue >= 225) & (hue <= 245) & (sat >= 145) & (value >= 125),
+        "orange": (hue >= 5) & (hue <= 28) & (sat >= 185) & (value >= 170),
+        "black": (sat <= 80) & (value <= 45),
+    }
+    # A vivid but unsupported ribbon (including a gap between color bands)
+    # must not silently become a portrait or lose to another ribbon in frame.
+    unknown = (
+        (sat >= 170) & (value >= 150) & ~np.logical_or.reduce(list(masks.values()))
+    )
+    if ribbon(unknown):
         return "ambiguous"
-    return found[0] if found else None
+    candidates = [(name, ribbon(mask)) for name, mask in masks.items()]
+    found = [(name, strength) for name, strength in candidates if strength]
+    if not found:
+        return None
+    if len(found) == 1 and found[0][1] == "clear":
+        return found[0][0]
+    return "ambiguous"

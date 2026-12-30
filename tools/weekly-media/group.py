@@ -63,7 +63,12 @@ def validate(batch):
             positive(litter["week"]) and positive(litter["number"]),
             "Expected positive week and litter number",
         )
-        target = (slug(litter["dam"]), slug(litter["sire"]), litter["week"])
+        target = (
+            slug(litter["dam"]),
+            litter["number"],
+            slug(litter["sire"]),
+            litter["week"],
+        )
         require(
             folder.lower() not in folders and target not in targets,
             "Duplicate litter or destination",

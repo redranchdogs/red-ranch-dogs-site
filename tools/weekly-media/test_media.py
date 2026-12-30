@@ -2,24 +2,21 @@
 
 import io
 import json
-import re
 import subprocess
 import sys
 import unittest
-from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
-import imaging
 import numpy as np
-from group import group
 from PIL import Image, ImageCms, ImageDraw
 
+import imaging
+from group import group
+
 TOOL = Path(__file__).resolve().parent
-
-
-def decision(token, choices):
-    return sha256(f"Adam:{token}:{choices}".encode()).hexdigest() + ":" + choices
 
 
 def read(path):
@@ -100,7 +97,40 @@ class MediaTest(unittest.TestCase):
         self.cli("review", self.root, self.run_dir)
         html = (self.run_dir / "contact.html").read_text()
         self.assertNotIn('type="radio" checked', html)
-        return re.search(r"'Adam:([0-9a-f]{64}):'", html)[1]
+        server = subprocess.Popen(
+            [sys.executable, TOOL, "serve", self.run_dir],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        self.addCleanup(server.stdout.close)
+        self.addCleanup(server.wait, 5)
+        self.addCleanup(server.terminate)
+        self.url = server.stdout.readline().strip()
+        self.assertTrue(self.url.startswith("http://127.0.0.1:"))
+        return self.state()
+
+    def state(self, update=None, origin=None):
+        request = Request(
+            self.url + "state",
+            data=json.dumps(update).encode() if update is not None else None,
+            headers={
+                "Content-Type": "application/json",
+                "Origin": origin or self.url.rstrip("/"),
+            },
+        )
+        with urlopen(request, timeout=5) as response:
+            return json.load(response)
+
+    def select(self, state, *picks):
+        pups = read(self.run_dir / "review/manifest.json")["litters"]
+        keys = [p["slug"] for l in pups for p in l["puppies"]]
+        for key, front in zip(keys, picks, strict=True):
+            choice = state["order"][key]
+            self.assertIsNone(choice["front"])
+            choice["photos"].remove(front)
+            choice["photos"].insert(0, front)
+            choice["front"] = front
+        return self.state(state)
 
     def grouping(self):
         inputs = {
@@ -119,6 +149,8 @@ class MediaTest(unittest.TestCase):
             {"one/IMG_10.jpg", "one/IMG_11.jpg", "one/IMG_12.jpg"}
             <= {p["source"] for p in pending}
         )
+        self.assertIn("<h2>Unsure</h2>", (self.run_dir / "contact.html").read_text())
+        self.assertFalse((self.run_dir / "review/youtube-drafts.json").exists())
         self.cli("approve", self.run_dir, "made-up:1,2", ok=False)
         self.assertFalse((self.run_dir / "approval.json").exists())
 
@@ -211,26 +243,33 @@ class MediaTest(unittest.TestCase):
         )
         run = self.run_dir
         self.cli("review", self.root, run, "--approve", ok=False)
-        token = self.review()
+        initial = self.review()
         manifest = read(run / "review/manifest.json")
         first, second = manifest["litters"][0]["puppies"]
         self.assertEqual([first["name"], second["name"]], ["Dot", "Zig"])
         self.assertEqual(first["videos"][0]["source"], "one/IMG_13.mp4")
         self.assertEqual(second["photos"][0]["source"], "one/IMG_3.jpg")
         self.assertEqual(len(list((run / "review").glob("frame*"))), 2)
-        self.assertEqual({p.name for p in run.iterdir()}, {"review", "contact.html"})
+        self.assertEqual(
+            {p.name for p in run.iterdir()}, {"review", "contact.html", "choices.json"}
+        )
         self.cli("prepare", run, ok=False)
-        for suffix in ["", "1", "3,4,6", "4,1,6"]:
-            self.cli("approve", run, decision(token, suffix), ok=False)
-        self.assertFalse((run / "approval.json").exists())
-        self.cli("approve", run, decision(token, "2,4,6").replace(":2", ":1"), ok=False)
-        self.cli("approve", run, decision(token, "2,4,6"))
+        self.cli("approve", run, initial["code"], ok=False)
+        selected = self.select(initial, 2, 4, 6)
+        self.cli("approve", run, initial["code"], ok=False)
+        self.cli("approve", run, selected["code"])
         self.assertFalse((run / "prepared").exists())
-        self.cli("approve", run, decision(token, "1,4,6"), ok=False)
+        self.cli("approve", run, selected["code"], ok=False)
         self.cli("prepare", run)
         out = run / "prepared"
         plans = read(out / "01-youtube.json")["playlists"]
-        self.assertEqual(len(plans), 1)
+        self.assertEqual(len(plans), 2)
+        self.assertEqual(plans[1]["videos"], [])
+        self.assertEqual(len(plans[1]["draftsWithoutClips"]), 1)
+        self.assertIn("Mini Goldendoodle", plans[1]["description"])
+        self.assertTrue(read(out / "01-youtube.json")["requiresUploadApproval"])
+        self.assertTrue(read(out / "03-cards.json")["requiresPublishApproval"])
+        self.assertEqual(read(out / "03-cards.json")["status"], "blocked")
         a, b = plans[0]["videos"]
         self.assertIn("Dot", a["title"])
         self.assertIn("Zig", b["title"])
@@ -249,7 +288,17 @@ class MediaTest(unittest.TestCase):
             "/images/puppies/2026-12-30-week-4/hazel-oak/hazel-dot-week-4-img-12.jpg",
         )
         self.assertEqual(puppy["mainPhoto"], puppy["weeklyPhotos"][0]["photos"][0])
-        self.assertEqual(len(list(out.rglob("*.jpg"))), 4)
+        self.assertEqual(len(list((out / "public").rglob("*.jpg"))), 4)
+        self.assertEqual(len(list((out / "drive").rglob("*.jpg"))), 4)
+        folder = out / "drive/Hazel 2 + Oak/Week 4/Photos/Edited - Dot"
+        self.assertEqual(
+            [f.name for f in sorted(folder.iterdir())],
+            ["01 - Dot - Week 4 - img-12.jpg", "02 - Dot - Week 4 - img-11.jpg"],
+        )
+        self.assertEqual(
+            next(iter(sorted(folder.iterdir()))).read_bytes(),
+            (out / ("public" + puppy["mainPhoto"])).read_bytes(),
+        )
         for jpeg in out.rglob("*.jpg"):
             with Image.open(jpeg) as im:
                 self.assertEqual(im.size, (1120, 1400))
@@ -265,8 +314,9 @@ class MediaTest(unittest.TestCase):
         movie(self.raw / "standalone.mov", "teal")
         self.litter["videoColors"] = {"standalone.mov": "Blue"}
         run = self.run_dir
-        token = self.review()
-        self.cli("approve", run, decision(token, "2,4"))
+        initial = self.review()
+        selected = self.select(initial, 2, 4)
+        self.cli("approve", run, selected["code"])
         for file in [
             self.config,
             self.raw / "IMG_10.jpg",
@@ -278,6 +328,8 @@ class MediaTest(unittest.TestCase):
             run / "review/frame-3.jpg",
             run / "contact.html",
             run / "approval.json",
+            run / "choices.json",
+            run / "review/youtube-drafts.json",
         ]:
             old = file.read_bytes()
             file.write_bytes(old + b"x")
@@ -285,14 +337,127 @@ class MediaTest(unittest.TestCase):
             self.assertFalse((run / "prepared").exists())
             file.write_bytes(old)
         approval = read(run / "approval.json")
-        approval["record"]["fronts"]["hazel-dot"] = 1
+        approval["record"]["choices"]["order"]["hazel-dot"]["front"] = 1
         (run / "approval.json").write_text(json.dumps(approval))
         self.cli("prepare", run, ok=False)
         self.run_dir = run.parent / "other"
-        other_token = self.review()
-        self.cli("approve", self.run_dir, decision(token, "2,4"), ok=False)
+        other = self.select(self.review(), 2, 4)
+        self.cli("approve", self.run_dir, selected["code"], ok=False)
         photo(self.raw / "IMG_14.jpg", "tan")
-        self.cli("approve", self.run_dir, decision(other_token, "2,4"), ok=False)
+        self.cli("approve", self.run_dir, other["code"], ok=False)
+
+    def test_ribbons_and_distractors(self):
+        path = self.run_dir.parent / "test.png"
+        for color in ("orange", "deeppink", "black", "green", "purple", "blue"):
+            with self.subTest(color=color):
+                photo(path, "tan", color)
+                self.assertEqual(
+                    imaging.collar(path), "pink" if color == "deeppink" else color
+                )
+                photo(path, color)
+                self.assertIsNone(imaging.collar(path))
+        photo(path, "gray", "cyan")
+        self.assertEqual(imaging.collar(path), "ambiguous")
+        image = Image.new("RGB", (120, 180), "gray")
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((44, 20, 54, 122), fill="blue")
+        draw.rectangle((63, 20, 73, 122), fill="orange")
+        image.save(path)
+        self.assertEqual(imaging.collar(path), "ambiguous")
+        image.save(self.raw / "IMG_10.jpg")
+        pending = self.grouping()
+        self.assertEqual(
+            [p["source"] for p in pending],
+            ["one/IMG_10.jpg", "one/IMG_11.jpg", "one/IMG_12.jpg"],
+        )
+
+    def test_invalid_edits_and_foreign_origin(self):
+        state = self.review()
+        for bad in ([1, 1], [1, 3], [1], [True, 2], [1, 2, 3]):
+            state["order"]["hazel-dot"]["photos"] = bad
+            with self.assertRaises(HTTPError) as rejected:
+                self.state(state)
+            self.assertEqual(rejected.exception.code, 409)
+        with self.assertRaises(HTTPError) as rejected:
+            self.state(self.state(), "https://example.org")
+        self.assertEqual(rejected.exception.code, 403)
+        for path in (
+            "choices.json",
+            "source/batch.json",
+            "source/one/IMG_3.jpg",
+            "review/manifest.json",
+            "../batch.json",
+        ):
+            with self.assertRaises(HTTPError):
+                urlopen(self.url + path, timeout=5)
+        self.assertEqual(self.state()["revision"], state["revision"])
+
+    def test_reordering_and_reapproval(self):
+        photo(self.raw / "IMG_13.jpg", "khaki")
+        movie(self.raw / "IMG_14.mov", "blue")
+        movie(self.raw / "IMG_15.mov", "red")
+        run = self.run_dir
+        state = self.select(self.review(), 2, 6)
+        self.cli("approve", run, state["code"])
+        self.cli("prepare", run)
+        old_code = state["code"]
+        choice = state["order"]["hazel-dot"]
+        choice["photos"] = [2, 3, 1]
+        new = self.state(state)
+        self.assertFalse(new["approved"])
+        self.assertFalse((run / "approval.json").exists())
+        self.assertFalse((run / "prepared").exists())
+        self.cli("prepare", run, ok=False)
+        self.cli("approve", run, old_code, ok=False)
+        with self.assertRaises(HTTPError):
+            self.state(state)
+        new["order"]["hazel-dot"]["photos"] = [2, 1, 3]
+        restored = self.state(new)
+        self.assertNotEqual(restored["code"], old_code)
+        self.cli("approve", run, old_code, ok=False)
+        self.cli("approve", run, restored["code"])
+        restored["order"]["hazel-dot"]["videos"].reverse()
+        changed = self.state(restored)
+        self.cli("prepare", run, ok=False)
+        self.cli("approve", run, changed["code"])
+        changed["order"]["hazel-dot"].update(front=3, photos=[3, 2, 1])
+        final = self.state(changed)
+        self.cli("prepare", run, ok=False)
+        self.cli("approve", run, final["code"])
+        self.cli("prepare", run)
+        clips = read(run / "prepared/01-youtube.json")["playlists"][0]["videos"]
+        self.assertEqual(
+            [v["source"] for v in clips], ["one/IMG_15.mov", "one/IMG_14.mov"]
+        )
+        cards = read(run / "prepared/03-cards.json")
+        self.assertEqual(cards["requiredVideoKeys"], [c["key"] for c in clips])
+        puppy = cards["litters"][0]["puppies"][0]
+        self.assertEqual(puppy["pendingVideoKey"], clips[0]["key"])
+        self.assertEqual(
+            [x[-6:] for x in puppy["weeklyPhotos"][0]["photos"]],
+            ["13.jpg", "12.jpg", "11.jpg"],
+        )
+
+    def test_browser(self):
+        for child in self.raw.iterdir():
+            child.unlink()
+        photo(self.raw / "IMG_1.jpg", "tan", "deeppink")
+        photo(self.raw / "IMG_2.jpg", "peru")
+        photo(self.raw / "IMG_3.jpg", "khaki")
+        photo(self.raw / "IMG_4.jpg", "sienna")
+        movie(self.raw / "IMG_5.mov", "teal")
+        movie(self.raw / "IMG_6.mov", "red")
+        self.litter.update(
+            collarIds="auto",
+            puppies=[
+                {"name": "Dot", "birthOrder": 1, "collarColor": "Pink", "coat": "red"}
+            ],
+        )
+        self.review()
+        subprocess.run(
+            ["node", TOOL / "test_review.mjs", self.url], check=True, timeout=35
+        )
+        self.assertFalse((self.run_dir / "approval.json").exists())
 
     def test_global_red(self):
         pixels = np.array(
