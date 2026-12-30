@@ -253,7 +253,7 @@ const formPages = [
     route: "/stud-services/our-studs",
     priority: "High",
     checks: [
-      "Stud pricing and Garth Brooks exception are correct wherever shown.",
+      "Stud pricing is correct wherever shown.",
       "Brucellosis requirement is clear without making the form feel heavy.",
       "Form submission routes as stud lead.",
     ],
