@@ -325,13 +325,13 @@ const routeExpectations = [
     route: "/litters/georgia-waylon-may-2026",
     requiredText: ["georgia + waylon", "previous litter", "birth date"],
     requiredSelectors: [".litter-detail-hero", ".litter-primary-facts", ".litter-parent-portraits", ".litter-about-disclosure"],
-    litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 5, archive: true, allowArchivedPuppies: true, historyHref: "/georgia-waylon-may-2026" }
+    litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 5, archive: true, allowArchivedPuppies: true, retiredHref: "/georgia-waylon-may-2026" }
   },
   {
     route: "/litters/reece-wyatt-summer-2026",
     requiredText: ["reece + wyatt", "previous litter", "birth date"],
     requiredSelectors: [".litter-detail-hero", ".litter-primary-facts", ".litter-parent-portraits", ".litter-about-disclosure"],
-    litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 6, archive: true, allowArchivedPuppies: true, historyHref: "/reece-wyatt-summer-2026" }
+    litterDetailCheck: { expectedStatus: "Previous litter", expectedPuppies: 6, archive: true, allowArchivedPuppies: true, retiredHref: "/reece-wyatt-summer-2026" }
   },
   ...litters
     .filter((litter) => litter.pastPuppyGallery?.images?.length)
@@ -1049,9 +1049,8 @@ async function auditRoute(context, config, viewportName) {
         if (!(await disclosure.getByText("Historical pairing notes", { exact: true }).isVisible())) failures.push("Archive historical context is missing.");
         const archiveApply = page.locator(".litter-primary-cta-section").getByRole("link", { name: "Apply for a Future Litter", exact: true });
         if (!(await archiveApply.isVisible()) || await archiveApply.getAttribute("href") !== "/apply") failures.push("Archive must offer a general future-litter application.");
-        if (config.litterDetailCheck.historyHref) {
-          const historyLink = disclosure.getByRole("link", { name: "View Litter History", exact: true });
-          if (!(await historyLink.isVisible()) || await historyLink.getAttribute("href") !== config.litterDetailCheck.historyHref) failures.push("Archive history link is missing or incorrect.");
+        if (config.litterDetailCheck.retiredHref && await page.locator(`a[href="${config.litterDetailCheck.retiredHref}"]`).count()) {
+          failures.push("Archive links back to its retired duplicate.");
         }
       }
 

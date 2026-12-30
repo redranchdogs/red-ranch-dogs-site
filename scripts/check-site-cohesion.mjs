@@ -1,3 +1,4 @@
+import { canonicalArchiveHref } from "./litter-archive-routes.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
@@ -208,7 +209,10 @@ try {
     await visit(page, archive.href);
     const rawNames = [...(archive.puppies || []), ...(archive.puppyPhotos || []).map(({ name }) => name),
       ...(archive.weeklyPuppyPhotos || []).flatMap(({ photos }) => photos.map(({ name }) => name))];
-    const archiveCards = page.locator(".previous-puppy-section .previous-puppy-photo-card");
+    const target = canonicalArchiveHref(archive.href);
+    await page.waitForURL(`${base}${target}`);
+    const archiveCards = page.locator(target === archive.href
+      ? ".previous-puppy-section .previous-puppy-photo-card" : ".litter-puppy-list .litter-puppy-profile");
     assert.equal(await archiveCards.count(), new Set(rawNames.map((name) => name.trim().toLowerCase())).size, `${archive.href}: full archive roster`);
     for (const name of new Set(rawNames)) {
       assert.equal(await archiveCards.getByRole("heading", { name, exact: true }).count(), 1);

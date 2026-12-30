@@ -10221,3 +10221,74 @@ summary:focus-visible,
 .stud-agreement-typed-preview { display: block; font: 600 2.1rem/1.1 Caveat, cursive; }
 .stud-agreement-confirm { display: grid; gap: 10px; margin: 18px 0; }
 .stud-agreement-signature { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.goldendoodle-history {
+  width: min(940px, calc(100% - 36px));
+  margin: 24px auto;
+  line-height: 1.55;
+}
+
+.goldendoodle-history h2 {
+  margin: 0;
+  font: 400 clamp(2rem, 4vw, 2.6rem)/1 var(--font-display);
+}
+
+.goldendoodle-history ul {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+
+.goldendoodle-history p {
+  max-width: 72ch;
+  margin: 12px 0;
+}
+
+.goldendoodle-history .inline-link {
+  margin-top: 0;
+}
+
+.goldendoodle-history li .inline-link {
+  display: inline;
+}
+
+.goldendoodle-history li + li {
+  margin-top: 8px;
+}
+
+.previous-litter-feature-card .archive-parent-pair,
+.previous-litter-card > .archive-parent-pair {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+main.history-page {
+  width: min(940px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 18px 0;
+}
+
+.history-page img {
+  height: auto;
+}
+
+.history-page a {
+  color: var(--brand-red-dark);
+  font-weight: 700;
+}
+
+.history-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  padding: 0;
+  list-style: none;
+  gap: 16px;
+}
+
+.history-roster img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

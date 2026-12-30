@@ -1,3 +1,4 @@
+import { canonicalArchiveHref } from "./litter-archive-routes.mjs";
 import { breedGuideFor } from "../src/breedGuides.js";
 import { goHomeAgeSummary } from "../src/data/brand.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
@@ -108,7 +109,7 @@ const routes = uniqueRoutes([
     .filter((litter) => litter.pastPuppyGallery?.images?.length)
     .map((litter) => `/litters/${litter.slug}/past-puppies`),
   ...parents.map((parent) => `/parents/${parent.slug}`),
-  ...previousLitters.map((litter) => litter.href),
+  ...previousLitters.map((litter) => canonicalArchiveHref(litter.href)),
 ]);
 
 const sitemap = [

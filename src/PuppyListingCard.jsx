@@ -6,7 +6,7 @@ import PuppyStatusBar from "./PuppyStatusBar.jsx";
 // Presentation only. All photos, facts, destinations, and video validation
 // remain with the existing PuppyCard source-of-truth flow.
 export default function PuppyListingCard({
-  puppy, breed, gender, photo, goHome, weight, price, photoLoading = "lazy",
+  puppy, breed, gender, photo, photoAlt, goHome, weight, price, photoLoading = "lazy",
   variant = "litter", primaryHref, primaryLabel, highlightAction, inquiryHref, videoHref, videoLabel,
   litterName, litterRoute, profileHref, birthDate, puppyNote, availabilityNote, Link
 }) {
@@ -21,7 +21,7 @@ export default function PuppyListingCard({
     </div>
   );
   const portrait = photo && (
-    <img loading={photoLoading} {...photoProps(photo, "card")} src={photo} alt={`${puppy.name} - ${breed}`} {...puppy.listingPhotoSize}
+    <img loading={photoLoading} {...photoProps(photo, "card")} src={photo} alt={photoAlt || `${puppy.name} - ${breed}`} {...puppy.listingPhotoSize}
       decoding={photoLoading === "eager" ? "auto" : "async"}
       {...{ fetchpriority: photoLoading === "eager" ? "high" : "low" }} />
   );
