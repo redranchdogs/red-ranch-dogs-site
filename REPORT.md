@@ -1,3 +1,82 @@
+# Wave 6c · From visitor to puppy application
+
+December 30, 2026 · [Draft PR #146](https://github.com/redranchdogs/red-ranch-dogs-site/pull/146) · `codex/wave6c-02-visitor-application` · Website only
+
+## What a visitor experiences
+
+**One tap from the first screen on all five pages.** Previously, a visitor could open the menu and tap Apply, or scroll to an existing link. The menu opened a general form even from a breed page. The new phone header uses the Instagram slot for an underlined Apply link. Instagram remains in the footer and desktop header. The existing menu now also retains the breed. Home and Available open the general application. A default tab does not establish a family's preference.
+
+| Starting page | First direct Apply link before, px from top | After | Taps without scrolling |
+| --- | ---: | ---: | ---: |
+| Home | 3,669 | 21 | 2 → 1 |
+| Goldendoodle | 3,580 | 21 | 2 → 1 |
+| Cavapoo | 6,728 | 21 | 2 → 1 |
+| Bernedoodle | 4,280 | 21 | 2 → 1 |
+| Available Puppies | 1,401 (footer) | 21 | 2 → 1 |
+
+The path remains one form followed by a receipt. The general form still asks for a breed, including “Not sure yet.” On a breed entry, the family can keep the preselection or change it. Choosing multiple breeds clears the single breed ID. Choosing a different breed updates the heading, submitted ID and conversion. Previously the original ID survived an edit. No added fields, gates, extra forms, deposit steps or changes to the paths for families already in contact.
+
+I removed repeated breed prompts, shortened the instruction and placed choices in two columns where they fit. Each label retains a 48 px tap area. At 390 px the first field on a breed application moves from y=458 to 407 and Submit from y=1,624 to 1,371. General Submit moves from y=1,585 to 1,449. The optional section still starts closed on these paths. The application, waitlist, deposit and reservation policy wording is unchanged.
+
+## Production build measurements
+
+| Page | Height (px) | LCP (ms) | Transfer (kB) | Requests |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 5,821 → 5,821 | 56 → 48 | 681.5 → 681.8 | 17 → 17 |
+| Goldendoodle | 8,033 → 8,033 | 52 → 60 | 864.5 → 632.7 | 22 → 19 |
+| Cavapoo | 7,586 → 7,586 | 52 → 52 | 426.3 → 426.6 | 13 → 13 |
+| Bernedoodle | 5,137 → 5,181 | 48 → 48 | 673.3 → 565.6 | 19 → 17 |
+| Available Puppies | 1,572 → 1,572 | 48 → 44 | 574.0 → 373.8 | 14 → 13 |
+| General application | 2,317 → 2,181 | 40 → 40 | 277.4 → 258.0 | 11 → 10 |
+| Goldendoodle application | 2,356 → 2,102 | 40 → 40 | 277.4 → 277.7 | 11 → 11 |
+| Cavapoo application | 2,356 → 2,102 | 44 → 40 | 277.4 → 277.7 | 11 → 11 |
+| Bernedoodle application | 2,356 → 2,102 | 44 → 44 | 277.4 → 277.7 | 11 → 11 |
+
+Before is #145 at `53aa22c`. After is the code in `95b8ac7`. Local Vite production preview ran via `npm run preview -- --host 127.0.0.1 --port 4692 --strictPort`. Each pair is before → after. Three fresh Chromium contexts per URL, 390 × 844 CSS pixels, 2× pixel density, touch, unthrottled local network, same interception rules. Measured scroll height, largest contentful paint via PerformanceObserver and positive navigation/resource transfer sizes at network idle before scrolling. Figures are medians, decimal kB. Pages were then scrolled to load photos for full captures. Query-specific application measurements are fresh visits, separate from the actual in-site tap tests.
+
+- Available Puppies has **no listed puppies** in this build. Its previous reported 16,700 px height was not reproduced. No comparison against a different inventory. The Ridge preview now uses an existing 400 px WebP (34,834 bytes transferred) instead of a 1,200 px JPEG (215,647 bytes). No original or crop changes.
+- The portrait columns on Goldendoodle and Bernedoodle now tell Chromium their display width in the initial HTML and React. Three 800 px Goldendoodle requests and two large Bernedoodle requests disappeared at this viewport. Bernedoodle gains 44 px for its application link in the pairing navigation.
+- Routing disables HTTP caching. Preloaded and mounted images can both appear, and one 19,704-byte logo request varied between runs on Available and Apply. The full 200 kB difference on Available includes that variation. There is no evidence here of faster real-world LCP or higher conversion. Goldendoodle LCP rose by 8 ms locally.
+
+## Application analytics and privacy
+
+Count **puppy_buyer_application_success** once for a confirmed application. The generic **form_submit_success** also fires for the same receipt. Adding the two would count one family twice.
+
+- In the local 390 px journey test, each entry produced one Apply click, one form start across repeated focus, one generic success and one application conversion in each of the Vercel queue and GA4 data layer. GA4 recorded two page views for the two routes. Vercel also recorded one submission attempt. The test used a local GA4 test ID and intercepted network calls.
+- The tests compare queued events against synthetic name, signature, phone, email, message and submission ID values. Application delivery retains the ID for retry protection and CRM intake. I excluded it from both success events for applications. Compare analytics and CRM totals by period. No personal answers were present. Text-link tracking now records just the channel without the destination number. No contact app was opened and no messages were sent.
+- Validation blocked an incomplete submission. A mocked 503 retained answers, 409 preserved contact-first instructions, and no failed application counted as a conversion. Pending and completed states protected against duplicates. Litter, previous-litter, puppy edit and inquiry checks used local data or fixtures. CRM records remain authoritative. No live form, CRM, notification, waitlist or analytics delivery was tested.
+
+## Evidence and files
+
+- `src/App.jsx` and `src/styles.css` implement the header, application choices, editable breed context, analytics filtering and preview image selection.
+- `src/photoSizes.js`, `src/goldendoodleHub.js` and `src/bernedoodleHub.js` size portraits. The Bernedoodle module also renders its direct link. `scripts/prerender-page-data.mjs` adds the missing Cavapoo and Available links to the built HTML.
+- `scripts/check-application-journey.mjs` and `scripts/check-ga4-contract.mjs` check both analytics queues. `scripts/generate-conversion-analytics-review.mjs` and the separately regenerated `docs/CONVERSION_ANALYTICS_REVIEW.md` distinguish the application event from generic success.
+- This `REPORT.md` preserves the prior reports below. [Before screenshots](docs/visuals/wave6c-application/before) and [after screenshots](docs/visuals/wave6c-application/after) contain all nine full pages per pass as pixel-verified lossless WebP files.
+- The local run folder is `~/codex-wave6c-2026-12-30/results/02-visitor-application/`. Original PNGs are in `screens/before/` and `screens/after/` with a full page and a `-top.png` first screen per URL. Raw captures are in `before.json` and `after.json`. The local scripts are `measure.cjs`, `runpaths.cjs`, `paths-webkit.cjs`, `verify.cjs` and `table.cjs`.
+
+## Recommended merge order after approval
+
+1. Wave 6 #142 is independent documentation. Integrate #144 (past litter routes), then #143 (Goldendoodle hub), then Wave 6c #145 (breed pages).
+2. This draft follows #145. I rebased only my empty branch onto its head `53aa22c`, which includes #143. Targeting `codex/wave6c-01-breed-pages` keeps their changes out of the review. Stack the Wave 6c stud job next if it touches shared files.
+3. #143 and #145 share `src/App.jsx`, `src/styles.css`, the respective breed modules and `REPORT.md` with this work. I edited the inherited versions and retained the earlier reports. #144 also touches the app, styles, report and `scripts/prerender-page-data.mjs`. Its litter history and archive links belong alongside this draft's breed and Available links. Keep both archive and breed renderers, schema tests and CSS during integration, and preserve each report. Retarget children once their prerequisites land and rerun route, schema, link, phone and intake checks. No integration was performed here.
+
+## Verification
+
+- `npm run health:change:ci` passed twice, including the final application ID change. The final run checked 118 public routes at two widths plus mobile menu interaction, 173 site cohesion checks, 199 sitemap pages for JSON-LD and the bundle limits. Mock failure messages during form tests were expected. See `health-final.log` in the local run folder.
+- The first build of untouched #145 stopped when Vite could not resolve `@vercel/functions`. The copied dependencies lacked five declared packages. `npm ci --offline --no-audit --no-fund` restored the locked set locally without manifest edits. The unchanged base then built successfully before measurement.
+- `npm run lint`, `npm run build`, `npm run review:analytics`, `npm run check:ga4`, `npm run check:application-journey`, `npm run check:application-layout` and `npm run test:forms` passed. There is no typecheck script.
+- Verified one intercepted request and receipt per start using Chromium and WebKit on the production preview. Checked the menu, Back navigation and the 44 px minimum header tap target across 320, 390, 430, 768, 1024 and 1440 px, with desktop Instagram retained. Reviewed both sets of phone captures. All nine 390 px views fit horizontally.
+- The initial served HTML now includes the correct Apply destination on all five entry pages. All nine title and canonical comparisons passed, including the homepage title and Cavapoo route. Application queries canonicalize to `/apply`. Tilly + Cash is linked from Upcoming Litters and the Bernedoodle page as planned, late February 2027 tentative, with pregnancy and timing unconfirmed. It was never removed. Mabel + Bram stays as inherited, upcoming. No litter, price, date, reservation, folder or photo records changed.
+- No live data, business settings, production releases, messages, campaigns or changes to #138 or #140. Test scripts used local fixtures. Disk space remained above 100 GiB.
+
+## Facts Adam must supply
+
+None for the application changes. Actual conversion impact and long-list performance under a future inventory remain unmeasured. No changes to resolve the earlier breed and litter data questions are part of this draft.
+
+## Earlier reports
+
+The following reports are retained from the parent branch. The order and verification above apply to this draft.
+
 # Wave 6c · Bernedoodle puppies and Cavapoo search performance
 
 December 30, 2026 · [Draft PR #145](https://github.com/redranchdogs/red-ranch-dogs-site/pull/145) · `codex/wave6c-01-breed-pages`
