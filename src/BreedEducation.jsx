@@ -1,4 +1,5 @@
 import { doodleGenerationFaqs } from "./data/publicFaqs.js";
+import { GoldendoodleLink } from "./goldendoodleHub.js";
 import "./breedEducation.css";
 
 export default function BreedEducation({ coats, ...components }) {
@@ -234,6 +235,7 @@ function CoatTraitsPage({ Link, PageHero }) {
           <div>
             <h2>Have a coat preference?</h2>
             <p>Use these examples when telling us what you hope to find. Every puppy’s coat is individual.</p>
+            <GoldendoodleLink Link={Link} route="/puppies/coat-traits" />
             <p className="coat-guide-related">Curious about F1, F1B, or multigen? <Link href="/puppies/doodle-generations" className="inline-link">Read the generations guide</Link>.</p>
           </div>
           <Link href="/puppies/available" className="button primary">Find Your Puppy</Link>
