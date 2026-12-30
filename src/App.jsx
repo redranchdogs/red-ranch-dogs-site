@@ -1,3 +1,4 @@
+import { goldendoodleHistory, goldendoodleHub, puppyPortraitAlt } from "./pastGoldendoodles.js";
 import { photoProps } from "./photoProps.js";
 import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js";
 import { breedGuideFor } from "./breedGuides.js";
@@ -410,6 +411,9 @@ const clientRedirects = Object.fromEntries([
   ["/puppies/birdie-beth", "/puppies/previous-litters"],
   ["/puppies/birdie-amy", "/puppies/previous-litters"],
   ["/puppies/birdie-marmee", "/puppies/previous-litters"],
+  ["/georgia-waylon-may-2026", "/litters/georgia-waylon-may-2026"],
+  ["/reece-wyatt-summer-2026", "/litters/reece-wyatt-summer-2026"],
+  ["/kylie-ranger-late-summer-2026", "/litters/kylie-ranger-late-summer-2026"],
   ["/penny-wyatt", "/penny-wyatt-spring-2026"],
   ["/litters/whitley-waylon-november-2026", "/litters/whitley-wyatt-november-2026"],
   ["/whitley-waylon-november-2026", "/litters/whitley-wyatt-november-2026"],
@@ -505,7 +509,7 @@ function seoFor(path) {
     if (galleryLitter) return pastPuppiesSeo(galleryLitter);
 
     const litter = publicLitterProfiles.find((item) => `/litters/${item.slug}` === path);
-    if (litter) return litterSeo(litter);
+    if (litter) return goldendoodleHistory(litter, path, publicParentProfiles) || litterSeo(litter);
   }
   if (path.startsWith("/parents/")) {
     const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
@@ -521,7 +525,7 @@ function seoFor(path) {
   }
   if (previousLitterDetails[path]) {
     const litter = previousLitterDetails[path];
-    return {
+    return goldendoodleHistory(litter, path, publicParentProfiles) || {
       title: `${litter.name} | Previous Litter | Red Ranch Dogs`,
       description: `Archive details for the ${litter.name} ${litter.breed} litter from Red Ranch Dogs.`
     };
@@ -2090,7 +2094,7 @@ function puppyProfileAction(puppy) {
   return puppyApplicationAction(puppy);
 }
 
-function PuppyCard({ puppy, variant = "default", photoLoading, availableCount }) {
+function PuppyCard({ puppy, variant = "default", photoLoading, availableCount, photoAlt }) {
   const breed = puppy.breed || "Breed to be announced";
   const gender = puppy.gender || puppy.sex || "To be announced";
   const status = puppy.status || "Status to be announced";
@@ -2141,6 +2145,7 @@ function PuppyCard({ puppy, variant = "default", photoLoading, availableCount })
     highlightAction={isAvailable && availableCount === 1}
     variant={variant}
     photoLoading={photoLoading}
+    photoAlt={photoAlt}
     birthDate={variant === "default" ? birthDate : ""}
     profileHref={isAvailableVariant && puppy.slug ? route : ""}
     litterRoute={isAvailableVariant ? litterRoute : ""}
@@ -2271,7 +2276,10 @@ function pastLitterHrefsFor(litter) {
     ...(litter.pastLitterHrefs || [])
   ].filter(Boolean);
 
-  return [...new Set(hrefs)].filter((href) => previousLitterDetails[href]);
+  const destinations = hrefs.filter((href) => previousLitterDetails[href])
+    .map((href) => clientRedirects[href] || href)
+    .filter((href) => href !== `/litters/${litter.slug}`);
+  return [...new Set(destinations)];
 }
 
 function currentLitterHrefForPastLitter(href) {
@@ -2309,7 +2317,8 @@ const portraitStyleFor = (src) => src === mabelPortrait ? mabelPortraitStyle : u
 function LitterCard({ litter, showAvailabilityNote = true }) {
   const route = litter.slug ? `/litters/${litter.slug}` : litter.href;
   const pastLitterHrefs = pastLitterHrefsFor(litter);
-  const pastLitterHref = pastLitterHrefs[0] || "";
+  const archivedRoster = litter.previousLitterHref && clientRedirects[litter.previousLitterHref] === route && isPreviousLitter(litter);
+  const pastLitterHref = pastLitterHrefs[0] || (archivedRoster ? `${route}#puppies` : "");
   const pastLitterLabel = pastLitterHrefs.length > 1 ? "View Past Litters" : "View Past Litter";
   const delivery = litter.birthDate || litter.delivery || "Timing to be announced";
   const goHome = litter.goHomeDate || litter.goHome || "Go-home timing to be announced";
@@ -2465,10 +2474,10 @@ function relatedLittersForParent(parent) {
     litter.studSlug === parent.slug ||
     manualRelatedSlugs.has(litter.slug)
   ));
-  const seenPreviousHrefs = new Set();
+  const seenPreviousHrefs = new Set(currentLitters.map((item) => `/litters/${item.slug}`));
   const previousLitters = Object.entries(previousLitterDetails)
     .filter(([, litter]) => previousLitterMatchesParent(parent, litter))
-    .map(([href, litter]) => ({ href, litter }))
+    .map(([href, litter]) => ({ href: clientRedirects[href] || href, litter }))
     .filter(({ href }) => {
       if (seenPreviousHrefs.has(href)) return false;
       seenPreviousHrefs.add(href);
@@ -2489,6 +2498,12 @@ function previousLitterParentPhoto(litter, name) {
 
 function PreviousLitterPairingMedia({ litter, large = false }) {
   const parentNames = previousLitterParentNames(litter);
+
+  // The older Phoebe + Fynn records have a public pairing portrait only.
+  if (litter.group === "Goldendoodles" && litter.image && !litter.parentPhotos?.length &&
+      parentNames.some((name) => !previousLitterParentProfile(name))) {
+    return <img className="archive-parent-pair" src={litter.image} alt={`${parentNames.join(" and ")}, parents of this Goldendoodle litter`} loading="lazy" />;
+  }
 
   if (parentNames.length >= 2) {
     return (
@@ -3716,7 +3731,27 @@ function litterApplicationAction(litter, puppies, summary) {
   };
 }
 
+function GoldendoodleHistory({ history }) {
+  if (!history) return null;
+  return (
+    <section className="goldendoodle-history">
+      <h2>Parents and coats</h2>
+      <ul>
+        {history.parents.map(({ name, href, details }) => (
+          <li key={name}>
+            {href ? <Link className="inline-link" href={href}>{name}</Link> : name}
+            {details && ` · ${details}`}
+          </li>
+        ))}
+      </ul>
+      <p>{history.note}</p>
+      <Link className="inline-link" href={goldendoodleHub.href}>{goldendoodleHub.label}</Link>
+    </section>
+  );
+}
+
 function LitterPage({ litter }) {
+  const history = goldendoodleHistory(litter, `/litters/${litter.slug}`, publicParentProfiles);
   const isArchived = isPreviousLitter(litter);
   const isPlanned = isPlannedLitter(litter);
   const isCurrent = isCurrentLitter(litter);
@@ -3742,6 +3777,7 @@ function LitterPage({ litter }) {
   const pastLitterHref = pastLitterHrefs[0] || "";
   const pastLitterLabel = pastLitterHrefs.length > 1 ? "View Past Litters" : "View Past Litter";
   const showHistory = isArchived && pastLitterHref === litter.previousLitterHref;
+  const rosterId = isArchived && clientRedirects[`/${litter.slug}`] ? "puppies" : undefined;
   const pastPuppyGalleryHref = pastPuppyGalleryPath(litter);
   const isLongLitterName = litter.name.length > 18;
   const litterDescriptor = litter.displayDescriptor || pluralizeLitterBreed(litter.breed);
@@ -3819,6 +3855,7 @@ function LitterPage({ litter }) {
           )}
         </article>
       </section>
+      <GoldendoodleHistory history={history} />
       {hasAboutSection && (
         <section className="content-section litter-about-section">
           <details className="group-panel litter-about-disclosure">
@@ -3887,10 +3924,11 @@ function LitterPage({ litter }) {
       )}
       {!isPlanned && (
         <>
-          {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : undefined}>
+          {(!isArchived || puppies.length > 0) && <section className="card-list litter-puppy-list" id={isBeatrixOffer ? "beatrix-puppies" : rosterId}>
             <SectionHeader title="Puppies from this litter" copy={currentWeek} />
             {puppies.length ? puppies.map((puppy) => (
-              <PuppyCard puppy={puppy} variant="litter" availableCount={availableProfiles.length} key={puppy.slug || puppy.name} />
+              <PuppyCard puppy={puppy} variant="litter" availableCount={availableProfiles.length} key={puppy.slug || puppy.name}
+                photoAlt={history && puppyPortraitAlt(puppy.name, history.pair, puppy.mainPhoto)} />
             )) : <p className="small-note">Puppy profiles for this litter will appear here when they are ready to share.</p>}
           </section>}
           {isBeatrixOffer && availableProfiles.length > 0 && (
@@ -3942,6 +3980,7 @@ function LitterPage({ litter }) {
 }
 function PastPuppyGalleryPage({ litter }) {
   const gallery = litter.pastPuppyGallery;
+  const pastGoldendoodles = isPreviousLitter(litter) && litter.breedSlug === "goldendoodle-puppies";
   const currentLitterHref = `/litters/${litter.slug}`;
   const waitlistName = breedWaitlistName(litter);
 
@@ -3949,28 +3988,29 @@ function PastPuppyGalleryPage({ litter }) {
     <Layout>
       <PageHero
         title={gallery.title || `Past Puppies From ${litter.name}`}
-        copy={gallery.summary}
+        copy={pastGoldendoodles ? `${litter.name} Goldendoodles. ${gallery.summary}` : gallery.summary}
         className="compact-page-hero past-puppy-gallery-hero"
       />
       <section className="content-section past-puppy-gallery-section">
         <ImageGallery
           images={gallery.images}
-          label={`${litter.name} past puppy, ${gallery.ageLabel.toLowerCase()}`}
+          label={pastGoldendoodles ? `Goldendoodle from ${litter.name}’s earlier litter, photo` : `${litter.name} past puppy, ${gallery.ageLabel.toLowerCase()}`}
           className="past-puppy-photo-grid"
         />
         <p className="past-puppy-gallery-note">{gallery.disclaimer}</p>
+        {pastGoldendoodles && <Link className="inline-link" href={goldendoodleHub.href}>{goldendoodleHub.label}</Link>}
       </section>
       <CTASection
         title={`Interested in a ${litter.name} puppy?`}
-        copy={`Return to the current litter for puppy updates, or apply to join the ${waitlistName} waitlist.`}
+        copy={pastGoldendoodles ? `See the puppies from their ${litter.birthDate} litter.` : `Return to the current litter for puppy updates, or apply to join the ${waitlistName} waitlist.`}
         primaryHref={currentLitterHref}
-        primaryLabel="View Current Litter"
+        primaryLabel={pastGoldendoodles ? "View Litter" : "View Current Litter"}
         secondaryHref="/apply"
         secondaryLabel="Apply for a Puppy"
       />
       <StickyMobileCta
         primaryHref={currentLitterHref}
-        primaryLabel="Current Litter"
+        primaryLabel={pastGoldendoodles ? "View Litter" : "Current Litter"}
         secondaryHref="/apply"
         secondaryLabel="Apply for a Puppy"
       />
@@ -4972,7 +5012,7 @@ function previousLitterCards(archive) {
       };
     });
   const historicalArchives = archive.litters
-    .map((href) => ({ href, litter: previousLitterDetails[href] }))
+    .map((href) => ({ href: clientRedirects[href] || href, litter: previousLitterDetails[href] }))
     .filter(({ litter }) => Boolean(litter));
   return [...activeArchives, ...historicalArchives];
 }
@@ -5050,6 +5090,7 @@ function PreviousLitterArchivePage({ archive }) {
 }
 
 function PreviousLitterDetailPage({ litter, href }) {
+  const history = goldendoodleHistory(litter, href, publicParentProfiles);
   const currentLitterHref = currentLitterHrefForPastLitter(href);
   const archiveHref = archiveHrefForPreviousLitter(href);
   const puppyPhotos = litter.puppyPhotos || [];
@@ -5074,7 +5115,7 @@ function PreviousLitterDetailPage({ litter, href }) {
 
   return (
     <Layout>
-      <PageHero title={litter.name} copy={litter.breed}>
+      <PageHero title={litter.name} copy={history?.breed || litter.breed}>
         <LitterTheme theme={litter.theme} />
       </PageHero>
       <section className="previous-litter-detail-shell">
@@ -5086,7 +5127,7 @@ function PreviousLitterDetailPage({ litter, href }) {
           <dl className="details facts-wide">
             {publicPreviousLitterFacts(litter).map(([label, value]) => (
               <div key={`${label}-${value}`}>
-                <dt>{label}</dt>
+                <dt>{history && label === "Size" ? "Estimated adult size" : label}</dt>
                 <dd>{value}</dd>
               </div>
             ))}
@@ -5097,6 +5138,7 @@ function PreviousLitterDetailPage({ litter, href }) {
           </dl>
         </article>
       </section>
+      <GoldendoodleHistory history={history} />
       <section className="content-section previous-puppy-section">
         <SectionHeader title="Puppies from this litter" />
         {roster.size ? (
@@ -5109,7 +5151,7 @@ function PreviousLitterDetailPage({ litter, href }) {
 
               return (
                 <article className="previous-puppy-photo-card" key={key}>
-                  {photo && <img src={photo} alt={`${name} from ${litter.name}`} loading="lazy" />}
+                  {photo && <img src={photo} alt={history ? puppyPortraitAlt(name, history.pair, photo) : `${name} from ${litter.name}`} loading="lazy" />}
                   <div>
                     <h3>{name}</h3>
                     {profile && <p>{[profile.gender || profile.sex, profile.breed, profile.collarColor && `${profile.collarColor} collar`].filter(Boolean).join(" · ")}</p>}

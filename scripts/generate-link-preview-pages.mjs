@@ -6,6 +6,7 @@ import { homeHeroImage, shareImageFor } from "../src/seoImages.js";
 import { imageAttributes } from "../src/photoSizes.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { litterCardPhoto } from "../src/litterCardAvailability.js";
+import { goldendoodleHub } from "../src/pastGoldendoodles.js";
 import { getPageContent } from "./prerender-page-data.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -145,7 +146,7 @@ function heroPreload(route) {
 }
 
 function applyMeta(html, route) {
-  const { title, name, description, bodyDescription, jsonLd, links, questions, breedGuide } = getPageContent(route, metaFor(route));
+  const { title, name, description, bodyDescription, jsonLd, links, questions, breedGuide, history, gallery } = getPageContent(route, metaFor(route));
   const canonical = routeUrl(route);
   const escapedTitle = escapeAttribute(title);
   const escapedDescription = escapeAttribute(description);
@@ -181,10 +182,45 @@ function applyMeta(html, route) {
   const faq = questions.map(({ name, acceptedAnswer }) =>
     `<details><summary>${escapeText(name)}</summary><p>${escapeText(acceptedAnswer.text)}</p></details>`
   ).join("");
+  const detail = history ? renderHistory(history, links) : gallery ? renderPastGallery(gallery, links) : renderLinks(links);
+  const main = history || gallery ? '<main class="history-page">' : "<main>";
   const body = route === guidePath || article
     ? renderGuide(article)
-    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${renderBreedGuide(breedGuide)}${faq}${renderLinks(links)}</main>`;
+    : `${main}<h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${renderBreedGuide(breedGuide)}${faq}${detail}</main>`;
   return output.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
+}
+
+function historyImage(url, alt) {
+  const src = new URL(url).pathname;
+  const { sizes, srcSet, width, height } = imageAttributes(src, manifest[src], "card");
+  const responsive = srcSet ? ` sizes="${escapeAttribute(sizes)}" srcset="${escapeAttribute(srcSet)}"` : "";
+  const dimensions = width && height ? ` width="${width}" height="${height}"` : "";
+  return `<img loading="lazy"${responsive}${dimensions} src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}" />`;
+}
+
+function renderHistory(history, links) {
+  const { parents, note, date, roster, pairing, pair } = history;
+  const parentList = parents.map(({ name, details, href }) =>
+    href ? `${renderLink({ href, label: name })} (${escapeText(details)})` : escapeText(name)
+  ).join(" and ");
+  const puppies = roster.map(({ name, href, image, alt, gender }) => {
+    const label = href ? renderLink({ href, label: name }) : escapeText(name);
+    return `<li>${image ? historyImage(image, alt) : ""}${label}${gender ? ` · ${escapeText(gender)}` : ""}</li>`;
+  }).join("");
+  const used = new Set([...parents, ...roster].map((item) => item.href));
+  return [
+    `<h2>Parents and coats</h2><p>${parentList}</p>`,
+    pairing ? historyImage(pairing, `${pair}, parents of this Goldendoodle litter`) : "",
+    `<p>${escapeText(note)}</p><p>${renderLink(goldendoodleHub)}</p>`,
+    `<h2 id="puppies">Puppies from ${escapeText(date)}</h2><ol class="history-roster">${puppies}</ol>`,
+    renderLinks(links.filter((item) => !used.has(item.href)))
+  ].join("");
+}
+
+function renderPastGallery(gallery, links) {
+  const photos = gallery.images.map((src, index) =>
+    historyImage(src, `Goldendoodle from ${gallery.pair}’s earlier litter, photo ${index + 1}`));
+  return `<h2>${escapeText(gallery.pair)} Goldendoodles</h2>${photos.join("")}<p>${escapeText(gallery.disclaimer)}</p>${renderLinks([...links, goldendoodleHub])}`;
 }
 
 function renderBreedGuide(guide) {

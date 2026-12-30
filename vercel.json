@@ -17,6 +17,12 @@
       "permanent": true
     },
     {
+      "source": "/:archive(georgia-waylon-may-2026|reece-wyatt-summer-2026|kylie-ranger-late-summer-2026)",
+      "has": [{ "type": "host", "value": "redranchdogs.com" }],
+      "destination": "https://www.redranchdogs.com/litters/:archive",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
@@ -300,6 +306,21 @@
     {
       "source": "/puppies/birdie-marmee",
       "destination": "/puppies/previous-litters",
+      "permanent": true
+    },
+    {
+      "source": "/georgia-waylon-may-2026",
+      "destination": "/litters/georgia-waylon-may-2026",
+      "permanent": true
+    },
+    {
+      "source": "/reece-wyatt-summer-2026",
+      "destination": "/litters/reece-wyatt-summer-2026",
+      "permanent": true
+    },
+    {
+      "source": "/kylie-ranger-late-summer-2026",
+      "destination": "/litters/kylie-ranger-late-summer-2026",
       "permanent": true
     },
     {

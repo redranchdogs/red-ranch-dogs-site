@@ -1,3 +1,5 @@
+import { sortPuppiesByBirthOrder } from "../src/puppyBirthOrder.js";
+import { canonicalArchiveHref } from "./litter-archive-routes.mjs";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { videoForPuppy } from "./prerender-page-data.mjs";
 import assert from "node:assert/strict";
@@ -198,8 +200,20 @@ const galleryRoutes = [...litterRoutes]
   .filter(([, litter]) => litter.pastPuppyGallery?.images?.length)
   .map(([route]) => `${route}/past-puppies`);
 
-for (const route of [...puppyRoutes.keys(), ...litterRoutes.keys(), ...galleryRoutes, ...previousLitters.filter(isPublic).map((litter) => litter.href)]) {
+for (const route of [...puppyRoutes.keys(), ...litterRoutes.keys(), ...galleryRoutes, ...previousLitters.filter(isPublic).map((litter) => canonicalArchiveHref(litter.href))]) {
   assert.ok(routes.has(route), `${route}: public detail page missing from sitemap`);
+}
+for (const archive of previousLitters.filter(isPublic)) {
+  const target = canonicalArchiveHref(archive.href);
+  if (target === archive.href) {
+    assert.ok(!litterRoutes.has(`/litters${archive.href}`), `${archive.href}: review public archive twin before publishing both`);
+    continue;
+  }
+  const litter = litterRoutes.get(target);
+  assert.ok(litter && /previous/i.test(litter.status), `${archive.href}: missing public past litter`);
+  assert.equal(litter.birthDate, archive.facts.find(([key]) => key === "Born")?.[1]);
+  assert.deepEqual(litter.puppySlugs.map((slug) => puppyRoutes.get(`/puppies/${slug}`)?.name), archive.puppies);
+  assert.ok(!routes.has(archive.href) && !fs.existsSync(htmlPath(archive.href)), `${archive.href}: duplicate archive published`);
 }
 const privateRoutes = [
   ...puppies.filter((record) => !isPublic(record)).map((puppy) => `/puppies/${puppy.slug}`),
@@ -244,6 +258,26 @@ for (const route of routes) {
   const find = checkPage(page.html, page.nodes, route);
   const internal = [...page.html.matchAll(/<a\s+[^>]*href="(\/[^"]*)"/gi)].map((match) => new URL(match[1], siteOrigin).pathname);
   for (const link of internal) assert.ok(routes.has(link), `${route}: unregistered fallback link ${link}`);
+  if (route === "/previous-litters-goldendoodles") {
+    for (const href of internal) {
+      const litter = litterRoutes.get(href);
+      const archive = previousLitters.find((item) => item.href === href);
+      const names = litter
+        ? sortPuppiesByBirthOrder(puppies.filter((item) => isPublic(item) && item.litterSlug === litter.slug)).map((item) => item.name)
+        : archive.puppies;
+      const html = read(htmlPath(href));
+      assert.ok(html.includes('href="/puppies/goldendoodle-puppies"'), `${href}: missing breed link`);
+      const roster = html.match(/<ol class="history-roster">([\s\S]*?)<\/ol>/)?.[1] || "";
+      const labels = [...roster.matchAll(/<li>(.*?)<\/li>/g)].map(([, item]) => item.replace(/<[^>]+>/g, "").split(" · ")[0]);
+      assert.deepEqual(labels, names.map(escapeText), `${href}: initial HTML roster and order`);
+      const photos = [...roster.matchAll(/<img\b[^>]*>/g)];
+      assert.equal(photos.length, litter ? names.length : archive.puppyPhotos?.length || 0, `${href}: archive portraits`);
+      for (const [tag] of photos) {
+        assert.match(attr(tag, "alt"), /Goldendoodle/);
+        checkPhoto(fullUrl(attr(tag, "src")), href);
+      }
+    }
+  }
   if (route === "/") {
     for (const target of ["/puppies/available", "/puppies/current-litters", "/puppies/upcoming-litters", "/puppy-guide"]) {
       assert.ok(internal.includes(target), `Home should link to ${target} before JavaScript`);

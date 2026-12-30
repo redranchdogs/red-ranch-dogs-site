@@ -234,6 +234,12 @@ export function litterSeo(litter) {
 }
 
 export function pastPuppiesSeo(litter) {
+  if (litter.breedSlug === "goldendoodle-puppies" && /previous/i.test(litter.status)) {
+    return {
+      title: `${litter.name} | Earlier Goldendoodle Photos | Red Ranch Dogs`,
+      description: `See photos from ${litter.name}’s earlier Goldendoodle litter and compare them with the puppies born on ${litter.birthDate} in Salado, Texas.`
+    };
+  }
   return {
     title: `Past Puppies From ${litter.name} | Red Ranch Dogs`,
     description: `See photos of puppies from a previous ${litter.name} litter at Red Ranch Dogs in Salado, Texas.`
