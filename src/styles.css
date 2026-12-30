@@ -2144,6 +2144,11 @@ textarea {
     font-size: max(1rem, 16px);
   }
 
+  /* WebKit's native menu can ignore min-height on a select. */
+  .lead-form select {
+    height: max(48px, 3rem);
+  }
+
   .lead-form .checkbox-line,
   .lead-form .application-form-links a {
     min-height: 48px;
