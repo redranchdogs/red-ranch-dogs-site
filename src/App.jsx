@@ -1,5 +1,6 @@
 import { photoProps } from "./photoProps.js";
 import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js";
+import { BernedoodleGuide, BernedoodleLink, BernedoodleLitters } from "./bernedoodleHub.js";
 import { GoldendoodleGuide, GoldendoodleLink, GoldendoodleLitters } from "./goldendoodleHub.js";
 import { breedGuideFor } from "./breedGuides.js";
 import { buildFAQPage } from "./faqSeo.js";
@@ -2653,6 +2654,7 @@ function PricingSection({ items = pricingProfiles }) {
                 );
               })}
             </dl>
+            {title === "Bernedoodle" && <BernedoodleLink Link={Link} route="/process/pricing" />}
           </article>
         );
       })}
@@ -3436,7 +3438,8 @@ function BreedQuestions({ breed, guide }) {
 function BreedPageTemplate({ breed }) {
   const puppies = puppyData.filter((puppy) => puppy.breedSlug === breed.slug);
   const goldendoodle = breed.slug === "goldendoodle-puppies";
-  const availableBreedPuppies = goldendoodle ? sortPuppiesWithinLitters(puppies.filter(isAvailablePuppy), puppies) : puppies.filter(isAvailablePuppy);
+  const bernedoodle = breed.slug === "bernedoodle-puppies";
+  const availableBreedPuppies = goldendoodle || bernedoodle ? sortPuppiesWithinLitters(puppies.filter(isAvailablePuppy), puppies) : puppies.filter(isAvailablePuppy);
   const litters = publicLitterProfiles
     .filter((litter) => litter.breedSlug === breed.slug)
     .sort((first, second) => Number(isPreviousLitter(first)) - Number(isPreviousLitter(second)));
@@ -3489,8 +3492,9 @@ function BreedPageTemplate({ breed }) {
           </figure>
           {goldendoodle
             ? <GoldendoodleLitters Link={Link} guide={guide} litters={litters} puppies={puppies} />
+            : bernedoodle ? <BernedoodleLitters Link={Link} guide={guide} litters={litters} />
             : <BreedNextStep breed={breed} guide={guide} />}
-          {!goldendoodle && <div className="breed-program-body">
+          {!goldendoodle && !bernedoodle && <div className="breed-program-body">
             <h2>{breed.name} puppies at a glance</h2>
             <p>{breed.positioning || breed.intro}</p>
             <p className="breed-traits">{traits.join(" · ")}</p>
@@ -3544,6 +3548,9 @@ function BreedPageTemplate({ breed }) {
       </section>
       {goldendoodle ? (
         <GoldendoodleGuide Link={Link} guide={guide} litters={litters} parents={publicParentProfiles} puppies={puppies} photoProps={photoProps} />
+      ) : bernedoodle ? (
+        <BernedoodleGuide Link={Link} litters={litters} parents={publicParentProfiles} puppies={puppies}
+          tillyRedford={previousLitterDetails["/tilly-redford"]} photoProps={photoProps} />
       ) : <section className="content-section breed-priority-section">
         <SectionHeader
           title={`How to compare ${breed.name} puppies`}
@@ -3573,11 +3580,11 @@ function BreedPageTemplate({ breed }) {
           <PuppyCard puppy={puppy} availableCount={availableBreedPuppies.length} key={puppy.slug || puppy.name} />
         )) : import.meta.env.CRM_SNAPSHOT && needsReview() ? <p className="small-note">{reviewMessage}</p> : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
       </section>
-      <section className="card-list">
+      {!bernedoodle && <section className="card-list">
         <SectionHeader title={goldendoodle ? "Current and upcoming litter details" : `${breed.name} litters`} copy={goldendoodle ? "" : "Explore pairings, meet the parents and look back at past litters."} />
         {cardLitters.length ? cardLitters.map((litter) => <LitterCard litter={litter} key={litter.slug || litter.name} />) : <p className="small-note">Litter plans for this breed will be shared as pairings and timing are confirmed.</p>}
-      </section>
-      {!goldendoodle && <BreedParentsCTA breed={breed} parents={parents} />}
+      </section>}
+      {!goldendoodle && !bernedoodle && <BreedParentsCTA breed={breed} parents={parents} />}
       <FAQSection category={guide && breed.slug === "bernedoodle-puppies" ? "Getting on the waitlist" : breed.faqCategory} />
     </BuyerPageTemplate>
   );
@@ -4016,6 +4023,7 @@ function ParentDetailPage({ parent }) {
       <section className="card-list parent-related-list">
         <SectionHeader title={`${parent.name}'s related litters`} />
         <GoldendoodleLink Link={Link} parent={parent} litters={publicLitterProfiles} />
+        <BernedoodleLink Link={Link} parent={parent} litters={publicLitterProfiles} />
         {hasRelatedLitters ? (
           <>
             {relatedCurrentLitters.map((litter) => <LitterCard litter={litter} key={litter.slug} />)}
@@ -4185,6 +4193,7 @@ function BreedParentDirectoryPage({ breedSlug }) {
     <Layout>
       <PageHero title={`${breed?.name || "Breed"} Parents`}>
         <GoldendoodleLink Link={Link} route={`/parents/${breedSlug.replace("-puppies", "-parents")}`} />
+        <BernedoodleLink Link={Link} route={`/parents/${breedSlug.replace("-puppies", "-parents")}`} />
       </PageHero>
       <ParentDirectoryNav />
       <section className="tile-grid three parent-directory-grid">
@@ -5027,7 +5036,7 @@ function PreviousLittersPage() {
   );
 }
 
-function PreviousLitterArchivePage({ archive }) {
+function PreviousLitterArchivePage({ archive, route }) {
   const litters = previousLitterCards(archive);
   const archiveBreed = archive.title.replace("Previous Litters ", "");
   const pairingBreed = archiveBreed.replace(/s$/, "");
@@ -5041,6 +5050,7 @@ function PreviousLitterArchivePage({ archive }) {
       />
       <section className="card-list listing-content-section previous-litter-archive-list">
         <SectionHeader title={`Past ${pairingBreed.toLowerCase()} litters`} />
+        <BernedoodleLink Link={Link} route={route} />
         {litters.map(({ href, litter }) => <PreviousLitterCard litter={litter} href={href} key={href} />)}
       </section>
       <CTASection
@@ -5682,6 +5692,7 @@ function ApplicationProcessPage() {
     >
       <section className="content-section process-compact-section">
         <ProcessStepCards steps={steps} />
+        <BernedoodleLink Link={Link} route="/process/how-it-works" />
       </section>
       <CTASection
         title="Ready for the first step?"
@@ -7441,7 +7452,7 @@ export default function App() {
     if (litter) return <LitterPage litter={litter} />;
     const parent = publicParentProfiles.find((item) => `/parents/${item.slug}` === path);
     if (parent) return <ParentDetailPage parent={parent} />;
-    if (previousLitterArchiveGroups[path]) return <PreviousLitterArchivePage archive={previousLitterArchiveGroups[path]} />;
+    if (previousLitterArchiveGroups[path]) return <PreviousLitterArchivePage route={path} archive={previousLitterArchiveGroups[path]} />;
     if (previousLitterDetails[path]) return <PreviousLitterDetailPage litter={previousLitterDetails[path]} href={path} />;
     if (litterDetails[path]) return <LitterDetailPage litter={litterDetails[path]} />;
     if (studDetails[path]) return <StudDetailPage stud={studDetails[path]} />;

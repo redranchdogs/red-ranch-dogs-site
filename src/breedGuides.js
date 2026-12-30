@@ -51,7 +51,7 @@ export function breedGuideFor(breed, litters, parents) {
   return {
     sizes: breed.adultSizes,
     caption: `${breed.name} adult weight estimates`,
-    example: pairingExample(breed, litters, parents),
+    example: goldendoodle ? pairingExample(breed, litters, parents) : null,
     health,
     faqs: [...faqs, {
       question: `What health testing do you do for ${breed.name} parents?`,
