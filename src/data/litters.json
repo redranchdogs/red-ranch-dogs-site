@@ -840,11 +840,11 @@
     "priceRange": "$4,500",
     "image": "/images/dams/mabel-red-ranch-dogs.webp",
     "imageAlt": "Mabel, mama of the Mabel and Bram litter",
-    "availabilitySummary": "Mabel and Bram’s Micro Goldendoodle puppies have arrived. Puppy photos and details will be shared when they’re ready.",
-    "availabilityNote": "Individual puppy profiles are not posted yet.",
+    "availabilitySummary": "Mabel and Bram’s Micro Goldendoodle puppies have arrived. Week 2 photos are here.",
+    "availabilityNote": "Meet Sinatra, Etta, Bennett, Dean, and Cole. Availability pending.",
     "aboutTitle": "Mabel and Bram’s Micro Goldendoodles",
     "aboutThisLitter": [
-      "Mabel and Bram’s Micro Goldendoodle puppies arrived December 16, 2026. We’ll share puppy photos and details when they’re ready.",
+      "Mabel and Bram’s Micro Goldendoodle puppies arrived December 16, 2026. Week 2 photos and puppy profiles are here.",
       "Mabel is a sweet, cuddly mama with a silky-soft red coat. She weighs about 16 pounds.",
       "Go-home timing is tentative. We’ll confirm pickup details with families closer to go-home.",
       "Based on both parents’ Embark breed results, the expected litter average is 66.45% Poodle and 33.55% Golden Retriever. Individual puppies’ DNA results may vary."
@@ -853,10 +853,24 @@
       "Mabel’s Embark results: 72.8% Poodle and 27.2% Golden Retriever",
       "Bram’s Embark results: 60.1% Poodle and 39.9% Golden Retriever"
     ],
-    "puppySlugs": [],
+    "puppySlugs": [
+      "mabel-sinatra",
+      "mabel-etta",
+      "mabel-bennett",
+      "mabel-dean",
+      "mabel-cole"
+    ],
     "photoFolderHint": "Website Hub / Weekly Media Drops / Current Litters / Mabel 1 + Bram",
     "birthConfirmed": true,
-    "publicListingStage": "awaiting-puppy-profiles"
+    "publicListingStage": "puppy-profiles-live",
+    "weeklyUpdateStatus": "Meet Sinatra, Etta, Bennett, Dean, and Cole. Week 2 photos are here.",
+    "weeklyUpdateGallery": [
+      "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-sinatra-week-2-img-0939.jpg",
+      "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-etta-week-2-img-0949.jpg",
+      "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-bennett-week-2-img-0955.jpg",
+      "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-dean-week-2-img-0960.jpg",
+      "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-cole-week-2-img-0972.jpg"
+    ]
   },
   {
     "slug": "maisie-wyatt-2026",
@@ -1137,8 +1151,13 @@
       "luna-rose-valerie"
     ],
     "photoFolderHint": "Website Hub / Weekly Media Drops / Current Litters / Luna Rose 1 + Sundance",
-    "weeklyUpdateStatus": "Meet Westley, Fezzik, Inigo, Buttercup, and Valerie. Week 3 photos are here.",
+    "weeklyUpdateStatus": "Meet Westley, Fezzik, Inigo, Buttercup, and Valerie. Week 4 photos are here.",
     "weeklyUpdateGallery": [
+      "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-fezzik-week-4-img-0870.jpg",
+      "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-westley-week-4-img-0877.jpg",
+      "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-inigo-week-4-img-0901.jpg",
+      "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-buttercup-week-4-img-0906.jpg",
+      "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-valerie-week-4-img-0925.jpg",
       "/images/puppies/2026-12-22-week-3/luna-rose-sundance/luna-rose-westley-week-3-img-0813.jpg",
       "/images/puppies/2026-12-22-week-3/luna-rose-sundance/luna-rose-fezzik-week-3-img-0819.jpg",
       "/images/puppies/2026-12-22-week-3/luna-rose-sundance/luna-rose-inigo-week-3-img-0834.jpg",
