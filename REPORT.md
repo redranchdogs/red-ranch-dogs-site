@@ -1,3 +1,101 @@
+# Wave 6c · Bernedoodle puppies and Cavapoo search performance
+
+December 30, 2026 · [Draft PR #145](https://github.com/redranchdogs/red-ranch-dogs-site/pull/145) · `codex/wave6c-01-breed-pages`
+
+## Bernedoodle page
+
+The US Web baseline was 53 clicks / 3,353 impressions (1.58%, position 13.2). “Bernedoodle puppies texas” had 22 / 651 (3.38%, position 9.8). Keep the existing Texas title, specific Micro description, URL and canonical. The search data shows a relevant query with clicks, with no evidence isolating a metadata problem. The earlier HTML already had the size table but repeated the same pairing link, omitted the planning caveat, and had no individual parent links or photos.
+
+- The [breed page](https://www.redranchdogs.com/puppies/bernedoodle-puppies) now leads with the public upcoming pairing. Tilly + Cash remained on Upcoming Litters throughout. The draft uses the planned status, “Late February 2027 (tentative)” and “Pregnancy and timing are not yet confirmed.” from the source. Neither restoration nor a status edit was necessary. No born Bernedoodle litter is shown. The past puppy named Bram belongs to Kylie + Ranger. He is unrelated to the Mabel + Bram listing decision.
+- Micro 15–25 lbs and Mini 25–40 lbs match the breed record, pricing table and v2 graphic after #139. The pairing has its own estimate of 15–25 pounds. The page links to Embark genetic health screening through the public profiles of Tilly, Johnny Cash and Kylie. No unsupported result, private profile or testing claim for an outside parent was added.
+- Reviewed the lead image and all six Kylie + Ranger week-six portraits. The two previews use October then Bram, followed by a link to the Tilly + Redford archive. The archive has a parent photo, with no individual puppy portraits in its record. No inferred identities. The two named previews use the repository birth-order sorter. Without numeric ranks it retains the order shared by the public puppy array, litter roster and archive. The full Kylie + Ranger litter is linked.
+- A single concise pairing summary replaces repeated cards. The size guide, coat guide, parent profiles, pricing, application steps and archives are linked in HTML and React. The existing availability and waitlist sections remain. No Cavapoo content, metadata or homepage title change.
+- Files changed are `src/bernedoodleHub.js` (shared rendering), `src/App.jsx` (interactive page and return links), `src/breedGuides.js` (avoid the duplicate forward-looking example), `src/data/puppyGuide.js` (size article), `src/styles.css` (portrait layout and parent weights), `scripts/generate-link-preview-pages.mjs` (prerender), `scripts/check-jsonld.mjs` (HTML regressions) and `REPORT.md` (this review).
+
+### Measured against untouched #143
+
+| Initial HTML | Before | Draft |
+| --- | ---: | ---: |
+| Sitemap pages linking to Bernedoodles | 2 | 10 |
+| Distinct Bernedoodle page destinations | 5 | 18 |
+| Bernedoodle puppy portraits | 0 | 2 |
+| Bernedoodle main words including FAQs, split on whitespace | 258 | 318 |
+| Sitemap pages linking to Goldendoodles | 26 | 26 |
+
+These are local crawl measurements. Ranking impact is unknown. The HTML comparison found nine changed main elements. No title, description or canonical differences. The Cavapoo and Goldendoodle main elements were unchanged.
+
+## Cavapoo diagnosis
+
+The strongest explanation supported by the data is **query mix**. US Web for the [exact page](https://www.redranchdogs.com/puppies/cavapoo-puppies) had 605 clicks on 119,766 impressions (0.505%, mean position 5.7) from Oct 1 through Dec 28, 2026. The two broad queries alone produced 93,326 **mobile** impressions in the supplied rows, equal to 77.9% of the page total, with 318 clicks (0.34%). The displayed Texas rows together produced 80 clicks on 585 impressions (13.68%). People searching for a local breeder may find a Salado result more relevant than people researching a breed. Intent and location within the US are inferences.
+
+### US Web, exact page, selected rows
+
+Each cell gives clicks / impressions, CTR and mean position. A blank means unavailable. CTR uses sums of counts, never an average of percentages.
+
+| Query | Mobile | Desktop | Tablet |
+| --- | --- | --- | --- |
+| cavapoo puppies | 250 / 53,227 · 0.47% · 8.0 | 41 / 4,766 · 0.86% · 7.7 | 5 / 611 · 0.82% · 7.5 |
+| cavapoo | 68 / 40,099 · 0.17% · 2.1 | 15 / 3,866 · 0.39% · 3.6 | |
+| cavapoo texas | 30 / 135 · 22.22% · 4.2 | 6 / 39 · 15.38% · 2.2 | |
+| cavapoo puppies texas | 17 / 205 · 8.29% · 4.7 | | |
+| cavapoo breeders in texas | 13 / 91 · 14.29% · 3.7 | 4 / 48 · 8.33% · 4.9 | |
+| cavapoo puppies in texas | 10 / 67 · 14.93% · 4.2 | | |
+| cavapoo for sale | 4 / 1,449 · 0.28% · 12.3 | | |
+| mini cavapoo puppies | 11 / 569 · 1.93% · 6.3 | | |
+
+- **Device and position.** For the same two broad terms, desktop had 56 / 8,632 (0.65%). Both mobile CTRs trail desktop individually. Position around eight may contribute for “cavapoo puppies”. “Cavapoo” gets even fewer clicks per impression at mean mobile position 2.1. Mean position alone cannot identify the layout or explain the gap. Devices, query mix, competition and placement are confounded. The small Texas samples do not establish a reliable device advantage.
+- **Reconciliation.** The brief lists “cavapoo puppies” at 351 / 59,500 (0.59%) and “cavapoo” at 85 / 45,914 (0.19%). Those sum to 88.0% of page impressions if assigned entirely to this URL. The supplied page/device rows sum to 296 / 58,604 and 83 / 43,965 respectively, together 85.6%. The former differs even with all three device rows present. A property-wide query total can include other pages. Scope or extraction differences remain unresolved. Do not assign the gaps to tablet, hidden queries or any placement.
+- **Appearance.** No Web search-appearance rows were returned. That cannot establish zero enhanced placements. The supplied generative AI subset was 44 / 2,736 (1.61%, 2.28% of Web impressions), already counted in Web. Its higher observed CTR and small share make it a poor explanation for the overall low rate.
+- **Images.** Separate Image search had 118 / 141,426 (0.083%, position 18.5). It shows substantial image exposure. It cannot identify image packs in Web. Never add those impressions to Web. Daily Web impressions moved from 1,167 on Nov 15 to about 112–161 per day on Nov 16–19 and 2,364 on Nov 21. Clicks usually stayed around 2–15 daily. Without daily query and placement evidence the cause of the jumps is unknown.
+- **Sources.** Owner brief and wave 6c `inputs/gsc-cavapoo-breakdown.md` (Dec 30). Searched wave folders, Dec 28 burst, Documents and Downloads for exports. Wave 6's `inputs/gsc-goldendoodle-us-2026-10-01_2026-12-28.tsv` has a non-US-only All pages table, excluded here. The Dec 28 SEO report's Cavapoo test section used an earlier 0.42% figure without a matched window. It is not a trend baseline.
+
+### Live and locally served search inputs
+
+On Dec 30, the [live source](https://www.redranchdogs.com/puppies/cavapoo-puppies) and local production response agreed. Title **Micro Cavapoo breeder in Texas | Red Ranch Dogs**, self-canonical HTTPS www URL with no trailing slash, index/follow. The existing description reads “Micro Cavapoo breeder in Texas based in Salado, TX. Meet our health-tested parents, see upcoming litters and find out how to join the Cavapoo waitlist.”
+
+The initial main element had 36 whitespace-delimited words, heading “Cavapoo Puppies”, the description and three links (Maisie + Wyatt, available puppies and waitlist). JSON-LD contained Organization, WebPage and BreadcrumbList, without a page image. Open Graph and Twitter used the logo. There was a responsive, high-priority Cavapoo photo preload but no inline image in that initial main element. Local React rendered an eager responsive photo with alt “Cavapoo puppy from Red Ranch Dogs”. The live and local initial main, JSON-LD and image preload matched byte for byte. No evidence of a title or canonical mismatch. Direct US Google checks for the two broad terms and “cavapoo texas” returned no readable result listings. Actual historical snippets, image placements and Google's chosen canonical are unverified.
+
+### Missing pulls
+
+Use the documented domain property `sc-domain:redranchdogs.com`, inclusive 2026-10-01 to 2026-12-28, final data, United States (country equals `usa`), page equals `https://www.redranchdogs.com/puppies/cavapoo-puppies`. Pull clicks, impressions, CTR and position, without a query filter. Paginate each grouping separately. Keep totals and grouped results separate.
+
+| Search type | Dimensions for each pull | Question |
+| --- | --- | --- |
+| Web | page, then page × query, page × device, page × query × device | Reconcile the selected rows and recover full device totals. Repeat query × page **without the page restriction**, filtering just the two exact broad queries, to locate any other landing pages. |
+| Web | date × page, then date × query × device with the exact page filter | Determine which terms and devices drive spikes and compare daily position bands. |
+| Web | search appearance, then date × device × query for each available appearance separately | Confirm coverage and isolate visible features. Retain empty responses as unknown. Use the separate generative AI feature report for page × date and available device detail, within Web. |
+| Image | page, page × query × device, then date × device | Identify image terms, devices and timing separately. A Web image placement still needs an observed search result. |
+
+## One proposed Cavapoo test, unapplied
+
+Change **only the search meta description** to “Meet our Micro Cavapoo puppies in Salado, Texas. See the Maisie + Wyatt F1B pairing, meet the parents and check litter plans.” Keep the current title, URL, canonical, visible copy, social tags and structured data fixed. Isolate the tag from the shared description, which also feeds the initial paragraph. The [linked pairing](https://www.redranchdogs.com/litters/maisie-wyatt-2026) documents F1B Micro Cavapoo. Verify it is still public before starting. This gives puppy searchers a concrete reason to visit while retaining the local signal. It makes no availability promise.
+
+Record the current snippet first. After an approved release and verified recrawl, compare the next 28 complete days with the last 28 complete pre-change days, matched by weekday. Primary metric is US Web CTR on this exact page for mobile “cavapoo puppies”. Compare daily mean positions in bands 1–3, 4–10 and below 10 with baseline impression weights. Track absolute clicks, Texas and Micro query clicks, device mix and impression spikes separately. [Google may choose other snippet text](https://developers.google.com/search/docs/appearance/snippet). If the new snippet is unseen, impressions are sparse or rank mix is incomparable, call the result inconclusive. Keep only with improved comparable CTR and no sustained loss in target clicks. Otherwise restore the exact original description above, remove the isolated override and verify the served tag after rollback. A time comparison is directional.
+
+## Recommended merge order after approval
+
+1. Integrate Wave 6 #144 (past litter routes), then #143 (Goldendoodle hub). #142 is independent documentation and can go at any point. The Wave 6 runner recorded success for all three jobs. No earlier Wave 6c draft or remote branch was present.
+2. Apply this Wave 6c change after #143. The branch fast-forwarded from main `5262db6` to #143 `abd658a` before edits. The PR targets `codex/wave6-01-goldendoodle-hub` to isolate this diff. After the prerequisite lands, retarget the child to the approved integration base, preserving only its own commits. Follow with Wave 6c conversion and stud work in that order, stacking if they share these files.
+3. #143 overlaps in App, the generator, JSON-LD checks, CSS, breed guides, the size article and REPORT.md. I reused its rendering pattern, added separate Bernedoodle sections and links, kept its size-guide link and retained its report below. #144 shares `src/App.jsx`, `src/styles.css`, `scripts/check-jsonld.mjs`, `scripts/generate-link-preview-pages.mjs` and `REPORT.md`. A read-only tree comparison predicts conflicts in the generator, CSS and report. In later integration retain #144's archive imports, history/gallery branches and helpers alongside both breed renderers and contextual links. Keep both sets of CSS and separate reports, then rerun route, schema, link and mobile checks. App and schema checks combined cleanly in the comparison. The Kylie + Ranger link already targets #144's surviving /litters/ URL.
+4. No PR was merged or deployed. No changes to #138, #140, previous branches, website data records, prices, dates, policies, forms or settings.
+
+## Verification
+
+- The untouched #143 build initially failed because the copied node_modules lacked five declared dependencies, including @vercel/functions. A local npm install with scripts disabled restored the dependencies without changing package files. The untouched build then passed. An intermediate Bernedoodle build exposed the FAQ check's early stop at a nested closing div. The portrait links now use a labelled nav. No check was weakened.
+- Final `npm run lint`, `npm run build` and `npm run health:change:ci` passed. No standalone test or typecheck script exists. The CI suite included local fixture tests, birth order, buyer flow, schema, snapshots, guide and navigation tests. 199 sitemap pages, 227 rendered states, 13,429 internal link occurrences, zero link or render failures. Public smoke covered 118 routes across two viewports and the mobile menu. Initial JS 672.5 KB of 720 KB, CSS 158.3 KB of 175 KB. More than 100 GB free.
+- `npm run preview` on loopback port 4691 served the production files. The in-app browser host was unavailable. Playwright Chromium verified HTTP 200 and equality with built files, all 18 link destinations and canonical targets, and the Tilly + Cash link on filtered Upcoming Litters. No missing destinations or overflow at 320, 390 and 1440px with JavaScript on and off. The 390px review led to separate timing text and keeping parent weights together. All nine changed pages were 390px wide with zero broken images.
+- Local evidence in `~/codex-wave6c-2026-12-30/results/01-breed-pages/` includes `qa-final.log`, `base.json`, `after.json`, `live-cav.html`, `lint-final.log`, `build-final.log` and `ci.log`. The `screens/` folder contains full-page PNGs named `bernedoodle-puppies`, `bernedoodle-parents`, `kylie`, `tilly`, `johnny-cash`, `micro-and-mini-doodle-size-estimates`, `pricing`, `how-it-works` and `previous-litters-bernedoodles`. Additional controls are `bernedoodle-puppies-nojs.png`, `upcoming-litters.png` and `cavapoo-puppies.png`.
+
+## Facts Adam must supply
+
+- Only if the published order is wrong, supply the corrected Kylie + Ranger birth order. Numeric ranks are absent, and all three published lists agree. No additional facts are needed to keep Tilly + Cash planned. Search breakdown gaps require the exports listed above.
+
+---
+
+## Prior Wave 6 report retained for context
+
+The following is the original #143 report. Its Tilly + Cash question was resolved by Adam on Dec 30. The pairing stays public, planned and unconfirmed. Its earlier integration notes are superseded by the Wave 6c order above.
+
 # Wave 6 · Goldendoodle hub
 
 December 30, 2026 · [Draft PR #143](https://github.com/redranchdogs/red-ranch-dogs-site/pull/143) · `codex/wave6-01-goldendoodle-hub` based on `5262db6` · No merge or deployment
