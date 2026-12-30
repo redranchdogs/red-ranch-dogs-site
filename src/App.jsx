@@ -14,6 +14,7 @@ import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyG
 import { brand, goHomeAgeSummary, localBusinessDetails, minimumGoHomeWeeks, pickupAreaSummary } from "./data/brand.js";
 import { hasActiveGallery } from "./gallerySession.js";
 import { compareUpcomingLitters } from "./upcomingLitterOrder.js";
+import { comparePuppiesByBirthOrder, sortPuppiesByBirthOrder, sortPuppiesWithinLitters } from "./puppyBirthOrder.js";
 import { listWithoutDollarAmounts, listsOnAvailablePuppyPages, litterCardAvailability, litterCardPhoto, litterCardPrice, publicPuppyPrice, textWithoutDollarAmounts } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
 import { availableListingSummary } from "./availableListingSummary.js";
@@ -814,7 +815,10 @@ function itemListSchemaForPath(path) {
     if (breed) {
       name = `${breed.pluralName} at Red Ranch Dogs`;
       records = [
-        ...publicPuppyProfiles.filter((item) => item.breedSlug === breed.slug && item.status === "Available"),
+        ...sortPuppiesWithinLitters(
+          publicPuppyProfiles.filter((item) => item.breedSlug === breed.slug && item.status === "Available"),
+          publicPuppyProfiles
+        ),
         ...publicLitterProfiles.filter((item) => item.breedSlug === breed.slug && String(item.status || "").toLowerCase().includes("current"))
       ];
       getUrl = (item) => item.litterNumber !== undefined ? `${siteOrigin}/litters/${item.slug}` : `${siteOrigin}/puppies/${item.slug}`;
@@ -3040,7 +3044,10 @@ const litterBrowserParentFocalPoints = {
 const availableEmptyPuppyFocalPoints = {
   ridge: "50% 30%"
 };
-const puppiesForLitter = (litter) => puppyData.filter((puppy) => puppy.litterSlug === litter.slug);
+const puppiesForLitter = (litter) => sortPuppiesByBirthOrder(
+  puppyData.filter((puppy) => puppy.litterSlug === litter.slug),
+  puppyData
+);
 const statusMatches = (puppy, status) => normalizedStatus(puppy?.status) === normalizedStatus(status);
 const isAvailablePuppy = (puppy) => statusMatches(puppy, "available");
 const isReservedPuppy = (puppy) => ["reserved", "matched"].includes(normalizedStatus(puppy?.status));
@@ -3057,7 +3064,7 @@ const listedAvailablePuppies = () => puppyData
     const firstLitterIndex = currentLitterProfiles.findIndex((litter) => litter.slug === first.litterSlug);
     const secondLitterIndex = currentLitterProfiles.findIndex((litter) => litter.slug === second.litterSlug);
     if (firstLitterIndex !== secondLitterIndex) return firstLitterIndex - secondLitterIndex;
-    return (first.name || "").localeCompare(second.name || "");
+    return comparePuppiesByBirthOrder(first, second, puppyData.indexOf(first), puppyData.indexOf(second));
   });
 const pluralizeLitterBreed = (breed = "puppies") => {
   if (!breed || /s$/i.test(breed)) return breed || "puppies";
@@ -5045,9 +5052,9 @@ function PreviousLitterDetailPage({ litter, href }) {
   const legacySlug = href === "/honey-bram" ? "honey-bram-spring-2026" : href.slice(1);
   const linkedLitter = publicLitterProfiles.find((item) => isPreviousLitter(item) &&
     (item.slug === legacySlug || item.previousLitterHref === href));
-  const profiles = publicPuppyProfiles.filter((puppy) =>
+  const profiles = sortPuppiesByBirthOrder(publicPuppyProfiles.filter((puppy) =>
     (linkedLitter && puppy.litterSlug === linkedLitter.slug) ||
-    publicPuppyLitterHref(puppy, publicLitterProfiles, previousLitterDetails) === href);
+    publicPuppyLitterHref(puppy, publicLitterProfiles, previousLitterDetails) === href), publicPuppyProfiles);
   const historicalPhotos = weeklyPuppyPhotos.flatMap((week) => week.photos || []);
   const roster = new Map();
   for (const name of [
