@@ -2966,7 +2966,7 @@ function litterTiming(litter) {
 
 function sortableLitterDate(value = "") {
   const text = String(value).trim();
-  const rangeMatch = text.match(/^([A-Za-z]+)\s+(\d{1,2})(?:-\d{1,2})?,\s*(\d{4})$/);
+  const rangeMatch = text.match(/^(?:Estimated\s+)?([A-Za-z]+)\s+(\d{1,2})(?:\s*[-–]\s*\d{1,2})?,\s*(\d{4})$/i);
   const monthMatch = text.match(/^([A-Za-z]+)\s+(\d{4})$/);
   const monthInTextMatch = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/i);
   const seasonMatch = text.match(/\b(early summer|late summer|spring|summer|fall|autumn|winter)\s+(\d{4})\b/i);
@@ -3663,6 +3663,12 @@ function litterApplicationAction(litter, puppies, summary) {
   if (summary.pendingCount) {
     return {
       copy: `Family selections proceed through the ${waitlistName} waitlist. Apply to join the waitlist or ask about this litter.`,
+      primaryLabel: "Join the Waitlist"
+    };
+  }
+  if (puppies.length && puppies.every((puppy) => statusMatches(puppy, "pending"))) {
+    return {
+      copy: "Availability is pending. Apply to join the waitlist or ask about this litter.",
       primaryLabel: "Join the Waitlist"
     };
   }

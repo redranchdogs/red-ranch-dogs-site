@@ -65,19 +65,21 @@ export function publicPuppyPrice(puppy, litter) {
   return String(puppy?.price ?? "").trim();
 }
 
-// Use known puppy prices or an explicitly confirmed litter price. A confirmed
-// upcoming litter can show its price while puppy availability is still pending.
+// A confirmed price can be shown without implying any puppy is available.
 export function litterCardPrice(litter, puppies = []) {
-  if (normalize(litter?.status).includes("previous")) return null;
-  const confirmedLitterPrice = puppies.length === 0 && litter?.litterPriceConfirmed === true;
-  // A born upcoming litter with profiles not posted may show its explicitly
-  // confirmed price, but must not be advertised as having an available puppy.
+  const status = normalize(litter?.status);
+  if (status.includes("previous")) return null;
+  const onlyPendingPuppies = puppies.length > 0 && puppies.every((puppy) => normalize(puppy.status) === "pending");
+  const confirmedLitterPrice = (puppies.length === 0 || onlyPendingPuppies) && litter?.litterPriceConfirmed === true;
   const bornAwaitingProfiles = litter.birthConfirmed === true &&
     litter.publicListingStage === "awaiting-puppy-profiles" &&
     litter.featuredAvailable === false && Array.isArray(litter.puppySlugs) && litter.puppySlugs.length === 0;
-  const confirmedUpcomingPrice = confirmedLitterPrice && /planned|upcoming/.test(normalize(litter.status)) &&
-    ((litter.pregnancyConfirmed === true && !litter.birthConfirmed) || bornAwaitingProfiles);
-  if (!confirmedUpcomingPrice && litterCardAvailability(litter, puppies).tone !== "available") return null;
+  const confirmedPendingPrice = confirmedLitterPrice && (
+    (/planned|upcoming/.test(status) && litter.pregnancyConfirmed === true && !litter.birthConfirmed) ||
+    (status.includes("current") && bornAwaitingProfiles && !litter.litterAvailabilityConfirmed) ||
+    (status.includes("current") && onlyPendingPuppies && litter.featuredAvailable === false && !litter.litterAvailabilityConfirmed)
+  );
+  if (!confirmedPendingPrice && litterCardAvailability(litter, puppies).tone !== "available") return null;
   const available = puppies.filter((puppy) => normalize(puppy.status) === "available");
   if (!available.length && !confirmedLitterPrice) return null;
   const values = confirmedLitterPrice ? [litter.priceRange] : available.map((puppy) => puppy.price);
@@ -94,6 +96,6 @@ export function litterCardPrice(litter, puppies = []) {
     style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(amount) ? 0 : 2
   }).format(amount);
   return min === max
-    ? { label: confirmedLitterPrice && !confirmedUpcomingPrice ? "Litter price" : "Puppy price", value: format(min), isRange: false }
+    ? { label: confirmedLitterPrice && !confirmedPendingPrice ? "Litter price" : "Puppy price", value: format(min), isRange: false }
     : { label: "Price range", value: `${format(min)}–${format(max)}`, isRange: true };
 }

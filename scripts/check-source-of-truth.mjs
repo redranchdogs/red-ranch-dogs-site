@@ -193,6 +193,7 @@ if (minimumGoHomeWeeks !== 8) blockers.push("The earliest go-home age must be 8 
 const llmsFull = read("public/llms-full.txt");
 for (const [file, summary] of [["llms.txt", read("public/llms.txt")], ["llms-full.txt", llmsFull]]) {
   if (!summary.includes(goHomeAgeSummary)) blockers.push(`${file} is missing the go-home minimum. Run npm run seo:crawler.`);
+  if (/Status:\s*Planned\b.*\bBorn\b/i.test(summary)) blockers.push(`${file} labels a born litter as planned.`);
 }
 
 const pricing = readJson("src/data/pricing.json");
@@ -293,7 +294,7 @@ litters.filter(isPublicRecord).forEach((litter) => {
     );
   }
 
-  if (statusText.includes("planned") && textSuggestsDeliveredLitter(`${timingText} ${availabilityText}`) && !bornAwaitingProfiles) {
+  if (statusText.includes("planned") && (litter.birthConfirmed || textSuggestsDeliveredLitter(`${litter.birthDate} ${timingText} ${availabilityText}`))) {
     blockers.push(
       `${litter.litterName || litterSlug} is public as a planned litter, but its timing/copy suggests it has delivered. Make it current with puppy photos/details, or set visibility to hidden until ready.`
     );
