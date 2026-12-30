@@ -67,7 +67,7 @@ function StudRow({ dog, Link, selectStud, fee, photoProps }) {
   const hasEmbark = dog.healthTestingLinks?.some(url => /^https:\/\/([\w-]+\.)*embarkvet\.com\//i.test(url));
   const profileLabel = hasEmbark ? "Profile & Embark" : "Profile";
   return h("article", { className: "stud-card" },
-    photo && h("img", { loading: "lazy", ...photoProps(photo, "thumbnail"), src: photo, alt: dog.name }),
+    photo && h("img", { loading: "lazy", ...photoProps(photo, "studPortrait"), src: photo, alt: dog.name }),
     h("div", null,
       h("h3", null, dog.name),
       h("p", null, dog.breed),

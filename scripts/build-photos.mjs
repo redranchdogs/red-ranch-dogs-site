@@ -134,7 +134,9 @@ export function buildPhotos() {
       add("/images/home/red-ranch-dogs-home-lifestyle-puppies.jpg", [480, 800]);
       for (const breed of breeds) add(breed.image, [400, 600, 800, 1080]);
       for (const litter of litters) add(litterCardPhoto(litter), [480, 800]);
-      for (const parent of parents) add(parent.mainPhoto, [200, 400, 520, 800]);
+      // Two device pixels per CSS pixel at the directory's 132px portrait cap.
+      for (const parent of parents) add(parent.mainPhoto, parent.role === "stud"
+        ? [200, 264, 400, 520, 800] : [200, 400, 520, 800]);
       for (const puppy of puppies) add(puppy.mainPhoto || puppy.image, [400, 600, 800]);
 
       const manifest = await variantsFor(sources, asset => this.emitFile(asset));

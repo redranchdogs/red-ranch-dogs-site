@@ -10238,10 +10238,15 @@ main.history-page {
 
 .history-roster {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  /* Match the mounted puppy cards so the browser can reuse each download. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 0;
   list-style: none;
   gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .history-roster { grid-template-columns: minmax(0, 1fr); }
 }
 
 .history-roster img {
