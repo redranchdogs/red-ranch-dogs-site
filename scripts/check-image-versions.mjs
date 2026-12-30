@@ -14,10 +14,36 @@ const whitleyCovers = { sutton: "0689", liberty: "0720", crosby: "0782", astor: 
 const whitleyPaths = Object.entries(whitleyCovers).map(([name, id]) =>
   `/images/puppies/2026-12-22-week-6/whitley-wyatt/whitley-${name}-week-6-img-${id}.jpg`
 );
-assert.equal(entries.length, 21 + whitleyPaths.length);
+const dec30Paths = [
+  "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-cole-week-2-img-0972.jpg",
+  "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-cole-week-2-img-0977.jpg",
+  "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-cole-week-2-img-0979.jpg",
+  "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-dean-week-2-img-0960.jpg",
+  "/images/puppies/2026-12-30-week-2/mabel-bram/mabel-dean-week-2-img-0969.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-buttercup-week-4-img-0906.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-buttercup-week-4-img-0908.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-buttercup-week-4-img-0911.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-buttercup-week-4-img-0914.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-buttercup-week-4-img-0915.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-fezzik-week-4-img-0868.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-fezzik-week-4-img-0870.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-fezzik-week-4-img-0872.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-inigo-week-4-img-0900.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-inigo-week-4-img-0901.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-valerie-week-4-img-0924.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-valerie-week-4-img-0925.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-valerie-week-4-img-0935.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-westley-week-4-img-0877.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-westley-week-4-img-0882.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-westley-week-4-img-0888.jpg",
+  "/images/puppies/2026-12-30-week-4/luna-rose-sundance/luna-rose-westley-week-4-img-0892.jpg"
+];
+const jpegAliasPaths = new Set([...whitleyPaths, ...dec30Paths]);
+assert.equal(entries.length, 21 + jpegAliasPaths.size);
 for (const source of whitleyPaths) assert(imageVersions[source], `Missing Whitley cover: ${source}`);
+for (const source of dec30Paths) assert(imageVersions[source], `Missing December 30 replacement: ${source}`);
 const legacyWaylon = "/images/studs/waylon-jennings-mini-goldendoodle-stud-red-ranch-dogs.jpg";
-const puppyEntries = entries.filter(([source]) => source.startsWith("/images/puppies/") && !whitleyPaths.includes(source));
+const puppyEntries = entries.filter(([source]) => source.startsWith("/images/puppies/") && !jpegAliasPaths.has(source));
 assert.deepEqual(puppyEntries.map(([source]) => Number(source.match(/img-(\d+)\.webp$/)?.[1])).sort((a, b) => a - b), ids);
 const sourceData = ["puppies", "litters", "parents", "previousLitters"].map((name) => JSON.parse(readFileSync(`src/data/${name}.json`, "utf8")));
 const sourceText = JSON.stringify(sourceData);
@@ -30,7 +56,7 @@ for (const [source, alias] of entries) {
   const canonical = readFileSync(path.join("public", source === legacyWaylon ? "/images/studs/waylon-jennings-red-ranch-dogs.webp" : source));
   const versioned = readFileSync(path.join("public", alias));
   assert.deepEqual(versioned, canonical, `Canonical and versioned image bytes differ: ${source}`);
-  assert(alias.endsWith(`-v${hash(canonical).slice(0, 12)}${whitleyPaths.includes(source) ? ".jpg" : ".webp"}`), `Alias must identify its content: ${alias}`);
+  assert(alias.endsWith(`-v${hash(canonical).slice(0, 12)}${jpegAliasPaths.has(source) ? ".jpg" : ".webp"}`), `Alias must identify its content: ${alias}`);
   assert.deepEqual(readFileSync(path.join("dist", source)), readFileSync(path.join("public", source)), `Built canonical image differs: ${source}`);
   assert.deepEqual(readFileSync(path.join("dist", alias)), canonical, `Built versioned image differs: ${alias}`);
 }
@@ -77,6 +103,17 @@ try {
   await checkDeferredContent(browser, base, sourceData[0]);
   const routes = ["/parents/mabel", "/puppies/columbo", "/puppies/merryweather", "/puppies/posy", "/puppies/evie-orange-collar-boy", "/litters/daisy-waylon-october-2026", "/parents/waylon-jennings", "/parents/studs", "/georgia-waylon-may-2026", "/whitley-waylon-april-2026", "/june-waylon"];
   routes.push("/litters/whitley-wyatt-november-2026", ...Object.keys(whitleyCovers).map((name) => `/puppies/whitley-${name}`));
+  routes.push(
+    "/litters/luna-rose-sundance-december-2026",
+    "/litters/mabel-bram-december-2026",
+    "/puppies/luna-rose-fezzik",
+    "/puppies/luna-rose-westley",
+    "/puppies/luna-rose-inigo",
+    "/puppies/luna-rose-buttercup",
+    "/puppies/luna-rose-valerie",
+    "/puppies/mabel-dean",
+    "/puppies/mabel-cole"
+  );
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     // The prerendered fallback has a main element before React renders the image galleries.
