@@ -975,6 +975,13 @@ async function auditRoute(context, config, viewportName) {
     }
 
     if (config.previewCaptionCheck) {
+      // Browser Back can remount the lazy pairing portraits after DOMContentLoaded.
+      // Wait for loading to finish, then still reject broken or missing portraits.
+      await page.waitForFunction(() => {
+        const figures = document.querySelectorAll(".available-empty-path-card figure");
+        return figures.length === 2 && [...figures].every(figure =>
+          [...figure.querySelectorAll("img")].every(image => image.complete));
+      }, null, { timeout: 5000 });
       const previewResults = await page.locator(".available-empty-path-card figure").evaluateAll((figures) => figures.map((figure) => {
         const images = [...figure.querySelectorAll("img")];
         const caption = figure.querySelector("figcaption");
@@ -985,7 +992,7 @@ async function auditRoute(context, config, viewportName) {
           captionPosition: caption ? window.getComputedStyle(caption).position : "missing",
           captionTop: captionBox?.top ?? 0,
           imageBottom,
-          imagesLoaded: images.every((image) => image.complete && image.naturalWidth > 0),
+          imagesLoaded: images.length > 0 && images.every((image) => image.complete && image.naturalWidth > 0),
           imagePositions: images.map((image) => window.getComputedStyle(image).objectPosition)
         };
       }));
