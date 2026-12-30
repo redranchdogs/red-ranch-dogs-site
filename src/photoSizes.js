@@ -9,6 +9,9 @@ export const photoSizes = {
   pairing: "min(100vw - 28px, 940px)",
   logo: "(max-width: 760px) 126px, 168px",
   card: "auto, (max-width: 760px) calc(100vw - 30px), 400px",
+  finderPreview: "(max-width: 720px) max(118px, 39vw - 16px), min(39vw, 420px)",
+  goldenPortrait: "(max-width: 660px) 36vw, min(33vw, 340px)",
+  bernedoodlePortrait: "min(50vw - 22px, 272px)",
   thumbnail: "auto, 320px"
 };
 

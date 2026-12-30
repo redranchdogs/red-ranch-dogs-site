@@ -157,6 +157,8 @@ function litterForPastPuppyGalleryPath(path) {
 }
 
 function cleanAnalyticsTarget(value = "") {
+  const channel = /^(sms|tel|mailto):/i.exec(value);
+  if (channel) return channel[0].toLowerCase();
   return String(value || "")
     .replace(siteOrigin, "")
     .replace(/^https?:\/\/(www\.)?redranchdogs\.com/i, "")
@@ -1161,6 +1163,9 @@ function Header({ open, setOpen }) {
   const mobileMenuRef = useRef(null);
   const wasOpenRef = useRef(false);
   const currentPath = pathNow();
+  const breed = breedProfiles.find((item) => item.route === currentPath);
+  const applyHref = breed ? `/apply?breed=${encodeURIComponent(breed.slug)}` : "/apply";
+  const showApply = breed || currentPath === "/" || currentPath === "/puppies/available";
 
   useEffect(() => {
     const onScroll = () => {
@@ -1289,6 +1294,7 @@ function Header({ open, setOpen }) {
           </div>
         ))}
       </nav>
+      {showApply && <Link href={applyHref} className="mobile-apply-link" onClick={closeMenu}>Apply</Link>}
       <a className="premium-icon-link" href={brand.instagram} aria-label="Instagram" target="_blank" rel="noreferrer">
         <Instagram size={18} />
       </a>
@@ -1315,7 +1321,7 @@ function Header({ open, setOpen }) {
               ))}
             </nav>
             <div className="mobile-menu-ctas">
-              <Link href="/apply" className="button primary" aria-current={currentPath === "/apply" ? "page" : undefined} onClick={closeMenu}>Apply for a Puppy</Link>
+              <Link href={applyHref} className="button primary" aria-current={currentPath === "/apply" ? "page" : undefined} onClick={closeMenu}>Apply for a Puppy</Link>
               <Link href="/puppies/available" className="button secondary" onClick={closeMenu}>Available Puppies</Link>
               <a href={brand.sms} className="button text-button" onClick={closeMenu}>Text Us Now</a>
             </div>
@@ -4634,7 +4640,7 @@ function AvailablePuppyEmptyHub() {
       <div className="available-empty-paths">
         <article className="available-empty-path-card">
           <figure>
-            {historicalPuppy?.mainPhoto ? <img src={historicalPuppy.mainPhoto} alt="Red Ranch Goldendoodle puppy" {...historicalPuppy.listingPhotoSize} loading="eager" style={{ "--preview-position": availableEmptyPuppyFocalPoints[historicalPuppy.slug] }} /> : <ImagePlaceholder label="Red Ranch puppy" />}
+            {historicalPuppy?.mainPhoto ? <img {...historicalPuppy.listingPhotoSize} {...photoProps(historicalPuppy.mainPhoto, "finderPreview")} src={historicalPuppy.mainPhoto} alt="Red Ranch Goldendoodle puppy" loading="eager" style={{ "--preview-position": availableEmptyPuppyFocalPoints[historicalPuppy.slug] }} /> : <ImagePlaceholder label="Red Ranch puppy" />}
           </figure>
           <div>
             <h2>Current Litters</h2>
@@ -5791,6 +5797,16 @@ function puppyApplicationInterest(puppy) {
   };
 }
 
+function breedApplicationInterest(breed) {
+  return {
+    breed: breed?.name,
+    breedSlug: breed?.slug,
+    label: "",
+    title: breed ? `Apply for a ${breed.name}` : "Puppy Application",
+    type: "breed"
+  };
+}
+
 function applicationInterestContext() {
   const puppy = applicationPuppyFromUrl();
   if (puppy) return puppyApplicationInterest(puppy);
@@ -5799,15 +5815,7 @@ function applicationInterestContext() {
   if (!litter) {
     const breed = breedProfiles.find((item) => item.slug === applicationQueryValue("breed"));
     if (!breed) return null;
-    return {
-      breed: applicationBreedInterest(breed.slug, breed.name),
-      breedSlug: breed.slug,
-      detail: "Your breed interest is selected below. You can change it or choose more than one.",
-      label: "",
-      name: breed.name,
-      title: `Apply for a ${breed.name}`,
-      type: "breed"
-    };
+    return breedApplicationInterest(breed);
   }
 
   const previous = isPreviousLitter(litter);
@@ -5862,7 +5870,11 @@ function ApplicationInterestHero({ interest }) {
 }
 
 function editedApplicationInterest(original, text) {
-  if (text === null || text.trim() === original?.label) return original;
+  if (text === null) return original;
+  if (original?.type === "breed") {
+    return breedApplicationInterest(breedProfiles.find((item) => item.name === text));
+  }
+  if (text.trim() === original?.label) return original;
 
   // Only an exact, unambiguous public name can replace the original selection.
   // Free-form notes still reach the team without a stale puppy or litter ID.
@@ -5896,7 +5908,7 @@ function ApplicationPage() {
           title="Application details"
           applicationInterest={interest}
           initialInterest={initialInterest}
-          onInterestChange={initialInterest?.litterSlug ? (event) => setEditedText(event.target.value) : undefined}
+          onInterestChange={initialInterest ? setEditedText : undefined}
         />
       </section>
     </Layout>
@@ -6440,10 +6452,10 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
         </div>
       </section>
 
-      <div className="application-form-note">
+      {initialInterest?.type !== "breed" && <div className="application-form-note">
         {applicationInterest ? (
           <p className="application-interest-confirmation">
-            Starting with: <strong>{applicationInterest.type === "breed" ? applicationInterest.breed : applicationInterest.label}</strong>. You can edit this below.
+            Starting with: <strong>{applicationInterest.label}</strong>. You can edit this below.
           </p>
         ) : (
           <>
@@ -6456,12 +6468,12 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
             </div>
           </>
         )}
-      </div>
+      </div>}
 
       <section className="form-section">
         <div className="form-section-heading">
           <h3>Puppy Interest</h3>
-          <p>Choose a breed, then add as much or as little detail as you have.</p>
+          <p>Choose one or more breeds.</p>
         </div>
         <div className="field-grid">
           <ChoiceGroup
@@ -6472,7 +6484,9 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
             defaultValues={breedInterestDefault}
             onChange={(event) => {
               const checked = event.currentTarget.querySelectorAll("input:checked");
-              setSelectedBreed(checked.length === 1 ? checked[0].value : null);
+              const selection = checked.length === 1 ? checked[0].value : "";
+              setSelectedBreed(selection);
+              if (initialInterest?.type === "breed") onInterestChange(selection);
             }}
           />
         </div>
@@ -6509,7 +6523,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
             <input
               name="specificInterest"
               defaultValue={specificInterestDefault}
-              onChange={onInterestChange}
+              onChange={initialInterest?.litterSlug ? (event) => onInterestChange(event.target.value) : undefined}
               placeholder="Example: a puppy name, Honey + Bram, or not sure yet"
             />
           </label>
@@ -7024,8 +7038,8 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     }
 
     const payload = collectFormPayload(form);
+    const selectedPuppy = buyerInquiry?.puppies.find((puppy) => puppy.slug === payload.puppySlug);
     if (buyerInquiry) {
-      const selectedPuppy = buyerInquiry.puppies.find((puppy) => puppy.slug === payload.puppySlug);
       payload.specificInterest = selectedPuppy ? `${selectedPuppy.name} - ${buyerInquiry.litter.name}` : buyerInquiry.litter.name;
     }
     const eventContext = {
@@ -7034,7 +7048,7 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
       ...(buyerInquiry || applicationInterest ? {
         breedSlug: buyerInquiry?.litter.breedSlug || applicationInterest?.breedSlug || "",
         litterSlug: buyerInquiry?.litter.slug || applicationInterest?.litterSlug || "",
-        puppySlug: payload.puppySlug || applicationInterest?.puppySlug || ""
+        puppySlug: applicationInterest?.puppySlug || selectedPuppy?.slug || ""
       } : {})
     };
     trackSiteEvent("form_submit_attempt", eventContext);
@@ -7071,7 +7085,8 @@ function LeadForm({ formType, title, compact = false, newsletterOnly = false, gu
     Object.assign(payload, pendingSubmission.current);
     try {
       const serverMessage = await submitFormPayload(payload);
-      eventContext.submissionId = payload.submissionId;
+      // Keep the application ID in the delivery payload, out of both analytics queues.
+      if (formType !== "application") eventContext.submissionId = payload.submissionId;
       trackSiteEvent("form_submit_success", eventContext);
       if (buyerInquiry) trackSiteEvent("puppy_buyer_inquiry_success", eventContext);
       if (formType === "application") {
