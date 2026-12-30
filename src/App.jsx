@@ -1,5 +1,6 @@
 import { photoProps } from "./photoProps.js";
 import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js";
+import { GoldendoodleGuide, GoldendoodleLink, GoldendoodleLitters } from "./goldendoodleHub.js";
 import { breedGuideFor } from "./breedGuides.js";
 import { buildFAQPage } from "./faqSeo.js";
 import { breedSeo, buyerPageSeo, litterSeo, parentSeo, pastPuppiesSeo, puppySeo } from "./buyerSeo.js";
@@ -1527,6 +1528,7 @@ function HomeDoodles() {
         <div className="card-grid card-grid-3 breed-card-grid">
           {homepageBreeds.map((breed) => <BreedCard breed={breed} key={breed.name} />)}
         </div>
+        <GoldendoodleLink Link={Link} route="/" />
       </ContentContainer>
     </section>
   );
@@ -3433,10 +3435,12 @@ function BreedQuestions({ breed, guide }) {
 
 function BreedPageTemplate({ breed }) {
   const puppies = puppyData.filter((puppy) => puppy.breedSlug === breed.slug);
-  const availableBreedPuppies = puppies.filter(isAvailablePuppy);
+  const goldendoodle = breed.slug === "goldendoodle-puppies";
+  const availableBreedPuppies = goldendoodle ? sortPuppiesWithinLitters(puppies.filter(isAvailablePuppy), puppies) : puppies.filter(isAvailablePuppy);
   const litters = publicLitterProfiles
     .filter((litter) => litter.breedSlug === breed.slug)
     .sort((first, second) => Number(isPreviousLitter(first)) - Number(isPreviousLitter(second)));
+  const cardLitters = goldendoodle ? litters.filter(litter => isCurrentLitter(litter) || isPlannedLitter(litter)) : litters;
   const parents = publicParentProfiles.filter((parent) => parent.breedSlug === breed.slug);
   const breedImage = breedProgramImageFor(breed);
   const traits = breedProgramTraits[breed.slug] || ["Family-ready", "Thoughtfully paired", "Raised with care"];
@@ -3483,8 +3487,10 @@ function BreedPageTemplate({ breed }) {
               <ImagePlaceholder label={`${breed.name} puppy photo`} />
             )}
           </figure>
-          <BreedNextStep breed={breed} guide={guide} />
-          <div className="breed-program-body">
+          {goldendoodle
+            ? <GoldendoodleLitters Link={Link} guide={guide} litters={litters} puppies={puppies} />
+            : <BreedNextStep breed={breed} guide={guide} />}
+          {!goldendoodle && <div className="breed-program-body">
             <h2>{breed.name} puppies at a glance</h2>
             <p>{breed.positioning || breed.intro}</p>
             <p className="breed-traits">{traits.join(" · ")}</p>
@@ -3505,10 +3511,9 @@ function BreedPageTemplate({ breed }) {
             <Link href="/puppies/coat-traits" className="button secondary breed-coat-traits-link">
               View coat traits
             </Link>
-          </div>
+          </div>}
         </article>
       </section>
-      {breed.slug === "goldendoodle-puppies" && <DoodleGenerationBreedCallout />}
       <section className="breed-size-guide-section">
         <div className="breed-size-guide-intro">
           <h2>How big will they get?</h2>
@@ -3537,13 +3542,15 @@ function BreedPageTemplate({ breed }) {
           </figure>
         </article>
       </section>
-      <section className="content-section breed-priority-section">
+      {goldendoodle ? (
+        <GoldendoodleGuide Link={Link} guide={guide} litters={litters} parents={publicParentProfiles} puppies={puppies} photoProps={photoProps} />
+      ) : <section className="content-section breed-priority-section">
         <SectionHeader
           title={`How to compare ${breed.name} puppies`}
           copy="Families usually make the best decision when size, coat, and timing are considered together instead of as separate questions."
         />
         <CompactTextCardGrid items={breedPriorityGuideFor(breed, guide)} className="breed-priority-grid" />
-      </section>
+      </section>}
       {guide ? <BreedQuestions breed={breed} guide={guide} /> : (
         <section className="content-section breed-decision-section">
           <article className="group-panel breed-decision-card">
@@ -3567,10 +3574,10 @@ function BreedPageTemplate({ breed }) {
         )) : import.meta.env.CRM_SNAPSHOT && needsReview() ? <p className="small-note">{reviewMessage}</p> : <p className="small-note">We do not have available puppies for this breed right now. <Link href="/process/application-and-waitlist">See how the waitlist works</Link> or follow current litters for the newest updates.</p>}
       </section>
       <section className="card-list">
-        <SectionHeader title={`${breed.name} litters`} copy="Explore pairings, meet the parents and look back at past litters." />
-        {litters.length ? litters.map((litter) => <LitterCard litter={litter} key={litter.slug || litter.name} />) : <p className="small-note">Litter plans for this breed will be shared as pairings and timing are confirmed.</p>}
+        <SectionHeader title={goldendoodle ? "Current and upcoming litter details" : `${breed.name} litters`} copy={goldendoodle ? "" : "Explore pairings, meet the parents and look back at past litters."} />
+        {cardLitters.length ? cardLitters.map((litter) => <LitterCard litter={litter} key={litter.slug || litter.name} />) : <p className="small-note">Litter plans for this breed will be shared as pairings and timing are confirmed.</p>}
       </section>
-      <BreedParentsCTA breed={breed} parents={parents} />
+      {!goldendoodle && <BreedParentsCTA breed={breed} parents={parents} />}
       <FAQSection category={guide && breed.slug === "bernedoodle-puppies" ? "Getting on the waitlist" : breed.faqCategory} />
     </BuyerPageTemplate>
   );
@@ -4008,6 +4015,7 @@ function ParentDetailPage({ parent }) {
       </section>
       <section className="card-list parent-related-list">
         <SectionHeader title={`${parent.name}'s related litters`} />
+        <GoldendoodleLink Link={Link} parent={parent} litters={publicLitterProfiles} />
         {hasRelatedLitters ? (
           <>
             {relatedCurrentLitters.map((litter) => <LitterCard litter={litter} key={litter.slug} />)}
@@ -4175,7 +4183,9 @@ function BreedParentDirectoryPage({ breedSlug }) {
 
   return (
     <Layout>
-      <PageHero title={`${breed?.name || "Breed"} Parents`} />
+      <PageHero title={`${breed?.name || "Breed"} Parents`}>
+        <GoldendoodleLink Link={Link} route={`/parents/${breedSlug.replace("-puppies", "-parents")}`} />
+      </PageHero>
       <ParentDirectoryNav />
       <section className="tile-grid three parent-directory-grid">
         {filteredParents.length ? filteredParents.map((parent) => <ParentCard parent={parent} key={parent.slug} />) : <p className="small-note">Ask us which parent dogs are connected to this breed program.</p>}
@@ -6073,22 +6083,6 @@ function StopMarkingPage() {
         ]}
       />
     </Layout>
-  );
-}
-
-function DoodleGenerationBreedCallout() {
-  return (
-    <section className="content-section goldendoodle-generation-callout">
-      <article className="group-panel generation-callout-panel">
-        <div>
-          <h2>Why our Goldendoodle program leans multigen</h2>
-          <p>Families often ask if F1B is automatically the best choice. It can be a helpful label, but Red Ranch primarily works with multigen Goldendoodles because it allows us to keep selecting for the coat, temperament, size, health, and family traits we want to preserve.</p>
-        </div>
-        <Link href="/puppies/doodle-generations" className="button secondary">
-          Doodle generations explained
-        </Link>
-      </article>
-    </section>
   );
 }
 

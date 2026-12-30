@@ -6,6 +6,9 @@ import { homeHeroImage, shareImageFor } from "../src/seoImages.js";
 import { imageAttributes } from "../src/photoSizes.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { litterCardPhoto } from "../src/litterCardAvailability.js";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { GoldendoodleGuide, GoldendoodleLink, GoldendoodleLitters } from "../src/goldendoodleHub.js";
 import { getPageContent } from "./prerender-page-data.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -181,22 +184,43 @@ function applyMeta(html, route) {
   const faq = questions.map(({ name, acceptedAnswer }) =>
     `<details><summary>${escapeText(name)}</summary><p>${escapeText(acceptedAnswer.text)}</p></details>`
   ).join("");
-  const body = route === guidePath || article
-    ? renderGuide(article)
-    : `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${renderBreedGuide(breedGuide)}${faq}${renderLinks(links)}</main>`;
+  let body;
+  if (route === guidePath || article) {
+    body = renderGuide(article);
+  } else if (route === "/puppies/goldendoodle-puppies") {
+    body = renderGoldendoodleHub(name, bodyDescription, breedGuide, faq);
+  } else {
+    const context = renderToStaticMarkup(createElement(GoldendoodleLink, {
+      route, litters, parent: parents.find(parent => route === `/parents/${parent.slug}`)
+    }));
+    body = `<main><h1>${escapeText(name)}</h1><p>${escapeText(bodyDescription)}</p>${context}${renderBreedGuide(breedGuide)}${faq}${renderLinks(links)}</main>`;
+  }
   return output.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
 }
 
-function renderBreedGuide(guide) {
+function renderGoldendoodleHub(name, intro, guide, faq) {
+  const props = { guide, litters, parents, puppies, photoProps: (src, slot) => imageAttributes(src, manifest[src], slot) };
+  return [
+    `<main class="golden-fallback"><h1>${escapeText(name)}</h1><p>${escapeText(intro)}</p>`,
+    renderToStaticMarkup(createElement(GoldendoodleLitters, props)),
+    '<section class="golden-section"><h2>How big will they get?</h2>',
+    renderBreedGuide(guide, true),
+    "</section>",
+    renderToStaticMarkup(createElement(GoldendoodleGuide, props)),
+    faq, "</main>"
+  ].join("");
+}
+
+function renderBreedGuide(guide, hasParentSection = false) {
   if (!guide) return "";
   const rows = guide.sizes.map(({ label, range }) =>
     `<tr><th scope="row">${escapeText(label)}</th><td>${escapeText(range)}</td></tr>`
   ).join("");
   return [
-    `<table><caption>${escapeText(guide.caption)}</caption>`,
+    `<table${hasParentSection ? ' class="breed-size-table"' : ""}><caption>${escapeText(guide.caption)}</caption>`,
     `<thead><tr><th scope="col">Size</th><th scope="col">Adult weight</th></tr></thead><tbody>${rows}</tbody></table>`,
     guide.example ? `<p>${escapeText(guide.example.text)} ${renderLink(guide.example)}</p>` : "",
-    `<h2>Health testing</h2><p>${escapeText(guide.health)}</p>`
+    hasParentSection ? "<p>Adult weight varies by pairing and puppy. Check each litter for its own estimate.</p>" : `<h2>Health testing</h2><p>${escapeText(guide.health)}</p>`
   ].join("");
 }
 

@@ -218,6 +218,26 @@ const pages = new Map(htmlFiles.map((file) => {
   return [location, { html, nodes: readSchema(html, location) }];
 }));
 
+// Verify the actual navigation a reader can follow without JavaScript.
+const hub = "/puppies/goldendoodle-puppies";
+const goldendoodleLitters = litters.filter(l => isPublic(l) && l.breedSlug === "goldendoodle-puppies");
+const parentRoutes = readData("parents").filter(p => isPublic(p) && (p.breedSlug === "goldendoodle-puppies" ||
+  goldendoodleLitters.some(l => [l.mamaSlug, l.studSlug].includes(p.slug)))).map(p => `/parents/${p.slug}`);
+const guides = ["/puppies/coat-traits", "/puppies/doodle-generations", "/parents/goldendoodle-parents",
+  "/puppy-guide/micro-and-mini-doodle-size-estimates"];
+for (const source of ["/", ...guides, ...parentRoutes]) {
+  const html = pages.get(htmlPath(source)).html;
+  const anchors = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
+  assert.ok(anchors.some(([, href, label]) => href === hub && /goldendoodle/i.test(label)), `${source}: missing hub link`);
+}
+const hubHtml = pages.get(htmlPath(hub)).html;
+for (const href of [...guides, "/process/pricing", "/process/pickup-and-delivery", "/apply?breed=goldendoodle-puppies",
+  ...goldendoodleLitters.map(l => `/litters/${l.slug}`)]) {
+  assert.ok(hubHtml.includes(`href="${href}"`), `Missing Goldendoodle link to ${href}`);
+}
+assert.doesNotMatch(hubHtml, /tilly|collar[-_ ]*id/i);
+assert.match(hubHtml, /<img [^>]*src="\/images\/puppies\//);
+
 // Exercise the positive case even while the public catalog has no confirmed video dates.
 const watch = "https://www.youtube.com/watch?v=abcdefghijk";
 const sampleDate = "2026-01-02T10:15:00Z";
