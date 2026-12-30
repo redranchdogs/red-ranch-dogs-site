@@ -181,8 +181,8 @@ const routeExpectations = [
   },
   {
     route: "/litters/mabel-bram-december-2026",
-    requiredText: ["mabel + bram", "micro goldendoodle", "puppies born", "december 16, 2026", "$4,500", "week 2", ...mabelBramPuppies.map((puppy) => puppy.name)],
-    forbiddenText: ["let's get you back on track", "pregnancy confirmed", "estimated december 16–20", "planned litter", "puppies are available", "puppy photos and details will be shared", "individual puppy profiles are not posted yet", "puppy profiles are coming soon"],
+    requiredText: ["mabel + bram", "micro goldendoodle", "puppies born", "december 16, 2026", "$4,500", "week 2", "availability is pending", "join the waitlist", ...mabelBramPuppies.map((puppy) => puppy.name)],
+    forbiddenText: ["let's get you back on track", "pregnancy confirmed", "estimated december 16–20", "planned litter", "puppies are available", "this litter is currently reserved", "puppy photos and details will be shared", "individual puppy profiles are not posted yet", "puppy profiles are coming soon"],
     requiredSelectors: [".litter-detail-hero", ".litter-puppy-list", '.litter-detail-back[href="/puppies/current-litters?breed=goldendoodle-puppies"]'],
     litterDetailCheck: { expectedStatus: "Puppies born", expectedPuppies: mabelBramPuppies.length, expectedGalleryImages: galleryCount("mabel-bram-december-2026"), expectedDescriptor: "Micro Goldendoodles", expectedSize: "10–15 lbs", testParentBack: true }
   },

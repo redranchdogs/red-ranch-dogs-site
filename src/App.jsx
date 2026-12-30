@@ -3666,6 +3666,12 @@ function litterApplicationAction(litter, puppies, summary) {
       primaryLabel: "Join the Waitlist"
     };
   }
+  if (puppies.length && puppies.every((puppy) => statusMatches(puppy, "pending"))) {
+    return {
+      copy: "Availability is pending. Apply to join the waitlist or ask about this litter.",
+      primaryLabel: "Join the Waitlist"
+    };
+  }
   if (isPlannedLitter(litter)) {
     if (/waitlist is full/i.test(litter.availabilityNote || "")) {
       return {
