@@ -164,6 +164,28 @@ test("matched means Reserved, sold stays Sold and neither gets an interest link"
   }
 });
 
+test("historical profiles can omit prices but cannot change the amount or offer a mobile application", () => {
+  const puppy = { ...puppies[0], status: "Reserved" };
+  const html = '<article class="puppy-profile-card"><h1>Plum</h1><a href="/orchard">Past litter</a>' +
+    '<div class="litter-puppy-status is-reserved">Reserved</div><div><dt>Born</dt><dd>2026-05-12</dd></div>' +
+    '<p class="puppy-profile-price">$2,000</p></article><div class="sticky-mobile-cta"><a href="/apply">Waitlist</a></div>';
+  function check(source, record = puppy, linked = new Map()) {
+    const errors = [];
+    checkPuppyCards(parse(source), [record], linked, "profile", problem => errors.push(problem));
+    return errors.join("\n");
+  }
+  assert.equal(check(html), "");
+  assert.equal(check(html.replace(/<p.+?<\/p>/, "")), "");
+  assert.match(check(html.replace("$2,000", "$3,000")), /price/);
+  assert.match(check(html.replace("$2,000", "$2,000 + delivery")), /price/);
+  assert.match(check(html.replace("/apply", "/apply?interest=plum")), /Mobile application/);
+  const active = html.replace("/orchard", "/litters/orchard").replace("Reserved", "Available")
+    .replace("is-reserved", "is-available").replace("</article>", '<a href="/apply?interest=plum">Apply</a></article>');
+  const bySlug = audit().model.bySlug;
+  assert.match(check(active, puppies[0], bySlug), /Mobile application/);
+  assert.equal(check(active.replace('href="/apply"', 'href="/apply?interest=plum"'), puppies[0], bySlug), "");
+});
+
 test("litter browser counts, ranges, links, profile status and archive actions agree", () => {
   const { model } = audit();
   const card = `<article class="litter-browser-card"><h2>Orchard</h2>

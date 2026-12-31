@@ -20,10 +20,11 @@ function check() {
   policyFindings(agreementPlainText(), ["stud"]).forEach(reason => report("Stud agreement", reason));
   return renderOffline((render, faqs) => {
     policyFindings(faqs.flat().join("\n"), ["waitlist", "travel"]).forEach(reason => report("Fallback FAQs", reason));
-    const pages = inspectPages(render, model, data, report);
+    const { pages, pricedLegacyProfiles } = inspectPages(render, model, data, report);
     const ranked = model.puppies.filter(p => p.birthOrder != null).length;
     console.log(`Offline website accuracy: ${pages} rendered states, ${model.puppies.length} public puppies, ${model.available.length} available, ${model.litters.length} public litter records, ${model.archive.length} archive entries.`);
     console.log(`Birth order: ${ranked} ranked puppies. ${model.puppies.length - ranked} rely on historical roster order.`);
+    if (pricedLegacyProfiles) console.log("Profiles showing a price with only a legacy archive link: " + pricedLegacyProfiles + ".");
     if (findings.size) {
       console.error(`Review ${findings.size} finding(s) with the website owner. No records changed.`);
       for (const finding of findings) console.error("- " + finding);
