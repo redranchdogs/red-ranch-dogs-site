@@ -34,6 +34,7 @@ test("public roster joins both ways, without leaking private values", () => {
   for (const change of [
     d => d.puppies.pop(), d => d.litters[0].puppySlugs.pop(),
     d => d.puppies[0].litterSlug = "other", d => d.puppies[0].visibility = "private",
+    d => d.puppies[0].litter = "Other litter",
     d => d.litters[0].puppySlugs[1] = "plum", d => d.puppies[1].slug = "plum",
     d => d.puppies[0].birthDate = "2026-05-13", d => d.puppies[0].breedSlug = "other",
     d => d.puppies[1].status = "mystery", d => d.litters[0].visibility = "hidden",
@@ -67,7 +68,7 @@ test("birth rank, roster and calendar order survive nonalphabetical names and in
 });
 
 test("only a complete selected litter can qualify for the automatic archive", () => {
-  for (const state of ["Reserved", "Matched", "Sold"]) {
+  for (const state of ["Reserved", "Matched", "Sold", "Gone home"]) {
     const { model, problems } = audit(d => d.puppies.forEach(p => p.status = state));
     assert.equal(problems, "");
     assert.equal(model.archive[0].href, "/litters/orchard");
@@ -196,8 +197,15 @@ test("litter browser counts, ranges, links, profile status and archive actions a
     detailCheck(model, broken);
     assert.ok(problems.length);
   }
-  detailCheck(audit(d => d.puppies.forEach(p => p.status = "Reserved")).model);
-  assert.match(problems.join(" "), /Archived page/);
+  for (const selection of ["Reserved", "Matched", "Sold", "Gone home"]) {
+    problems.length = 0;
+    detailCheck(audit(d => {
+      d.puppies[0].status = selection;
+      d.puppies[1].status = "Reserved";
+    }).model);
+    assert.match(problems.join(" "), /Fully selected roster/);
+    assert.match(problems.join(" "), /Archived page/);
+  }
 });
 
 const correct = "The stud fee is nonrefundable. Unused shipment fees may be refunded. Waitlist families pick when puppies are between 2 and 4 weeks old, in deposit order. Delivery and transport are separate from the puppy price. They never count toward a puppy’s balance.";
@@ -251,6 +259,7 @@ test("terse or mixed roster claims are checked without confusing photo or guardi
     change(d);
   });
   assert.match(closed(d => d.litters[0].availabilityNote = "Puppies are available.").problems, /wording/);
+  assert.match(closed(d => d.litters[0].availableDisplayMode = "current-litters").problems, /active listing/);
   assert.equal(closed(d => d.puppies[0].availabilityNote =
     "Reserved for our program. Photos are available. Guardian family placement is pending.").problems, "");
   assert.equal(closed(d => d.litters[0].availabilityNote = "No puppies are currently available.").problems, "");

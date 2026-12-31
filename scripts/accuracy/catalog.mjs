@@ -101,7 +101,8 @@ function checkRoster(litter, rows, report) {
   }
   if (litter.stage === "previous") {
     if (!litter.derivedArchive) checkStatusCopy([litter.availabilitySummary, litter.availabilityNote].join(". "), rows, report);
-    if (rows.some(p => !selected(p)) || (!litter.derivedArchive && (litter.featuredAvailable || litter.litterAvailabilityConfirmed))) {
+    const promoted = litter.featuredAvailable || litter.litterAvailabilityConfirmed || litter.availableDisplayMode === "current-litters";
+    if (rows.some(p => !selected(p)) || (!litter.derivedArchive && promoted)) {
       report("Archive contains an opening, an unresolved puppy or an active listing flag.");
     }
     return;
@@ -167,6 +168,7 @@ export function catalog(data, report) {
     const issue = reason => report(puppyPath(puppy), reason);
     const litter = bySlug.get(puppy.litterSlug);
     if (!litter && !legacy.some(a => a.href === "/" + puppy.litterSlug)) issue("Missing public litter or historical archive.");
+    if (litter && puppy.litter && puppy.litter !== litter.name) issue("Puppy lists a different litter name than its linked record.");
     if (!validStates.has(statusLabel(puppy))) issue("Unknown public status.");
     if (priceCents(puppy.price).length !== 1) issue("Expected one recorded puppy price without fees.");
     if (!litter?.derivedArchive) checkStatusCopy(puppy.availabilityNote, [puppy], issue);
