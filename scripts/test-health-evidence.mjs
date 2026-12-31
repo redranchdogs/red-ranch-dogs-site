@@ -5,7 +5,10 @@ import path from "node:path";
 import { test } from "node:test";
 import { load } from "js-yaml";
 import { runHostedHealth } from "./run-hosted-health.mjs";
-import { checkDownloadedReports, collectReports, dailyStatus, reportStamp, writeHealthReport } from "./health-evidence.mjs";
+import { runDailyHealth } from "./run-website-health-light.mjs";
+import {
+  checkDownloadedReports, collectReports, dailyChecks, dailyRoutes, dailyStatus, reportStamp, writeHealthReport
+} from "./health-evidence.mjs";
 
 const workflow = load(readFileSync(new URL("../.github/workflows/website-health.yml", import.meta.url), "utf8"));
 const scripts = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).scripts;
@@ -74,9 +77,13 @@ const [light, freshness, visual] = Object.keys(headings);
 const now = Date.parse("2026-12-31T18:00:00.000Z");
 const stamp = "weekly/schedule/111/1/" + "a".repeat(40);
 function report(name, time = now, run = stamp, status = "PASS") {
-  const sections = name === light
-    ? "## Live Page Pings\n\n## Local Checks\n\n| Offline website accuracy | " + status + " | 1s |\n\n## Notes"
-    : "## Blockers\n\n" + (name === freshness ? "## Recommended Use" : "## Checked Routes");
+  const sections = name === light ? [
+    "## Live Page Pings", "",
+    ...dailyRoutes.map(route => "| " + route + " | PASS 200 | 1s |"),
+    "", "## Local Checks", "",
+    ...dailyChecks(Boolean(run)).map(item => "| " + item.label + " | " + status + " | 1s | `npm " + item.args.join(" ") + "` |"),
+    "", "## Notes"
+  ].join("\n") : "## Blockers\n\n" + (name === freshness ? "## Recommended Use" : "## Checked Routes");
   return "# " + headings[name] + "\n\n" + reportStamp(new Date(time), run) + "\n\nStatus: **" + status + "**\n\n" +
     sections + "\n\n<!-- Website Health report complete -->\n";
 }
@@ -109,6 +116,9 @@ test("freshly copied old, future, wrong attempt and missing reports never enter 
     report(light, now, stamp.replace("/1/", "/2/")), report(visual), report(light).replace("2026,", "2001,"),
     report(light).replace("**PASS**", "**unknown**"), report(light) + "Generated UTC: bad\n",
     report(light).split("## Live")[0], report(light).replace("## Notes", "## Other"),
+    report(light).replace("| /apply |", "| / |"), report(light).replace("PASS 200", "PASS 500"),
+    report(light).replace("PASS 200", "FAIL 503"), report(light).replace("npm run check:accuracy", "npm run lint"),
+    report(light).replace("Buyer-flow guardrails", "Missing"), report(light).replace(/^\| \/apply .+$/m, ""),
     report(light).replace("## Notes", "Status: **FAIL**\n## Notes"),
     report(light).replace("## Notes", "Health run: " + stamp + "\n## Notes"),
     report(light).replace("## Notes", "Generated UTC: bad\n## Notes"),
@@ -254,4 +264,52 @@ test("the hosted wrapper only exposes a fresh directory from this attempt, never
     assert.deepEqual(readdirSync(directory.slice(10)).sort(), ["STATUS.md", light]);
     assert.equal(outcome, "result=" + result);
   }
+});
+
+test("real daily writer collects all four simulated pings and seven checks, and keeps raw failures out of hosted reports", async t => {
+  for (const failure of ["none", "check:accuracy", "test:forms", "ping", "network", "agent:website-qa"]) {
+    const { source, collect } = fixture(t);
+    const reportPath = path.join(source, light);
+    const run = stamp.replace("weekly", "daily");
+    const start = Date.now();
+    const urls = [];
+    const commands = [];
+    const ok = await runDailyHealth({
+      hosted: true, baseUrl: "https://example.invalid", reportPath, run,
+      request: async url => {
+        urls.push(url);
+        if (failure === "network") throw new Error("fictional-raw-detail");
+        return { status: failure === "ping" && url.endsWith("/apply") ? 503 : 200 };
+      },
+      execute: (exe, args) => {
+        commands.push([exe, ...args].join(" "));
+        return { status: failure === args[1] ? 2 : 0, stderr: "fictional-raw-detail\nStatus: **PASS**" };
+      }
+    });
+    assert.deepEqual(urls, ["/", "/puppies/available", "/puppies/current-litters", "/apply"].map(s => "https://example.invalid" + s));
+    assert.deepEqual(commands, [
+      "check:accuracy", "check:source", "verify:routes", "agent:website-qa -- --repository-only",
+      "check:buyer-flow", "test:forms", "check:public-routes"
+    ].map(s => "npm run " + s));
+    const body = readFileSync(reportPath, "utf8");
+    assert.doesNotMatch(body, /fictional-raw-detail/);
+    assert.equal(ok, failure === "none" || failure === "agent:website-qa");
+    if (failure === "agent:website-qa") assert.match(body, /UNAVAILABLE/);
+    const result = collect({ lane: "daily", run, start, end: Date.now(), succeeded: ok });
+    assert.equal(result.result, ok ? "passed" : "failed");
+    assert.deepEqual(result.files, [light]);
+  }
+});
+
+test("a local daily report is readable by the dashboard and cannot substitute for a hosted schedule", async t => {
+  const { source, collect } = fixture(t);
+  const reportPath = path.join(source, light);
+  await runDailyHealth({
+    hosted: false, baseUrl: "https://example.invalid", reportPath, run: "",
+    execute: () => ({ status: 0 }), request: async () => ({ status: 200 })
+  });
+  const body = readFileSync(reportPath, "utf8");
+  assert.equal(dailyStatus(body), "PASS");
+  assert.equal(dailyStatus(body.replace("check:accuracy", "unknown")), "UNVERIFIED");
+  assert.deepEqual(collect({ start: 0, end: Date.now() }).files, []);
 });

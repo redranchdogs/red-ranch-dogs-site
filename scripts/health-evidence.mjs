@@ -13,6 +13,45 @@ const footer = "<!-- Website Health report complete -->";
 const maximumHours = { daily: 30, weekly: 174 }; // Scheduled interval plus six hours.
 const validRun = /^(daily|weekly)\/(schedule|workflow_dispatch)\/[1-9]\d*\/[1-9]\d*\/[a-f0-9]{40}$/;
 const digest = body => createHash("sha256").update(body).digest("hex");
+
+// Writer and verifier share a checklist. A table heading or a PASS at the
+// top cannot stand in for an omitted route, an absent check or a failed row.
+export const dailyRoutes = ["/", "/puppies/available", "/puppies/current-litters", "/apply"];
+export function dailyChecks(hosted) {
+  return [
+    ["Offline website accuracy", "check:accuracy"],
+    ["Source-of-truth guardrails", "check:source"],
+    ["Route and redirect verification", "verify:routes"],
+    [hosted ? "Website QA agent rollup (repository)" : "Website QA agent rollup", "agent:website-qa"],
+    ["Buyer-flow guardrails", "check:buyer-flow"],
+    ["Form API handler tests", "test:forms"],
+    ["Playwright public route smoke", "check:public-routes"]
+  ].map(([label, script]) => {
+    const advisory = script === "agent:website-qa";
+    const args = ["run", script, ...(advisory && hosted ? ["--", "--repository-only"] : [])];
+    return { label, args, urgent: !advisory, command: "npm", unavailableExitCode: advisory ? 2 : undefined };
+  });
+}
+
+function completeDailyTable(body, hosted, status) {
+  const rows = body.split("\n").filter(line => line.startsWith("| ")).map(line => line.split(" | "));
+  let passed = true;
+  for (const route of dailyRoutes) {
+    const results = rows.filter(([label]) => label === "| " + route);
+    if (results.length !== 1 || !/^(?:PASS [23]\d\d|FAIL .+)$/.test(results[0][1])) return false;
+    if (results[0][1].startsWith("FAIL")) passed = false;
+  }
+  for (const check of dailyChecks(hosted)) {
+    const results = rows.filter(([label]) => label === "| " + check.label);
+    if (results.length !== 1) return false;
+    const [, result, , command] = results[0];
+    if (command !== "`npm " + check.args.join(" ") + "` |") return false;
+    if (result !== "PASS" && result !== "FAIL" && (check.urgent || result !== "UNAVAILABLE")) return false;
+    if (check.urgent && result !== "PASS") passed = false;
+  }
+  return passed === (status === "PASS");
+}
+
 export const reportStamp = (date = new Date(), run = process.env.WEBSITE_HEALTH_RUN) => [
   "Generated: " + date.toLocaleString("en-US", { timeZone: "America/Chicago" }) + " Central",
   "Generated UTC: " + date.toISOString(),
@@ -35,8 +74,7 @@ function verifyReport(name, body, run) {
   if (!body.startsWith(header) || /^(?:Generated(?: UTC)?|Health run|Status):/m.test(body.slice(header.length))) return;
   if (name === light) {
     if (!body.includes("\n## Live Page Pings\n") || !body.includes("\n## Local Checks\n") ||
-        !body.includes("\n## Notes\n") || !body.includes("\n| Offline website accuracy | ")) return;
-    if (status === "PASS" && !body.includes("\n| Offline website accuracy | PASS |")) return;
+        !body.includes("\n## Notes\n") || !completeDailyTable(body, Boolean(run), status)) return;
   } else if (!body.includes("\n## Blockers\n") || !(name === "CONTENT_FRESHNESS_REVIEW.md"
     ? body.includes("\n## Recommended Use\n") : body.includes("\n## Checked Routes\n"))) return;
   return { status, time };

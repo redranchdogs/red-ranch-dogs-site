@@ -339,28 +339,13 @@ Optional Improvement:
 - expanded reporting
 - better automation after the workflow is proven
 
-## Implemented Practical Slice
+## Investigate the daily results
 
-The first practical slice is intentionally small:
+The [Daily Light Check](#daily-light-check) writes four page results and seven local results. Each must occur exactly once. A failed page request or urgent check fails the run. The Website QA rollup is advisory. Read Watch Items even when the daily status passes.
 
-```text
-scripts/run-website-health-light.mjs
-```
+The hosted report names a failing command without copying its raw output. Check out the recorded revision locally, install its locked dependencies and run the command shown in Local Checks. Keep private details in the local workspace. Use `npm run test:health` to exercise the report writer and the failure cases with simulated requests and commands.
 
-Behavior:
-
-1. Fetch `https://www.redranchdogs.com/`, `/puppies/available`, `/puppies/current-litters`, and `/apply`.
-2. Confirm each returns a successful response.
-3. Run `npm run agent:website-qa`, `npm run check:buyer-flow`, `npm run test:forms`, and `npm run check:public-routes`.
-4. Write a short report to `docs/WEBSITE_HEALTH_LIGHT_REPORT.md`.
-5. Exit non-zero only for urgent failures.
-
-Package commands:
-
-```bash
-npm run health:daily
-npm run health:weekly
-```
+Standalone runs write `docs/WEBSITE_HEALTH_LIGHT_REPORT.md`. Hosted runs use a separate directory for each attempt. Follow [the downloaded report instructions](#check-a-downloaded-report) to check that evidence.
 
 The schedules above already exist. Changes to their timing or report destination need separate approval.
 
