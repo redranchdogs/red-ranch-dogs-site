@@ -1,7 +1,7 @@
 import { StudContent, StudDirectoryLink, studGroups, services, directory, coordination, timing } from "../src/studServices.js";
 import { breedSeo, buyerPageSeo, litterSeo, parentSeo, puppySeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
-import { withoutStaticAvailability } from "../src/snapshotCopy.js";
+import { displayLitters } from "../src/litterDisplay.js";
 import { guidePath, guideMeta, guideArticles, articlePath, articleForPath } from "../src/data/puppyGuide.js";
 import { homeHeroImage, shareImageFor } from "../src/seoImages.js";
 import { imageAttributes } from "../src/photoSizes.js";
@@ -63,7 +63,7 @@ function routeUrl(route) {
 const breeds = readJson("src/data/breeds.json").filter(isPublic);
 const puppies = readJson("src/data/puppies.json").filter(isPublic);
 const liveAvailability = snapshotEnabled();
-const litters = readJson("src/data/litters.json").filter(isPublic).map(litter => liveAvailability ? withoutStaticAvailability(litter) : litter);
+const litters = displayLitters(readJson("src/data/litters.json").filter(isPublic), puppies, liveAvailability);
 const parents = readJson("src/data/parents.json").filter(isPublic);
 const previousLitters = readJson("src/data/previousLitters.json").filter(isPublic);
 
@@ -230,9 +230,10 @@ function renderHistory(history, links) {
   }).join("");
   const used = new Set([...parents, ...roster].map((item) => item.href));
   return [
-    `<h2>Parents and coats</h2><p>${parentList}</p>`,
+    `<h2>${note ? "Parents and coats" : "Parents"}</h2><p>${parentList}</p>`,
     pairing ? historyImage(pairing, `${pair}, parents of this Goldendoodle litter`) : "",
-    `<p>${escapeText(note)}</p><p>${renderLink(goldendoodleHub)}</p>`,
+    note ? `<p>${escapeText(note)}</p>` : "",
+    `<p>${renderLink(goldendoodleHub)}</p>`,
     `<h2 id="puppies">Puppies from ${escapeText(date)}</h2><ol class="history-roster">${puppies}</ol>`,
     renderLinks(links.filter((item) => !used.has(item.href)))
   ].join("");

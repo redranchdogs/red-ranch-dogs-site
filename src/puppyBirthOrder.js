@@ -24,8 +24,9 @@ export function sortPuppiesByBirthOrder(puppies = [], source = puppies) {
     .map(({ puppy }) => puppy);
 }
 
-export function sortPuppiesWithinLitters(puppies = [], source = puppies) {
-  const groups = new Map();
+export function sortPuppiesWithinLitters(puppies = [], source = puppies, orderedLitters = []) {
+  // Known litters follow their birth dates. Unknown groups retain source order.
+  const groups = new Map(orderedLitters.map(litter => [litter.slug, []]));
 
   puppies.forEach((puppy) => {
     const key = puppy?.litterSlug || "";
@@ -33,5 +34,5 @@ export function sortPuppiesWithinLitters(puppies = [], source = puppies) {
     groups.get(key).push(puppy);
   });
 
-  return [...groups.values()].flatMap((group) => sortPuppiesByBirthOrder(group, source));
+  return [...groups.values()].filter(group => group.length).flatMap((group) => sortPuppiesByBirthOrder(group, source));
 }

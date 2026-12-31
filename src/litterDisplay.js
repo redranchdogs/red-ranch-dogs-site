@@ -1,0 +1,48 @@
+import { withoutStaticAvailability } from "./snapshotCopy.js";
+import { compareUpcomingLitters as compareByBirth } from "./upcomingLitterOrder.js";
+
+const normalize = value => String(value ?? "").trim().toLowerCase();
+export const isReservedPuppy = puppy => ["reserved", "matched"].includes(normalize(puppy?.status));
+
+// An empty availability feed, a partial roster, or a missing profile is not
+// evidence of a selection. Match every expected public profile exactly once.
+export function allPuppiesSelected(litter, puppies) {
+  const expected = litter?.puppySlugs;
+  if (!litter?.slug || !Array.isArray(expected) || !expected.length || expected.length !== puppies.length) return false;
+  const remaining = new Set(expected);
+  return remaining.size === expected.length && puppies.every(puppy =>
+    puppy.litterSlug === litter.slug && typeof puppy.slug === "string" && puppy.slug.trim() &&
+    remaining.delete(puppy.slug) && ["", "public"].includes(normalize(puppy.visibility)) && isReservedPuppy(puppy)
+  );
+}
+
+// Derive the same public display for React, static HTML, JSON-LD and crawlers.
+// Keep the source records and the original litter and puppy URLs intact.
+export function displayLitters(litters, puppies, liveAvailability = false) {
+  return litters.map(litter => {
+    if (normalize(litter.status) !== "current litter") return litter;
+    const roster = puppies.filter(puppy => puppy.litterSlug === litter.slug);
+    if (!allPuppiesSelected(litter, roster)) return liveAvailability ? withoutStaticAvailability(litter) : litter;
+    return {
+      ...litter,
+      status: "Previous Litter",
+      archivePuppyProfiles: true,
+      featuredAvailable: false,
+      litterAvailabilityConfirmed: false,
+      availabilitySummary: "All puppies have been selected.",
+      availabilityNote: ""
+    };
+  }).sort(compareByBirth);
+}
+
+// Legacy cards keep their dates in the facts list. Compare canonical URLs,
+// never parent names, since the same pairing can have more than one litter.
+export function archiveEntries(entries) {
+  const unique = new Map();
+  for (const entry of entries) {
+    if (!unique.has(entry.href)) unique.set(entry.href, entry);
+  }
+  const date = ({ litter }) => litter.birthDate ||
+    litter.facts?.find(([label]) => ["Born", "Delivery", "Expected"].includes(label))?.[1];
+  return [...unique.values()].sort((a, b) => compareByBirth({ birthDate: date(a) }, { birthDate: date(b) }));
+}

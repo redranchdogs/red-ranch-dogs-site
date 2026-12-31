@@ -6,7 +6,7 @@ import { buildFAQPage } from "../src/faqSeo.js";
 import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
-import { withoutStaticAvailability } from "../src/snapshotCopy.js";
+import { archiveEntries, displayLitters } from "../src/litterDisplay.js";
 import { readFileSync } from "node:fs";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { sortPuppiesByBirthOrder, sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
@@ -48,7 +48,7 @@ const readPublicData = (name) => JSON.parse(readFileSync(new globalThis.URL(`../
 const puppies = readPublicData("puppies");
 const puppyFaqs = readPublicData("faqs");
 const liveAvailability = snapshotEnabled();
-const litters = readPublicData("litters").map(litter => liveAvailability ? withoutStaticAvailability(litter) : litter);
+const litters = displayLitters(readPublicData("litters"), puppies, liveAvailability);
 const archives = readPublicData("previousLitters");
 const parents = readPublicData("parents");
 const breeds = readPublicData("breeds");
@@ -275,7 +275,8 @@ function collectionList(route) {
     if (liveAvailability) return null;
     entries = puppyEntries(sortPuppiesWithinLitters(
       puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterByPath.get(`/litters/${puppy.litterSlug}`))),
-      puppies
+      puppies,
+      litters
     ));
   } else if (["/puppies/current-litters", "/puppies/upcoming-litters"].includes(route)) {
     entries = entriesForLitters(litters.filter((litter) => litterSection(litter) === route));
@@ -316,13 +317,12 @@ function nextLinks(route, breed, guide) {
     return [...groups.map((group) => entry(groupPath(group), group)), ...entriesForLitters(litters.filter((l) => /previous/i.test(l.status)))];
   }
   if (route.startsWith("/previous-litters-")) {
-    const links = archives.filter((item) => groupPath(item.group) === route)
-      .map((item) => entry(canonicalArchiveHref(item.href), item.name));
-    if (route !== "/previous-litters-goldendoodles") return links;
-    const additional = litters.filter((item) => item.archivePuppyProfiles
-      && goldendoodleHistory(item, litterPath(item), parents)
-      && !links.some((link) => link.href === litterPath(item)));
-    return [...entriesForLitters(additional), ...links];
+    const historical = archives.filter((item) => groupPath(item.group) === route)
+      .map(litter => ({ href: canonicalArchiveHref(litter.href), litter }));
+    const profiles = litters.filter(litter => /previous/i.test(litter.status) && litter.archivePuppyProfiles &&
+      groupPath(litter.breedSlug.replace(/-puppies$/, "s")) === route)
+      .map(litter => ({ href: litterPath(litter), litter }));
+    return archiveEntries([...profiles, ...historical]).map(({ href, litter }) => entry(href, litter.name));
   }
   if (route === "/parents") return [entry("/parents/mamas", "Mamas"), entry("/parents/studs", "Studs"),
     ...breeds.map((item) => entry(`/parents/${item.name.toLowerCase()}-parents`, `${item.name} Parents`))];

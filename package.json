@@ -112,7 +112,7 @@
     "check:application-layout": "node scripts/check-application-layout.mjs",
     "test:puppy-guide": "node scripts/check-puppy-guide.mjs",
     "check:image-versions": "node scripts/check-image-versions.mjs",
-    "check:litter-cards": "node scripts/check-litter-cards.mjs",
+    "check:litter-cards": "node --test scripts/test-litter-display.mjs && node scripts/check-litter-cards.mjs",
     "check:puppy-detail": "node scripts/check-puppy-detail.mjs",
     "check:litter-puppy-cards": "node scripts/check-litter-puppy-cards.mjs",
     "check:available-puppy-cards": "node scripts/check-available-puppy-cards.mjs",

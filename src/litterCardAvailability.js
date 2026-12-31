@@ -1,3 +1,5 @@
+import { allPuppiesSelected } from "./litterDisplay.js";
+
 const normalize = (value) => String(value || "").trim().toLowerCase();
 
 export function listsAvailablePuppies(litter) {
@@ -33,9 +35,7 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
   if (status.includes("current") && litter?.birthConfirmed && litter?.litterAvailabilityConfirmed && puppies.length === 0) {
     return { label: "Puppies available", tone: "available" };
   }
-  const expectedProfiles = Array.isArray(litter?.puppySlugs) ? litter.puppySlugs : [];
-  const profilesComplete = expectedProfiles.every((slug) => puppies.some((puppy) => puppy.slug === slug));
-  if (puppies.length && profilesComplete && puppies.every((puppy) => ["reserved", "matched"].includes(normalize(puppy.status)))) {
+  if (allPuppiesSelected(litter, puppies)) {
     return { label: "Fully reserved", tone: "reserved" };
   }
   if (status.includes("current") || litter?.birthConfirmed || puppies.length) {

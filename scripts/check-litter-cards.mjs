@@ -4,14 +4,16 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { litterCardAvailability, litterCardPrice } from "../src/litterCardAvailability.js";
+import { displayLitters } from "../src/litterDisplay.js";
 
-const current = { status: "Current Litter", birthConfirmed: true };
-const puppiesWith = (...statuses) => statuses.map((status) => ({ status }));
+const current = { slug: "sample", status: "Current Litter", birthConfirmed: true };
+const puppiesWith = (...statuses) => statuses.map((status, index) => ({ status, slug: `sample-${index}`, litterSlug: current.slug }));
 const cases = [
   [current, [], "", "Availability pending", "neutral"],
   [{ ...current, litterAvailabilityConfirmed: true }, [], "", "Puppies available", "available"],
-  [{ ...current, litterAvailabilityConfirmed: true }, puppiesWith("Reserved"), "", "Fully reserved", "reserved"],
-  [current, puppiesWith("Reserved", "Matched"), "", "Fully reserved", "reserved"],
+  [{ ...current, puppySlugs: ["sample-0"], litterAvailabilityConfirmed: true }, puppiesWith("Reserved"), "", "Fully reserved", "reserved"],
+  [{ ...current, puppySlugs: ["sample-0", "sample-1"] }, puppiesWith("Reserved", "Matched"), "", "Fully reserved", "reserved"],
+  [current, puppiesWith("Reserved"), "", "Availability pending", "neutral"],
   [current, puppiesWith("Reserved", "Availability to be confirmed"), "", "Availability pending", "neutral"],
   [current, puppiesWith("Pending"), "", "Availability pending", "neutral"],
   [current, puppiesWith("Available", "Reserved"), "", "1 puppy available", "available"],
@@ -81,7 +83,7 @@ const sourcePaths = ["src/data/puppies.json", "src/data/litters.json"];
 const preimages = sourcePaths.map((file) => fs.readFileSync(file));
 const isPublic = (item) => !["private", "hidden"].includes(String(item.visibility || "public").toLowerCase());
 const publicPuppies = JSON.parse(preimages[0]).filter(isPublic);
-const publicLitters = JSON.parse(preimages[1]).filter(isPublic);
+const publicLitters = displayLitters(JSON.parse(preimages[1]).filter(isPublic), publicPuppies);
 const expected = publicLitters.filter((litter) => litter.status === "Current Litter" && litter.breedSlug === "goldendoodle-puppies")
   .map((litter) => {
     const availability = litterCardAvailability(litter, publicPuppies.filter((puppy) => puppy.litterSlug === litter.slug));
@@ -153,6 +155,7 @@ try {
     assert.equal(await maisieCard.locator(".litter-card-price strong").innerText(), "$4,500");
     assert.equal(await page.locator(".litter-card-price").count(), 1, "Only the approved Cavapoo price is shown");
     await page.getByRole("tab", { name: "Bernedoodles", exact: true }).click();
+    await page.locator('.litter-browser-card a[href="/litters/tilly-cash"]').first().waitFor();
     assert.equal(await page.locator(".litter-card-price").count(), 0, "No speculative price for unconfirmed litters");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     await page.goto(`${base}/puppies/goldendoodle-puppies`);
@@ -177,7 +180,8 @@ try {
     // Test alternate prices/statuses via a local-only response fixture. Never
     // change the source records or intercept a production response.
     const litterFixture = JSON.parse(preimages[1]);
-    litterFixture.find((litter) => litter.slug === "evie-waylon-october-2026").status = "Current Litter";
+    const example = litterFixture.find((litter) => litter.slug === "evie-waylon-october-2026");
+    Object.assign(example, { status: "Current Litter", archivePuppyProfiles: false });
     for (const scenario of ["range", "missing-price", "fully-reserved"]) {
       const fixture = JSON.parse(preimages[0]);
       if (scenario !== "fully-reserved") {
@@ -200,6 +204,24 @@ try {
         }));
         await page.goto(`${base}/puppies/current-litters?breed=goldendoodle-puppies`);
         const card = page.locator(".litter-browser-card").filter({ has: page.getByRole("heading", { name: "Evie + Waylon", exact: true }) });
+        if (scenario === "fully-reserved") {
+          await page.locator(".litter-browser-panel").waitFor();
+          assert.equal(await card.count(), 0, "A complete selected roster leaves Current Litters");
+          for (const route of ["/puppies/previous-litters", "/previous-litters-goldendoodles"]) {
+            await page.goto(base + route);
+            if (route === "/puppies/previous-litters") await page.getByRole("button", { name: "Goldendoodles", exact: true }).click();
+            const link = page.locator(`.previous-litter-card a[href="/litters/${example.slug}"]`);
+            await link.first().waitFor();
+            assert.equal(await link.count(), 1, "Keep one canonical archive card");
+          }
+          await page.locator(`.previous-litter-card a[href="/litters/${example.slug}"]`).click();
+          assert.equal(await page.locator(".litter-detail-status").innerText(), "Previous litter");
+          assert.equal(await page.locator(".litter-puppy-list .litter-puppy-card").count(), example.puppySlugs.length);
+          assert.equal(await page.locator('.litter-primary-cta-section a.primary').getAttribute("href"), "/apply");
+          assert.equal(await page.locator(".litter-puppy-price,.litter-card-price").count(), 0);
+          await page.close();
+          continue;
+        }
         await card.waitFor();
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await card.locator(".litter-card-price").count(), scenario === "range" ? 1 : 0);
@@ -207,7 +229,6 @@ try {
           assert.equal(await card.locator(".litter-card-price strong").innerText(), "$2,800–$3,200");
           assert.equal(await card.locator("h2,.litter-browser-breed,.litter-card-price").evaluateAll((elements) => elements.every((el) => el.scrollWidth <= el.clientWidth + 1)), true, `Range layout at ${width}px`);
         }
-        if (scenario === "fully-reserved") assert.equal((await card.locator(".litter-availability-banner").innerText()).toLowerCase(), "fully reserved");
         await page.close();
       }
     }
