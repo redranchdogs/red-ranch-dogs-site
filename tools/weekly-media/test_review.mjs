@@ -89,6 +89,24 @@ try {
     assert.equal(await videos.locator("a").textContent(), "one/Clip A.mov");
     assert.deepEqual(await plannedSources(), ["one/Clip A.mov"]);
     await layout();
+  } else if (process.argv.includes("prefill")) {
+    assert.deepEqual(await page.locator("section h3").allTextContents(), ["1. Dot", "2. Zig"]);
+    assert.equal(await photos.first().locator("a").textContent(), "one/IMG_12.jpg");
+    assert.ok(await photos.first().getByRole("radio").isChecked());
+    assert.equal(await page.locator("input:checked").count(), 1);
+    assert.equal(await jump.getAttribute("href"), "#puppy-hazel-zig");
+    assert.ok(await button("Approve selections").isDisabled());
+    await photos.nth(1).getByRole("radio").check();
+    await saved();
+    await photos.last().getByRole("radio").check();
+    await saved();
+    await page.reload();
+    await saved();
+    assert.equal(await photos.first().locator("a").textContent(), "one/IMG_11.jpg");
+    assert.ok(await photos.first().getByRole("radio").isChecked());
+    assert.equal(await jump.getAttribute("href"), "#finish");
+    assert.equal(await confirm.isChecked(), false);
+    assert.ok(await button("Approve selections").isVisible());
   } else if (process.argv.includes("setup")) {
     for (const [field, value] of Object.entries({
       dam: "Hazel", sire: "Oak", number: "2", week: "4", breed: "Mini Goldendoodle", date: "2026-12-30"

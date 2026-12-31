@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image, ImageCms, ImageDraw
 
 import imaging
+import workflow
 from group import group, photos_only, validate
 from plans import youtube
 from server import byte_range
@@ -440,6 +441,143 @@ class MediaTest(unittest.TestCase):
         (self.raw / "IMG_0.jpg").symlink_to(self.raw / "IMG_12.jpg")
         self.cli("review", self.root, self.run_dir, ok=False)
         self.assertFalse(self.run_dir.exists())
+
+    def site_cards(self):
+        site = self.root.parent / "site"
+        site.mkdir()
+        self.enterContext(patch("workflow.SITE_DATA", site))
+        litter = {
+            "slug": "hazel-oak-december",
+            "mamaSlug": "hazel",
+            "studSlug": "oak",
+            "puppySlugs": ["hazel-zig", "hazel-dot"],
+        }
+        base = "/images/puppies/2026-12-30-week-4/hazel-oak/"
+        first = base + "hazel-dot-week-4-img-11.jpg"
+        dot = {
+            "slug": "hazel-dot",
+            "litterSlug": litter["slug"],
+            "mainPhoto": base + "hazel-dot-week-4-img-12.jpg",
+            "image": first,
+            "photos": [first],
+            "weeklyPhotos": [{"week": "Week 4", "photos": [first]}],
+        }
+        zig = {
+            "slug": "hazel-zig",
+            "litterSlug": litter["slug"],
+            "image": base + "hazel-zig-week-4-img-3.jpg",
+        }
+        (site / "litters.json").write_bytes(encoded([litter]))
+        (site / "puppies.json").write_bytes(encoded([zig, dot]))
+        return site, litter, dot, zig
+
+    def test_card_fronts_are_editable_defaults_only_on_creation(self):
+        site, _, dot, zig = self.site_cards()
+        photo(self.raw / "IMG_13.jpg", "khaki")
+        movie(self.raw / "IMG_14.mp4", "red")
+        movie(self.raw / "IMG_15.mov", "blue")
+        self.assertEqual(workflow.review(self.root, self.run_dir), 0)
+        session = Session(self.run_dir)
+        state = session.request("/state")
+        self.assertEqual(
+            state["order"],
+            {
+                "hazel-dot": {"front": 2, "photos": [2, 1, 3], "videos": [4, 5]},
+                "hazel-zig": {"front": 6, "photos": [6], "videos": []},
+            },
+        )
+        self.assertFalse(state["approved"] or state["prepared"])
+        self.cli("prepare", self.run_dir, ok=False)
+        state["order"]["hazel-dot"].update(front=3, photos=[3, 2, 1], videos=[5, 4])
+        saved = session.request("/state", state)
+        dot["mainPhoto"] = dot["image"]
+        (site / "puppies.json").write_bytes(encoded([dot, zig]))
+        self.assertEqual(Session(self.run_dir).request("/state"), saved)
+
+    def test_partial_prefill_in_browser(self):
+        site, _, dot, _ = self.site_cards()
+        (site / "puppies.json").write_bytes(encoded([dot]))
+        self.assertEqual(workflow.review(self.root, self.run_dir), 0)
+        self.serve(sys.executable, TOOL, "serve", self.run_dir)
+        subprocess.run(
+            ["node", TOOL / "test_review.mjs", self.url, "prefill", *BROWSER_FLAGS],
+            check=True,
+            timeout=90,
+        )
+        state = self.state()
+        self.assertEqual(state["order"]["hazel-dot"]["front"], 1)
+        self.assertFalse(state["approved"] or state["prepared"])
+
+    def test_unmatched_cards_stay_manual(self):
+        site, litter, dot, zig = self.site_cards()
+        self.assertEqual(workflow.review(self.root, self.run_dir), 0)
+        batch = read(self.run_dir / "review/manifest.json")
+        main = dot["mainPhoto"]
+        for change in (
+            {"mainPhoto": "", "image": ""},
+            {"mainPhoto": main.replace("12-30", "12-23")},
+            {"mainPhoto": main.replace("week-4", "week-3")},
+            {"mainPhoto": main.replace("hazel-dot", "hazel-zig")},
+            {"mainPhoto": main.replace("img-12", "img-3")},
+            {"mainPhoto": main.replace("img-12", "photo-2")},
+            {"visibility": " Hidden "},
+            {"litterSlug": "other"},
+        ):
+            with self.subTest(change=change):
+                (site / "puppies.json").write_bytes(encoded([dict(dot, **change), zig]))
+                order = initial_choices(batch)["order"]
+                self.assertEqual(order["hazel-dot"]["photos"], [1, 2])
+                self.assertIsNone(order["hazel-dot"]["front"])
+                self.assertEqual(order["hazel-zig"]["front"], 3)
+        (site / "puppies.json").write_bytes(encoded([dot, dot]))
+        self.assertIsNone(initial_choices(batch)["order"]["hazel-dot"]["front"])
+        (site / "puppies.json").write_bytes(encoded([dot]))
+        litters = site / "litters.json"
+        for change in (
+            {"visibility": "private"},
+            {"status": "Planned Litter"},
+            {"studSlug": "other"},
+            {"puppySlugs": ["hazel-zig"]},
+        ):
+            with self.subTest(change=change):
+                litters.write_bytes(encoded([dict(litter, **change)]))
+                self.assertIsNone(initial_choices(batch)["order"]["hazel-dot"]["front"])
+        litters.write_bytes(b"invalid")
+        self.assertIsNone(initial_choices(batch)["order"]["hazel-dot"]["front"])
+        litters.unlink()
+        self.assertIsNone(initial_choices(batch)["order"]["hazel-dot"]["front"])
+
+    def test_ambiguous_camera_number_leaves_only_that_front_blank(self):
+        self.site_cards()
+        photo(self.raw / "IMG-12.png", "khaki")
+        self.litter["captureOrder"] = [
+            "IMG_2.jpg",
+            "IMG_3.jpg",
+            "IMG_10.jpg",
+            "IMG_11.jpg",
+            "IMG_12.jpg",
+            "IMG-12.png",
+        ]
+        self.config.write_bytes(encoded(self.data))
+        self.assertEqual(workflow.review(self.root, self.run_dir), 0)
+        order = read(self.run_dir / "choices.json")["order"]
+        self.assertIsNone(order["hazel-dot"]["front"])
+        self.assertEqual(order["hazel-dot"]["photos"], [1, 2, 3])
+        self.assertEqual(order["hazel-zig"]["front"], 4)
+
+    def test_site_front_cannot_select_a_marker_or_held_photo(self):
+        site, _, dot, zig = self.site_cards()
+        photo(self.raw / "IMG_13.jpg", "gray", "blue")
+        photo(self.raw / "IMG_14.jpg", "khaki")
+        dot["mainPhoto"] = dot["mainPhoto"].replace("img-12", "img-14")
+        zig["image"] = zig["image"].replace("img-3", "img-2")
+        (site / "puppies.json").write_bytes(encoded([dot, zig]))
+        self.assertEqual(workflow.review(self.root, self.run_dir), 2)
+        held = read(self.run_dir / "review/needs-a-person.json")
+        self.assertIn("one/IMG_14.jpg", [issue["source"] for issue in held])
+        order = read(self.run_dir / "choices.json")["order"]
+        self.assertTrue(all(choice["front"] is None for choice in order.values()))
+        self.assertFalse((self.run_dir / "approval.json").exists())
 
     def test_fronts_and_plans(self):
         movie(self.raw / "IMG_4.mov", "red")
