@@ -81,6 +81,17 @@ test("the last selection removes every opening and moves each complete roster to
   assert.deepEqual(model.archive.map(a => a.href), ["/litters/cedar", "/litters/pond", "/litters/grove", "/litters/orchard"]);
 });
 
+test("an explicit archive keeps Sold and Gone home labels while a partial selection keeps its opening", async t => {
+  const data = fixture();
+  Object.assign(data.litters[0], { status: "Previous Litter", featuredAvailable: false, archivePuppyProfiles: true });
+  data.puppies[0].status = "Sold";
+  data.puppies[1].status = "Gone home";
+  data.puppies[2].status = "Sold";
+  const { model } = await rehearse(t, data);
+  assert.deepEqual(model.available.map(p => p.name), ["Fern"]);
+  assert.deepEqual(model.archive.map(a => a.href), ["/litters/cedar", "/litters/orchard"]);
+});
+
 test("an approved litter without profiles can appear without inventing individual openings", async t => {
   const data = fixture();
   data.puppies = data.puppies.filter(p => p.litterSlug !== "orchard");

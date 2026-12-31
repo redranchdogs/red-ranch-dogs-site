@@ -43,6 +43,8 @@ Puppies follow birth rank within the litter. Older rosters without ranks keep th
 
 The archive check compares each name, date and puppy count with its saved roster. It also checks the order of names on older pages without a modern litter profile. `npm run test:accuracy` replaces the catalog in memory with fictional litters to rehearse the last selection, mixed prices, pending puppies and a litter awaiting individual profiles. Leave the real data files in place.
 
+**Watch for Sold and Gone home labels.** The current automatic archive recognizes Reserved and Matched. A complete selected roster that also contains Sold or Gone home can remain on the Current page and show prices. The checker reports that mismatch. Have the Website owner review the archive display before release. Preserve the recorded selection labels.
+
 The offline check covers the saved public data and initial React render. The browser smoke tests also check prices, order, profile links and labels after the app loads. A changed listing can leave the sitemap or search summaries out of date. If the records are approved, regenerate those files locally with `npm run seo:crawler`, inspect the diff and run the offline check again. Live CRM, browser interactions, payments, real submissions and backups require separate evidence. See the [offline recovery checklist](WEBSITE_DATA_RECOVERY.md). The existing `health:daily` command also makes public GET requests. Do not use it for an offline rehearsal.
 
 ## Ownership Boundary

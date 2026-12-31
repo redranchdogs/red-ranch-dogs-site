@@ -123,8 +123,11 @@ export function checkLitterCards(page, expected, selector, report) {
 export function checkLitterPage(page, litter, bySlug, report) {
   const archived = litter.stage === "previous";
   const section = "/puppies/" + litter.stage + "-litters";
-  if (field(page, "h1") !== litter.name || href(first(page, ".litter-detail-back")).split("?")[0] !== section ||
-      field(page, ".litter-detail-status") !== litterLabel(litter, true)) {
+  const wrongStage = href(first(page, ".litter-detail-back")).split("?")[0] !== section ||
+    field(page, ".litter-detail-status") !== litterLabel(litter, true);
+  if (litter.derivedArchive && wrongStage) {
+    report("Fully selected roster still appears outside Previous Litters. Review the selection labels and archive display.");
+  } else if (field(page, "h1") !== litter.name || wrongStage) {
     report("Litter name, section or status differs from the roster.");
   }
   const facts = first(page, ".litter-primary-facts");
