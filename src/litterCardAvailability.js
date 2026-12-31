@@ -1,10 +1,10 @@
-import { allPuppiesSelected } from "./litterDisplay.js";
+import { allPuppiesSelected, canApplyForPuppy } from "./litterDisplay.js";
 
 const normalize = (value) => String(value || "").trim().toLowerCase();
 
 export function listsAvailablePuppies(litter) {
-  return litter?.featuredAvailable === true ||
-    (litter?.availableDisplayMode === "current-litters" && normalize(litter.status) === "current litter");
+  return normalize(litter?.status) === "current litter" &&
+    (litter.featuredAvailable === true || litter.availableDisplayMode === "current-litters");
 }
 
 // Homepage and Available Puppies read puppy.status. A record appears on those
@@ -12,7 +12,7 @@ export function listsAvailablePuppies(litter) {
 // list. Reserved, matched, waitlist pending, sold, and gone-home puppies drop
 // off both pages. Litter pages and profile links do not use this filter.
 export function listsOnAvailablePuppyPages(puppy, litter) {
-  return normalize(puppy?.status) === "available" && listsAvailablePuppies(litter);
+  return canApplyForPuppy(puppy, litter) && listsAvailablePuppies(litter);
 }
 
 export function litterCardPhoto(litter) {
@@ -67,9 +67,10 @@ export function archiveNotes(values) {
   return values.map(archiveText).filter(Boolean);
 }
 
-// Previous-litter pages keep the stored price and leave it off the public page.
+// Legacy archive profiles have no public litters.json record. A price needs
+// a current litter even when the profile and its old price are still on file.
 export function publicPuppyPrice(puppy, litter) {
-  if (normalize(litter?.status).includes("previous")) return "";
+  if (normalize(litter?.status) !== "current litter") return "";
   return String(puppy?.price ?? "").trim();
 }
 

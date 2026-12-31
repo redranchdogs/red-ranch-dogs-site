@@ -31,6 +31,8 @@ function targetedApplication(link) {
   return url.pathname === "/apply" && (url.searchParams.has("interest") || url.searchParams.has("litter"));
 }
 
+const applicationLink = link => /^\/(?:apply|puppy-application)\/?$/.test(new URL(link, "https://offline.invalid").pathname);
+
 export function checkPuppyCards(page, expected, bySlug, kind, report) {
   const profile = kind === "profile";
   const home = kind === "home";
@@ -55,18 +57,16 @@ export function checkPuppyCards(page, expected, bySlug, kind, report) {
     if (normalize(text(banner)) !== state || !matchesTone(banner, tone) ||
         all(card, ".litter-puppy-status").length !== 1) report(label + " status or color differs from its record.");
     const price = field(card, home ? ".home-ready-puppy-price" : profile ? ".puppy-profile-price" : ".litter-puppy-price");
-    // Some older profiles link directly to a historical page and have no
-    // litters.json entry. If a price is shown there it must still be exact.
-    const hidden = litter?.stage === "previous" || (profile && !litter && !isAvailable(puppy) && !price);
+    const hidden = litter?.stage === "previous" || (profile && !litter);
     checkCardPrice(label, card, hidden ? [] : priceCents(puppy.price), price.replace(/^Price:\s*/, ""), report);
     const links = all(card, "a").map(href);
-    const apply = links.filter(targetedApplication);
-    const canApply = isAvailable(puppy) && ["home", "profile", "available"].includes(kind);
+    const apply = links.filter(applicationLink);
+    const canApply = litter?.stage === "current" && isAvailable(puppy) && ["home", "profile", "available"].includes(kind);
     const expectedActions = canApply ? ["/apply?interest=" + puppy.slug] : [];
     if (!same(apply, expectedActions)) report(label + " application action disagrees with availability.");
     if (profile) {
       const mobile = all(page, ".sticky-mobile-cta");
-      const actions = all(mobile[0], "a").map(href).filter(targetedApplication);
+      const actions = all(mobile[0], "a").map(href).filter(applicationLink);
       if (mobile.length !== 1 || !same(actions, expectedActions)) report("Mobile application action disagrees with availability.");
     }
     if ((profile || kind === "available") && !links.includes(litter ? litterPath(litter) : "/" + puppy.litterSlug)) {
@@ -205,7 +205,7 @@ function checkPricing(page, pricing, report) {
 }
 
 export function checkApplication(page, puppy, litter, report) {
-  const active = !puppy || isAvailable(puppy);
+  const active = !puppy || (isAvailable(puppy) && litter?.stage === "current");
   const title = !active ? "Puppy Application" : puppy ? "Apply for " + puppy.name :
     litter.stage === "previous" ? "Apply for a Similar Litter" : "Apply for " + litter.name;
   const summary = first(page, ".application-interest-summary");

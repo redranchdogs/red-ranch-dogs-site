@@ -9,9 +9,9 @@ export const puppyPath = puppy => "/puppies/" + puppy.slug;
 export const litterPath = litter => "/litters/" + litter.slug;
 export const isAvailable = puppy => normalize(puppy.status) === "available";
 export const statusLabel = puppy => normalize(puppy.status) === "matched" ? "reserved" : normalize(puppy.status);
-const selected = puppy => ["reserved", "sold", "gone home"].includes(statusLabel(puppy));
+const selected = puppy => ["reserved", "selected", "sold", "gone home"].includes(statusLabel(puppy));
 const validSlug = value => typeof value === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value);
-const validStates = new Set(["available", "reserved", "sold", "gone home", "pending", "waitlist pending",
+const validStates = new Set(["available", "reserved", "selected", "sold", "gone home", "pending", "waitlist pending",
   "waitlist matching", "guardian candidate", "availability to be confirmed"]);
 const stages = new Map([["current litter", "current"], ["previous litter", "previous"],
   ["upcoming litter", "upcoming"], ["planned litter", "upcoming"]]);

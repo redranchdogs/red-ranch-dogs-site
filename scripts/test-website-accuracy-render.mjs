@@ -82,6 +82,22 @@ test("the last selection removes every opening and moves each complete roster to
   assert.deepEqual(model.archive.map(a => a.href), ["/litters/cedar", "/litters/pond", "/litters/grove", "/litters/orchard"]);
 });
 
+test("Sold and Gone home close complete current litters even with stale promotion flags", async t => {
+  const data = fixture();
+  const states = ["Sold", "Gone home", "Selected", "Matched", "Reserved", "sold", " GONE HOME ", "Reserved"];
+  data.puppies.filter(p => p.visibility === "public").forEach((p, i) => {
+    p.status = states[i];
+    p.availabilityNote = "Available now. Apply for this puppy.";
+  });
+  for (const litter of data.litters) {
+    Object.assign(litter, { featuredAvailable: true, litterAvailabilityConfirmed: true,
+      availableDisplayMode: "current-litters", availabilitySummary: "Two puppies are available." });
+  }
+  const { model } = await rehearse(t, data);
+  assert.equal(model.available.length, 0);
+  assert.deepEqual(model.archive.map(a => a.href), ["/litters/cedar", "/litters/pond", "/litters/grove", "/litters/orchard"]);
+});
+
 test("an explicit archive keeps Sold and Gone home labels while a partial selection keeps its opening", async t => {
   const data = fixture();
   Object.assign(data.litters[0], { status: "Previous Litter", featuredAvailable: false, archivePuppyProfiles: true });
