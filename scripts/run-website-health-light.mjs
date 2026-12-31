@@ -12,6 +12,12 @@ const liveRoutes = ["/", "/puppies/available", "/puppies/current-litters", "/app
 const hosted = process.env.GITHUB_ACTIONS === "true";
 const checks = [
   {
+    label: "Offline website accuracy",
+    command: "npm",
+    args: ["run", "check:accuracy"],
+    urgent: true
+  },
+  {
     label: "Source-of-truth guardrails",
     command: "npm",
     args: ["run", "check:source"],
