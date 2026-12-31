@@ -66,7 +66,9 @@ assert.match(welcome.text, new RegExp(AVAILABLE_PUPPIES_URL.replaceAll(".", "\\.
 assert.match(welcome.text, new RegExp(UPCOMING_LITTERS_URL.replaceAll(".", "\\.")));
 assert.match(welcome.text, /hit reply/i);
 assert.match(welcome.text, /breed, size, or timeframe/i);
-assert.match(welcome.text, /breed waitlist.*deposit and the two-year selection period/i);
+assert.match(welcome.text, /alerts are separate from our breed waitlists/i);
+assert.match(welcome.text, /deposits.*two-year/i);
+assert.match(welcome.text, /^https:\/\/www\.redranchdogs\.com\/process\/application-and-waitlist$/m);
 assert.doesNotMatch(welcome.text, /hear from me first|claim a .*spot/i);
 assert.match(welcome.text, /Adam Dietlein/);
 assert.match(welcome.text, /Red Ranch Dogs/);

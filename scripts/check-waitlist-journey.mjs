@@ -4,6 +4,11 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { afterTwoYears, reservationRule, selectionWindow } from "../src/data/waitlistPolicy.js";
 
+// Keep the core policy independently pinned even if the shared copy changes.
+assert.match(reservationRule, /families we feel comfortable placing an available puppy with.*first to pay the deposit officially reserves that puppy/i);
+assert.match(selectionWindow, /two years from your deposit date to choose a puppy/i);
+assert.match(afterTwoYears, /remove you from the online waitlist.*lose your place in line.*reach out later to use your deposit/i);
+
 const port = Number(process.env.WAITLIST_JOURNEY_PORT || 5298);
 const origin = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { stdio: "ignore" });
@@ -104,6 +109,11 @@ try {
     const copy = await main.textContent();
     assert(copy.includes(afterTwoYears), `${path} must explain both loss of position and later deposit use`);
     if (path !== "/process/waitlist") assert(copy.includes(reservationRule), `${path} needs the reservation rule`);
+    if (path === "/process/how-it-works" || path === "/process/application-and-waitlist") {
+      assert.equal(await main.locator(".step-number, .streamlined-process-list.is-numbered").count(), 0,
+        "Reserving a puppy and joining the waitlist are separate choices");
+    }
+    if (path === "/process/faq") assert.match(copy, /pass, you keep your place in line until two years from your original deposit date/i);
     assert.doesNotMatch(copy, /no expiry|never expires|forfeit|lose (?:your|the) deposit|all puppy payments are considered/i);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `Overflow on ${path}`);
   }

@@ -2165,12 +2165,12 @@ function PuppyCard({ puppy, variant = "default", photoLoading, availableCount, p
   />;
 }
 
-function ProcessStepCards({ steps, className = "" }) {
+function ProcessStepCards({ steps, numbered = true, className = "" }) {
   return (
     <div className={`process-step-cards ${className}`.trim()}>
       {steps.map(([title, copy], index) => (
         <article className="process-step-card" key={title}>
-          <h2><span className="step-number">{index + 1}.</span> {title}</h2>
+          <h2>{numbered && <span className="step-number">{index + 1}.</span>} {title}</h2>
           <p>{copy}</p>
         </article>
       ))}
@@ -3011,7 +3011,7 @@ const processOverviewStats = [
 ];
 
 const streamlinedWaitlistSteps = [
-  ["Available puppies", `Start with an application. ${reservationRule}`],
+  ["Available puppies", `An application lets us talk about fit. It does not hold a puppy. ${reservationRule}`],
   ["Breed waitlists", `${waitlistDeposit} Goldendoodles, Cavapoos and Bernedoodles each have a separate list.`],
   ["Pick or pass", `${selectionWindow} ${pickOrPass} We share photos, videos and personality notes and offer video calls to help you choose.`],
   ["After two years", afterTwoYears]
@@ -3025,8 +3025,8 @@ const pricingStats = [
 ];
 
 const pricingTimingCards = [
-  ["Deposit", `${reservationRule} The $500 non-refundable deposit goes toward your puppy’s price. For a $3,200 puppy, that leaves $2,700 before any travel costs.`],
-  ["Waitlist deposit", `You can also put the deposit toward a breed waitlist. ${waitlistTerm}`],
+  ["Available puppies", `${reservationRule} The $500 non-refundable deposit goes toward your puppy’s price. For a $3,200 puppy, that leaves $2,700 before any travel costs.`],
+  ["Future litters", `${waitlistDeposit} We contact families in deposit order. ${waitlistTerm}`],
   ["Final Payment", "We confirm your final balance and due date in writing before pickup. Zelle is currently preferred."],
   ["Transportation", "Pickup, delivery, or flight nanny plans are coordinated by litter and family. Travel costs are separate from puppy pricing."]
 ];
@@ -5197,7 +5197,7 @@ function PricingPage() {
         items={pricingTimingCards.map(([title, copy]) => ({
           title,
           copy: title === "Final Payment" ? `${copy} Zelle recipient: Red Ranch Dogs, ${brand.paymentEmail}.` : copy,
-          icon: title === "Deposit" ? CheckCircle2 : MessageCircle
+          icon: title === "Available puppies" ? CheckCircle2 : MessageCircle
         }))}
       />
     </ProcessPageTemplate>
@@ -5559,8 +5559,8 @@ function DamDetailPage({ dam }) {
 
 function ApplicationProcessPage() {
   const steps = [
-    ["Apply", `Tell us what you’re looking for. ${reservationRule}`],
-    ["Join a breed waitlist", waitlistDeposit],
+    ["Available puppies", `An application does not hold a puppy. ${reservationRule}`],
+    ["Future litters", waitlistDeposit],
     ["Pick or pass", `${selectionWindow} ${pickOrPass}`],
     ["After two years", afterTwoYears],
     ["Go home", `${goHomeAgeSummary} They leave with vet records, vaccines, and starter guidance.`]
@@ -5572,7 +5572,7 @@ function ApplicationProcessPage() {
       stats={processOverviewStats}
     >
       <section className="content-section process-compact-section">
-        <ProcessStepCards steps={steps} />
+        <ProcessStepCards steps={steps} numbered={false} />
         <BernedoodleLink Link={Link} route="/process/how-it-works" />
       </section>
       <CTASection
@@ -5759,7 +5759,7 @@ function WaitlistPage() {
       }}
     >
       <section className="waitlist-board">
-        <p>We remove your spot when you choose a puppy. {waitlistTerm}</p>
+        <p>When you choose a puppy, we remove that spot from the waitlist. {waitlistTerm}</p>
         {status === "loading" && <p className="waitlist-loading" role="status">Loading current waitlist…</p>}
         {status === "ready" && (
           <ul className="process-status-strip waitlist-counts" aria-label="Active waitlist spots by breed">
@@ -5814,7 +5814,7 @@ function JoinWaitlistPage() {
       title="How the Waitlist Works"
       heroClassName="streamlined-process-hero"
     >
-      <StreamlinedProcessList items={streamlinedWaitlistSteps} numbered label="How the waitlist works" />
+      <StreamlinedProcessList items={streamlinedWaitlistSteps} label="How the waitlist works" />
       <CTASection
         title="New family or already waiting?"
         copy="If you’re already on the waitlist, check your spot without applying again."

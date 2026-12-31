@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 
 const port = Number(process.env.APPLICATION_JOURNEY_PORT || 5230);
 const baseUrl = `http://127.0.0.1:${port}`;
@@ -175,6 +176,7 @@ try {
   }
   assert(await sizeChoices.evaluateAll((choices) => choices.every((choice) => !choice.value.includes("lbs"))), "No universal size ranges.");
 
+  assert((await generalForm.innerText()).includes(waitlistTerm), "Review and Send must explain the two-year term and later deposit use.");
   await fillRequiredApplication(generalForm);
   const optionalDetails = generalForm.locator(".application-optional-details");
   assert((await optionalDetails.getAttribute("open")) === null, "Optional application details start closed.");
@@ -285,6 +287,7 @@ try {
   const successText = await litterForm.innerText();
   assert(successText.toLowerCase().includes("application received"), `Confirmed delivery should show the received state. Saw: ${successText}`);
   assert(successText.includes("does not reserve a puppy or create a waitlist position"), "Confirmation must distinguish an application from a reservation.");
+  assert(successText.includes(reservationRule), "Confirmation must explain priority for an available puppy.");
   assert((await litterForm.locator('button[type="submit"]').count()) === 0, "The confirmed state must not offer a duplicate submit button.");
   assert(submissions.length === 2, `Expected one failed attempt and one confirmed attempt, received ${submissions.length}.`);
   assert(submissions[1].specificInterest.includes("Beatrix + Enzo"), "Submitted payload must preserve the selected litter.");
