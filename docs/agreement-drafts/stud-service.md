@@ -18,19 +18,23 @@ Stud Owner agrees to provide the services of [Stud name] (“Stud Dog”) for Da
 
 **Service and charges.** The **$1,500** stud fee covers one heat cycle and up to two breeding sessions or shipments in total, including side-by-side artificial insemination (AI) in Salado. Shipped semen adds **$350 per shipment**. Dam Owner pays for progesterone testing, the Dam’s veterinary costs and courier charges. The $125 guardian session payment is charged to Dam Owner only for a repeat under §3. Stud Owner itemizes any other charge before booking. Payment is due before breeding or shipment. Stud Owner prefers Zelle or Venmo and provides payment details separately.
 
-**Nonrefundable stud fee.** The $1,500 stud fee is nonrefundable once paid, whether before or after the first local session or shipment. Sections 2 and 3 specify when credit or a rebreed applies. Stud fees and stud fee credits can never be refunded.
+**Nonrefundable stud fee.** The $1,500 stud fee is nonrefundable once paid, whether before or after the first local session or shipment. Sections 2 and 3 specify when credit or a rebreed applies. All stud fee credits apply only to the same Dam within 12 months of issue. Stud fees and stud fee credits can never be refunded.
 
 ### If Stud Owner’s female takes priority
 
 **Before the first session or shipment.** Stud Owner issues full credit within 14 days of the priority notice or provides a rebreed on the Dam’s next heat.
 
-**After the first session or shipment.** Stud Owner keeps the fee and moves the remaining attempts to the Dam’s next heat or offers a suitable substitute. No second $1,500 fee is due. If priority displaces the repeat under §3, Stud Owner moves it to a later cycle or offers a suitable substitute without a new stud fee.
+**After the first session or shipment.** Stud Owner keeps the fee and moves the remaining attempts to the Dam’s next heat or offers a suitable substitute. No second $1,500 fee is due.
+
+**Displaced repeat.** If priority displaces a §3 repeat, Stud Owner moves it to a later cycle or offers a suitable substitute without a new stud fee.
 
 ### Other interruptions
 
-**Cancellation and timing.** Dam Owner’s cancellation earns a credit for a later cycle. All credits apply to the same Dam within 12 months of issue. A missed cycle or failure to ovulate moves service to the next heat at no new fee.
+**Cancellation and timing.** If Dam Owner cancels, Stud Owner credits the paid fee toward a later cycle. A missed cycle or failure to ovulate moves service to the next heat at no new fee.
 
-**Inability to perform.** A nonviable collection or Stud Owner’s inability to perform, including inability to ship viable semen, does not count as an attempt. Stud Owner provides a rebreed or credits the stud fee. Stud Owner refunds unused $350 shipment fees. Courier costs already incurred are not refundable.
+**Inability to perform.** If a collection is nonviable or Stud Owner cannot provide the booked service or ship viable semen, Stud Owner provides a rebreed or credits the stud fee. The attempt does not count.
+
+**Shipment fees and courier costs.** For any interruption, including priority or cancellation, Stud Owner refunds unused $350 shipment fees. Courier costs already incurred are not refundable.
 
 ## 3. Pregnancy guarantee
 

@@ -44,7 +44,7 @@ Guardian reports all income received from Breeder and is responsible for applica
 
 **Death.** Guardian has no financial liability to Breeder for the Dog’s death from natural causes, illness or an unpreventable accident, provided Guardian strictly follows the indoor, fencing and leash precautions in §2.
 
-**Insurance and incident notice.** This agreement requires no separate insurance policy. Guardian must notify Breeder within 24 hours of learning of a bite, injury, loss or animal-control complaint. This does not replace emergency care, required reports or insurer notices.
+**Insurance and incident notice.** This agreement requires no separate insurance policy. Guardian must notify Breeder within 24 hours of a bite, injury, loss or animal-control complaint. This does not replace emergency care, required reports or insurer notices.
 
 **Indemnity.** Guardian agrees to indemnify and hold Breeder harmless from claims, damage or injuries caused by the Dog, including bites and property damage, while in Guardian’s possession.
 
@@ -66,7 +66,7 @@ The placement ends on death, permanent return, relocation outside the area, term
 
 **Immediate return.** Neglect, abuse, unsafe conditions or unauthorized breeding require immediate safe return without a cure period. Breeder explains the risk and handoff instructions at once and confirms them in writing.
 
-**Handoff.** Except for immediate returns and the move rule above, handoff is due within 72 hours of the written return notice. Guardian brings the Dog to Breeder for a breach, a move or a voluntary return. Breeder picks up the Dog if Breeder ends the placement for program reasons. Breeder specifies the recipient, safe place and time. Guardian provides medications, records and belongings. Both parties document receipt and condition.
+**Handoff.** Except for immediate returns and the move rule above, handoff is due within 72 hours of the written return notice. Guardian brings the Dog to Breeder for a breach, a move or a voluntary return. If Breeder requests a return for program reasons, Breeder picks up the Dog. Breeder specifies the recipient, safe place and time. Guardian provides medications, records and belongings. Both parties document receipt and condition.
 
 **Disputes.** If return is refused or disputed, Breeder may seek court relief or help from authorities. This agreement authorizes neither entry onto property nor force. Emergency care and official movement restrictions take priority.
 

@@ -12,7 +12,7 @@ Read the [purchase](puppy-purchase.md), [female guardian](guardian-female.md), [
 
 **P2. Signed payment plans.** Use the same window. If current or paid off, refund only what was paid toward the puppy less the $500 deposit once. Cancel remaining installments. If in default, plan §7 controls and there is no refund. The puppy, title, papers and chip registration return to the LLC. The plan governs conflicts. No transfer to others before payoff. Coverage applies while payments are current.
 
-**Reservation and pickup.** The $500 deposit counts toward the price. Pick in deposit order among families we feel comfortable with. After two years from the deposit date, the online place ends. The deposit stays usable at the back of the current line. Confirm balance, payment deadline and go-home date in writing. Funds must clear before handoff unless a signed plan applies. Pick up or take delivery within 7 days after the go-home date unless otherwise agreed in writing. No holding fee applies. If payment or pickup is missed, contact the family. After 14 days without a response we may release the reservation. The deposit stays usable.
+**Reservation and pickup.** The $500 deposit counts toward the price. Among families we feel comfortable placing a puppy with, the first deposit reserves an available puppy. Waitlist families choose in deposit order. After two years from the deposit date, the online place ends. The deposit stays usable at the back of the current line. Confirm balance, payment deadline and go-home date in writing. Funds must clear before handoff unless a signed plan applies. Pick up or take delivery within 7 days after the go-home date unless otherwise agreed in writing. No holding fee applies. If payment or pickup is missed, contact the family. After 14 days without a response we may release the reservation. The deposit stays usable.
 
 **Delivery.** Delivery and transport fees are separate, paid directly to Nicole Scott and Geoff Scott, not to Red Ranch Dogs, and never count toward the puppy’s balance. The buyer takes responsibility at handoff.
 
@@ -32,7 +32,7 @@ The [female form](guardian-female.md) uses §§3 through 5 and the [stud form](g
 
 Female guardians live within about 60 minutes of Salado. Stud guardians live in Salado or very close by, within about 30 minutes. Safely managed, spayed or neutered pets can be a fit.
 
-**G4. Insurance and reporting.** No separate insurance policy is required. Guardian tells Breeder within 24 hours of learning of a bite, injury, loss or animal-control complaint. This does not replace emergency care, official reports or insurer notices.
+**G4. Insurance and reporting.** No separate insurance policy is required. Guardian tells Breeder within 24 hours of a bite, injury, loss or animal-control complaint. This does not replace emergency care, official reports or insurer notices.
 
 **G5. Clinics and costs.** Guardian pays routine and non-breeding costs, including emergencies. Breeder pays for breeding-related care, testing, breeding emergencies and care at Red Ranch during breeding stays. Discuss unclear costs after urgent care. For a female, choose a reputable vet. For a stud, use Jarrell Animal Hospital. If Jarrell is closed or cannot see him promptly in an emergency, use the nearest emergency clinic. Never delay emergency treatment over payment.
 

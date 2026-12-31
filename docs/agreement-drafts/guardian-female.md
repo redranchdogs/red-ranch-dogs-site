@@ -58,11 +58,11 @@ The placement ends on death, permanent return, relocation outside the area, term
 
 **Immediate return.** Neglect, abuse, unsafe conditions or unauthorized breeding require immediate safe return without a cure period. Breeder explains the risk and handoff instructions at once and confirms them in writing.
 
-**Handoff.** Except for immediate returns and the move rule above, handoff is due within 72 hours of the written return notice. Guardian brings the Dog to Breeder for a breach, a move or a voluntary return. Breeder picks up the Dog if Breeder ends the placement for program reasons. Breeder specifies the recipient, safe place and time. Guardian provides medications, records and belongings. Both parties document receipt and condition.
+**Handoff.** Except for immediate returns and the move rule above, handoff is due within 72 hours of the written return notice. Guardian brings the Dog to Breeder for a breach, a move or a voluntary return. If Breeder requests a return for program reasons, Breeder picks up the Dog. Breeder specifies the recipient, safe place and time. Guardian provides medications, records and belongings. Both parties document receipt and condition.
 
 **Disputes.** If return is refused or disputed, Breeder may seek court relief or help from authorities. This agreement authorizes neither entry onto property nor force. Emergency care and official movement restrictions take priority.
 
-**Insurance and incident notice.** This agreement requires no separate insurance policy. Guardian must notify Breeder within 24 hours of learning of a bite, injury, loss or animal-control complaint. This does not replace emergency care, required reports or insurer notices.
+**Insurance and incident notice.** This agreement requires no separate insurance policy. Guardian must notify Breeder within 24 hours of a bite, injury, loss or animal-control complaint. This does not replace emergency care, required reports or insurer notices.
 
 **Hold harmless.** Guardian agrees to hold Breeder harmless from all claims or liabilities related to the Dog while she is in Guardian’s possession.
 
