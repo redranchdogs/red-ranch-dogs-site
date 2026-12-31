@@ -156,11 +156,13 @@ def render(root, private, batch, issues):
             )
 
 
-def review(root, run, batch=None):
+def review(root, run, batch=None, *, expected_inputs=None):
     require(not run.exists(), "Use a new review directory")
     require(not run.is_relative_to(root), "Keep the review outside the input")
     inputs = inventory(root)
-    if batch is None:
+    if expected_inputs is not None:
+        require(inputs == expected_inputs, "The copies changed. Start again.")
+    elif batch is None:
         batch = load(root / "batch.json")
         require("batch.json" in inputs, "Name the configuration batch.json")
     else:

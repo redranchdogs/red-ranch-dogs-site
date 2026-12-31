@@ -2,8 +2,9 @@
 
 from pathlib import Path
 from threading import Lock
+from uuid import uuid4
 
-from group import require, validate
+from group import MOVIES, photos_only, require, validate
 from page import setup
 from server import review_files
 from workflow import (
@@ -69,10 +70,55 @@ class Session:
         self.open_review()
         return {"started": True}
 
+    def match_clips(self, change):
+        require(
+            self.root is None
+            and self.issues
+            and all("clipFolder" in issue for issue in self.issues)
+            and change["review"] == self.token
+            and verified(self.run, allow_issues=True)[1] == self.token,
+            "This review cannot accept clip matches",
+        )
+        decisions = change["decisions"]
+        require(
+            isinstance(decisions, list) and len(decisions) == len(self.issues),
+            "Check every clip",
+        )
+        if "batch.json" in self.batch["inputs"]:
+            roster = load(self.source / "batch.json")
+        else:
+            roster = setup_batch(
+                dict(self.batch["litters"][0], date=self.batch["date"])
+            )
+        validate(roster)
+        litters = {litter["folder"]: litter for litter in roster["litters"]}
+        for issue, decision in zip(self.issues, decisions, strict=True):
+            litter = litters[issue["clipFolder"]]
+            name = Path(issue["source"]).relative_to(litter["folder"])
+            require(
+                name.suffix.lower() in MOVIES and not photos_only(roster, litter),
+                "Only held clips can be matched",
+            )
+            if decision == "-":
+                litter.setdefault("exclude", []).append(name.as_posix())
+            else:
+                colors = {p["slug"]: p["collarColor"] for p in litter["puppies"]}
+                require(decision in colors, "Choose a puppy from this litter")
+                litter.setdefault("videoColors", {})[name.as_posix()] = colors[decision]
+        # Rebuild all checks in a fresh folder. The original hold and the
+        # user's files remain intact. This action can never grant approval.
+        run = self.run.with_name("checked-clips-" + uuid4().hex[:12])
+        review(self.source, run, roster, expected_inputs=self.batch["inputs"])
+        self.run = run
+        self.open_review()
+        return {"started": True}
+
     def request(self, path, change=None):
         with self.lock:
             if path == "/start":
                 return self.start(change)
+            if path == "/clips":
+                return self.match_clips(change)
             require(self.root is None and not self.issues, "Resolve unsure items")
             with exclusive(self.run):
                 return self.state(path, change)

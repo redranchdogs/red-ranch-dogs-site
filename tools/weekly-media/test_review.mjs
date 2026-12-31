@@ -28,7 +28,26 @@ try {
   await page.goto(origin.href);
   await saved();
   await layout();
-  if (process.argv.includes("setup")) {
+  if (process.argv.includes("clips")) {
+    const options = page.locator("#clips select");
+    assert.equal(await options.count(), 2);
+    assert.deepEqual(await options.first().locator("option").allTextContents(),
+      ["Choose a puppy", "1. Dot · Blue", "2. Zig · Green", "Leave out"]);
+    assert.equal(await page.locator("#review fieldset:disabled").count(), 1);
+    assert.ok(await photos.first().getByRole("radio").isDisabled());
+    await options.first().selectOption("hazel-zig");
+    await button("Review matches").click();
+    assert.equal(await options.last().inputValue(), "");
+    await options.last().selectOption("-");
+    await button("Review matches").click();
+    await page.locator("#review fieldset:enabled").waitFor();
+    assert.equal(await page.locator("aside").count(), 0);
+    assert.equal(await page.locator("input:checked").count(), 0);
+    assert.equal(await videos.count(), 1);
+    assert.equal(await page.locator('[data-key="hazel-zig"] video').count(), 1);
+    assert.equal(await videos.locator("a").textContent(), "one/Clip A.mov");
+    await layout();
+  } else if (process.argv.includes("setup")) {
     for (const [field, value] of Object.entries({
       dam: "Hazel", sire: "Oak", number: "2", week: "4", breed: "Mini Goldendoodle", date: "2026-12-30"
     })) {

@@ -28,6 +28,14 @@ TOOL = Path(__file__).resolve().parent
 BROWSER_FLAGS = []
 
 
+def local_request(request, timeout=15):
+    try:
+        return urlopen(request, timeout=timeout)
+    except HTTPError as error:
+        error.close()
+        raise
+
+
 def read(path):
     return json.loads(path.read_bytes())
 
@@ -126,7 +134,7 @@ class MediaTest(unittest.TestCase):
                 "Origin": origin or self.url.rstrip("/"),
             },
         )
-        with urlopen(request, timeout=15) as response:
+        with local_request(request, timeout=15) as response:
             return json.load(response)
 
     def select(self, state, *picks):
@@ -173,7 +181,12 @@ class MediaTest(unittest.TestCase):
 
     def test_tied_numbers(self):
         movie(self.raw / "IMG_3.mov", "red")
-        self.assertEqual(len(self.grouping()), 6)
+        pending = self.grouping()
+        self.assertEqual([i["source"] for i in pending], ["one/IMG_3.mov"])
+        self.assertEqual(pending[0]["clipFolder"], "one")
+        self.assertTrue(
+            all(not p["videos"] and p["photos"] for p in self.litter["puppies"])
+        )
 
     def test_auto_discovery(self):
         self.litter["collarIds"] = "auto"
@@ -182,6 +195,74 @@ class MediaTest(unittest.TestCase):
             [p["marker"] for p in self.litter["puppies"]],
             ["one/IMG_10.jpg", "one/IMG_2.jpg"],
         )
+
+    def test_raw_folder_clip_decisions(self):
+        movie(self.raw / "second-camera.mp4", "teal")
+        movie(self.raw / "unknown.mov", "red")
+        before = inventory(self.raw)
+        session = Session(self.run_dir, self.raw)
+        form = dict(self.litter, date=self.data["date"])
+        form["puppies"] = list(reversed(form["puppies"]))
+        session.request("/start", form)
+        self.assertEqual(len(session.issues), 2)
+        self.assertFalse((self.run_dir / "review/youtube-drafts.json").exists())
+        matching = {"review": session.token, "decisions": ["hazel-dot", "-"]}
+        for bad in ([], ["hazel-dot"], ["", "-"], ["other-litter", "-"]):
+            with self.assertRaises(ValueError):
+                session.request("/clips", dict(matching, decisions=bad))
+        with self.assertRaises(ValueError):
+            session.request("/clips", dict(matching, review="stale"))
+        session.request("/clips", matching)
+        self.assertNotEqual(session.run, self.run_dir)
+        self.assertEqual(inventory(self.raw), before)
+        self.assertFalse(session.issues)
+        result = session.request("/state")
+        self.assertFalse(result["approved"] or result["prepared"])
+        self.assertTrue(all(p["front"] is None for p in result["order"].values()))
+        self.assertEqual(len(result["order"]["hazel-dot"]["videos"]), 1)
+        playlist = read(session.run / "review/youtube-drafts.json")["playlists"][0]
+        self.assertEqual(
+            [v["source"] for v in playlist["videos"]], ["second-camera.mp4"]
+        )
+        with self.assertRaises(ValueError):
+            session.request("/clips", matching)
+
+    def test_changed_or_invalid_unmatched_clip(self):
+        clip = self.raw / "unknown.mp4"
+        clip.write_bytes(b"broken")
+        self.cli("review", self.root, self.run_dir, ok=False)
+        session = Session(self.run_dir)
+        match = {"review": session.token, "decisions": ["hazel-dot"]}
+        clip.write_bytes(b"different")
+        with self.assertRaises(ValueError):
+            session.request("/clips", match)
+        clip.write_bytes(b"broken")
+        session.request("/clips", match)
+        self.assertIn("Cannot preview movie", session.issues[0]["reason"])
+        self.assertFalse((session.run / "review/youtube-drafts.json").exists())
+        with self.assertRaises(ValueError):
+            session.request("/approve", dict(match, confirmed=True))
+
+    def test_clip_matching_in_browser(self):
+        movie(self.raw / "Clip A.mov", "teal")
+        movie(self.raw / "Clip B.mov", "orange")
+        before = inventory(self.root)
+        self.assertEqual(
+            self.cli("review", self.root, self.run_dir, ok=False).returncode, 2
+        )
+        self.serve(sys.executable, TOOL, "serve", self.run_dir)
+        with self.assertRaises(HTTPError) as err:
+            self.state({}, "https://example.org", "clips")
+        self.assertEqual(err.exception.code, 403)
+        subprocess.run(
+            ["node", TOOL / "test_review.mjs", self.url, "clips", *BROWSER_FLAGS],
+            check=True,
+            timeout=90,
+        )
+        after = self.state()
+        self.assertEqual(inventory(self.root), before)
+        self.assertEqual(len(after["order"]["hazel-zig"]["videos"]), 1)
+        self.assertFalse(after["prepared"] or after["approved"])
 
     def test_explicit_capture_order_and_color(self):
         self.litter["puppies"][0]["collarColor"] = "Orange"
@@ -410,7 +491,7 @@ class MediaTest(unittest.TestCase):
             "../batch.json",
         ):
             with self.assertRaises(HTTPError):
-                urlopen(self.url + path, timeout=15)
+                local_request(self.url + path, timeout=15)
         self.assertEqual(self.state()["revision"], state["revision"])
 
     def test_reordering_and_reapproval(self):
@@ -665,7 +746,7 @@ class MediaTest(unittest.TestCase):
             ("bytes=-5", body[-5:]),
             ("bytes=3-99999", body[3:]),
         ]:
-            with urlopen(
+            with local_request(
                 Request(self.url + "source/one/IMG_13.mov", headers={"Range": value}),
                 timeout=15,
             ) as response:
@@ -682,7 +763,7 @@ class MediaTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 byte_range(bad, len(body))
             with self.assertRaises(HTTPError) as err:
-                urlopen(
+                local_request(
                     Request(self.url + "source/one/IMG_13.mov", headers={"Range": bad}),
                     timeout=15,
                 )
@@ -737,7 +818,7 @@ class MediaTest(unittest.TestCase):
         result = self.cli("review", self.root, self.run_dir, ok=False)
         self.assertEqual(result.returncode, 2)
         self.serve(sys.executable, TOOL, "serve", self.run_dir)
-        with urlopen(self.url, timeout=15) as page:
+        with local_request(self.url, timeout=15) as page:
             self.assertIn(b"<h2>Unsure</h2>", page.read())
         for path in ("state", "approve", "prepare"):
             with self.assertRaises(HTTPError) as err:

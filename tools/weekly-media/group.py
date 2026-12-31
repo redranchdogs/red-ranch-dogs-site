@@ -185,6 +185,24 @@ def capture_order(litter, sequence, hold):
     return order
 
 
+def separate_clips(litter, sequence, hold, ask):
+    """An unrelated clip counter must not invalidate clear photo boundaries."""
+    errors = []
+    order = capture_order(litter, sequence, lambda *error: errors.append(error))
+    if not errors:
+        return order
+    clips = {name for name in sequence if Path(name).suffix.lower() in MOVIES}
+    if clips:
+        photos = capture_order(litter, sequence - clips, lambda *_: None)
+        if photos:
+            for name in sorted(clips):
+                ask(name)
+            return photos
+    for error in errors:
+        hold(*error)
+    return []
+
+
 def group(root, batch, inputs):
     validate(batch)
     pending = []
@@ -201,6 +219,15 @@ def group(root, batch, inputs):
 
         def hold(name, why, prefix=prefix):
             pending.append({"source": prefix + name, "reason": why})
+
+        def ask(name, prefix=prefix, folder=litter["folder"]):
+            pending.append(
+                {
+                    "source": prefix + name,
+                    "reason": "Check the puppy in this clip or leave it out.",
+                    "clipFolder": folder,
+                }
+            )
 
         photos = sorted(name for name in names if Path(name).suffix.lower() in PHOTOS)
         seen = scan(root / litter["folder"], photos)
@@ -262,7 +289,7 @@ def group(root, batch, inputs):
             for name in sorted(active):
                 hold(name, "Unverified capture boundaries")
             continue
-        order = capture_order(litter, sequence, hold)
+        order = separate_clips(litter, sequence, hold, ask)
         current = None
         for name in [*order, *(key for key in videos if key in active)]:
             path = prefix + name
@@ -304,7 +331,10 @@ def group(root, batch, inputs):
             else:
                 pup = current
             if not pup:
-                hold(name, "No verified preceding collar")
+                if ext in MOVIES and "captureOrder" not in litter:
+                    ask(name)
+                else:
+                    hold(name, "No verified preceding collar")
                 continue
             if ext in PHOTOS:
                 if "collar" in src.stem.lower() or seen[name]:

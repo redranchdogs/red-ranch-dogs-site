@@ -10,7 +10,7 @@
 <p>Check each collar ID and choose a forward-facing front photo.$video_note</p>
 <p id="status" role="status">Start the local review server to edit.</p>
 $issues
-<form autocomplete="off">
+<form id="review" autocomplete="off">
 <fieldset disabled>
 $content
 <footer $hidden>
@@ -28,7 +28,7 @@ $content
 </form>
 </main>
 <script>
-  const form = document.querySelector('form')
+  const form = document.querySelector('#review')
   const fields = form.querySelector('fieldset')
   const confirmation = document.querySelector('#confirm input')
   const notice = document.querySelector('#status')
@@ -143,7 +143,26 @@ $content
       sync('/approve', {...body, confirmed: true}, () => action.focus())
     }
   }
-  if (document.querySelector('aside')) notice.textContent = 'Resolve unsure items and review again.'
+  const clips = document.querySelector('#clips')
+  if (clips && location.protocol === 'http:') {
+    notice.textContent = 'Match the clips before choosing fronts.'
+    clips.onsubmit = async event => {
+      event.preventDefault()
+      const decisions = Array.from(clips.querySelectorAll('select'), select => select.value)
+      clips.querySelector('fieldset').disabled = true
+      notice.textContent = 'Rechecking the copies…'
+      try {
+        const response = await fetch('/clips', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({review: '$digest', decisions})
+        })
+        if (!response.ok || !(await response.json()).started) throw Error()
+        location.reload()
+      } catch {
+        notice.textContent = 'Could not check the matches. Reload before continuing.'
+      }
+    }
+  } else if (document.querySelector('aside')) notice.textContent = 'Resolve unsure items and review again.'
   else if (location.protocol === 'http:') {
     notice.textContent = 'Checking previews…'
     Promise.all(Array.from(document.images, image => image.decode()))

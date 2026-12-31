@@ -23,9 +23,37 @@ def setup(folder):
     return page("setup.html", folder=escape(folder))
 
 
+def clip_form(batch, issues):
+    litters = {litter["folder"]: litter for litter in batch["litters"]}
+    rows = []
+    for issue in issues:
+        litter = litters[issue["clipFolder"]]
+        options = "".join(
+            f'<option value="{p["slug"]}">{p["birthOrder"]}. {escape(p["name"])} · {escape(p["collarColor"])}</option>'
+            for p in litter["puppies"]
+        )
+        url = source_url(issue["source"])
+        title = escape(issue["source"])
+        rows.append(
+            f'<figure><video controls playsinline preload="metadata" src="{url}" aria-label="{title}"></video>'
+            f'<a href="{url}" target="_blank" rel="noreferrer">{title}</a>'
+            f"<label>{escape(folder_name(litter))} · Week {litter['week']}"
+            f'<select required><option value="">Choose a puppy</option>{options}'
+            '<option value="-">Leave out</option></select></label></figure>'
+        )
+    return (
+        "<aside><h2>Unsure</h2><p>Check each clip against the collar IDs below. Leave out any clip you cannot identify.</p>"
+        '<form id="clips"><fieldset><div class="grid">'
+        + "".join(rows)
+        + "</div><button>Review matches</button></fieldset></form></aside>"
+    )
+
+
 def issue_list(batch, issues):
     if not issues:
         return ""
+    if all("clipFolder" in issue for issue in issues):
+        return clip_form(batch, issues)
     entries = []
     for issue in issues:
         source = issue["source"]
