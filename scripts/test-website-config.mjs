@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { createFormsHandler } from "../api/forms.js";
 import * as reply from "../api/meta-reply.js";
 import * as webhook from "../api/meta-webhook.js";
@@ -12,14 +13,25 @@ import { readSnapshot } from "../lib/website-snapshot.js";
 import { createResponse } from "./handler-response.mjs";
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const snapshotUrl = "https://snapshot.invalid/api/integrations/website/public-snapshot";
 
-test("the example lists each website setting once and leaves every value empty", () => {
-  const required = new Set();
-  for (const file of ["api/forms.js", "lib/website-snapshot.js", "api/meta-webhook.js", "api/meta-reply.js", "src/ga4.js"]) {
+function settingNames(...files) {
+  const names = new Set();
+  for (const file of files) {
     for (const [, name] of read(file).matchAll(/\benv\.([A-Z][A-Z0-9_]*)\b/g)) {
-      if (name !== "VERCEL" && name !== "VERCEL_ENV") required.add(name);
+      if (name !== "VERCEL" && name !== "VERCEL_ENV") names.add(name);
     }
   }
+  return names;
+}
+
+const serverNames = settingNames("api/forms.js", "lib/website-snapshot.js", "api/meta-webhook.js", "api/meta-reply.js");
+
+test("the example lists each website setting once and leaves every value empty", () => {
+  const analytics = settingNames("src/ga4.js");
+  assert.deepEqual(analytics, new Set(["VITE_GA_MEASUREMENT_ID", "VITE_GA_DEBUG_MODE"]));
+  assert.ok([...serverNames].every(name => !name.startsWith("VITE_")), "Server settings must stay private");
+  const required = new Set([...serverNames, ...analytics]);
   for (const [index, line] of read(".env.example").split(/\r?\n/).entries()) {
     if (!line || /^# [^=]+$/.test(line)) continue;
     // Never echo the offending line, even when the example contains a value.
@@ -117,7 +129,7 @@ test("a read-only snapshot stays off with any setting absent or blank", async t 
   const request = disconnect(t);
   const complete = {
     WEBSITE_CRM_SNAPSHOT_ENABLED: "true",
-    WEBSITE_CRM_SNAPSHOT_URL: "https://snapshot.invalid/api/integrations/website/public-snapshot",
+    WEBSITE_CRM_SNAPSHOT_URL: snapshotUrl,
     WEBSITE_CRM_SNAPSHOT_TOKEN: randomBytes(32).toString("hex")
   };
   for (const name of Object.keys(complete)) {
@@ -126,6 +138,30 @@ test("a read-only snapshot stays off with any setting absent or blank", async t 
     assert.deepEqual(await readSnapshot([], [], env, request), { state: "off" }, name);
     env[name] = "  ";
     assert.deepEqual(await readSnapshot([], [], env, request), { state: "off" }, name);
+  }
+});
+
+test("Vite exposes the snapshot decision without exposing server settings", async t => {
+  disconnect(t);
+  const { resolveConfig } = await import("vite");
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const marker = randomBytes(32).toString("hex");
+  for (const enabled of [false, true]) {
+    process.env = {
+      CRM_INTAKE_PRIVATE_KEY: marker,
+      RED_RANCH_BRIDGE_SECRET: marker,
+      META_APP_SECRET: marker,
+      WEBSITE_CRM_SNAPSHOT_ENABLED: "true",
+      WEBSITE_CRM_SNAPSHOT_URL: snapshotUrl,
+      WEBSITE_CRM_SNAPSHOT_TOKEN: enabled ? marker : ""
+    };
+    // Match Vite build's mode and NODE_ENV without loading local dotenv files.
+    const config = await resolveConfig({ root, envDir: false }, "build", "production", "production");
+    assert.ok(config.isProduction && config.mode === "production");
+    assert.ok(config.define?.["import.meta.env.CRM_SNAPSHOT"] === JSON.stringify(enabled));
+    const client = JSON.stringify([config.env, config.define]);
+    assert.ok(![marker, snapshotUrl, ...serverNames].some(value => client.includes(value)),
+      "Server configuration reached the browser");
   }
 });
 
