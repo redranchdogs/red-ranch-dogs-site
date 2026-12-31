@@ -52,6 +52,8 @@ For multiple litters, put one folder per litter next to `batch.json`. Each conta
 
 ## What stays on this Mac
 
+Use **First missing front** to jump to the next puppy still awaiting a choice. Open **Preview YouTube playlists** under **Local files** for the current titles, breed descriptions and clip order. It updates after each save and is hidden when there are no eligible clips.
+
 A clean review has initial titles and descriptions in `review/youtube-drafts.json`. The approved order is in `prepared/` after preparation. Use only the current verified files.
 
 - `01-youtube.json` is a dry run with one playlist per litter and week with clips, breed-specific descriptions, clip order and checksums. `private-clips/` holds numbered copies by puppy. Originals can include private metadata.

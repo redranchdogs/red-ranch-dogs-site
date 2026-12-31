@@ -8,14 +8,21 @@
 <main>
 <div class="heading"><h1>Weekly puppy media</h1><time>$date</time></div>
 <p>Check each collar ID and choose a forward-facing front photo.$video_note</p>
-<p id="status" role="status">Start the local review server to edit.</p>
+<div class="progress">
+  <span id="status" role="status">Start the local review server to edit.</span>
+  <a id="jump" hidden></a>
+</div>
 $issues
 <form id="review" autocomplete="off">
 <fieldset disabled>
 $content
-<footer $hidden>
+<footer id="finish" $hidden>
   <h2>Local files</h2>
   <p>YouTube is a dry run. Nothing is uploaded or published.</p>
+  <details id="plan" hidden>
+    <summary>Preview YouTube playlists</summary>
+    <div></div>
+  </details>
   <label id="confirm"><input type="checkbox" required>I’m Adam. I approve these matches, fronts and order. No collar IDs are included.</label>
   <button id="action">Approve selections</button>
   <details id="cli" hidden>
@@ -35,6 +42,8 @@ $content
   const action = document.querySelector('#action')
   const cli = document.querySelector('#cli')
   const destination = document.querySelector('#location')
+  const jump = document.querySelector('#jump')
+  const plan = document.querySelector('#plan')
   let state
   function showCode() {
     cli.hidden = !confirmation.checked || state.approved || !form.checkValidity()
@@ -73,11 +82,19 @@ $content
   }
   function render() {
     let remaining = 0
+    let firstMissing
     for (const section of form.querySelectorAll('section')) {
       const choice = state.order[section.dataset.key]
-      if (!choice.front) remaining++
+      if (!choice.front) {
+        remaining++
+        firstMissing ??= section
+      }
       for (const grid of section.querySelectorAll('.grid')) drawGrid(grid, choice)
     }
+    drawPlan()
+    jump.textContent = remaining ? 'First missing front' : 'Local files'
+    jump.href = remaining ? '#' + firstMissing.id : '#finish'
+    jump.hidden = false
     notice.textContent = state.prepared ? 'Local files verified. Changes void approval.'
       : state.approved ? 'Approved locally. Changes void approval.'
       : remaining ? 'Front photos left to choose · ' + remaining : 'Saved locally · Approval needed'
@@ -91,8 +108,32 @@ $content
     fields.disabled = false
     showCode()
   }
+  function drawPlan() {
+    const list = plan.querySelector('div')
+    list.replaceChildren()
+    plan.hidden = !state.playlists.length
+    const add = (parent, tag, text) => {
+      const node = document.createElement(tag)
+      node.textContent = text
+      parent.append(node)
+      return node
+    }
+    for (const playlist of state.playlists) {
+      add(list, 'h3', playlist.title)
+      add(list, 'p', playlist.description)
+      const clips = add(list, 'ol', '')
+      for (const video of playlist.videos) {
+        const clip = add(clips, 'li', '')
+        add(clip, 'strong', video.title)
+        add(clip, 'p', video.description)
+        add(clip, 'small', video.source)
+      }
+    }
+  }
   async function sync(path = '/state', body, focus) {
     fields.disabled = true
+    jump.hidden = true
+    plan.hidden = true
     cli.hidden = true
     cli.querySelector('output').textContent = ''
     try {

@@ -74,7 +74,7 @@ def puppy_section(pup):
     treatment = "crop only" if pup["coat"] == "other" else pup["coat"] + " coat"
     parts = [
         (
-            f'<section data-key="{pup["slug"]}"><div class="heading">'
+            f'<section id="puppy-{pup["slug"]}" data-key="{pup["slug"]}" tabindex="-1"><div class="heading">'
             f"<h3>{pup['birthOrder']}. {name}</h3>"
             f'<span class="detail">{escape(pup["collarColor"])} collar · {escape(treatment)}</span></div>'
         )

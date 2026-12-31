@@ -36,7 +36,12 @@ fieldset { min-width: 0; padding: 0; border: none; margin: 0 }
 .row span { font-weight: bold; align-self: center; margin-top: 1.75rem }
 .row button.secondary { margin: 0 0 .5rem }
 .setup [role=status], aside { color: var(--warning) }
-#status { position: sticky; z-index: 1; top: 0; background: var(--paper); border-bottom: 1px solid var(--rule); padding: .875rem 0; font-weight: 600 }
+.progress { position: sticky; z-index: 1; top: 0; background: var(--paper); border-bottom: 1px solid var(--rule); padding: .875rem 0; font-weight: 600; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem }
+#plan { margin: .5rem 0; max-width: 48rem }
+#plan h3 { margin-top: .75rem }
+#plan ol { padding-left: 1.5rem }
+#plan li { margin: .75rem 0 }
+#plan small { color: var(--muted) }
 .heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem }
 .heading time, .detail, .hint, .id { color: var(--muted) }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem,100%), 1fr)); gap: 1.25rem; margin-top: 1rem }

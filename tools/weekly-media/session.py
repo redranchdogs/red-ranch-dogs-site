@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from group import MOVIES, photos_only, require, validate
 from page import setup
+from plans import youtube
 from server import review_files
 from workflow import (
     approve,
@@ -169,6 +170,7 @@ class Session:
             require(not prepared.exists(), "Prepared files without approval")
         return dict(
             data,
+            playlists=youtube(self.batch, data["order"])["playlists"],
             approved=has_approval,
             prepared=prepared.exists(),
             folder=str(run),

@@ -532,6 +532,10 @@ class MediaTest(unittest.TestCase):
         self.cli("prepare", run)
         clips = read(run / "prepared/01-youtube.json")["playlists"][0]["videos"]
         self.assertEqual(
+            final["playlists"][0]["videos"],
+            [{k: v for k, v in c.items() if k != "localFile"} for c in clips],
+        )
+        self.assertEqual(
             [v["source"] for v in clips], ["one/IMG_15.mov", "one/IMG_14.mov"]
         )
         cards = read(run / "prepared/03-cards.json")
@@ -711,6 +715,7 @@ class MediaTest(unittest.TestCase):
         manifest = read(self.run_dir / "review/manifest.json")
         self.assertEqual(manifest["litters"][1]["omittedClips"], 2)
         self.assertFalse(state["order"]["mabel-dot"]["videos"])
+        self.assertNotIn("mabel", json.dumps(state["playlists"]).lower())
         self.assertIn(
             "Photos only for Mabel", (self.run_dir / "contact.html").read_text()
         )

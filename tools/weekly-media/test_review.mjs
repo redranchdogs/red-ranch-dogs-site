@@ -17,6 +17,9 @@ try {
   const saved = () => page.locator("fieldset:enabled").waitFor();
   const photos = page.locator('[data-kind="photos"] figure');
   const videos = page.locator('[data-kind="videos"] figure');
+  const jump = page.locator("#jump");
+  const plan = page.locator("#plan");
+  const plannedSources = () => plan.locator("li small").allTextContents();
   const confirm = page.getByRole("checkbox");
   const button = name => page.getByRole("button", { name, exact: true });
   const layout = async () => {
@@ -46,6 +49,7 @@ try {
     assert.equal(await videos.count(), 1);
     assert.equal(await page.locator('[data-key="hazel-zig"] video').count(), 1);
     assert.equal(await videos.locator("a").textContent(), "one/Clip A.mov");
+    assert.deepEqual(await plannedSources(), ["one/Clip A.mov"]);
     await layout();
   } else if (process.argv.includes("setup")) {
     for (const [field, value] of Object.entries({
@@ -67,6 +71,13 @@ try {
     await saved();
     assert.deepEqual(await page.locator("h3").allTextContents(), ["1. Dot", "2. Zig"]);
     assert.equal(await photos.count(), 3);
+    assert.ok(await plan.isHidden());
+    assert.equal(await jump.getAttribute("href"), "#puppy-hazel-dot");
+    await jump.click();
+    assert.equal(await page.locator("section:focus").getAttribute("data-key"), "hazel-dot");
+    await photos.first().getByRole("radio").check();
+    await saved();
+    assert.equal(await jump.getAttribute("href"), "#puppy-hazel-zig");
     assert.ok(await button("Approve selections").isDisabled());
     await layout();
   } else {
@@ -76,6 +87,14 @@ try {
     assert.deepEqual(await page.locator("img").evaluateAll(images =>
       images.filter(img => !img.naturalWidth).map(img => img.getAttribute("src"))), []);
     assert.equal(await page.locator("video[controls]").count(), 2);
+    assert.equal(await jump.getAttribute("href"), "#puppy-hazel-dot");
+    await plan.locator("summary").click();
+    assert.equal(await plan.locator("h3").textContent(), "Hazel 2 + Oak | Week 4");
+    const descriptions = await plan.locator("p").allTextContents();
+    assert.equal(descriptions.length, 3);
+    for (const description of descriptions) assert.match(description, /Mini Goldendoodle/);
+    assert.deepEqual(await plannedSources(), ["one/IMG_5.mp4", "one/IMG_6.mov"]);
+    await layout();
     const playing = await page.locator("video").first().evaluate(async video => {
       video.muted = true;
       await video.play();
@@ -86,6 +105,7 @@ try {
     assert.deepEqual(playing, [64, 48]);
     await photos.nth(1).getByRole("radio").check();
     await saved();
+    assert.equal(await jump.getAttribute("href"), "#finish");
     assert.ok(await photos.first().getByRole("radio").isChecked());
     await confirm.check();
     assert.equal((await page.locator("output").textContent()).length, 64);
@@ -96,10 +116,13 @@ try {
     assert.equal(await page.locator("output").textContent(), "");
     await videos.first().getByText("Later").click();
     await saved();
+    assert.deepEqual(await plannedSources(), ["one/IMG_6.mov", "one/IMG_5.mp4"]);
+    assert.ok(await plan.locator("ol").isVisible());
     await page.reload();
     await saved();
     assert.deepEqual(await photos.locator("a").allTextContents(), ["one/IMG_3.jpg", "one/IMG_4.jpg", "one/IMG_2.jpg"]);
     assert.deepEqual(await videos.locator("a").allTextContents(), ["one/IMG_6.mov", "one/IMG_5.mp4"]);
+    assert.deepEqual(await plannedSources(), ["one/IMG_6.mov", "one/IMG_5.mp4"]);
     assert.ok(await photos.first().getByRole("radio").isChecked());
     await confirm.check();
     await button("Approve selections").click();
