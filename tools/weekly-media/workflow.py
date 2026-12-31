@@ -13,6 +13,7 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 
+from folders import map_folders
 from group import group, require, slug
 from page import contact
 from plans import camera_stem, handoff, photo_url, youtube
@@ -100,6 +101,7 @@ def tool_version():
             "setup.html",
             "styles.css",
             "group.py",
+            "folders.py",
             "plans.py",
             "imaging.py",
             "cream.py",
@@ -196,6 +198,7 @@ def review(root, run, batch=None, *, expected_inputs=None):
         with TemporaryDirectory(dir=tmp) as scratch:
             decoded = imaging.decode_heif(root, inputs, Path(scratch))
             issues = group(root, batch, inputs, decoded=decoded)
+            map_folders(root, inputs, batch["litters"], load)
             batch.update(
                 root=str(root),
                 inputs=inputs,
@@ -268,6 +271,7 @@ def card_photo(key, litter, profiles, litters):
     record = litters.get(puppy["litterSlug"])
     if (
         not record
+        or ("litterSlug" in litter and litter["litterSlug"] != puppy["litterSlug"])
         or record.get("mamaSlug") != slug(litter["dam"])
         or record.get("studSlug") != slug(litter["sire"])
     ):

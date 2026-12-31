@@ -107,7 +107,6 @@ def handoff(review, batch, order):
     for litter in batch["litters"]:
         week = litter["week"]
         folder = folder_name(litter)
-        base = f"Website Hub / Weekly Media Drops / Current Litters / {folder} / Week {week} / Photos"
         gallery, puppies = [], []
         for pup in litter["puppies"]:
             name, key = pup["name"], pup["slug"]
@@ -130,7 +129,8 @@ def handoff(review, batch, order):
             gallery.append(photos[0])
             drive.append(
                 {
-                    "folder": f"{base} / Edited - {name}",
+                    "localFolder": dest.as_posix(),
+                    "photosFolder": litter["photosFolder"],
                     "birthOrder": pup["birthOrder"],
                     "files": files,
                 }
@@ -140,9 +140,7 @@ def handoff(review, batch, order):
                     "slug": key,
                     "birthOrder": pup["birthOrder"],
                     "mainPhoto": photos[0],
-                    "weeklyPhotos": [
-                        {"week": f"Week {week}", "folderHint": base, "photos": photos}
-                    ],
+                    "weeklyPhotos": [{"week": f"Week {week}", "photos": photos}],
                     "pendingVideoKey": first_clips.get(key),
                 }
             )

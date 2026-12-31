@@ -1,2 +1,16 @@
 __pycache__/
 .venv/
+.ruff_cache/
+
+# Local rosters, indexes, reviews, selections and prepared media never ship.
+*.json
+**/review/
+**/prepared/
+**/superseded/
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[hH][eE][iI][cCfF]
+*.[mM][oO][vV]
+*.[mM][pP]4
+*.[mM]4[vV]

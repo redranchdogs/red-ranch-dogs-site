@@ -7,6 +7,8 @@ from datetime import date, timedelta
 from itertools import pairwise
 from pathlib import Path
 
+from folders import INDEX
+
 HEIF = {".heic", ".heif"}
 PHOTOS = {".jpg", ".jpeg", ".png"} | HEIF
 MOVIES = {".mov", ".mp4", ".m4v"}
@@ -65,8 +67,22 @@ def validate(batch):
             "puppies",
             "collarIds",
         }
-        options = {"birthDate", "crops", "exclude", "captureOrder", "videoColors"}
+        options = {
+            "birthDate",
+            "crops",
+            "exclude",
+            "captureOrder",
+            "videoColors",
+            "litterSlug",
+            "driveRootId",
+        }
         require(required <= litter.keys() <= required | options, "Check litter fields")
+        if "litterSlug" in litter:
+            key = litter["litterSlug"]
+            require(
+                isinstance(key, str) and key and key == slug(key),
+                "Check the website litter slug",
+            )
         folder = litter["folder"]
         require(
             (label(folder) or (folder == "." and len(batch["litters"]) == 1))
@@ -210,14 +226,11 @@ def group(root, batch, inputs, *, decoded=None):
     validate(batch)
     pending = []
     duplicates = Counter(inputs.values())
-    unknown = set(inputs) - {"batch.json"}
+    media = set(inputs) - {"batch.json", INDEX}
+    unknown = media.copy()
     for litter in batch["litters"]:
         prefix = "" if litter["folder"] == "." else litter["folder"] + "/"
-        names = {
-            path.removeprefix(prefix)
-            for path in inputs
-            if path != "batch.json" and path.startswith(prefix)
-        }
+        names = {path.removeprefix(prefix) for path in media if path.startswith(prefix)}
         unknown.difference_update(prefix + name for name in names)
 
         def hold(name, why, prefix=prefix):

@@ -19,6 +19,7 @@ from PIL import Image, ImageCms, ImageDraw
 
 import imaging
 import workflow
+from folders import INDEX, map_folders
 from group import group, photos_only, validate
 from plans import youtube
 from server import byte_range
@@ -442,6 +443,149 @@ class MediaTest(unittest.TestCase):
         self.cli("review", self.root, self.run_dir, ok=False)
         self.assertFalse(self.run_dir.exists())
 
+    def folder_index(self):
+        self.litter["litterSlug"] = "hazel-oak-december"
+        return {
+            "verifiedOn": "2026-12-29",
+            "litterParents": {
+                "current": "sample_current",
+                "previous": "sample_previous",
+            },
+            "litters": {
+                "hazel-oak-december": {
+                    "id": "sample_root_id",
+                    "parentId": "sample_previous",
+                    "name": "Hazel + Oak",
+                    "path": "Current Litters / Stale Name",
+                    "weeks": {
+                        "Week 4": {
+                            "id": "sample_week_id",
+                            "photosId": "sample_photos_id",
+                            "videosId": "sample_videos_id",
+                        }
+                    },
+                }
+            },
+        }
+
+    def test_indexed_photos_follow_parent_id_and_stay_private(self):
+        index = self.folder_index()
+        path = self.root / INDEX
+        path.write_bytes(encoded(index))
+        state = self.select(self.review(), 1, 3)
+        page = (self.run_dir / "contact.html").read_text()
+        expected = "Website Hub / Weekly Media Drops / Previous Litters / Hazel + Oak / Week 4 / Photos"
+        self.assertIn(expected, page)
+        self.assertNotIn("sample_photos_id", page)
+        self.assertNotIn("Stale Name", page)
+        for route in ("source/" + INDEX, "review/manifest.json", "02-drive.json"):
+            with self.assertRaises(HTTPError):
+                local_request(self.url + route)
+        self.cli("prepare", self.run_dir, ok=False)
+        self.cli("approve", self.run_dir, state["code"])
+        self.cli("prepare", self.run_dir)
+        out = self.run_dir / "prepared"
+        drive = read(out / "02-drive.json")
+        self.assertEqual([row["birthOrder"] for row in drive], [1, 2])
+        for row in drive:
+            folder = row["photosFolder"]
+            self.assertEqual(folder["path"], expected)
+            self.assertEqual(folder["status"], "indexed")
+            self.assertEqual(folder["photosId"], "sample_photos_id")
+            self.assertEqual(folder["rootId"], "sample_root_id")
+            self.assertEqual(folder["weekId"], "sample_week_id")
+            self.assertEqual(folder["verifiedOn"], index["verifiedOn"])
+            self.assertTrue(
+                all((out / "drive" / name).is_file() for name in row["files"])
+            )
+        for name in ("01-youtube.json", "03-cards.json"):
+            text = (out / name).read_text()
+            for marker in (
+                "sample_",
+                "Weekly Media Drops",
+                "folderHint",
+                "driveRootId",
+            ):
+                self.assertNotIn(marker, text)
+        before = inventory(out)
+        path.write_bytes(encoded(dict(index, verifiedOn="2026-12-30")))
+        self.cli("prepare", self.run_dir, ok=False)
+        self.assertEqual(inventory(out), before)
+        with self.assertRaises(HTTPError):
+            self.state()
+
+    def test_folder_index_never_guesses_or_reuses_a_destination(self):
+        index = self.folder_index()
+        path = self.root / INDEX
+        root = index["litters"]["hazel-oak-december"]
+        label = "Week 4"
+        week = root["weeks"][label]
+
+        def check(raw, *litters):
+            path.write_bytes(raw)
+            map_folders(self.root, {INDEX}, litters, workflow.load)
+            return [row["photosFolder"] for row in litters]
+
+        def unresolved(raw, *litters):
+            for folder in check(raw, *litters):
+                self.assertEqual(set(folder), {"status", "reason"})
+                self.assertEqual(folder["status"], "review")
+
+        for raw in (
+            b"[]",
+            b"invalid",
+            b'{"litters": {}, "litters": {}}',
+            b'{"litters": []}',
+            b'{"verifiedOn":"invalid"}',
+        ):
+            unresolved(raw, self.litter)
+        for row, key, value in (
+            (root, "id", ""),
+            (root, "id", "http://example.invalid/photos"),
+            (root, "parentId", "other_parent_id"),
+            (root, "name", "Hazel / Week 4"),
+            (root, "name", ".."),
+            (root, "weeks", {}),
+            (root, "weeks", {label: []}),
+            (week, "id", ""),
+            (week, "photosId", "incomplete id"),
+            (week, "photosId", week["videosId"]),
+            (week, "photosId", root["id"]),
+            (week, "photosId", root["parentId"]),
+            (index, "parents", {"another": {"id": week["photosId"]}}),
+        ):
+            with self.subTest(key=key, value=value), patch.dict(row, {key: value}):
+                unresolved(encoded(index), self.litter)
+        raw = encoded(index)
+        for key in ("", week["id"], week["photosId"], "unknown_root_id", True):
+            unresolved(raw, dict(self.litter, driveRootId=key))
+        unmatched = dict(self.litter, litterSlug="renamed")
+        unresolved(raw, unmatched)
+        renamed = dict(unmatched, driveRootId=root["id"])
+        self.assertEqual(check(raw, renamed)[0]["photosId"], week["photosId"])
+        unresolved(raw, self.litter, renamed)
+        with patch.dict(root, {"parentId": "sample_current"}):
+            self.assertIn(
+                "/ Current Litters /", check(encoded(index), self.litter)[0]["path"]
+            )
+
+    def test_raw_drop_with_private_index_and_clip_correction(self):
+        index = self.folder_index()
+        (self.raw / INDEX).write_bytes(encoded(index))
+        movie(self.raw / "Another.mov", "teal")
+        form = dict(self.litter, date=self.data["date"])
+        form["puppies"] = list(reversed(form["puppies"]))
+        session = Session(self.run_dir, self.raw)
+        self.assertIn(b"Website litter slug", session.page)
+        self.assertTrue(session.request("/start", form)["started"])
+        self.assertEqual(len(session.issues), 1)
+        session.request("/clips", {"review": session.token, "decisions": ["hazel-zig"]})
+        self.addCleanup(shutil.rmtree, session.run)
+        self.assertFalse(session.issues)
+        folder = session.batch["litters"][0]["photosFolder"]
+        self.assertEqual(folder["photosId"], "sample_photos_id")
+        self.assertFalse(session.request("/state")["approved"])
+
     def site_cards(self):
         site = self.root.parent / "site"
         site.mkdir()
@@ -638,11 +782,13 @@ class MediaTest(unittest.TestCase):
                 (self.root / clip["source"]).read_bytes(),
             )
         self.assertFalse(list((out / "public").rglob("*.mov")))
-        self.assertTrue(
-            read(out / "02-drive.json")[0]["folder"].endswith(
-                "Hazel 2 + Oak / Week 4 / Photos / Edited - Dot"
-            )
+        first_copy = read(out / "02-drive.json")[0]
+        self.assertEqual(
+            first_copy["localFolder"], "Hazel 2 + Oak/Week 4/Photos/Edited - Dot"
         )
+        self.assertEqual(first_copy["photosFolder"]["status"], "review")
+        self.assertNotIn("path", first_copy["photosFolder"])
+        self.assertNotIn("Current Litters", (out / "02-drive.json").read_text())
         cards = read(out / "03-cards.json")["litters"]
         self.assertEqual(
             [l["litter"] for l in cards], ["Hazel 2 + Oak", "Fern 2 + Oak"]
@@ -1279,6 +1425,61 @@ class MediaTest(unittest.TestCase):
         result = self.cli("review", self.root, self.run_dir, ok=False)
         self.assertNotIn(self.data["date"], result.stderr)
         self.assertFalse(self.run_dir.exists())
+
+    def test_private_finder_reviews_live_outside_the_site(self):
+        launcher = runpy.run_path(str(TOOL / "__main__.py"))
+        home = Path.home()
+        self.assertEqual(
+            launcher["review_directory"](home / "Local copies/Week 4"),
+            home / "Red Ranch Weekly Media/Reviews",
+        )
+        self.assertFalse(
+            launcher["review_directory"](home).is_relative_to(TOOL.parents[1])
+        )
+        for path in (
+            home / "Library/CloudStorage/Example/Week 4",
+            home / "Library/Mobile Documents/Example/Week 4",
+            home / "Public/Week 4",
+            Path("/Users/Shared/Week 4"),
+            TOOL.parents[1] / "public/Week 4",
+        ):
+            with self.assertRaisesRegex(ValueError, "private"):
+                launcher["private_path"](path)
+
+    def test_built_site_check_rejects_private_paths_and_text_without_logging_them(self):
+        site = self.root.parent / "dist"
+        site.mkdir()
+        for name in ("index.html", "second.html", "sitemap.xml"):
+            (site / name).write_text("Public page")
+
+        def inspect():
+            return subprocess.run(
+                ["node", TOOL / "check_public_build.mjs"],
+                check=False,
+                cwd=site.parent,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(inspect().returncode, 0)
+        for name, content in (
+            ("choices.json", "{}"),
+            ("private-clips/fictional.mov", ""),
+            ("bundle.js", "/tools/weekly-media/contact.html"),
+            ("page.html", "Approve selections"),
+            ("map.xml", "review/manifest.json"),
+            ("config.json", "drive-folder-index.json"),
+        ):
+            file = site / name
+            file.parent.mkdir(exist_ok=True)
+            file.write_text(content)
+            result = inspect()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("fictional.mov", result.stderr)
+            file.unlink()
+            if file.parent != site:
+                file.parent.rmdir()
+        self.assertEqual(inspect().returncode, 0)
 
     def test_global_red(self):
         pixels = np.array(

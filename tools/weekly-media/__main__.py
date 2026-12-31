@@ -39,12 +39,31 @@ def show_in_finder(folder):
 def private_path(path):
     require(not path.is_symlink(), "Choose a regular folder")
     path = path.resolve()
+    home = Path.home()
+    shared = (
+        home / "Library/CloudStorage",
+        home / "Library/Mobile Documents",
+        home / "Public",
+        Path("/Users/Shared"),
+    )
+    require(
+        not any(path.is_relative_to(folder) for folder in shared),
+        "Use a private local folder outside cloud storage and shared folders",
+    )
     if (REPO / "package.json").is_file() and path.is_relative_to(REPO):
         require(
             path.is_relative_to(REPO / "outputs") and path != REPO / "outputs",
             "Use a private folder under outputs/ or outside the repo",
         )
     return path
+
+
+def review_directory(root):
+    # Keep normal Finder sessions outside the website, including the Vite
+    # development server. Explicit checkout-local fixtures stay in outputs.
+    if root.is_relative_to(REPO / "outputs"):
+        return REPO / "outputs/weekly-media"
+    return Path.home() / "Red Ranch Weekly Media/Reviews"
 
 
 def launch(path, open_browser):
@@ -59,9 +78,9 @@ def launch(path, open_browser):
         session = Session(root)
     else:
         stamp = datetime.now(ZoneInfo("America/Chicago")).strftime("%Y-%m-%d-%H%M%S")
-        run = REPO / "outputs/weekly-media" / (stamp + "-" + uuid.uuid4().hex[:8])
+        run = review_directory(root) / (stamp + "-" + uuid.uuid4().hex[:8])
         require(
-            run.resolve() == run and not run.is_relative_to(root),
+            private_path(run) == run and not run.is_relative_to(root),
             "Choose a folder separate from the saved reviews",
         )
         if (root / "batch.json").is_file():

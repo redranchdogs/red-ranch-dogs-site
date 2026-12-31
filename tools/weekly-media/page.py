@@ -20,10 +20,11 @@ def page(name, **fields):
     )
 
 
-def setup(folder, previous=None):
+def setup(folder, previous=None, *, indexed=False):
     return page(
         "setup.html",
         folder=escape(folder),
+        slug_hidden="" if indexed else "hidden",
         previous=json.dumps(previous).replace("<", "\\u003c"),
     )
 
@@ -139,8 +140,13 @@ def puppy_section(pup):
 
 def contact(batch, issues, token):
     parts = []
+    folders = []
     has_clips = False
     for litter in batch["litters"]:
+        folder = litter["photosFolder"]
+        title = f"{folder_name(litter)} · Week {litter['week']}"
+        note = folder.get("path") or folder["reason"]
+        folders.append(f"<li>{escape(title)} · {escape(note)}</li>")
         parts.append(
             f"<h2>{escape(folder_name(litter))} · Week {litter['week']}</h2>"
             f'<p class="detail">{escape(litter["breed"])}</p>'
@@ -159,6 +165,7 @@ def contact(batch, issues, token):
         issues=issue_list(batch, issues),
         hidden="hidden" if issues else "",
         content="\n".join(parts),
+        folders="".join(folders),
         video_note=" Play each clip and put the card clip first." if has_clips else "",
         digest=token,
     )

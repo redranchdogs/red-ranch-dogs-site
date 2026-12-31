@@ -1,0 +1,37 @@
+Weekly puppy photos and videos
+
+Use this Mac after January 18, 2027. No Codex or website login is needed.
+Before the first week, have the Mac set up as described in README.md.
+
+1. In Finder, press Shift-Command-H to open your home folder. Make a private
+   folder for one litter and one week. Put copies there, with the collar
+   photo before each puppy's portraits. Keep camera filenames. Photos and
+   Videos can be separate subfolders. Keep originals and cloud folders alone.
+
+2. Double-click Review weekly media.command. Choose the folder of copies.
+   Keep Terminal open. Enter the parents, litter number, breed, Central
+   drop date and week of age. Add puppies first born first. Check each
+   collar color and coat, then choose Review copies.
+
+3. Compare each collar photo with the whole group. Open portraits full size
+   and play every clip. Use a forward-facing portrait as the front. Check
+   any preselected front too. Earlier and Later change the order within one
+   puppy. Put the proposed card clip first.
+
+4. Stop at Unsure. Correct the roster or match a clip only if certain.
+   Leave out clips you cannot identify. If the photos or order are wrong,
+   start again with corrected copies. Never use an ID shot as a portrait.
+
+5. Staff stop here. Give Adam the saved review folder location on this Mac.
+   To resume, double-click the same command and choose that folder under
+   Red Ranch Weekly Media/Reviews in your home folder. Keep the copies in
+   place. Choosing the copies again starts a new review.
+
+6. Only Adam checks the confirmation and chooses Approve selections.
+   Choose Prepare local files, then Verify local files and Show in Finder.
+   A saved change needs fresh approval. Use only the verified prepared
+   folder. Stop if a file changed or verification failed.
+
+Press Control-C in Terminal to finish. Everything stays on the Mac. A missing
+Drive match means there is no confirmed destination. The YouTube plan and
+website cards are drafts. Uploads and publication need separate approval.

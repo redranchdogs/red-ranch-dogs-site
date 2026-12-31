@@ -4,6 +4,7 @@ from pathlib import Path
 from threading import Lock
 from uuid import uuid4
 
+from folders import INDEX
 from group import MOVIES, photos_only, require, validate
 from page import editable_roster, setup
 from plans import youtube
@@ -34,6 +35,8 @@ def setup_batch(form):
         for index, puppy in enumerate(form["puppies"], 1)
     ]
     litter = {k: form[k] for k in ("dam", "sire", "number", "week", "breed")}
+    if form.get("litterSlug"):
+        litter["litterSlug"] = form["litterSlug"]
     litter.update(folder=".", puppies=puppies, collarIds="auto")
     batch = {"date": form["date"], "litters": [litter]}
     return batch
@@ -49,7 +52,7 @@ class Session:
         if root is None:
             self.open_review()
         else:
-            self.page = setup(root.name)
+            self.page = setup(root.name, indexed=(root / INDEX).is_file())
             self.files = {}
 
     def open_review(self):
@@ -76,13 +79,14 @@ class Session:
         previous = {k: litter[k] for k in ("dam", "sire", "number", "week", "breed")}
         previous.update(
             date=self.batch["date"],
+            litterSlug=litter.get("litterSlug", ""),
             review=self.token,
             puppies=[
                 {k: pup[k] for k in ("name", "collarColor", "coat")}
                 for pup in litter["puppies"]
             ],
         )
-        return setup(self.source.name, previous)
+        return setup(self.source.name, previous, indexed=INDEX in self.batch["inputs"])
 
     def recheck(self, roster, prefix):
         # Always start fresh. Retain the original hold, never any approval.

@@ -19,6 +19,7 @@
       <label>Breed type<input name="breed" required></label>
       <label>Drop date (Central)<input name="date" type="date" required></label>
       <label>Week of age<input name="week" type="number" min="1" required></label>
+      <label $slug_hidden>Website litter slug (optional)<input name="litterSlug"></label>
     </div>
     <h2>Puppies in birth order</h2>
     <p>Start with the first born. Check the collar colors and choose an edit for each coat.</p>
@@ -75,7 +76,7 @@ function addPuppy() {
 }
 if (previous) {
   document.querySelector('#back').hidden = false
-  for (const field of ['dam', 'sire', 'number', 'week', 'breed', 'date']) {
+  for (const field of ['dam', 'sire', 'number', 'week', 'breed', 'date', 'litterSlug']) {
     form.elements.namedItem(field).value = previous[field]
   }
   for (const puppy of previous.puppies) {
@@ -92,6 +93,7 @@ form.onsubmit = async event => {
   const data = {
     date: value(form, 'date'), week: Number(value(form, 'week')), number: Number(value(form, 'number')),
     dam: value(form, 'dam'), sire: value(form, 'sire'), breed: value(form, 'breed'),
+    litterSlug: value(form, 'litterSlug'),
     puppies: Array.from(roster.children, row => ({
       name: value(row, 'name'), collarColor: value(row, 'collarColor'), coat: value(row, 'coat')
     }))
