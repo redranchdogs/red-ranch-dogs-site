@@ -81,6 +81,7 @@ assert.equal(resolveStudName("Wyatt", [{ name: "Wyatt Earp", slug: "wyatt-earp" 
 assert.equal(containsForbiddenDash(agreementPlainText(sampleFields())), false);
 assert.equal(containsForbiddenDash(AGREEMENT_CHECKBOX_LABEL), false);
 assert.match(agreementPlainText(sampleFields()), /Priority of Red Ranch Dogs Females/);
+assert.ok(agreementPlainText(sampleFields()).includes("The $1,500 stud fee is nonrefundable once paid; if a booking is bumped or a breeding does not take, the Dam Owner will receive a credit or a rebreed under the terms of this agreement, never a refund."));
 assert.match(filledStudAgreement(sampleFields()).intro, /December 26, 2026/);
 assert.ok(filledStudAgreement({ ...sampleFields(), damOwnerName: "  " }).intro.endsWith('and the Dam Owner named below:'));
 assert.ok(filledStudAgreement(sampleFields()).intro.endsWith('and Jordan Hale ("Dam Owner"):'));
@@ -105,6 +106,7 @@ for (const snippet of [
   "Maple",
   FEMALE_PRIORITY_CLAUSE.slice(0, 48),
   "Stud Service Fee: $1,500",
+  "The $1,500 stud fee is nonrefundable once paid",
   "This Contract is governed by the laws of the State of Texas.",
   "11111111-2222-4333-8444-555555555555",
   "jordan@example.com",
@@ -115,6 +117,7 @@ for (const snippet of [
   assert.ok(typedExtract.text.includes(snippet), `typed PDF missing: ${snippet}`);
 }
 assert.equal(containsForbiddenDash(typedExtract.text), false);
+assert.ok(typedExtract.text.replace(/\s+/g, " ").includes("The $1,500 stud fee is nonrefundable once paid; if a booking is bumped or a breeding does not take, the Dam Owner will receive a credit or a rebreed under the terms of this agreement, never a refund."));
 
 const drawnPdf = await buildSignedStudAgreementPdf({
   fields: sampleFields(),
