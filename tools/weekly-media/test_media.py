@@ -1147,14 +1147,26 @@ class MediaTest(unittest.TestCase):
         return run
 
     def test_setup_in_browser(self):
-        self.serve(sys.executable, TOOL, "open", "--no-open", self.raw)
-        subprocess.run(
-            ["node", TOOL / "test_review.mjs", self.url, "setup", *BROWSER_FLAGS],
-            check=True,
-            timeout=90,
-        )
-        self.auto_run()
-        self.assertFalse(self.state()["approved"])
+        for indexed in (False, True):
+            with self.subTest(indexed=indexed):
+                if indexed:
+                    (self.raw / INDEX).write_bytes(encoded(self.folder_index()))
+                self.serve(sys.executable, TOOL, "open", "--no-open", self.raw)
+                flags = ["indexed"] if indexed else []
+                subprocess.run(
+                    [
+                        "node",
+                        TOOL / "test_review.mjs",
+                        self.url,
+                        "setup",
+                        *flags,
+                        *BROWSER_FLAGS,
+                    ],
+                    check=True,
+                    timeout=90,
+                )
+                self.auto_run()
+                self.assertFalse(self.state()["approved"])
 
     def test_confirmation_and_stale_tabs(self):
         initial = self.review()

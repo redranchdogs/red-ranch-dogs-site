@@ -11,9 +11,11 @@ try {
   page.setDefaultTimeout(20_000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.route("**/*", route =>
-    new URL(route.request().url()).origin === origin.origin ? route.continue() : route.abort()
-  );
+  await page.route("**/*", route => {
+    if (new URL(route.request().url()).origin === origin.origin) return route.continue();
+    errors.push("Unexpected request outside this private review");
+    return route.abort();
+  });
   const saved = () => page.locator("fieldset:enabled").waitFor();
   const photos = page.locator('[data-kind="photos"] figure');
   const videos = page.locator('[data-kind="videos"] figure');
@@ -30,6 +32,11 @@ try {
   const confirm = page.getByRole("checkbox");
   const button = name => page.getByRole("button", { name, exact: true });
   const layout = async () => {
+    const surface = await page.evaluate(() => {
+      const root = window.getComputedStyle(document.documentElement);
+      return [root.backgroundColor, root.backgroundImage];
+    });
+    assert.deepEqual(surface, ["rgb(255, 250, 242)", "none"]);
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), width.toString());
@@ -108,6 +115,10 @@ try {
     assert.equal(await confirm.isChecked(), false);
     assert.ok(await button("Approve selections").isVisible());
   } else if (process.argv.includes("setup")) {
+    const indexed = process.argv.includes("indexed");
+    const slug = page.getByLabel("Website litter slug (optional)");
+    assert.equal(await slug.isVisible(), indexed);
+    if (indexed) await slug.fill("hazel-oak-december");
     for (const [field, value] of Object.entries({
       dam: "Hazel", sire: "Oak", number: "2", week: "4", breed: "Mini Goldendoodle", date: "2026-12-30"
     })) {
@@ -128,6 +139,10 @@ try {
     assert.deepEqual(await page.locator("h3").allTextContents(), ["1. Dot", "2. Zig"]);
     assert.equal(await photos.count(), 3);
     assert.ok(await plan.isHidden());
+    await page.locator("#folders summary").click();
+    const reference = await page.locator("#folders li").textContent();
+    assert.match(reference, indexed ? /Previous Litters \/ Hazel \+ Oak \/ Week 4 \/ Photos/ : /No private folder index/);
+    assert.doesNotMatch(await page.content(), /sample_photos_id|sample_root_id|Stale Name/);
     assert.equal(await jump.getAttribute("href"), "#puppy-hazel-dot");
     await jump.click();
     assert.equal(await page.locator("section:focus").getAttribute("data-key"), "hazel-dot");
