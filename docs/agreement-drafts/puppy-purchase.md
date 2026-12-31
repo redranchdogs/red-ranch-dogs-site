@@ -2,8 +2,6 @@
 
 **DRAFT - NOT FOR USE**
 
-For Adam and Texas counsel. Resolve P1 and P2 before preparing any signing copy.
-
 Red Ranch Dogs LLC, a Texas limited liability company in Salado, Texas (“Seller,” “we” or “us”), and the signing buyer (“Buyer” or “you”) agree to the terms below. This agreement takes effect when both parties sign. It does not change any previously signed agreement.
 
 **Buyer** [Full legal name]
@@ -13,6 +11,18 @@ Red Ranch Dogs LLC, a Texas limited liability company in Salado, Texas (“Selle
 **Purchase price** $[Total price including deposit]
 
 **Possession date** [Date you take possession at pickup or delivery]
+
+## Reservation and go-home arrangements
+
+**Your deposit.** Your $500 nonrefundable deposit counts toward the purchase price. We share this agreement and your payment terms before you pay. Your written quote confirms the total. An application does not hold a puppy. Among the families we feel comfortable placing an available puppy with, the first to pay the deposit officially reserves that puppy.
+
+**Breed waitlists.** For a future litter, your deposit puts you on the waitlist for your chosen breed. We contact families in deposit order. You have two years from your deposit date to choose a puppy. If you pass on a litter, you keep your place for the rest of your two years. If you haven’t chosen by then, we remove you from the online waitlist and you lose your place in line. You can still reach out later to use your deposit. When you return, you rejoin at the back of the current line.
+
+**Payment and handoff.** We confirm your balance, payment deadline and go-home date in writing. Unless you have a separate signed payment plan, your balance must be paid in full in cleared funds before pickup or delivery. A signed plan sets your payment method, dates and terms. It governs when ownership, registration papers and microchip registration transfer. You may not transfer the dog to anyone else before payoff. The guarantee applies while payments are current. Pickup or delivery must take place within 7 days after the go-home date we set unless we agree otherwise in writing. We charge no holding fee.
+
+**Missed payment or pickup.** If you do not complete payment or pickup, we will contact you. If you do not respond within 14 days after we contact you, we may release the reservation. You may still use your deposit toward a future puppy. A default under a signed payment plan is governed by that plan.
+
+**Delivery and transport.** You arrange delivery and transport separately from the puppy’s purchase price. Pay delivery and transport fees directly to Nicole Scott and Geoff Scott, not to Red Ranch Dogs LLC. Those fees never count toward your puppy’s balance. You take responsibility for the puppy at handoff, whether at pickup or delivery.
 
 ## Your two-year health guarantee
 
@@ -34,13 +44,11 @@ Red Ranch Dogs LLC, a Texas limited liability company in Salado, Texas (“Selle
 
 ## What comes with your puppy
 
-We guarantee good health at pickup apart from potential intestinal parasites. Your puppy comes with age-appropriate vaccinations, deworming, a microchip and a veterinary exam report. We register the microchip and email you its information.
+We guarantee good health at handoff, whether at pickup or delivery, apart from potential intestinal parasites. Your puppy comes with age-appropriate vaccinations, deworming, a microchip and a veterinary exam report. We register the microchip and email you its information.
 
 ## Your responsibilities
 
-**Purchase and transport.** Pay the listed purchase price plus separate transport fees. The $500 nonrefundable deposit counts toward the price. You assume transport costs and risks and take responsibility for the puppy once it leaves us.
-
-**First veterinary visit.** We encourage an exam within three business days to establish health records. If you skip it, you acknowledge the puppy was healthy at pickup and accept responsibility for later environmental or stress-related conditions. The genetic health guarantee remains in effect subject to its terms.
+**First veterinary visit.** We encourage an exam within three business days to establish health records. If you skip it, you acknowledge the puppy was healthy at handoff and accept responsibility for later environmental or stress-related conditions. The genetic health guarantee remains in effect subject to its terms.
 
 **Care and prevention.** Provide indoor housing, premium nutrition, a healthy weight, annual wellness exams, prompt veterinary care, current immunizations and heartworm prevention where applicable. You pay for parasite treatment, including repeat treatments. Parasites may be contagious. Remove feces promptly and prevent other dogs from ingesting them.
 
@@ -52,11 +60,13 @@ We guarantee good health at pickup apart from potential intestinal parasites. Yo
 
 ## Returns unrelated to health coverage
 
-**Decision P1. Non-health refund window.** For a reason unrelated to this health guarantee, return the puppy directly to us at your expense on the possession date or within ____ calendar days after the possession date. The day after you take possession at pickup or delivery is day one. We must receive the puppy by the end of the last day, Central time. Contact us immediately to arrange handoff. Notice alone does not complete a return. [Confirm how to handle a timely request if we cannot accept handoff by the deadline.]
+**The 14-day window.** For a non-health return, contact us immediately and return the puppy directly to us at your expense. The possession date is eligible. The next day is day one. We must receive the puppy by 11:59 PM Central time on the 14th calendar day after the possession date. If you ask in time and we cannot receive the puppy by then, your return is timely if you bring the puppy to the first handoff we offer. Notice alone does not complete a return.
 
-For a timely return on a fully paid purchase outside a payment plan, we refund the purchase price minus the $500 nonrefundable deposit. We deduct the deposit once and issue the refund by [method] within ____ calendar days after receipt of the puppy. This clause provides no refund for a late return. The rehoming duties above continue. This deadline does not shorten health coverage, change the seven-day claim notice period or limit rights that cannot be waived.
+**Refund.** For a timely return on a fully paid purchase outside a payment plan, we refund the purchase price minus the $500 nonrefundable deposit, deducted once. We issue any refund due under this section by the original payment method within 14 calendar days after we receive the puppy.
 
-**Decision P2. Signed payment plan.** For a purchase under a separate signed plan, [choose the same return window or state a separate plan cutoff]. [Specify the refund from amounts paid, treatment of the deposit and remaining installments, and who holds title, papers and microchip registration after return. Address current, completed and defaulted plans. Identify which terms control any conflict.] A request alone does not cancel installments, authorize a transfer or change the plan’s rules on default or health coverage.
+**Signed payment plans.** The same return window applies. For a timely return under a current or paid-off plan, we refund only amounts actually paid toward the purchase price, less the $500 deposit once, and cancel any remaining installments. We never calculate a refund on unpaid amounts. If the plan is in default, §7 of the plan controls and there is no refund. On return, the puppy, title, papers and microchip registration return to Red Ranch Dogs LLC. The signed plan controls any conflict.
+
+**After the window.** No refund is due for a late non-health return. Contact us at any time for help rehoming your dog. The rehoming duties above continue. This window does not shorten health coverage, change the seven-day claim notice period or limit rights that cannot be waived.
 
 ## Public photos and videos
 
