@@ -9,3 +9,8 @@ output
 .playwright-cli
 npm-debug.log*
 .DS_Store
+
+# Local review artifacts belong outside this public repository.
+waitlist-prototype/
+waitlist-prototype*.html
+waitlist-prototype*.png
