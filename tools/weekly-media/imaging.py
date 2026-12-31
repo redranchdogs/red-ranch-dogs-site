@@ -39,14 +39,15 @@ def grade_red(c):
 
 def to_srgb_jpeg(pixels, path, sharpen):
     im = Image.fromarray((pixels * 255 + 0.5).astype(np.uint8))
-    ycc = im.convert("YCbCr")
-    y, cb, cr = ycc.split()  # luma-only sharpening
-    y = y.filter(
-        ImageFilter.UnsharpMask(
-            radius=sharpen[0], percent=sharpen[1], threshold=sharpen[2]
+    if sharpen is not None:
+        ycc = im.convert("YCbCr")
+        y, cb, cr = ycc.split()  # luma-only sharpening
+        y = y.filter(
+            ImageFilter.UnsharpMask(
+                radius=sharpen[0], percent=sharpen[1], threshold=sharpen[2]
+            )
         )
-    )
-    im = Image.merge("YCbCr", (y, cb, cr)).convert("RGB")
+        im = Image.merge("YCbCr", (y, cb, cr)).convert("RGB")
     icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
     best = None
     for q in range(Q_MAX, Q_MIN - 1, -2):
@@ -103,6 +104,9 @@ def edit(src, dst, coat, settings):
                 raise ValueError("Invalid face box")
         result = cream.grade(crop, face)
         sharpen = cream.SHARPEN
+    elif coat == "other":
+        result = np.asarray(crop, np.float32) / 255
+        sharpen = None
     else:
         raise ValueError("Unknown coat")
     to_srgb_jpeg(result, dst, sharpen)

@@ -1,5 +1,6 @@
 """One chosen folder, one loopback review. The browser never chooses filesystem paths."""
 
+from pathlib import Path
 from threading import Lock
 
 from group import require, validate
@@ -13,6 +14,7 @@ from workflow import (
     exclusive,
     inventory,
     load,
+    media_snapshot,
     prepare,
     review,
     save_choices,
@@ -49,6 +51,8 @@ class Session:
 
     def open_review(self):
         self.batch, self.token = verified(self.run, allow_issues=True)
+        self.source = Path(self.batch["root"])
+        self.snapshot = media_snapshot(self.run, self.source)
         self.issues = load(self.run / "review/needs-a-person.json")
         self.files = review_files(self.run, self.batch, self.issues)
         self.page = (self.run / "contact.html").read_bytes()
@@ -75,14 +79,25 @@ class Session:
 
     def state(self, path, change):
         run = self.run
+        if change is None:
+            require(verified(run)[1] == self.token, "Review changed")
+            self.snapshot = media_snapshot(run, self.source)
+        else:
+            require(media_snapshot(run, self.source) == self.snapshot, "Media changed")
         data = choices(run, self.batch, self.token)
         if change is not None:
-            require(change["revision"] == data["revision"], "Stale page")
+            require(
+                change["review"] == self.token
+                and change["revision"] == data["revision"]
+                and change["approved"] is (run / "approval.json").exists()
+                and change["prepared"] is (run / "prepared").exists(),
+                "Stale page",
+            )
             if path == "/state":
                 save_choices(run, self.batch, data, change["order"])
             else:
                 require(
-                    change["review"] == self.token and change["order"] == data["order"],
+                    change["order"] == data["order"],
                     "Check current selections",
                 )
                 if path == "/approve":

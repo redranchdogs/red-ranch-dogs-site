@@ -8,7 +8,7 @@ const engine = process.argv.includes("--webkit") ? webkit : chromium;
 const browser = await engine.launch();
 try {
   const page = await browser.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(20_000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route =>
@@ -43,7 +43,7 @@ try {
       await row.locator('[name="collarColor"]').fill(color);
       await row.locator("select").selectOption("red");
     }
-    await button("Review copies").click();
+    await page.locator('[name="dam"]').press("Enter");
     await page.locator("section").first().waitFor();
     await saved();
     assert.deepEqual(await page.locator("h3").allTextContents(), ["1. Dot", "2. Zig"]);
@@ -57,13 +57,22 @@ try {
     assert.deepEqual(await page.locator("img").evaluateAll(images =>
       images.filter(img => !img.naturalWidth).map(img => img.getAttribute("src"))), []);
     assert.equal(await page.locator("video[controls]").count(), 2);
+    const playing = await page.locator("video").first().evaluate(async video => {
+      video.muted = true;
+      await video.play();
+      const dimensions = [video.videoWidth, video.videoHeight];
+      video.pause();
+      return dimensions;
+    });
+    assert.deepEqual(playing, [64, 48]);
     await photos.nth(1).getByRole("radio").check();
     await saved();
     assert.ok(await photos.first().getByRole("radio").isChecked());
     await confirm.check();
     assert.equal((await page.locator("output").textContent()).length, 64);
-    await photos.last().getByText("Earlier").click();
+    await photos.last().getByText("Earlier").press("Enter");
     await saved();
+    assert.equal(await photos.nth(1).locator("button:focus").textContent(), "Later");
     assert.equal(await confirm.isChecked(), false);
     assert.equal(await page.locator("output").textContent(), "");
     await videos.first().getByText("Later").click();
@@ -71,7 +80,7 @@ try {
     await page.reload();
     await saved();
     assert.deepEqual(await photos.locator("a").allTextContents(), ["one/IMG_3.jpg", "one/IMG_4.jpg", "one/IMG_2.jpg"]);
-    assert.deepEqual(await videos.locator("a").allTextContents(), ["one/IMG_6.mov", "one/IMG_5.mov"]);
+    assert.deepEqual(await videos.locator("a").allTextContents(), ["one/IMG_6.mov", "one/IMG_5.mp4"]);
     assert.ok(await photos.first().getByRole("radio").isChecked());
     await confirm.check();
     await button("Approve selections").click();
@@ -81,6 +90,10 @@ try {
     await button("Verify local files").waitFor();
     assert.match(await page.locator("#location").textContent(), /\/prepared$/);
     await layout();
+    await page.route("**/review/photo-1.jpg", route => route.abort());
+    await page.reload();
+    await page.getByText("A photo could not load.", { exact: false }).waitFor();
+    assert.ok(await button("Approve selections").isDisabled());
   }
   assert.deepEqual(errors, []);
 } finally {

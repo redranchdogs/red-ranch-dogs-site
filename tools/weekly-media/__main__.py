@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from group import require
+from group import ReviewError, require
 from server import serve
 from session import Session
 from workflow import HERE, approve, exclusive, prepare, review
@@ -112,5 +112,11 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (ValueError, KeyError, TypeError, OSError, AttributeError) as exc:
+    except ReviewError as exc:
         sys.exit(f"Stopped: {exc}")
+    except OSError:
+        sys.exit("Stopped. Check the folder, file access and free space on this Mac.")
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        sys.exit(
+            "Stopped. Check the roster, drop date and media in the selected folder."
+        )

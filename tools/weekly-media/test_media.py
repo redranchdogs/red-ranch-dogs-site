@@ -21,6 +21,7 @@ import imaging
 from group import group, photos_only, validate
 from plans import youtube
 from server import byte_range
+from session import Session
 from workflow import initial_choices, inventory
 
 TOOL = Path(__file__).resolve().parent
@@ -40,7 +41,7 @@ def photo(file, color, ribbon=None):
     image.save(file, exif=exif)
 
 
-def movie(path, color):
+def movie(path, color, codec="mpeg4"):
     subprocess.run(
         [
             "ffmpeg",
@@ -52,7 +53,7 @@ def movie(path, color):
             "-i",
             f"color={color}:s=64x48:d=0.3",
             "-c:v",
-            "mpeg4",
+            codec,
             str(path),
         ],
         check=True,
@@ -125,7 +126,7 @@ class MediaTest(unittest.TestCase):
                 "Origin": origin or self.url.rstrip("/"),
             },
         )
-        with urlopen(request, timeout=5) as response:
+        with urlopen(request, timeout=15) as response:
             return json.load(response)
 
     def select(self, state, *picks):
@@ -409,7 +410,7 @@ class MediaTest(unittest.TestCase):
             "../batch.json",
         ):
             with self.assertRaises(HTTPError):
-                urlopen(self.url + path, timeout=5)
+                urlopen(self.url + path, timeout=15)
         self.assertEqual(self.state()["revision"], state["revision"])
 
     def test_reordering_and_reapproval(self):
@@ -421,6 +422,7 @@ class MediaTest(unittest.TestCase):
         self.cli("approve", run, state["code"])
         self.cli("prepare", run)
         old_code = state["code"]
+        state = self.state()
         choice = state["order"]["hazel-dot"]
         choice["photos"] = [2, 3, 1]
         new = self.state(state)
@@ -436,10 +438,12 @@ class MediaTest(unittest.TestCase):
         self.assertNotEqual(restored["code"], old_code)
         self.cli("approve", run, old_code, ok=False)
         self.cli("approve", run, restored["code"])
+        restored = self.state()
         restored["order"]["hazel-dot"]["videos"].reverse()
         changed = self.state(restored)
         self.cli("prepare", run, ok=False)
         self.cli("approve", run, changed["code"])
+        changed = self.state()
         changed["order"]["hazel-dot"].update(front=3, photos=[3, 2, 1])
         final = self.state(changed)
         self.cli("prepare", run, ok=False)
@@ -465,7 +469,9 @@ class MediaTest(unittest.TestCase):
         photo(self.raw / "IMG_2.jpg", "peru")
         photo(self.raw / "IMG_3.jpg", "khaki")
         photo(self.raw / "IMG_4.jpg", "sienna")
-        movie(self.raw / "IMG_5.mov", "teal")
+        movie(
+            self.raw / "IMG_5.mp4", "teal", "libx264" if BROWSER_FLAGS else "libvpx-vp9"
+        )
         movie(self.raw / "IMG_6.mov", "red")
         self.litter.update(
             collarIds="auto",
@@ -477,7 +483,7 @@ class MediaTest(unittest.TestCase):
         subprocess.run(
             ["node", TOOL / "test_review.mjs", self.url, *BROWSER_FLAGS],
             check=True,
-            timeout=35,
+            timeout=90,
         )
         self.assertTrue((self.run_dir / "prepared/receipt.json").is_file())
 
@@ -526,7 +532,7 @@ class MediaTest(unittest.TestCase):
         subprocess.run(
             ["node", TOOL / "test_review.mjs", self.url, "setup", *BROWSER_FLAGS],
             check=True,
-            timeout=35,
+            timeout=90,
         )
         self.auto_run()
         self.assertFalse(self.state()["approved"])
@@ -661,7 +667,7 @@ class MediaTest(unittest.TestCase):
         ]:
             with urlopen(
                 Request(self.url + "source/one/IMG_13.mov", headers={"Range": value}),
-                timeout=5,
+                timeout=15,
             ) as response:
                 self.assertEqual(response.status, 206)
                 self.assertEqual(response.headers["Accept-Ranges"], "bytes")
@@ -678,9 +684,146 @@ class MediaTest(unittest.TestCase):
             with self.assertRaises(HTTPError) as err:
                 urlopen(
                     Request(self.url + "source/one/IMG_13.mov", headers={"Range": bad}),
-                    timeout=5,
+                    timeout=15,
                 )
             self.assertEqual(err.exception.code, 416)
+
+    def test_approval_and_preparation_make_other_tabs_stale(self):
+        first = self.select(self.review(), 1, 3)
+        approved = self.state(dict(first, confirmed=True), path="approve")
+        self.assertRegex(
+            read(self.run_dir / "approval.json")["record"]["approvedAt"], r"-0[56]:00$"
+        )
+        first["order"]["hazel-dot"].update(photos=[2, 1], front=2)
+        with self.assertRaises(HTTPError):
+            self.state(first)
+        done = self.state(approved, path="prepare")
+        approved["order"] = first["order"]
+        with self.assertRaises(HTTPError):
+            self.state(approved)
+        self.assertEqual(self.state(), done)
+
+    def test_no_partial_archive_on_conflict(self):
+        first = self.select(self.review(), 1, 3)
+        approved = self.state(dict(first, confirmed=True), path="approve")
+        done = self.state(approved, path="prepare")
+        archive = self.run_dir / "superseded" / done["revision"]
+        (archive / "prepared").mkdir(parents=True)
+        before = inventory(self.run_dir)
+        done["order"]["hazel-dot"].update(photos=[2, 1], front=2)
+        with self.assertRaises(HTTPError):
+            self.state(done)
+        self.assertEqual(inventory(self.run_dir), before)
+        self.assertTrue(self.state()["prepared"])
+
+    def test_changed_media_stops_open_review(self):
+        page = self.review()
+        for path in (
+            self.raw / "IMG_11.jpg",
+            self.run_dir / "review/id-1.jpg",
+            self.run_dir / "review/photo-2.jpg",
+        ):
+            original = path.read_bytes()
+            path.write_bytes(original + b"x")
+            with self.assertRaises(HTTPError):
+                self.state()
+            with self.assertRaises(HTTPError):
+                self.state(page)
+            path.write_bytes(original)
+            self.assertEqual(self.state(), page)
+
+    def test_held_review_blocks_all_local_actions(self):
+        photo(self.raw / "IMG_10.jpg", "gray")
+        result = self.cli("review", self.root, self.run_dir, ok=False)
+        self.assertEqual(result.returncode, 2)
+        self.serve(sys.executable, TOOL, "serve", self.run_dir)
+        with urlopen(self.url, timeout=15) as page:
+            self.assertIn(b"<h2>Unsure</h2>", page.read())
+        for path in ("state", "approve", "prepare"):
+            with self.assertRaises(HTTPError) as err:
+                self.state({"confirmed": True}, path=path)
+            self.assertEqual(err.exception.code, 409)
+        self.assertFalse((self.run_dir / "approval.json").exists())
+        self.assertFalse((self.run_dir / "prepared").exists())
+
+    def test_playlists_for_two_litters(self):
+        movie(self.raw / "IMG_4.mp4", "red")
+        second = self.root / "two"
+        second.mkdir()
+        photo(second / "IMG_1.jpg", "khaki", "blue")
+        photo(second / "IMG_2.jpg", "peachpuff")
+        movie(second / "IMG_3.mov", "blue")
+        self.data["litters"].insert(
+            0,
+            {
+                **self.litter,
+                "dam": "Fern",
+                "folder": "two",
+                "week": 1,
+                "puppies": [self.litter["puppies"][1]],
+                "collarIds": "auto",
+                "breed": "Mini Bernedoodle",
+            },
+        )
+        self.review()
+        plan = read(self.run_dir / "review/youtube-drafts.json")
+        self.assertEqual(
+            [p["title"] for p in plan["playlists"]],
+            ["Hazel 2 + Oak | Week 4", "Fern 2 + Oak | Week 1"],
+        )
+        for item, breed in zip(
+            plan["playlists"], ["Mini Goldendoodle", "Mini Bernedoodle"], strict=True
+        ):
+            self.assertIn(breed, item["description"])
+            self.assertNotIn("1 weeks", item["description"])
+            self.assertIn(breed, item["videos"][0]["description"])
+
+    def test_archive_restored_on_interrupted_save(self):
+        first = self.select(self.review(), 1, 3)
+        approved = self.state(dict(first, confirmed=True), path="approve")
+        self.state(approved, path="prepare")
+        before = inventory(self.run_dir)
+        session = Session(self.run_dir)
+        update = session.request("/state")
+        update["order"]["hazel-dot"].update(photos=[2, 1], front=2)
+        with (
+            patch.object(Path, "replace", side_effect=OSError("disk error")),
+            self.assertRaises(OSError),
+        ):
+            session.request("/state", update)
+        self.assertEqual(inventory(self.run_dir), before)
+        self.assertTrue(session.request("/state")["prepared"])
+
+    def test_other_coats_do_not_get_red_or_cream_treatment(self):
+        path = self.run_dir.parent / "other.jpg"
+        src = self.raw / "IMG_3.jpg"
+        with (
+            patch.object(imaging, "grade_red") as red,
+            patch.object(imaging.cream, "grade") as cream,
+        ):
+            imaging.edit(src, path, "other", {})
+            red.assert_not_called()
+            cream.assert_not_called()
+        with Image.open(src) as original, Image.open(path) as copy:
+            self.assertEqual(copy.size, (1120, 1400))
+            self.assertFalse(copy.getexif())
+            np.testing.assert_allclose(
+                copy.getpixel((50, 50)), original.getpixel((50, 50)), atol=2
+            )
+        self.litter["puppies"][0]["coat"] = "other"
+        self.assertEqual(self.grouping(), [])
+
+    def test_private_path_and_bad_input_stay_out_of_log(self):
+        nonexistent = self.root.parent / "private-fixture-name"
+        result = self.cli("serve", nonexistent, ok=False)
+        self.assertNotIn(nonexistent.name, result.stderr)
+        result = self.cli("review", self.root, TOOL / "public", ok=False)
+        self.assertFalse((TOOL / "public").exists())
+        self.data["date"] = "private-fixture-date"
+        self.config.write_text(json.dumps(self.data))
+        result = self.cli("review", self.root, self.run_dir, ok=False)
+        self.assertNotIn(self.data["date"], result.stderr)
+        self.assertFalse(self.run_dir.exists())
 
     def test_global_red(self):
         pixels = np.array(

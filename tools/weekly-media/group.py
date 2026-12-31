@@ -11,9 +11,13 @@ PHOTOS = {".jpg", ".jpeg", ".png"}
 MOVIES = {".mov", ".mp4", ".m4v"}
 
 
+class ReviewError(ValueError):
+    """A short explanation safe to show without dumping raw inputs."""
+
+
 def require(ok, message):
     if not ok:
-        raise ValueError(message)
+        raise ReviewError(message)
 
 
 def slug(value):
@@ -109,7 +113,8 @@ def validate(batch):
                 "Invalid or duplicate puppy slug",
             )
             require(
-                pup["coat"] in ("red", "white", "cream"), "Expected red, white or cream"
+                pup["coat"] in ("red", "white", "cream", "other"),
+                "Choose red, white, cream or other",
             )
             order = pup["birthOrder"]
             require(

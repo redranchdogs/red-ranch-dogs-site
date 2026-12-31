@@ -48,7 +48,7 @@ For multiple litters, put one folder per litter next to `batch.json`. Each conta
 - Auto detection looks for narrow blue, green, purple, orange, pink and black ribbons. Lighting and other objects can mislead it. Weak, mixed, conflicting or repeated matches are held. For missed boundaries supply one verified path per puppy, such as `"collarIds": {"Photos/IMG_0001.JPG": "Blue", "Photos/IMG_0005.JPG": "Orange"}`. An explicit color cannot override conflicting or ambiguous evidence.
 - For another camera, verify clips first and use `"videoColors": {"Videos/clip.mov": "Blue"}`. Drop unwanted media with `"exclude": ["Photos/IMG_0003.JPG"]`. Mixed prefixes, tied numbers, jumps over 100 or a counter rollover need a confirmed `captureOrder` list of relative paths. Include every ID and sequence file once. Omit separately matched clips and excluded files.
 - Photos use the widest centered 4∶5 crop by default. Optional `crops` keys are relative paths. Values may specify `y0` (top), `cx` (horizontal center), `width` and `faceOriginal` (left, top, right, bottom) as upright original fractions. White and cream faces default to the upper middle of the crop.
-- Red gets one even edit across the entire crop at gamma 0.82 and saturation 1.12, without a coat cutout. White and cream retain the separate 0.920 highlight target and detail treatment. Output is 1120 × 1400 sRGB JPEG under 400 KiB without EXIF. An optional puppy `slug` overrides the default from dam and puppy name.
+- Red gets one even edit across the entire crop at gamma 0.82 and saturation 1.12, without a coat cutout. White and cream retain the separate 0.920 highlight target and detail treatment. Choose **Other** (`other` in a roster) for crop and resize only, without either color treatment. Output is 1120 × 1400 sRGB JPEG under 400 KiB without EXIF. An optional puppy `slug` overrides the default from dam and puppy name.
 
 ## What stays on this Mac
 
@@ -75,4 +75,4 @@ outputs/media-env/bin/python tools/weekly-media approve outputs/week-4 'PASTE-CO
 outputs/media-env/bin/python tools/weekly-media prepare outputs/week-4
 ```
 
-With the repository’s Node dependencies, Playwright Chromium and ffmpeg installed, run `outputs/media-env/bin/python tools/weekly-media/test_media.py -v`. Tests generate fictional media, decisions and approvals in ignored temporary folders.
+With the repository’s Node dependencies, Playwright Chromium and ffmpeg installed, run `outputs/media-env/bin/python tools/weekly-media/test_media.py -v`. Add `--webkit` to repeat with Playwright WebKit. The synthetic playback checks use ffmpeg with VP9 for Chromium and H.264 for WebKit. Tests generate fictional media, decisions and approvals in ignored temporary folders.

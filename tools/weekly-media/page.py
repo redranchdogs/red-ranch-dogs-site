@@ -43,11 +43,12 @@ def issue_list(batch, issues):
 
 def puppy_section(pup):
     name = escape(pup["name"])
+    treatment = "crop only" if pup["coat"] == "other" else pup["coat"] + " coat"
     parts = [
         (
             f'<section data-key="{pup["slug"]}"><div class="heading">'
             f"<h3>{pup['birthOrder']}. {name}</h3>"
-            f'<span class="detail">{escape(pup["collarColor"])} collar · {pup["coat"]} coat</span></div>'
+            f'<span class="detail">{escape(pup["collarColor"])} collar · {escape(treatment)}</span></div>'
         )
     ]
     if "marker" in pup:

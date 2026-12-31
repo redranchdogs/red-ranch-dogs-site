@@ -6,10 +6,11 @@ import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import datetime
 from hashlib import file_digest, sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zoneinfo import ZoneInfo
 
 from group import group, require
 from page import contact
@@ -47,7 +48,7 @@ def checksum(file):
         return file_digest(stream, "sha256").hexdigest()
 
 
-def inventory(root):
+def inventory(root, fingerprint=checksum):
     def fail(error):
         raise error
 
@@ -62,8 +63,28 @@ def inventory(root):
                 continue
             path = Path(directory) / name
             require(path.is_file(), "Expected regular files")
-            files[path.relative_to(root).as_posix()] = checksum(path)
+            files[path.relative_to(root).as_posix()] = fingerprint(path)
     return files
+
+
+def media_snapshot(run, root):
+    # Avoid hashing gigabytes of clips after every click. Rebuild the complete
+    # checksums on open, reload, approval, preparation and verification.
+    def stamp(path):
+        info = path.stat()
+        return (
+            info.st_dev,
+            info.st_ino,
+            info.st_size,
+            info.st_mtime_ns,
+            info.st_ctime_ns,
+        )
+
+    return (
+        inventory(root, stamp),
+        inventory(run / "review", stamp),
+        stamp(run / "contact.html"),
+    )
 
 
 def tool_version():
@@ -103,7 +124,9 @@ def render(root, private, batch, issues):
                 imaging.edit(src, private / item["edit"], pup["coat"], item["crop"])
             else:
                 imaging.frame(src, private / item["frame"])
-        except (ValueError, OSError) as error:
+        except OSError:
+            return {"source": item["source"], "reason": "Could not read or save media"}
+        except ValueError as error:
             return {"source": item["source"], "reason": str(error)}
 
     jobs = []
@@ -255,24 +278,33 @@ def save_choices(run, batch, data, order):
     validate_order(batch, order)
     if order == data["order"]:
         return
-    previous = data["revision"]
+    archive = run / "superseded" / data["revision"]
+    current = [run / name for name in ("approval.json", "prepared")]
+    require(not any(path.is_symlink() for path in current), "Unsafe prior output")
+    moves = [path for path in current if path.exists()]
+    if moves:
+        require(not archive.parent.is_symlink(), "Unsafe archive")
+        require(not archive.exists() and not archive.is_symlink(), "Archive conflict")
     # A new revision also prevents replay after undoing an edit.
-    data.update(order=order, revision=uuid.uuid4().hex)
+    updated = dict(data, order=order, revision=uuid.uuid4().hex)
     with TemporaryDirectory(dir=run) as tmp:
         staged = Path(tmp) / "choices.json"
-        save(staged, data)
-        for name in ("approval.json", "prepared"):
-            if (run / name).exists():
-                require(
-                    not (run / "superseded").is_symlink(),
-                    "Unsafe archive",
-                )
-                archive = run / "superseded" / previous
-                require(not archive.is_symlink(), "Unsafe archive")
-                archive.mkdir(parents=True, exist_ok=True)
-                require(not (archive / name).exists(), "Archive conflict")
-                (run / name).rename(archive / name)
-        staged.replace(run / "choices.json")
+        save(staged, updated)
+        if moves:
+            archive.mkdir(parents=True)
+        moved = []
+        try:
+            for path in moves:
+                path.rename(archive / path.name)
+                moved.append(path)
+            staged.replace(run / "choices.json")
+        except OSError:
+            for path in reversed(moved):
+                (archive / path.name).rename(path)
+            if moves:
+                archive.rmdir()
+            raise
+        data.update(updated)
 
 
 def approve(run, code):
@@ -282,7 +314,7 @@ def approve(run, code):
     record = {
         "choices": data,
         "approvedBy": "Adam",
-        "approvedAt": datetime.now(UTC).isoformat(),
+        "approvedAt": datetime.now(ZoneInfo("America/Chicago")).isoformat(),
     }
     save(run / "approval.json", {"record": record, "sha256": digest(record)})
 

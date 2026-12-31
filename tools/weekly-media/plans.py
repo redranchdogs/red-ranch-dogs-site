@@ -53,7 +53,7 @@ def youtube(batch, order):
         playlists.append(
             {
                 "title": label,
-                "description": f"{breed} puppies from {litter['dam']} and {litter['sire']} at {litter['week']} weeks.",
+                "description": f"{breed} puppies from {litter['dam']} and {litter['sire']}. Week {litter['week']} at Red Ranch Dogs.",
                 "videos": videos,
             }
         )

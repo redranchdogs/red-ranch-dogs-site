@@ -39,6 +39,7 @@
       <option value="red">Red</option>
       <option value="cream">Cream</option>
       <option value="white">White</option>
+      <option value="other">Other · crop only</option>
     </select></label>
     <button type="button" class="secondary">Remove</button>
   </div>
@@ -48,9 +49,12 @@
 const form = document.querySelector('form')
 const roster = document.querySelector('#roster')
 const statusLine = document.querySelector('[role=status]')
+const submit = form.querySelector('footer button')
 function numberRows() {
   Array.from(roster.children).forEach((row, index) => {
     row.querySelector('span').textContent = index + 1
+    row.setAttribute('role', 'group')
+    row.setAttribute('aria-label', 'Puppy ' + (index + 1))
     const remove = row.querySelector('button')
     remove.setAttribute('aria-label', 'Remove puppy ' + (index + 1))
     remove.disabled = roster.childElementCount === 1
@@ -80,7 +84,7 @@ form.onsubmit = async event => {
     }))
   }
   form.querySelector('fieldset').disabled = true
-  event.submitter.disabled = true
+  submit.disabled = true
   statusLine.textContent = 'Checking collars and editing copies…'
   try {
     const response = await fetch('/start', {
@@ -91,7 +95,7 @@ form.onsubmit = async event => {
     if (result.started) return location.reload()
     statusLine.textContent = result.error
     form.querySelector('fieldset').disabled = false
-    event.submitter.disabled = false
+    submit.disabled = false
   } catch {
     statusLine.textContent = 'Could not start the review. Reload to check the folder and try again.'
   }

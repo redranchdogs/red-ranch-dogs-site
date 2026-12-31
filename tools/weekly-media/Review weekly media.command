@@ -8,7 +8,7 @@ if [ -x outputs/media-env/bin/python ]; then
 fi
 for runner in /opt/homebrew/bin/uv /usr/local/bin/uv "$HOME/.local/bin/uv"; do
     if [ -x "$runner" ]; then
-        echo "Starting with locally cached packages. If unavailable, follow the setup in tools/weekly-media/README.md."
+        echo "Starting with locally cached packages. If unavailable, follow the setup in tools/weekly-media/README.md." >&2
         exec "$runner" run --offline --no-python-downloads --no-project --python 3.12 \
             --with-requirements tools/weekly-media/requirements.txt python tools/weekly-media open "$@"
     fi

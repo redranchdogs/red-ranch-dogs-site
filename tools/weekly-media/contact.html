@@ -58,12 +58,14 @@ $content
         const button = document.createElement('button')
         button.type = 'button'
         button.className = 'secondary'
+        button.dataset.step = step
         button.textContent = step < 0 ? 'Earlier' : 'Later'
+        button.setAttribute('aria-label', button.textContent + ' · ' + figure.querySelector('a').textContent)
         button.disabled = index + step < start || index + step >= order.length
         button.onclick = () => {
           order.splice(index, 1)
           order.splice(index + step, 0, id)
-          save()
+          save(figure, step)
         }
         figure.append(button)
       }
@@ -89,7 +91,7 @@ $content
     fields.disabled = false
     showCode()
   }
-  async function sync(path = '/state', body) {
+  async function sync(path = '/state', body, focus) {
     fields.disabled = true
     cli.hidden = true
     cli.querySelector('output').textContent = ''
@@ -101,15 +103,25 @@ $content
       state = await response.json()
       if (state.review !== '$digest') throw Error()
       render()
+      if (focus) focus()
     } catch {
       fields.disabled = true
       destination.textContent = ''
       notice.textContent = 'Could not verify saved choices. Reload before continuing.'
     }
   }
-  function save() {
+  function currentReview() {
+    const {review, revision, order, approved, prepared} = state
+    return {review, revision, order, approved, prepared}
+  }
+  function save(figure, step) {
     notice.textContent = 'Saving…'
-    sync('/state', {revision: state.revision, order: state.order})
+    sync('/state', currentReview(), () => {
+      const target = step
+        ? figure.querySelector('[data-step="' + step + '"]:enabled') || figure.querySelector('button:enabled')
+        : figure.querySelector('input')
+      target?.focus({preventScroll: true})
+    })
   }
   form.onchange = event => {
     if (event.target === confirmation) return showCode()
@@ -117,18 +129,18 @@ $content
     const choice = state.order[event.target.name]
     choice.front = Number(event.target.value)
     choice.photos = [choice.front, ...choice.photos.filter(id => id !== choice.front)]
-    save()
+    save(event.target.closest('figure'))
   }
   form.onsubmit = event => {
     event.preventDefault()
     if (fields.disabled || !form.reportValidity()) return
-    const body = {revision: state.revision, review: state.review, order: state.order}
+    const body = currentReview()
     if (state.approved) {
       notice.textContent = 'Verifying local files…'
-      sync('/prepare', body)
+      sync('/prepare', body, () => action.focus())
     } else if (confirmation.checked) {
       notice.textContent = 'Checking the review…'
-      sync('/approve', {...body, confirmed: true})
+      sync('/approve', {...body, confirmed: true}, () => action.focus())
     }
   }
   if (document.querySelector('aside')) notice.textContent = 'Resolve unsure items and review again.'
