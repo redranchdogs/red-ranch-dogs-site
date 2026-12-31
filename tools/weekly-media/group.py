@@ -7,7 +7,8 @@ from datetime import date, timedelta
 from itertools import pairwise
 from pathlib import Path
 
-PHOTOS = {".jpg", ".jpeg", ".png"}
+HEIF = {".heic", ".heif"}
+PHOTOS = {".jpg", ".jpeg", ".png"} | HEIF
 MOVIES = {".mov", ".mp4", ".m4v"}
 
 
@@ -141,13 +142,15 @@ def validate(batch):
         litters.sort(key=lambda litter: -litter["week"])
 
 
-def scan(root, names):
+def scan(root, names, decoded):
     # Cache the read for both automatic discovery and the unexpected-ID check.
     import imaging
 
     def observe(name):
         try:
-            return imaging.collar(root / name)
+            path = root / name
+            photo = decoded.get(path, path)
+            return imaging.collar(photo) if photo is not None else "unreadable"
         except OSError:
             return "unreadable"
 
@@ -203,7 +206,7 @@ def separate_clips(litter, sequence, hold, ask):
     return []
 
 
-def group(root, batch, inputs):
+def group(root, batch, inputs, *, decoded=None):
     validate(batch)
     pending = []
     duplicates = Counter(inputs.values())
@@ -230,7 +233,7 @@ def group(root, batch, inputs):
             )
 
         photos = sorted(name for name in names if Path(name).suffix.lower() in PHOTOS)
-        seen = scan(root / litter["folder"], photos)
+        seen = scan(root / litter["folder"], photos, decoded or {})
         markers = litter["collarIds"]
         if markers == "auto":
             markers = {

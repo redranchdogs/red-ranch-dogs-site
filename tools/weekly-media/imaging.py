@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, ImageCms, ImageFilter, ImageOps
 
 import cream
+from group import HEIF
 
 OUT_W, OUT_H = 1120, 1400
 MAX_BYTES = 400 * 1024
@@ -17,6 +18,39 @@ Q_MAX, Q_MIN = 92, 74
 
 GAMMA = 0.82
 SAT = 1.12
+
+
+def decode_heif(root, inputs, scratch):
+    """Convert iPhone stills once to temporary sRGB PNGs on the local Mac."""
+    decoded = {}
+    for index, name in enumerate(inputs):
+        src = root / name
+        if src.suffix.lower() not in HEIF:
+            continue
+        png = scratch / f"{index}.png"
+        try:
+            subprocess.run(
+                [
+                    "/usr/bin/sips",
+                    "--matchTo",
+                    "/System/Library/ColorSync/Profiles/sRGB Profile.icc",
+                    "--setProperty",
+                    "format",
+                    "png",
+                    str(src),
+                    "--out",
+                    str(png),
+                ],
+                check=True,
+                timeout=45,
+                capture_output=True,
+            )
+            with Image.open(png, formats=["PNG"]) as image:
+                image.verify()
+            decoded[src] = png
+        except (OSError, subprocess.SubprocessError, ValueError, SyntaxError):
+            decoded[src] = None
+    return decoded
 
 
 def grade_red(c):
@@ -112,13 +146,15 @@ def edit(src, dst, coat, settings):
     to_srgb_jpeg(result, dst, sharpen)
 
 
-def id_thumbnail(src, dst):
-    """Small private reference. The original stays available for full inspection."""
+def private_photo(src, dst, *, thumbnail=False):
+    """Keep ID thumbnails and full HEIF references separate from the edits."""
     with Image.open(src) as raw:
-        raw.draft("RGB", (400, 600))
-        thumb = ImageOps.exif_transpose(raw).convert("RGB")
-        thumb.thumbnail((400, 600), Image.Resampling.LANCZOS)
-        thumb.save(dst, "JPEG", quality=88, exif=b"")
+        if thumbnail:
+            raw.draft("RGB", (400, 600))
+        image = ImageOps.exif_transpose(raw).convert("RGB")
+        if thumbnail:
+            image.thumbnail((400, 600), Image.Resampling.LANCZOS)
+        image.save(dst, "JPEG", quality=88 if thumbnail else 95, exif=b"")
 
 
 def frame(src, dst):

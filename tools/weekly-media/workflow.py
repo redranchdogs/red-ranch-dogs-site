@@ -115,7 +115,7 @@ def puppies(batch):
         yield from litter["puppies"]
 
 
-def render(root, private, batch, issues):
+def render(root, private, batch, issues, decoded):
     import imaging
 
     def process(job):
@@ -123,7 +123,12 @@ def render(root, private, batch, issues):
         src = root / item["source"]
         try:
             if kind == "photos":
-                imaging.edit(src, private / item["edit"], pup["coat"], item["crop"])
+                imaging.edit(
+                    decoded.get(src, src),
+                    private / item["edit"],
+                    pup["coat"],
+                    item["crop"],
+                )
             else:
                 imaging.frame(src, private / item["frame"])
         except OSError:
@@ -135,7 +140,10 @@ def render(root, private, batch, issues):
     for index, pup in enumerate(puppies(batch), 1):
         if "marker" in pup:
             pup["thumbnail"] = f"id-{index}.jpg"
-            imaging.id_thumbnail(root / pup["marker"], private / pup["thumbnail"])
+            marker = root / pup["marker"]
+            imaging.private_photo(
+                decoded.get(marker, marker), private / pup["thumbnail"], thumbnail=True
+            )
         for kind in ("photos", "videos"):
             for item in pup[kind]:
                 number = len(jobs) + 1
@@ -156,9 +164,20 @@ def render(root, private, batch, issues):
             issues.append(
                 {"source": pup["slug"], "reason": "No usable front candidates"}
             )
+    # Browsers without HEIF support still need to show the private reference.
+    references = {p["marker"] for p in puppies(batch) if "marker" in p}
+    references.update(issue["source"] for issue in issues)
+    for index, name in enumerate(sorted(references)):
+        src = decoded.get(root / name)
+        if src is not None:
+            filename = f"reference-{index}.jpg"
+            imaging.private_photo(src, private / filename)
+            batch.setdefault("references", {})[name] = filename
 
 
 def review(root, run, batch=None, *, expected_inputs=None):
+    import imaging
+
     require(not run.exists(), "Use a new review directory")
     require(not run.is_relative_to(root), "Keep the review outside the input")
     inputs = inventory(root)
@@ -169,15 +188,20 @@ def review(root, run, batch=None, *, expected_inputs=None):
         require("batch.json" in inputs, "Name the configuration batch.json")
     else:
         require("batch.json" not in inputs, "This folder already has a batch.json")
-    issues = group(root, batch, inputs)
-    batch.update(
-        root=str(root), inputs=inputs, tool=tool_version(), reviewId=uuid.uuid4().hex
-    )
     run.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=run.parent) as tmp:
         private = Path(tmp) / "review"
         private.mkdir()
-        render(root, private, batch, issues)
+        with TemporaryDirectory(dir=tmp) as scratch:
+            decoded = imaging.decode_heif(root, inputs, Path(scratch))
+            issues = group(root, batch, inputs, decoded=decoded)
+            batch.update(
+                root=str(root),
+                inputs=inputs,
+                tool=tool_version(),
+                reviewId=uuid.uuid4().hex,
+            )
+            render(root, private, batch, issues, decoded)
         require(inventory(root) == inputs, "Inputs changed during review")
         save(private / "manifest.json", batch)
         save(private / "needs-a-person.json", issues)

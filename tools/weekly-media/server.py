@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote
 
-from group import MOVIES, PHOTOS, require
+from group import HEIF, MOVIES, PHOTOS, require
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -37,7 +37,12 @@ def review_files(run, batch, issues):
             ]:
                 files["/review/" + name] = run / "review" / name
     for path in sources:
-        if path in batch["inputs"] and Path(path).suffix.lower() in PHOTOS | MOVIES:
+        if path in batch.get("references", {}):
+            files["/" + source_url(path)] = run / "review" / batch["references"][path]
+        elif (
+            path in batch["inputs"]
+            and Path(path).suffix.lower() in (PHOTOS - HEIF) | MOVIES
+        ):
             files["/" + source_url(path)] = Path(batch["root"]) / path
     return files
 

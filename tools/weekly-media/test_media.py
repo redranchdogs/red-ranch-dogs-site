@@ -188,6 +188,81 @@ class MediaTest(unittest.TestCase):
             all(not p["videos"] and p["photos"] for p in self.litter["puppies"])
         )
 
+    @unittest.skipUnless(Path("/usr/bin/sips").exists(), "macOS HEIF support")
+    def test_rotated_iphone_copies_and_private_reference(self):
+        # Make a landscape file whose orientation tag turns the ID upright.
+        for stem, ext in (("IMG_10", ".HEIC"), ("IMG_11", ".heif")):
+            original = self.raw / (stem + ".jpg")
+            native = self.raw / (stem + ".heic")
+            with Image.open(original) as photo:
+                landscape = photo.transpose(Image.Transpose.ROTATE_90)
+                exif = photo.getexif()
+                exif[274] = 6
+            landscape.save(original, quality=98, exif=exif)
+            subprocess.run(
+                [
+                    "/usr/bin/sips",
+                    "-s",
+                    "format",
+                    "heic",
+                    str(original),
+                    "--out",
+                    str(native),
+                ],
+                capture_output=True,
+                check=True,
+            )
+            original.unlink()
+            native.rename(self.raw / (stem + ext))
+        self.litter["collarIds"] = "auto"
+        before = inventory(self.raw)
+        initial = self.review()
+        run = self.run_dir
+        manifest = read(run / "review/manifest.json")
+        first = manifest["litters"][0]["puppies"][0]
+        self.assertEqual(first["marker"], "one/IMG_10.HEIC")
+        self.assertEqual(first["photos"][0]["source"], "one/IMG_11.heif")
+        self.assertEqual(list(manifest["references"]), [first["marker"]])
+        with local_request(self.url + "source/" + first["marker"]) as response:
+            self.assertEqual(response.getheader("Content-Type"), "image/jpeg")
+            with Image.open(io.BytesIO(response.read())) as image:
+                self.assertEqual(image.size, (120, 180))
+                self.assertFalse(image.getexif())
+        with self.assertRaises(HTTPError):
+            local_request(self.url + "source/one/IMG_11.heif")
+        selected = self.select(initial, 1, 3)
+        ack = self.state(dict(selected, confirmed=True), path="approve")
+        self.state(ack, path="prepare")
+        self.assertEqual(inventory(self.raw), before)
+        self.assertFalse(
+            any(p.suffix.lower() in {".heic", ".heif", ".png"} for p in run.rglob("*"))
+        )
+        private = run / "review" / manifest["references"][first["marker"]]
+        self.assertNotIn(
+            private.read_bytes(),
+            [p.read_bytes() for p in (run / "prepared").rglob("*.jpg")],
+        )
+        with Image.open(run / "review" / first["photos"][0]["edit"]) as image:
+            self.assertEqual(image.size, (1120, 1400))
+            self.assertFalse(image.getexif())
+
+    def test_unreadable_iphone_photo_blocks_approval(self):
+        (self.raw / "IMG_10.jpg").unlink()
+        (self.raw / "IMG_10.HEIC").write_bytes(b"not a photo")
+        self.litter["collarIds"] = "auto"
+        self.config.write_text(json.dumps(self.data))
+        before = inventory(self.root)
+        self.assertEqual(
+            self.cli("review", self.root, self.run_dir, ok=False).returncode, 2
+        )
+        session = Session(self.run_dir)
+        self.assertIn(b"Try a JPEG copy", session.page)
+        self.assertNotIn("/source/one/IMG_10.HEIC", session.files)
+        with self.assertRaises(ValueError):
+            session.request("/approve", {"confirmed": True})
+        self.assertFalse((self.run_dir / "review/youtube-drafts.json").exists())
+        self.assertEqual(inventory(self.root), before)
+
     def test_auto_discovery(self):
         self.litter["collarIds"] = "auto"
         self.assertEqual(self.grouping(), [])

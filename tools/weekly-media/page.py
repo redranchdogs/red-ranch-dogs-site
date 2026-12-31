@@ -5,7 +5,7 @@ from html import escape
 from pathlib import Path
 from string import Template
 
-from group import MOVIES, PHOTOS, photos_only
+from group import HEIF, MOVIES, PHOTOS, photos_only
 from plans import folder_name
 from server import source_url
 
@@ -75,7 +75,13 @@ def issue_list(batch, issues):
         source = issue["source"]
         title = escape(source) or "This folder"
         ext = Path(source).suffix.lower()
-        if source in batch["inputs"] and ext in PHOTOS | MOVIES:
+        if (
+            source in batch["inputs"]
+            and ext in HEIF
+            and source not in batch.get("references", {})
+        ):
+            title += " · Could not read this photo. Try a JPEG copy."
+        elif source in batch["inputs"] and ext in PHOTOS | MOVIES:
             kind = ' class="held-photo"' if ext in PHOTOS else ""
             title = f'<a{kind} href="{source_url(source)}" target="_blank" rel="noreferrer">{title}</a>'
         entries.append(f"<li>{title} · {escape(issue['reason'])}</li>")
