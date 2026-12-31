@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { reportFile, reportStamp } from "./health-evidence.mjs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -7,7 +8,7 @@ import { displayLitters } from "../src/litterDisplay.js";
 import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
 
 const root = process.cwd();
-const outputPath = path.join(root, "docs", "MOBILE_TEMPLATE_QA.md");
+const outputPath = reportFile("MOBILE_TEMPLATE_QA.md");
 const port = Number(process.env.MOBILE_TEMPLATE_QA_PORT || 5205);
 const baseUrl = `http://127.0.0.1:${port}`;
 
@@ -342,12 +343,11 @@ try {
 
 const blockers = results.filter((result) => result.blockers.length);
 const warnings = results.filter((result) => result.warnings.length);
-const generatedAt = new Date().toLocaleString("en-US", { timeZone: "America/Chicago" });
 
 const report = [
   "# Mobile Template QA",
   "",
-  `Generated: ${generatedAt} Central`,
+  reportStamp(),
   "",
   `Status: **${blockers.length ? "FAIL" : "PASS"}**`,
   "",
