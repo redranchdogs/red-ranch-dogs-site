@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { load } from "js-yaml";
 import { runHostedHealth } from "./run-hosted-health.mjs";
-import { collectReports, dailyStatus, reportStamp, writeHealthReport } from "./health-evidence.mjs";
+import { checkDownloadedReports, collectReports, dailyStatus, reportStamp, writeHealthReport } from "./health-evidence.mjs";
 
 const workflow = load(readFileSync(new URL("../.github/workflows/website-health.yml", import.meta.url), "utf8"));
 const scripts = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).scripts;
@@ -151,6 +151,65 @@ test("the dashboard cannot promote old, malformed or future PASS text to current
   assert.equal(dailyStatus(report(light, now, "", "FAIL"), now), "FAIL");
   assert.equal(dailyStatus(report(light, now + 1, ""), now), "UNVERIFIED");
   assert.equal(dailyStatus(report(light, now - 30 * 3600000 - 1, ""), now), "STALE");
+});
+
+function download(t, lane, event = "schedule", succeeded = true) {
+  const { write, collect, destination, source } = fixture(t);
+  const runId = "111";
+  const attempt = "1";
+  const sha = "a".repeat(40);
+  const run = [lane, event, runId, attempt, sha].join("/");
+  for (const name of lane === "daily" ? [light] : Object.keys(headings)) write(name, report(name, now, run));
+  collect({ lane, run, succeeded, start: now, end: now + 500 });
+  const check = (overrides = {}) => checkDownloadedReports({ source: destination, lane, runId, attempt, sha,
+    now: now + 1000, ...overrides });
+  const file = name => path.join(destination, name);
+  return { check, file, source, destination };
+}
+
+test("downloaded reports require the chosen successful schedule and expire by start time, ignoring file dates", t => {
+  for (const [lane, hours] of [["daily", 30], ["weekly", 174]]) {
+    const { check, file } = download(t, lane);
+    const limit = now + Number(hours) * 3600000;
+    assert.equal(check(), "");
+    assert.equal(check({ now: limit }), "");
+    writeFileSync(file(light), readFileSync(file(light)));
+    assert.match(check({ now: limit + 1 }), /stale/);
+    assert.match(check({ now: now + 499 }), /interval/);
+    for (const wrong of [
+      { attempt: "2" }, { runId: "110" }, { sha: "b".repeat(40) }, { sha: "a".repeat(8) },
+      { lane: lane === "daily" ? "weekly" : "daily" }, { now: NaN }
+    ]) assert.ok(check(wrong));
+    assert.ok(download(t, lane, "workflow_dispatch").check());
+    assert.ok(download(t, lane, "schedule", false).check());
+  }
+});
+
+test("a copied, edited, linked or incomplete download cannot pass as a clean scheduled set", t => {
+  const { check, file, source, destination } = download(t, "weekly");
+  const snapshot = () => readdirSync(destination).sort().map(name => readFileSync(file(name), "utf8"));
+  const before = snapshot();
+  assert.equal(check(), "");
+  assert.deepEqual(snapshot(), before, "verification must not rewrite a report");
+  writeFileSync(file("OLD.md"), report(light));
+  assert.match(check(), /Unexpected/);
+  rmSync(file("OLD.md"));
+  const manifest = readFileSync(file("STATUS.md"), "utf8");
+  assert.match(manifest, /SHA-256 [a-f0-9]{64}/);
+  for (const changed of [manifest.replace("Command: passed", "Command: failed"), manifest + "\n", ""]) {
+    writeFileSync(file("STATUS.md"), changed);
+    assert.ok(check());
+  }
+  writeFileSync(file("STATUS.md"), manifest);
+  for (const body of [report(light).replace("1s", "9s"), report(light, now, stamp.replace("111", "112")),
+    report(light, now - 10), report(light, now, stamp, "FAIL")]) {
+    writeFileSync(file(light), body);
+    assert.ok(check());
+  }
+  rmSync(file(light));
+  assert.ok(check());
+  symlinkSync(path.join(source, light), file(light));
+  assert.ok(check());
 });
 
 test("writer uses a completion marker and invalid or mismatched run metadata cannot pass", t => {

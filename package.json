@@ -61,6 +61,7 @@
     "agent:website-qa": "node scripts/generate-website-qa-agent-report.mjs",
     "test:recovery": "node --test scripts/test-website-recovery.mjs",
     "test:health": "node --test scripts/test-health-evidence.mjs",
+    "check:health-report": "node scripts/check-health-report.mjs",
     "health:daily": "node scripts/run-website-health-light.mjs",
     "health:weekly": "npm run publish:check && npm run agent:website-qa && npm run review:visual",
     "health:weekly:ci": "npm run health:daily && npm run review:freshness:write && npm run review:current-media && npm run review:visual && npm run review:mobile-nav && npm run review:mobile-templates && npm run check:form-contract && npm run check:ga4 && npm run review:safety && npm run test:forms && npm run lint && npm run build && npm run check:bundle-budget",
