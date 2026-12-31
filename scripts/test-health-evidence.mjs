@@ -7,7 +7,7 @@ import { load } from "js-yaml";
 import { collectReports, dailyStatus, reportStamp } from "./health-evidence.mjs";
 
 const workflow = load(readFileSync(new URL("../.github/workflows/website-health.yml", import.meta.url), "utf8"));
-const scripts = JSON.parse(readFileSync(new URL("../package.json", import.meta.url))).scripts;
+const scripts = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).scripts;
 const { daily, weekly, "after-change": change } = workflow.jobs;
 
 test("same-ref daily, weekly, push and PR never cancel one another", () => {
@@ -116,7 +116,11 @@ test("empty evidence produces no upload. Fresh failure evidence is kept and mark
   const empty = fixture(t);
   assert.equal(empty.collect().result, "incomplete");
   assert.deepEqual(readdirSync(empty.destination), []);
-  for (const [status, succeeded, expected] of [["PASS", false, "failed"], ["FAIL", true, "failed"], ["PASS", true, "passed"]]) {
+  for (const { status, succeeded, expected } of [
+    { status: "PASS", succeeded: false, expected: "failed" },
+    { status: "FAIL", succeeded: true, expected: "failed" },
+    { status: "PASS", succeeded: true, expected: "passed" }
+  ]) {
     const { write, collect } = fixture(t);
     const run = stamp.replace("weekly", "daily");
     write(light, report(light, now, run, status));

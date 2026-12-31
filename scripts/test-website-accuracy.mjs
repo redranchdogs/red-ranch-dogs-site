@@ -16,9 +16,9 @@ const puppies = ["Plum", "Apple"].map((name, index) => ({
   name, slug: name.toLowerCase(), breedSlug: breed.slug, litterSlug: litter.slug, birthOrder: index + 1,
   birthDate: litter.birthDate, price: index ? "$2,500" : "$2,000", status: "Available"
 }));
-function audit(change = () => {}) {
+function audit(change) {
   const data = globalThis.structuredClone({ breeds: [breed], litters: [litter], puppies, previousLitters: [] });
-  change(data);
+  change?.(data);
   const copy = globalThis.structuredClone(data);
   const problems = [];
   const model = catalog(data, (location, reason) => problems.push(location + " " + reason));
