@@ -1,11 +1,12 @@
 import fs from "node:fs";
+import { reportFile, reportStamp } from "./health-evidence.mjs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
 const root = process.cwd();
-const outputPath = path.join(root, "docs", "VISUAL_QA_REPORT.md");
+const outputPath = reportFile("VISUAL_QA_REPORT.md");
 const port = Number(process.env.VISUAL_QA_PORT || 5198);
 const baseUrl = `http://127.0.0.1:${port}`;
 const viewports = [
@@ -218,11 +219,10 @@ try {
 
 const blockers = results.filter((result) => result.blockers.length);
 const warnings = results.filter((result) => result.warnings.length);
-const generatedAt = new Date().toLocaleString("en-US", { timeZone: "America/Chicago" });
 const lines = [
   "# Visual QA Report",
   "",
-  `Generated: ${generatedAt} Central`,
+  reportStamp(),
   "",
   `Status: **${blockers.length ? "FAIL" : "PASS"}**`,
   "",

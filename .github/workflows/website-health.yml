@@ -25,69 +25,73 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: website-health-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
+# A schedule or manual check keeps its own evidence, even if another run
+# arrives while it is queued. Only newer changes on the same ref supersede.
 jobs:
   daily:
     if: github.event.schedule == '15 12 * * *' || (github.event_name == 'workflow_dispatch' && inputs.check == 'daily')
-    # Playwright 1.60 supports Ubuntu 24.04; ubuntu-latest can advance independently.
+    concurrency:
+      group: website-health-daily-${{ github.run_id }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - name: Clear stale daily report
-        run: rm -f docs/WEBSITE_HEALTH_LIGHT_REPORT.md
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run health:daily
-      - if: always()
-        uses: actions/upload-artifact@v4
+      - id: reports
+        run: node scripts/run-hosted-health.mjs daily
+      - if: ${{ !cancelled() && steps.reports.outputs.directory != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: website-health-daily
-          path: docs/WEBSITE_HEALTH_LIGHT_REPORT.md
+          name: website-health-daily-${{ github.run_id }}-${{ github.run_attempt }}-${{ steps.reports.outputs.result }}
+          path: ${{ steps.reports.outputs.directory }}
+          if-no-files-found: error
 
   weekly:
     if: github.event.schedule == '45 12 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.check == 'weekly')
-    # Playwright 1.60 supports Ubuntu 24.04; ubuntu-latest can advance independently.
+    concurrency:
+      group: website-health-weekly-${{ github.run_id }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
-      - name: Clear stale weekly reports
-        run: |
-          rm -f docs/WEBSITE_HEALTH_LIGHT_REPORT.md docs/VISUAL_QA_REPORT.md \
-            docs/CONTENT_FRESHNESS_REVIEW.md docs/MOBILE_TEMPLATE_QA.md
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run health:weekly:ci
-      - if: always()
-        uses: actions/upload-artifact@v4
+      - id: reports
+        run: node scripts/run-hosted-health.mjs weekly
+      - if: ${{ !cancelled() && steps.reports.outputs.directory != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: website-health-weekly
-          path: |
-            docs/WEBSITE_HEALTH_LIGHT_REPORT.md
-            docs/VISUAL_QA_REPORT.md
-            docs/CONTENT_FRESHNESS_REVIEW.md
-            docs/MOBILE_TEMPLATE_QA.md
+          name: website-health-weekly-${{ github.run_id }}-${{ github.run_attempt }}-${{ steps.reports.outputs.result }}
+          path: ${{ steps.reports.outputs.directory }}
+          if-no-files-found: error
 
   after-change:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
-    # Playwright 1.60 supports Ubuntu 24.04; ubuntu-latest can advance independently.
+    concurrency:
+      group: website-health-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm

@@ -1,10 +1,11 @@
 import fs from "node:fs";
+import { reportFile, reportStamp } from "./health-evidence.mjs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
 const root = process.cwd();
 const startedAt = new Date();
-const reportPath = path.join(root, "docs", "WEBSITE_HEALTH_LIGHT_REPORT.md");
+const reportPath = reportFile("WEBSITE_HEALTH_LIGHT_REPORT.md");
 const maxOutputLength = 3500;
 const baseUrl = (process.env.WEBSITE_HEALTH_LIGHT_BASE_URL || "https://www.redranchdogs.com").replace(/\/+$/, "");
 const liveRoutes = ["/", "/puppies/available", "/puppies/current-litters", "/apply"];
@@ -131,7 +132,7 @@ function writeReport({ commandResults, completedAt, liveResults }) {
   const lines = [
     "# Website Health Light Report",
     "",
-    `Generated: ${completedAt.toLocaleString("en-US", { timeZone: "America/Chicago" })} Central`,
+    reportStamp(completedAt),
     "",
     `Status: **${reportStatus}**`,
     "",

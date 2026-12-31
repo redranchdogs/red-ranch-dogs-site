@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { reportFile, reportStamp } from "./health-evidence.mjs";
 import path from "node:path";
 import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
 
@@ -6,7 +7,7 @@ const root = process.cwd();
 const args = new Set(process.argv.slice(2));
 const shouldWrite = args.has("--write");
 const strict = args.has("--strict");
-const outputPath = path.join(root, "docs", "CONTENT_FRESHNESS_REVIEW.md");
+const outputPath = reportFile("CONTENT_FRESHNESS_REVIEW.md");
 const today = new Date();
 
 function readJson(filePath) {
@@ -168,7 +169,9 @@ const currentLitterRows = currentLitters
 
 const report = `# Content Freshness Review
 
-Generated: ${formatDate(today)}
+${reportStamp(today)}
+
+Status: **${blockers.length ? "FAIL" : "PASS"}**
 
 This is a read-only website audit for public availability, guardian opportunities, and current-litter freshness. It does not sync sheets, update CRM, or change production data.
 
