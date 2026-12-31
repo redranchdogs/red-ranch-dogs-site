@@ -3,6 +3,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { sanitizeSpreadsheetCell } from "../api/forms.js";
 import { submitFormPayload } from "../src/formSubmission.js";
+import "./test-website-config.mjs";
 
 function assert(condition, message) {
   if (!condition) {
