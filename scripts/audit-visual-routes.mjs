@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { reportFile, reportStamp } from "./health-evidence.mjs";
+import { reportFile, reportStamp, writeHealthReport } from "./health-evidence.mjs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -254,7 +254,7 @@ const lines = [
 ].join("\n");
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-fs.writeFileSync(outputPath, lines);
+writeHealthReport(outputPath, lines);
 
 console.log(`Visual QA report written to ${path.relative(root, outputPath)}`);
 console.log(`Status: ${blockers.length ? "FAIL" : "PASS"}`);

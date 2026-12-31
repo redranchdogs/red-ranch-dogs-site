@@ -4,7 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { load } from "js-yaml";
-import { collectReports, dailyStatus, reportStamp } from "./health-evidence.mjs";
+import { runHostedHealth } from "./run-hosted-health.mjs";
+import { collectReports, dailyStatus, reportStamp, writeHealthReport } from "./health-evidence.mjs";
 
 const workflow = load(readFileSync(new URL("../.github/workflows/website-health.yml", import.meta.url), "utf8"));
 const scripts = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).scripts;
@@ -55,10 +56,12 @@ test("only immutable read-only actions and verified report outputs", () => {
     assert.equal(upload.if, "${{ !cancelled() && steps.reports.outputs.directory != '' }}");
     assert.equal(upload.with.path, "${{ steps.reports.outputs.directory }}");
     assert.equal(upload.with["if-no-files-found"], "error");
-    assert.match(upload.with.name, /github.run_id.*github.run_attempt.*outputs.result/);
+    assert.match(upload.with.name, /github.event_name.*github.run_id.*github.run_attempt.*outputs.result/);
   }
   assert.match(scripts["health:weekly:ci"], /health:daily && npm run review:freshness:write/);
-  assert.match(scripts["health:change:ci"], /npm run check:accuracy/);
+  for (const command of ["health:change:ci", "health:change:puppies", "health:change:litters", "publish:check"]) {
+    assert.match(scripts[command], /npm run check:accuracy/);
+  }
 });
 
 const headings = {
@@ -69,9 +72,13 @@ const headings = {
 };
 const [light, freshness, visual] = Object.keys(headings);
 const now = Date.parse("2026-12-31T18:00:00.000Z");
-const stamp = "weekly/111/1/" + "a".repeat(40);
+const stamp = "weekly/schedule/111/1/" + "a".repeat(40);
 function report(name, time = now, run = stamp, status = "PASS") {
-  return "# " + headings[name] + "\n\n" + reportStamp(new Date(time), run) + "\n\nStatus: **" + status + "**\n\n## Example\n";
+  const sections = name === light
+    ? "## Live Page Pings\n\n## Local Checks\n\n| Offline website accuracy | " + status + " | 1s |\n\n## Notes"
+    : "## Blockers\n\n" + (name === freshness ? "## Recommended Use" : "## Checked Routes");
+  return "# " + headings[name] + "\n\n" + reportStamp(new Date(time), run) + "\n\nStatus: **" + status + "**\n\n" +
+    sections + "\n\n<!-- Website Health report complete -->\n";
 }
 function fixture(t) {
   const folder = mkdtempSync(path.join(os.tmpdir(), "health-fixture-"));
@@ -82,7 +89,7 @@ function fixture(t) {
   const write = (name, body = report(name)) => writeFileSync(path.join(source, name), body);
   const collect = (options = {}) => collectReports({ source, destination, lane: "weekly", run: stamp,
     start: now - 100, end: now + 100, succeeded: true, ...options });
-  return { write, collect, destination };
+  return { write, collect, destination, source };
 }
 
 test("complete weekly evidence contains only this attempt's four exact reports and a manifest", t => {
@@ -100,7 +107,13 @@ test("complete weekly evidence contains only this attempt's four exact reports a
 test("freshly copied old, future, wrong attempt and missing reports never enter a partial artifact", t => {
   for (const bad of ["", "Status: **PASS**", report(light, now - 101), report(light, now + 101),
     report(light, now, stamp.replace("/1/", "/2/")), report(visual), report(light).replace("2026,", "2001,"),
-    report(light).replace("**PASS**", "**unknown**"), report(light) + "Generated UTC: bad\n"]) {
+    report(light).replace("**PASS**", "**unknown**"), report(light) + "Generated UTC: bad\n",
+    report(light).split("## Live")[0], report(light).replace("## Notes", "## Other"),
+    report(light).replace("## Notes", "Status: **FAIL**\n## Notes"),
+    report(light).replace("## Notes", "Health run: " + stamp + "\n## Notes"),
+    report(light).replace("## Notes", "Generated UTC: bad\n## Notes"),
+    report(light).replace("schedule", "workflow_dispatch"), report(light).replace("a".repeat(40), "b".repeat(40)),
+    report(light).replace("| PASS |", "| FAIL |")]) {
     const { write, collect, destination } = fixture(t);
     write(light, bad);
     write(visual);
@@ -131,8 +144,55 @@ test("empty evidence produces no upload. Fresh failure evidence is kept and mark
 test("the dashboard cannot promote old, malformed or future PASS text to current health", () => {
   assert.equal(dailyStatus("", now), "MISSING");
   assert.equal(dailyStatus("Generated: yesterday\nStatus: **PASS**", now), "UNVERIFIED");
-  assert.equal(dailyStatus(report(light), now), "PASS");
-  assert.equal(dailyStatus(report(light, now, stamp, "FAIL"), now), "FAIL");
-  assert.equal(dailyStatus(report(light, now + 1), now), "UNVERIFIED");
-  assert.equal(dailyStatus(report(light, now - 30 * 3600000 - 1), now), "STALE");
+  assert.equal(dailyStatus(report(light), now), "UNVERIFIED");
+  assert.equal(dailyStatus(report(light, now, stamp.replace("weekly", "daily")), now), "UNVERIFIED");
+  assert.equal(dailyStatus(report(light, now, ""), now), "PASS");
+  assert.equal(dailyStatus(report(light, now, "").split("##")[0], now), "UNVERIFIED");
+  assert.equal(dailyStatus(report(light, now, "", "FAIL"), now), "FAIL");
+  assert.equal(dailyStatus(report(light, now + 1, ""), now), "UNVERIFIED");
+  assert.equal(dailyStatus(report(light, now - 30 * 3600000 - 1, ""), now), "STALE");
+});
+
+test("writer uses a completion marker and invalid or mismatched run metadata cannot pass", t => {
+  const { source, collect } = fixture(t);
+  writeHealthReport(path.join(source, light), report(light).split("<!--")[0]);
+  assert.equal(readFileSync(path.join(source, light), "utf8"), report(light));
+  for (const options of [
+    { lane: "daily" }, { run: stamp.replace("schedule", "push") }, { run: "" },
+    { run: stamp.replace("/1/", "/0/") }, { start: NaN }, { end: now - 1000 }
+  ]) assert.throws(() => collect(options), /Invalid Website Health/);
+  assert.deepEqual(collect().files, [light]);
+});
+
+test("the hosted wrapper only exposes a fresh directory from this attempt, never a canceled one", t => {
+  const { source } = fixture(t);
+  const env = {
+    GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "schedule", GITHUB_RUN_ID: "111",
+    GITHUB_RUN_ATTEMPT: "1", GITHUB_SHA: "a".repeat(40), RUNNER_TEMP: source,
+    GITHUB_OUTPUT: path.join(source, "outputs.txt")
+  };
+  const output = () => readFileSync(env.GITHUB_OUTPUT, "utf8");
+  writeFileSync(env.GITHUB_OUTPUT, "");
+  writeFileSync(path.join(source, light), report(light));
+  assert.throws(() => runHostedHealth("daily", { ...env, GITHUB_EVENT_NAME: "push" }, assert.fail), /requires/);
+  const finish = (lane, result, write = true) => runHostedHealth(lane, env, (exe, args, options) => {
+    assert.equal(exe, "npm");
+    assert.deepEqual(args, ["run", lane === "weekly" ? "health:weekly:ci" : "health:daily"]);
+    const { WEBSITE_HEALTH_RUN: run, WEBSITE_HEALTH_REPORT_DIR: folder } = options.env;
+    assert.equal(run, stamp.replace("weekly", lane));
+    assert.deepEqual(readdirSync(folder), []);
+    if (write) writeFileSync(path.join(folder, light), report(light, Date.now(), run));
+    return result;
+  }).result;
+  assert.equal(finish("daily", { status: 0 }, false), "incomplete");
+  assert.equal(finish("daily", { status: null, signal: "SIGTERM" }), "failed");
+  assert.equal(output(), "");
+  for (const [lane, result] of [["daily", "passed"], ["weekly", "incomplete"]]) {
+    writeFileSync(env.GITHUB_OUTPUT, "");
+    assert.equal(finish(lane, { status: 0 }), result);
+    const [directory, outcome] = output().trim().split("\n");
+    assert.ok(directory.startsWith("directory="));
+    assert.deepEqual(readdirSync(directory.slice(10)).sort(), ["STATUS.md", light]);
+    assert.equal(outcome, "result=" + result);
+  }
 });

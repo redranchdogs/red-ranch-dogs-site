@@ -50,7 +50,7 @@ jobs:
       - if: ${{ !cancelled() && steps.reports.outputs.directory != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: website-health-daily-${{ github.run_id }}-${{ github.run_attempt }}-${{ steps.reports.outputs.result }}
+          name: website-health-daily-${{ github.event_name }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ steps.reports.outputs.result }}
           path: ${{ steps.reports.outputs.directory }}
           if-no-files-found: error
 
@@ -76,7 +76,7 @@ jobs:
       - if: ${{ !cancelled() && steps.reports.outputs.directory != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: website-health-weekly-${{ github.run_id }}-${{ github.run_attempt }}-${{ steps.reports.outputs.result }}
+          name: website-health-weekly-${{ github.event_name }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ steps.reports.outputs.result }}
           path: ${{ steps.reports.outputs.directory }}
           if-no-files-found: error
 

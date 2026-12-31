@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { reportFile, reportStamp } from "./health-evidence.mjs";
+import { reportFile, reportStamp, writeHealthReport } from "./health-evidence.mjs";
 import path from "node:path";
 import { listsAvailablePuppies } from "../src/litterCardAvailability.js";
 
@@ -230,7 +230,7 @@ ${currentLitterRows || "| None | | | 0 | |"}
 console.log(report);
 
 if (shouldWrite) {
-  fs.writeFileSync(outputPath, report);
+  writeHealthReport(outputPath, report);
   console.log(`\nContent freshness review written to ${path.relative(root, outputPath)}.`);
 }
 
