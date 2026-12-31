@@ -34,8 +34,8 @@ function normalize(value = "") {
 
 function profileActionLabel(puppy) {
   const status = normalize(puppy.status);
-  if (["reserved", "matched"].includes(status)) return "photos and pickup help";
-  return status === "available" ? `apply for ${puppy.name}` : "join waitlist";
+  if (["reserved", "matched", "selected", "sold", "gone home"].includes(status)) return "photos and pickup help";
+  return status === "available" ? `apply for ${puppy.name}` : "see available puppies";
 }
 
 function isPublicRecord(item = {}) {

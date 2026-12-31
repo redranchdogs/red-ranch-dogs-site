@@ -200,8 +200,8 @@ try {
       availabilityNote: "Puppies available.", priceRange: "$3,200"
     };
     const samplePups = [
-      { name: "Second", slug: "second", birthOrder: 2, status: "Matched" },
-      { name: "First", slug: "first", birthOrder: 1, status: "Reserved" }
+      { name: "Second", slug: "second", birthOrder: 2, status: "Gone home" },
+      { name: "First", slug: "first", birthOrder: 1, status: "Sold" }
     ].map(puppy => ({ ...puppy, litterSlug: sample.slug, breedSlug: sample.breedSlug, price: "$3,200" }));
     const pairings = [...publicLitters.filter(item => item.status !== "Current Litter"), sample];
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -233,6 +233,16 @@ try {
     assert((await schemaItems(page, "BreadcrumbList")).at(-2).item.endsWith("/puppies/previous-litters"));
     assert.deepEqual(await page.locator(".litter-puppy-profile h2").allTextContents(), ["First", "Second"]);
     assert.doesNotMatch(await page.locator("main").innerText(), /puppies available|\$\s*\d/i);
+    for (const puppy of samplePups) {
+      await page.goto(`${base}/puppies/${puppy.slug}`);
+      const card = page.locator(".puppy-profile-card");
+      assert.equal(await card.locator(".litter-puppy-status").textContent(), puppy.status);
+      assert.doesNotMatch(await card.innerText(), /\$\s*\d/i);
+      assert.equal(await page.locator('main a[href^="/apply"], .sticky-mobile-cta a[href^="/apply"]').count(), 0);
+      await page.goto(`${base}/apply?interest=${puppy.slug}`);
+      await page.getByRole("heading", { name: "Puppy Application", exact: true }).waitFor();
+      assert.equal(await page.locator('input[name="puppySlug"], input[name="litterSlug"], .application-puppy-price').count(), 0);
+    }
     await page.goto(`${base}/apply?litter=sample-pair`);
     await page.getByRole("heading", { name: "Apply for a Similar Litter" }).waitFor();
     assert.equal(await page.locator(".application-puppy-price").count(), 0);

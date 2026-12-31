@@ -17,7 +17,7 @@ import { publicPuppyLitterHref, publicParentProfileHref } from "./publicProfileL
 import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyGuideIndex.js";
 import { brand, goHomeAgeSummary, localBusinessDetails, minimumGoHomeWeeks, pickupAreaSummary } from "./data/brand.js";
 import { hasActiveGallery } from "./gallerySession.js";
-import { allPuppiesSelected, breedListings, displayLitters, isReservedPuppy, litterSection, sortedLitterEntries } from "./litterDisplay.js";
+import { allPuppiesSelected, breedListings, canApplyForPuppy, displayLitters, isSelectedPuppy, litterSection, sortedLitterEntries } from "./litterDisplay.js";
 import { sortPuppiesByBirthOrder, sortPuppiesWithinLitters } from "./puppyBirthOrder.js";
 import { archiveNotes, archiveText, confirmedBeforeProfiles, listsOnAvailablePuppyPages, litterCardAvailability, litterCardPhoto, litterCardPrice, publicPuppyPrice } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
@@ -2124,11 +2124,11 @@ function puppyApplicationAction(puppy) {
   if (isAvailablePuppy(puppy)) {
     return { primaryHref: puppyApplyHref(puppy), primaryLabel: `Apply for ${puppy.name}` };
   }
-  return { primaryHref: "/apply", primaryLabel: "Join Waitlist" };
+  return { primaryHref: "/puppies/available", primaryLabel: "See available puppies" };
 }
 
 function puppyProfileAction(puppy) {
-  if (isReservedPuppy(puppy)) {
+  if (isSelectedPuppy(puppy)) {
     return { primaryHref: "/process/pickup-and-delivery#photos-and-pickup", primaryLabel: "Photos and pickup help" };
   }
   return puppyApplicationAction(puppy);
@@ -2147,7 +2147,7 @@ function PuppyCard({ puppy, variant = "default", photoLoading, availableCount, p
   const weight = puppy.estimatedAdultWeight || puppy.size || "Estimate to be announced";
   const birthDate = puppy.birthDate || puppy.born;
   const litterRecord = litterProfileBySlug.get(puppy.litterSlug);
-  const hideLitterPrice = isPreviousLitter(litterRecord);
+  const hideLitterPrice = !isCurrentLitter(litterRecord);
   const price = publicPuppyPrice(puppy, litterRecord);
   const isLitterVariant = variant === "litter";
   const isAvailableVariant = variant === "available";
@@ -2172,7 +2172,7 @@ function PuppyCard({ puppy, variant = "default", photoLoading, availableCount, p
       status={status}
       birthDate={birthDate}
       litterRoute={litterRoute}
-      showAvailableLink={isReservedPuppy(puppy)}
+      showAvailableLink={isSelectedPuppy(puppy)}
     />;
   }
 
@@ -2992,7 +2992,7 @@ const puppiesForLitter = (litter) => sortPuppiesByBirthOrder(
   puppyData
 );
 const statusMatches = (puppy, status) => normalizedStatus(puppy?.status) === normalizedStatus(status);
-const isAvailablePuppy = (puppy) => statusMatches(puppy, "available");
+const isAvailablePuppy = (puppy) => canApplyForPuppy(puppy, litterProfileBySlug.get(puppy?.litterSlug));
 const isWaitlistMatchingPuppy = (puppy) => statusMatches(puppy, "waitlist matching");
 const isWaitlistPendingPuppy = (puppy) => statusMatches(puppy, "waitlist pending");
 const listedAvailablePuppies = () => sortPuppiesWithinLitters(
@@ -3496,7 +3496,7 @@ function BreedPageTemplate({ breed }) {
 }
 
 function PuppyDetailPage({ puppy }) {
-  const reserved = isReservedPuppy(puppy);
+  const selected = isSelectedPuppy(puppy);
   const litterHref = publicPuppyLitterHref(puppy, publicLitterProfiles, previousLitterDetails);
   const weeklyPhotoGroups = puppy.weeklyPhotos || [];
   const videoHref = puppyVideoUrl(puppy);
@@ -3504,7 +3504,7 @@ function PuppyDetailPage({ puppy }) {
     <Layout>
       <section className="card-list puppy-detail-section">
         <PuppyCard puppy={puppy} variant="detail" />
-        {reserved && weeklyPhotoGroups.length > 0 && (
+        {selected && weeklyPhotoGroups.length > 0 && (
           <p className="small-note"><Link href="#weekly-photos">See {puppy.name}’s weekly photos</Link></p>
         )}
       </section>
@@ -3517,8 +3517,8 @@ function PuppyDetailPage({ puppy }) {
       <PuppyPhotos key={puppy.slug} puppy={puppy} ImageGallery={ImageGallery} SectionHeader={SectionHeader} />
       <StickyMobileCta
         {...puppyProfileAction(puppy)}
-        secondaryHref={reserved ? "/puppies/available" : litterHref || "/puppies/current-litters"}
-        secondaryLabel={reserved ? "Available puppies" : litterHref ? "View Litter" : "Browse Litters"}
+        secondaryHref={selected ? "/puppies/available" : litterHref || "/puppies/current-litters"}
+        secondaryLabel={selected ? "Available puppies" : litterHref ? "View Litter" : "Browse Litters"}
       />
     </Layout>
   );
@@ -3864,7 +3864,7 @@ function LitterPage({ litter }) {
       {!isPlanned && primaryAction}
       <StickyMobileCta
         primaryHref={isArchived ? "/apply" : `/apply?litter=${encodeURIComponent(litter.slug)}`}
-        primaryLabel="Apply for a Puppy"
+        primaryLabel={litterCta.primaryLabel}
         secondaryHref={availableProfiles.length ? "/puppies/available" : brand.sms}
         secondaryLabel={availableProfiles.length ? "Available" : "Text Us"}
       />

@@ -12,17 +12,12 @@ const server = process.env.APPLICATION_LAYOUT_BASE_URL ? null : spawn(process.ex
 const puppies = JSON.parse(fs.readFileSync("src/data/puppies.json", "utf8"));
 const puppy = puppies.find((item) => item.slug === "twain");
 assert.equal(puppy.status, "Reserved", "The real Twain record must remain reserved.");
-const liveCurrentPuppy = puppies.find((item) =>
-  item.litterSlug === "whitley-wyatt-november-2026" && item.status === "Available" && item.price === "$3,200"
-);
-const currentPuppyPriceSource = liveCurrentPuppy || puppies.find((item) =>
-  item.litterSlug === "whitley-wyatt-november-2026" && item.status === "Reserved" && item.price === "$3,200"
-);
-assert.ok(currentPuppyPriceSource, "A Whitley + Wyatt price source must retain the listed $3,200 price for this check.");
-const currentLitterPuppy = liveCurrentPuppy || { ...currentPuppyPriceSource, slug: "current-layout-fixture", name: "Current Layout Fixture", status: "Available", litterSlug: "luna-rose-sundance-december-2026" };
-const currentFixtures = liveCurrentPuppy ? [] : [currentLitterPuppy];
-const fixture = { ...puppy, slug: "layout-fixture", name: "Layout Fixture", status: "Available" };
+const stale = { ...puppy, slug: "archived-layout-fixture", name: "Archived Fixture", status: "Available" };
+const fixture = { ...stale, slug: "layout-fixture", name: "Layout Fixture", litterSlug: "layout-test", litter: "Layout Pair" };
 const alternate = { ...fixture, slug: "alternate-fixture", name: "Alternate Fixture" };
+const litters = JSON.parse(fs.readFileSync("src/data/litters.json", "utf8"));
+const current = { ...litters.find(item => item.slug === puppy.litterSlug), status: "Current Litter",
+  slug: fixture.litterSlug, name: fixture.litter, puppySlugs: [fixture.slug, alternate.slug] };
 let browser;
 
 try {
@@ -58,16 +53,18 @@ try {
     await page.goto(`${base}/apply?interest=twain`);
     await page.locator("h1").waitFor();
     assert.equal(await page.locator(".application-reserve-hero").count(), 0, "A reserved puppy must not receive an available-puppy application hero.");
-    if (!liveCurrentPuppy) {
-      await page.goto(`${base}/apply?interest=${currentPuppyPriceSource.slug}`);
-      await page.locator("h1").waitFor();
-      assert.equal(await page.locator(".application-reserve-hero").count(), 0, "A reserved current litter puppy cannot receive an available-puppy application hero.");
-    }
     await page.route("**/src/data/puppies.json*", (route) => route.fulfill({
       status: 200,
       contentType: "application/javascript",
-      body: `export default ${JSON.stringify([...puppies, fixture, alternate, ...currentFixtures])};`
+      body: `export default ${JSON.stringify([...puppies, fixture, alternate, stale])};`
     }));
+    await page.route("**/src/data/litters.json*", (route) => route.fulfill({
+      contentType: "application/javascript", body: `export default ${JSON.stringify([...litters, current])};`
+    }));
+    await page.goto(`${base}/apply?interest=${stale.slug}`);
+    await page.locator("h1").waitFor();
+    assert.equal(await page.locator(".application-reserve-hero, input[name=puppySlug]").count(), 0,
+      "An old link cannot open an application for an archived puppy, even with a stale Available label.");
     for (const query of ["interest=layout-fixture", `litter=${puppy.litterSlug}`, "breed=goldendoodle-puppies"]) {
       await page.goto(`${base}/apply?${query}`);
       await page.locator(".application-reserve-hero").waitFor();
@@ -77,14 +74,8 @@ try {
       assert(links.every((link) => link.height >= 44 && link.scrollWidth <= link.width + 1), `Link target or clipping at ${width}px, ${query}`);
       if (query === "interest=layout-fixture") {
         assert.equal(await page.locator("h1").innerText(), "Apply for Layout Fixture");
-        assert.equal(await page.locator(".application-puppy-price").count(), 0, "Previous-litter puppies do not show a price.");
-        if (width === 390) {
-          await page.goto(`${base}/apply?interest=${currentLitterPuppy.slug}`);
-          await page.locator(".application-reserve-hero").waitFor();
-          assert.equal(await page.locator(".application-puppy-price strong").innerText(), "$3,200", "Current litter puppies keep their listed price.");
-          await page.goto(`${base}/apply?interest=layout-fixture`);
-          await page.locator(".application-reserve-hero").waitFor();
-        }
+        assert.equal(await page.locator(".application-puppy-price strong").innerText(), fixture.price,
+          "A current litter puppy keeps its recorded price.");
         const hero = await page.locator(".application-reserve-hero").boundingBox();
         const actions = await page.locator(".application-interest-links").boundingBox();
         if (width <= 430) assert(actions.width > hero.width * 0.8, "Mobile actions must use full card width.");
@@ -97,13 +88,13 @@ try {
     }
     await page.goto(`${base}/apply?interest=layout-fixture`);
     await page.getByRole("textbox", { name: "Full name", exact: true }).fill("Layout QA");
-    const link = page.getByRole("link", { name: "View litter details Beatrix + Enzo (opens in a new tab)", exact: true });
-    assert.equal(await link.getAttribute("href"), `/litters/${puppy.litterSlug}`);
+    const link = page.getByRole("link", { name: `View litter details ${fixture.litter} (opens in a new tab)`, exact: true });
+    assert.equal(await link.getAttribute("href"), `/litters/${fixture.litterSlug}`);
     const popupPromise = page.waitForEvent("popup");
     await link.click();
     const popup = await popupPromise;
     await popup.waitForLoadState("domcontentloaded");
-    assert.equal(new URL(popup.url()).pathname, `/litters/${puppy.litterSlug}`);
+    assert.equal(new URL(popup.url()).pathname, `/litters/${fixture.litterSlug}`);
     await popup.close();
     assert.equal(await page.getByRole("textbox", { name: "Full name", exact: true }).inputValue(), "Layout QA");
     const specific = page.locator('input[name="specificInterest"]').first();
@@ -119,7 +110,7 @@ try {
     await help.close();
     assert.equal(await page.getByRole("textbox", { name: "Full name", exact: true }).inputValue(), "Layout QA");
     assert.equal(await specific.inputValue(), alternate.name);
-    for (const unmatched of ["", puppy.name, "Either puppy"]) {
+    for (const unmatched of ["", puppy.name, stale.name, "Either puppy"]) {
       await specific.fill(unmatched);
       assert.equal(await page.locator('input[name="puppySlug"], input[name="litterSlug"], .application-reserve-hero').count(), 0);
     }

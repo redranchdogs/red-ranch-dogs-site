@@ -76,7 +76,7 @@ try {
   }
   await page.goto(base + "puppies/pippin");
   await page.getByText("Availability to be confirmed", { exact: true }).first().waitFor();
-  assert.equal(await page.locator('a[href="/apply?interest=pippin"]').count(), 0);
+  assert.equal(await page.locator('main a[href^="/apply"], .sticky-mobile-cta a[href^="/apply"]').count(), 0);
   console.log("Snapshot pages passed for both lists, expiry, review and retained detail links.");
 } finally {
   await browser?.close();

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { displayLitters, isReservedPuppy } from "../src/litterDisplay.js";
+import { displayLitters, isSelectedPuppy } from "../src/litterDisplay.js";
 import { litterCardAvailability } from "../src/litterCardAvailability.js";
 import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 
@@ -47,7 +47,7 @@ puppies.forEach((puppy) => {
 const rows = litters.filter(isCurrentLitter).map((litter) => {
   const litterPuppies = puppiesByLitter.get(litter.slug) || [];
   const available = litterPuppies.filter((puppy) => normalize(puppy.status) === "available");
-  const reserved = litterPuppies.filter(isReservedPuppy);
+  const reserved = litterPuppies.filter(isSelectedPuppy);
   const waitlist = litterPuppies.filter(puppy => normalize(puppy.status).startsWith("waitlist"));
   const status = litterCardAvailability(litter, litterPuppies);
   const galleryCount = litter.weeklyUpdateGallery?.length || 0;
@@ -99,13 +99,13 @@ This review checks the public records and website copy. It does not read private
 
 1. ${reservationRule}
 2. We contact waitlist families in deposit order. ${waitlistTerm}
-3. When every puppy in a complete current roster is reserved or matched, the litter appears in Previous Litters. Upcoming pairings stay visible.
+3. When every puppy in a complete current roster is reserved, matched, selected, sold or home, the litter appears in Previous Litters. Upcoming pairings stay visible.
 
 ## Current Litter Snapshot
 
 ${table(
   rows,
-  ["Litter", "Puppies", "Available", "Pending", "Waitlist pending or matching", "Reserved or matched", "Gallery photos", "Card status"],
+  ["Litter", "Puppies", "Available", "Pending", "Waitlist pending or matching", "Selected, sold or home", "Gallery photos", "Card status"],
   (row) =>
     `| ${row.litter.name} | ${row.puppies} | ${row.available} | ${row.pending} | ${row.waitlist} | ${row.reserved} | ${row.galleryCount} | ${row.status.label} |`,
 )}
