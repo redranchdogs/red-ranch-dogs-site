@@ -73,7 +73,7 @@ export const buyerPageSeo = {
   },
   "/puppies/what-comes-with-your-puppy": {
     title: "What Comes With Your Puppy | Red Ranch Dogs",
-    description: "Review what Red Ranch Dogs puppies come home with, including care, socialization, records, and transition support."
+    description: "See your puppy’s health records, microchip details, starter supplies and genetic guarantee. Learn how we raise and support our puppies."
   },
   "/puppies/coat-traits": {
     title: "Coat Traits | Red Ranch Dogs",

@@ -294,10 +294,7 @@ const staticSeo = {
     title: "Reviews | Red Ranch Dogs",
     description: "Read testimonials and customer reviews from families who brought home Red Ranch Dogs puppies."
   },
-  "/what-come-with-your-puppy": {
-    title: "What Comes With Your Puppy | Red Ranch Dogs",
-    description: "See your puppy’s health records, microchip details, starter supplies and genetic guarantee. Learn how we raise and support our puppies."
-  },
+  "/what-come-with-your-puppy": buyerPageSeo["/puppies/what-comes-with-your-puppy"],
   "/available-puppies": {
     title: "Available Puppies | Red Ranch Dogs",
     description: "Check current available puppy information and contact Red Ranch Dogs about upcoming availability."
@@ -4106,7 +4103,7 @@ function ProcessOverviewPage() {
       "/process/how-it-works": "Application, deposit, updates, picks, and go-home timing.",
       "/process/pricing": "Deposits, puppy pricing, payment timing, and what is included.",
       "/process/application-and-waitlist": "Understand deposits, breed order, picks, passing, and current positions.",
-      "/puppies/what-comes-with-your-puppy": "A clear look at starter guidance, records, and go-home support.",
+      "/puppies/what-comes-with-your-puppy": "Health records, take-home supplies and the genetic health guarantee.",
       "/process/pickup-and-delivery": "Pickup day, ride-home guidance, and travel coordination."
     };
 
@@ -5188,15 +5185,7 @@ function PricingPage() {
           icon: ShieldCheck
         }]}
       />
-      <CompactTextCardGrid
-        columns="four"
-        className="pricing-timing-grid"
-        items={pricingTimingCards.map(([title, copy]) => ({
-          title,
-          copy,
-          icon: title === "Available puppies" ? CheckCircle2 : MessageCircle
-        }))}
-      />
+      <CompactTextCardGrid className="pricing-timing-grid" items={pricingTimingCards} />
       <section className="content-section narrow process-faq-preview">
         <SectionHeader title="Returns and rehoming" />
         <FAQSection items={puppyPolicy.returnQuestions} />
@@ -6406,7 +6395,9 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
           <p>{puppyPolicy.seller}</p>
           <p>{puppyPolicy.deliveryFees}</p>
           <p id="puppy-agreement-terms">
-            <a className="inline-link" href={puppyPolicy.purchaseAgreement} target="_blank" rel="noreferrer">Read the purchase agreement (PDF)</a>. {puppyPolicy.companionTerms}
+            {puppyPolicy.companionTerms}
+            <br />
+            <a className="inline-link" href={puppyPolicy.purchaseAgreement} target="_blank" rel="noreferrer">Read the purchase agreement (PDF)</a>
           </p>
         </div>
         <div className="field-grid">

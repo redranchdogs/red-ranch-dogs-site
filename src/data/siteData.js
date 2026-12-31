@@ -766,7 +766,7 @@ export const puppyIncludedSections = [
     ]
   },
   ["Care at home", [puppyPolicy.homeCare, puppyPolicy.companionTerms]],
-  ["Training & Early Socialization", ["We introduce new sounds, surfaces and scents through gentle everyday handling.", "We start crate, litterbox and potty training so you have a foundation to build on at home."]],
+  ["Training & Early Socialization", ["We use gentle handling, early neurological stimulation and early scent introduction as we raise our puppies. We introduce new sounds and surfaces gradually.", "We start crate, litterbox and potty training so you have a foundation to build on at home."]],
   ["Lifetime Support", ["We’re here throughout your dog’s life for questions about feeding, grooming, training and settling in."]]
 ];
 
@@ -788,7 +788,7 @@ export const guardianProgram = {
   fitHighlights: [
     ["Your family dog", "She lives with you as a loved indoor pet and future Red Ranch mama."],
     ["Breeding rights", "Red Ranch Dogs retains breeding rights during her breeding career."],
-    ["Whelping happens at Red Ranch", "She stays with you during pregnancy, then returns to Red Ranch before delivery to whelp her puppies."],
+    ["Whelping happens at Red Ranch", "She normally stays with you during pregnancy and comes to Red Ranch before delivery. If she retires while pregnant, she comes to us then and stays through weaning."],
     ["Ownership after retirement", "Full ownership transfers to your family after her breeding career."]
   ],
   benefits: [

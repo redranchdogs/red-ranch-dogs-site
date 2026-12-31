@@ -397,7 +397,7 @@ const routeExpectations = [
     requiredText: ["stud services", "shipped semen", "bernedoodle studs", "goldendoodle studs", "poodle studs",
       "$1,500 stud fee is nonrefundable once paid", "one heat cycle with up to two sessions or shipments", "$350 per shipment", "$125 per session",
       "within 30 days before the first breeding session or shipment", "full credit within 14 days or rebreed",
-      "stud fee credits can never be converted to a refund", "we refund unused shipment fees", "one repeat service", "one live puppy doesn’t qualify", "licensed reproductive veterinary clinic",
+      "stud fee credits can never be converted to a refund", "same dam within 12 months of issue", "we refund unused shipment fees", "one repeat service", "one live puppy doesn’t qualify", "licensed reproductive veterinary clinic",
       "credit the stud as “Red Ranch Dogs”", "pet stores, research facilities or shelters"],
     forbiddenText: ["stud fee is refundable", "refund the stud fee", "full refund"],
     requiredSelectors: [".stud-breeds", ".stud-resources", ".stud-inquiry-shell", "a[href='#stud-inquiry']"]
@@ -473,7 +473,8 @@ const routeExpectations = [
     route: "/puppies/what-comes-with-your-puppy",
     requiredText: ["what comes with your puppy", "two-year genetic health guarantee", "serious inherited or congenital conditions",
       "life-threatening or prevent your dog from functioning as a companion pet", "what does this cover?",
-      "puppy pal comfort toy", "vet exam report", "including any repeat treatments", "skipping it doesn’t void genetic coverage"],
+      "puppy pal comfort toy", "vet exam report", "including any repeat treatments", "skipping it doesn’t void genetic coverage",
+      "your purchase agreement calls for an indoor home", "avoid strenuous or forced exercise", "we recommend obedience training in the first year"],
     forbiddenText: ["optional flight nanny service", "limited ground transportation", "training treats"],
     requiredSelectors: [".process-checklist-grid", ".check-list-detail", ".check-list-disclosure"],
     guaranteeCheck: true
