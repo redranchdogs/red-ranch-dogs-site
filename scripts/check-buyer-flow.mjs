@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { displayLitters } from "../src/litterDisplay.js";
+import { upcomingBirthTime } from "../src/upcomingLitterOrder.js";
 import { primaryNav } from "../src/data/navigation.js";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 
@@ -28,35 +30,6 @@ function sitemapRoutes(sitemap) {
   return [...sitemap.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map((match) => match[1] || "/");
 }
 
-function firstDateValue(value = "") {
-  const text = String(value || "");
-  const monthMap = {
-    january: 0,
-    february: 1,
-    march: 2,
-    april: 3,
-    may: 4,
-    june: 5,
-    july: 6,
-    august: 7,
-    september: 8,
-    october: 9,
-    november: 10,
-    december: 11
-  };
-  const match = text.match(
-    /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:-\d{1,2})?,?\s*(\d{4})?/i
-  );
-
-  if (!match) return Number.POSITIVE_INFINITY;
-
-  const month = monthMap[match[1].toLowerCase()];
-  const day = Number(match[2]);
-  const year = Number(match[3] || "2026");
-
-  return new Date(year, month, day).getTime();
-}
-
 function listLabels(items) {
   return items.map((item) => item.litterName || item.name || item.slug).join(", ");
 }
@@ -75,13 +48,10 @@ const routes = sitemapRoutes(sitemap);
 
 const publicPuppies = puppies.filter(isPublicRecord);
 const availablePuppies = publicPuppies.filter((puppy) => normalize(puppy.status) === "available");
-const publicLitters = litters.filter(isPublicRecord);
+const publicLitters = displayLitters(litters.filter(isPublicRecord), publicPuppies);
 const publicLitterBySlug = new Map(publicLitters.map((litter) => [litter.slug, litter]));
 const listedPuppies = publicPuppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, publicLitterBySlug.get(puppy.litterSlug)));
-const unsortedCurrentLitters = publicLitters.filter((litter) => normalize(litter.status).includes("current"));
-const currentLitters = publicLitters
-  .filter((litter) => normalize(litter.status).includes("current"))
-  .sort((first, second) => firstDateValue(first.goHomeDate || first.goHome) - firstDateValue(second.goHomeDate || second.goHome));
+const currentLitters = publicLitters.filter((litter) => normalize(litter.status).includes("current"));
 const publicParents = parents.filter(isPublicRecord);
 const requiredBuyerRoutes = [
   "/",
@@ -222,15 +192,12 @@ if (app.includes("Current litters may still be growing and matching with waitlis
   blockers.push("Available Puppies page still contains old waitlist-matching copy.");
 }
 
-if (!app.includes("currentLitterProfiles") || !app.includes("sortableLitterDate")) {
-  blockers.push("Current litters page should use sorted currentLitterProfiles instead of raw litter order.");
+if (!app.includes("currentLitterProfiles") || !app.includes("displayLitters(")) {
+  blockers.push("Current litters page should use the shared public display order.");
 }
 
-const expectedCurrentOrder = [...unsortedCurrentLitters]
-  .sort((first, second) => firstDateValue(first.goHomeDate || first.goHome) - firstDateValue(second.goHomeDate || second.goHome));
-
-if (listLabels(currentLitters) !== listLabels(expectedCurrentOrder)) {
-  blockers.push(`Current litters should sort by earliest go-home date first. Current computed order: ${listLabels(currentLitters)}`);
+if (currentLitters.some((litter, i) => i > 0 && upcomingBirthTime(litter) < upcomingBirthTime(currentLitters[i - 1]))) {
+  blockers.push(`Current litters should sort by birth date. Current computed order: ${listLabels(currentLitters)}`);
 }
 
 const hiddenPuppySlugs = ["messi", "ronaldo"];

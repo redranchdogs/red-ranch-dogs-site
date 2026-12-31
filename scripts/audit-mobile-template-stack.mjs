@@ -3,6 +3,8 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { displayLitters } from "../src/litterDisplay.js";
+import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
 
 const root = process.cwd();
 const outputPath = path.join(root, "docs", "MOBILE_TEMPLATE_QA.md");
@@ -22,13 +24,16 @@ function isPublicRecord(record = {}) {
   return visibility !== "hidden" && visibility !== "private";
 }
 
-const litters = readJson("src/data/litters.json").filter(isPublicRecord);
 const puppies = readJson("src/data/puppies.json").filter(isPublicRecord);
+const litters = displayLitters(readJson("src/data/litters.json").filter(isPublicRecord), puppies);
 const currentLitters = litters.filter((litter) => normalize(litter.status).includes("current"));
-const currentLitterSlugs = new Set(currentLitters.map((litter) => litter.slug));
-const currentPuppies = puppies.filter((puppy) => currentLitterSlugs.has(puppy.litterSlug));
+// Continue exercising the same detail pages after the last pick. Only the
+// current tab loses a litter. Its gallery and puppy profiles stay public.
+const detailLitters = litters.filter(litter => currentLitters.includes(litter) || litter.archivedBySelection);
+const detailSlugs = new Set(detailLitters.map(litter => litter.slug));
+const detailPuppies = sortPuppiesWithinLitters(puppies.filter(puppy => detailSlugs.has(puppy.litterSlug)), puppies, detailLitters);
 const puppiesByLitter = new Map(
-  currentLitters.map((litter) => [litter.slug, currentPuppies.filter((puppy) => puppy.litterSlug === litter.slug)]),
+  detailLitters.map((litter) => [litter.slug, detailPuppies.filter((puppy) => puppy.litterSlug === litter.slug)]),
 );
 const plannedLitters = litters.filter((litter) => /planned|upcoming/.test(normalize(litter.status)));
 const browserBreeds = [
@@ -73,15 +78,15 @@ function browserRoute(mode, breed) {
 const litterBrowserRoutes = ["current", "upcoming"]
   .flatMap((mode) => browserBreeds.map((breed) => browserRoute(mode, breed)));
 
-const currentLitterDetails = currentLitters.slice(0, 2).map((litter, index) => {
+const litterDetails = detailLitters.slice(0, 2).map((litter) => {
   const litterPuppies = puppiesByLitter.get(litter.slug) || [];
   const hasGallery = Array.isArray(litter.weeklyUpdateGallery) && litter.weeklyUpdateGallery.length > 0;
   const litterName = String(litter.name || [litter.mama, litter.stud].filter(Boolean).join(" + ") || litter.slug).trim();
 
   return {
     route: `/litters/${litter.slug}`,
-    label: index ? "Additional Current Litter Detail" : "Current Litter Detail",
-    requiredText: [litterName],
+    label: `${litter.status} Detail`,
+    requiredText: [litterName, ...(litter.archivedBySelection ? ["Previous litter"] : [])],
     selectors: [
       ".litter-detail-overview",
       ".litter-detail-overview .litter-primary-facts",
@@ -92,7 +97,7 @@ const currentLitterDetails = currentLitters.slice(0, 2).map((litter, index) => {
   };
 });
 
-const puppyDetails = currentPuppies
+const puppyDetails = detailPuppies
   .filter((puppy) => Array.isArray(puppy.weeklyPhotos) && puppy.weeklyPhotos.length > 0)
   .slice(0, 2)
   .map((puppy, index) => ({
@@ -102,7 +107,7 @@ const puppyDetails = currentPuppies
     selectors: [".puppy-detail-section .puppy-profile-card", ".puppy-weekly-photo-section img"],
   }));
 
-const routes = [...litterBrowserRoutes, ...currentLitterDetails, ...puppyDetails];
+const routes = [...litterBrowserRoutes, ...litterDetails, ...puppyDetails];
 
 function startDevServer() {
   return spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
@@ -259,7 +264,7 @@ async function auditRoute(page, routeConfig) {
         await panel.getAttribute("aria-labelledby") !== `litter-tab-${mode}-${breed.slug}`) {
       blockers.push(`Breed tab or panel did not select ${breed.name}.`);
     }
-    if (JSON.stringify([...cardLinks].sort()) !== JSON.stringify([...expectedLinks].sort())) {
+    if (JSON.stringify(cardLinks) !== JSON.stringify(expectedLinks)) {
       blockers.push(`Visible litter links differ from public ${breed.name} ${mode} records: ${cardLinks.join(", ") || "none"}.`);
     }
     if (!records.length) {

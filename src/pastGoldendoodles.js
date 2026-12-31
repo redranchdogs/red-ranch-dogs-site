@@ -28,7 +28,8 @@ export function goldendoodleHistory(litter, href, publicParents) {
   const archive = litter.group === "Goldendoodles";
   if (!archive && (litter.status !== "Previous Litter" || litter.breedSlug !== "goldendoodle-puppies")) return null;
   const note = pairingNotes[archive ? href.slice(1) : litter.slug];
-  if (!note) return null;
+  // A newly completed litter has public portraits before it has archive notes.
+  if (!note && (archive || !litter.archivePuppyProfiles || !litter.birthDate)) return null;
 
   const fact = (label) => litter.facts?.find(([key]) => key === label)?.[1];
   const date = litter.birthDate || fact("Born") || fact("Delivery");

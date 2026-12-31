@@ -1,4 +1,6 @@
-import { sortPuppiesByBirthOrder } from "../src/puppyBirthOrder.js";
+import { sortPuppiesByBirthOrder, sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
+import { displayLitters } from "../src/litterDisplay.js";
+import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { canonicalArchiveHref } from "./litter-archive-routes.mjs";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { videoForPuppy } from "./prerender-page-data.mjs";
@@ -120,7 +122,7 @@ function checkPage(html, nodes, route) {
   const breedGuide = ["/puppies/goldendoodle-puppies", "/puppies/bernedoodle-puppies"].includes(route);
   const expectsFaq = breedGuide || ["/process/faq", "/guardian-program/faq", "/puppies/doodle-generations"].includes(route);
   if (breedGuide) {
-    const breed = readData("breeds").find((item) => item.route === route);
+    const breed = breeds.find((item) => item.route === route);
     assert.ok(root.includes(`<h1>${escapeText(breed.heroTitle)}</h1>`), `${route}: missing breed heading`);
     for (const { label, range } of breed.adultSizes) {
       assert.ok(root.includes(`<th scope="row">${label}</th><td>${range}</td>`), `${route}: missing adult size row for ${label}`);
@@ -194,8 +196,10 @@ assert.match(read("dist/404.html"), /<meta name="robots" content="noindex, follo
 const puppies = readData("puppies");
 const litters = readData("litters");
 const previousLitters = readData("previousLitters");
+const publicLitters = displayLitters(litters.filter(isPublic), puppies.filter(isPublic), availabilityFromSnapshot);
+const breeds = readData("breeds").filter(isPublic);
 const puppyRoutes = new Map(puppies.filter(isPublic).map((puppy) => [`/puppies/${puppy.slug}`, puppy]));
-const litterRoutes = new Map(litters.filter(isPublic).map((litter) => [`/litters/${litter.slug}`, litter]));
+const litterRoutes = new Map(publicLitters.map((litter) => [`/litters/${litter.slug}`, litter]));
 const galleryRoutes = [...litterRoutes]
   .filter(([, litter]) => litter.pastPuppyGallery?.images?.length)
   .map(([route]) => `${route}/past-puppies`);
@@ -231,6 +235,54 @@ const pages = new Map(htmlFiles.map((file) => {
   assertNoPrice(html, location);
   return [location, { html, nodes: readSchema(html, location) }];
 }));
+
+// The price-free fallback, indexed answers and crawler text should describe
+// the same two choices as the application, even when JavaScript never runs.
+for (const route of ["/apply", "/process/how-it-works", "/process/pricing", "/process/application-and-waitlist",
+  "/process/waitlist", "/process/faq", "/puppies/goldendoodle-puppies", "/llms.txt", "/llms-full.txt"]) {
+  const page = pages.get(htmlPath(route));
+  const questions = page?.nodes.find(node => node["@type"] === "FAQPage")?.mainEntity;
+  const copy = questions?.map(q => q.acceptedAnswer.text).join(" ") ??
+    (page ? page.html.slice(page.html.indexOf("<body")) : read(path.join("dist", route)));
+  assert.ok(copy?.includes(waitlistTerm), `${route}: missing waitlist term or later use of deposit`);
+  if (!["/process/waitlist", "/puppies/goldendoodle-puppies"].includes(route)) {
+    assert.ok(copy.includes(reservationRule), `${route}: missing reservation rule`);
+  }
+  assert.doesNotMatch(copy, /no expiry|never expires|forfeit|lose (?:your|the) deposit/i, route);
+}
+
+// Keep crawler guidance and price-free page text aligned with the interactive terms.
+function checkTerms(routes, phrases) {
+  for (const route of routes) {
+    const copy = route.endsWith(".txt") ? read(path.join("dist", route)) : pages.get(htmlPath(route)).html;
+    for (const phrase of phrases) {
+      assert.ok(copy.includes(phrase), `${route}: missing term "${phrase}"`);
+    }
+    assert.doesNotMatch(copy, /stud fee is refundable|refund the stud fee/i, route);
+  }
+}
+const indexes = ["/llms.txt", "/llms-full.txt"];
+checkTerms([...indexes, "/apply", "/process/faq", "/process/pricing", "/process/pickup-and-delivery"], [
+  "paid directly to Nicole Scott and Geoff Scott, not to Red Ranch Dogs", "never count toward your puppy’s balance"
+]);
+checkTerms([...indexes, "/stud-services", "/stud-services/reproductive-services"], [
+  "stud fee is nonrefundable once paid", "within 30 days before the first breeding session or shipment"
+]);
+checkTerms(["/llms-full.txt", "/process/faq"], ["11:59 PM CT on the 14th calendar day after"]);
+checkTerms(["/llms-full.txt", "/process/faq", "/puppies/what-comes-with-your-puppy"], [
+  "Puppy Pal comfort toy", "skipping it doesn’t void genetic coverage"
+]);
+checkTerms(["/llms-full.txt", "/apply"], ["Missing proof voids the health guarantee"]);
+checkTerms(["/llms-full.txt", "/guardian-program/faq"], [
+  "Jarrell Animal Hospital", "nearest emergency clinic", "Never delay emergency care over payment"
+]);
+
+function checkList(route, list, expected) {
+  const items = list?.itemListElement;
+  assert.ok(Array.isArray(items), `${route}: missing ItemList`);
+  assert.deepEqual(items.map(item => item.position), expected.map((_, i) => i + 1), `${route}: list numbering`);
+  assert.deepEqual(items.map(item => item.url || item.item?.url || item.item), expected.map(fullUrl), `${route}: public records or birth order differ`);
+}
 
 // Breeder pages need real destinations even before the app mounts.
 const studHub = "/stud-services";
@@ -272,7 +324,7 @@ assert.match(hubHtml, /<img [^>]*src="\/images\/puppies\//);
 
 const bernedoodle = "/puppies/bernedoodle-puppies";
 const bernedoodleHtml = pages.get(htmlPath(bernedoodle)).html;
-const bernedoodleLitters = litters.filter(l => isPublic(l) && l.breedSlug === "bernedoodle-puppies");
+const bernedoodleLitters = publicLitters.filter(l => l.breedSlug === "bernedoodle-puppies");
 const profiles = readData("parents").filter(p => isPublic(p) &&
   bernedoodleLitters.some(l => [l.mamaSlug, l.studSlug].includes(p.slug)) &&
   [...p.healthTestingLinks || [], ...p.geneticTestingLinks || []].some(url => url.startsWith("https://my.embarkvet.com/")));
@@ -325,6 +377,30 @@ for (const route of routes) {
   const find = checkPage(page.html, page.nodes, route);
   const internal = [...page.html.matchAll(/<a\s+[^>]*href="(\/[^"]*)"/gi)].map((match) => new URL(match[1], siteOrigin).pathname);
   for (const link of internal) assert.ok(routes.has(link), `${route}: unregistered fallback link ${link}`);
+  const breed = breeds.find(item => item.route === route);
+  if (breed && !availabilityFromSnapshot) {
+    const available = sortPuppiesWithinLitters(puppies.filter(p => isPublic(p) && p.breedSlug === breed.slug &&
+      /^available$/i.test(String(p.status).trim())), puppies, publicLitters);
+    const pairings = publicLitters.filter(l => l.breedSlug === breed.slug && /current|planned|upcoming/i.test(l.status));
+    const expected = [...available.map(p => `/puppies/${p.slug}`), ...pairings.map(l => `/litters/${l.slug}`)];
+    if (expected.length) checkList(route, find("ItemList"), expected);
+    else assert.equal(find("ItemList"), undefined, `${route}: stale breed listing`);
+  }
+  if (route === "/puppies/current-litters" || route === "/puppies/upcoming-litters") {
+    const status = route.endsWith("current-litters") ? /current/i : /planned|upcoming/i;
+    const expected = publicLitters.filter(l => status.test(l.status)).map(l => `/litters/${l.slug}`);
+    checkList(route, find("ItemList"), expected);
+    assert.deepEqual(internal.filter(href => href.startsWith("/litters/")), expected, `${route}: fallback list differs`);
+  }
+  if (route.startsWith("/previous-litters-")) {
+    const archive = internal.filter(href => litterRoutes.has(href) || previousLitters.some(l => l.href === href));
+    assert.equal(new Set(archive).size, archive.length, `${route}: duplicate archive link`);
+    checkList(route, find("ItemList"), archive);
+    for (const item of publicLitters.filter(l => l.archivedBySelection)) {
+      assert.equal(archive.includes(`/litters/${item.slug}`), route === `/previous-litters-${item.breedSlug.replace(/-puppies$/, "s")}`,
+        `${route}: incorrect archive for selected litter`);
+    }
+  }
   if (route === "/previous-litters-goldendoodles") {
     for (const href of internal) {
       const litter = litterRoutes.get(href);
@@ -364,10 +440,11 @@ for (const route of routes) {
   if (litter) {
     assert.ok(hasText(webpage.image), `${route}: expected a litter photo`);
     checkPhoto(webpage.image, route);
-    const expected = [...puppyRoutes].filter(([, item]) => item.litterSlug === litter.slug).map(([href]) => fullUrl(href));
-    const items = find("ItemList")?.itemListElement;
-    assert.ok(Array.isArray(items), `${route}: missing litter ItemList`);
-    assert.deepEqual(items.map((item) => item.url || item.item?.url || item.item).sort(), expected.sort(), `${route}: litter ItemList URLs differ from public puppies`);
+    const expected = sortPuppiesByBirthOrder(puppies.filter(item => isPublic(item) && item.litterSlug === litter.slug), puppies);
+    checkList(route, find("ItemList"), expected.map(item => `/puppies/${item.slug}`));
+    if (litter.archivedBySelection) {
+      assert.equal(find("BreadcrumbList").itemListElement.at(-2).item, fullUrl("/puppies/previous-litters"));
+    }
     continue;
   }
 

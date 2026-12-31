@@ -1,4 +1,6 @@
 import { articlePath, guideArticles as summaries } from "./puppyGuideIndex.js";
+import { balance, deliveryFees, firstExam, pickupWindow, seller } from "./puppyPolicy.js";
+import { pickOrPass, reservationRule, waitlistTerm } from "./waitlistPolicy.js";
 
 export { guidePath, guideMeta, articlePath, guideSchema } from "./puppyGuideIndex.js";
 
@@ -26,7 +28,7 @@ const contents = {
   },
   "new-puppy-checklist": {
     sections: [
-      { id: "before-pickup", title: "Before pickup day", checklist: true, items: ["Choose a veterinarian and arrange the initial visit. Confirm any timing requirements in your puppy agreement.", "Save the number and location of an emergency veterinary clinic.", "Confirm pickup or delivery details and plan a safe ride home.", "Ask for the current food, feeding routine and puppy-care instructions so the first days can stay familiar.", "Know which health, vaccination, deworming and microchip records you will receive.", "Puppy-proof cords, medicines, cleaners, small objects, unsafe plants and escape routes."], links: [{ label: "Review pickup & delivery", href: "/process/pickup-and-delivery" }, { label: "See what comes with your puppy", href: "/puppies/what-comes-with-your-puppy" }] },
+      { id: "before-pickup", title: "Before pickup day", checklist: true, items: [firstExam, "Save the number and location of an emergency veterinary clinic.", "Confirm pickup or delivery details and plan a safe ride home.", "Ask for the current food, feeding routine and puppy-care instructions so the first days can stay familiar.", "Know which health, vaccination, deworming and microchip records you will receive.", "Puppy-proof cords, medicines, cleaners, small objects, unsafe plants and escape routes."], links: [{ label: "Review pickup & delivery", href: "/process/pickup-and-delivery" }, { label: "See what comes with your puppy", href: "/puppies/what-comes-with-your-puppy" }] },
       { id: "the-essentials", title: "The essentials to have ready", checklist: true, items: ["The puppy’s current food and washable food and water bowls.", "A correctly fitted collar or harness, identification and a leash.", "A comfortable rest area and a safely sized crate or exercise pen.", "A secure travel carrier or suitable vehicle restraint. Do not let the puppy roam loose in the car.", "Waste bags and a pet-safe enzymatic cleaner for accidents.", "Age-appropriate toys and safe chews, checked regularly for damage.", "Coat-appropriate grooming tools and a plan for gentle handling practice."], paragraphs: ["Check what is included with your puppy before buying duplicates. Choose equipment for the puppy’s current size and supervise new toys, chews and introductions to the crate or pen."] },
       { id: "first-days", title: "Keep the first days calm", paragraphs: ["Let your puppy explore a small, supervised area before opening up the whole house. Offer a predictable place to rest, and give children and visitors clear rules for gentle handling. Introduce other pets slowly and with supervision.", "Follow the feeding guidance you receive and ask your veterinarian before making major diet changes. Make room for frequent rest and toilet opportunities after waking, meals and play. Reward toileting in the right place; accidents are information that the routine needs adjusting, not a reason to punish."] },
       { id: "care-and-training", title: "Build a gentle care & training routine", paragraphs: ["Use short, reward-based practice for the behaviors you want, such as responding to a name, settling calmly and allowing gentle handling. Introduce alone time gradually in a safe space. A puppy is learning a new home, not testing your patience on purpose.", "Socialization means positive, manageable experiences, not meeting every person or dog. Introduce sounds, surfaces, people and handling at a pace the puppy can cope with, and give space when something is overwhelming.", "Do not assume socialization must wait until every vaccine is complete. Ask your veterinarian how to balance early positive experiences with local disease risk, which places to avoid and when an appropriate puppy class is suitable. Vaccination, parasite prevention, nutrition and health decisions should be tailored to your puppy."] },
@@ -110,8 +112,10 @@ const contents = {
         paragraphs: [[
           "If the breed, size or timing you want isn’t available today, look at our ",
           { label: "upcoming litters", href: "/puppies/upcoming-litters" },
-          ". An upcoming litter is different from choosing a specific puppy who’s available now. Before birth, we don’t know how many puppies there will be or what the mix of boys and girls will be. Ask us about that litter’s waitlist and how puppy picking works before you decide."
-        ]]
+          ". Before birth, we don’t know how many puppies there will be or what the mix of boys and girls will be. Ask us about joining the ",
+          { label: "waitlist for your breed", href: "/process/application-and-waitlist" },
+          `. ${pickOrPass}`
+        ], waitlistTerm]
       },
       {
         id: "before-you-make-a-deposit",
@@ -120,14 +124,19 @@ const contents = {
           "We’ll confirm the puppy is still available and make sure the posted go-home window works for you. If you’re traveling or need a different pickup date, bring that up before you reserve. Don’t assume we can hold a puppy beyond the posted window.",
           [
             "The reservation deposit is ", { strong: "$500 and nonrefundable" },
-            ". We’ll share the payment instructions once we’ve confirmed the details with you. After we receive the deposit and confirm the reservation, we’ll start a group text with our team so you have one place for updates and pickup questions."
-          ]
+            `. It goes toward your puppy’s total. ${reservationRule}`
+          ],
+          seller,
+          "Once you’ve reserved your puppy, we’ll start a group text with our team for updates and pickup questions."
         ]
       },
       {
         id: "get-ready-for-the-ride-home",
         title: "Get ready for the ride home",
         paragraphs: [
+          balance,
+          pickupWindow,
+          deliveryFees,
           [
             "Pickup is in ", { strong: "Salado, Texas" },
             ". We’ll confirm your pickup details with you after you reserve. In the meantime, you can use our ",

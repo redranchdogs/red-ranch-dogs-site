@@ -1,4 +1,6 @@
-import { guardianFaqs } from "./publicFaqs.js";
+import { guardianFaqs, guardianLocation } from "./publicFaqs.js";
+import * as puppyPolicy from "./puppyPolicy.js";
+import { pickTiming, reservationRule, waitlistDeposit, waitlistTerm } from "./waitlistPolicy.js";
 import previousLitters from "./previousLitters.json";
 const seed = "/images/seed";
 
@@ -686,14 +688,26 @@ export const priceGroups = [
 export const faqs = [
   ["Where are you located?", "We are located in Salado, Texas, conveniently between Austin and Waco."],
   ["What are your prices?", "Our puppies are priced between $2,800 and $4,500, depending on breed, size, and individual traits."],
-  ["What comes with my puppy?", "A 2-year genetic health guarantee, microchip, health records, current food sample, training treats, Puppy Pal toy, and transition support."],
-  ["Which payment options do you accept?", "Zelle is the preferred payment method. No puppy is reserved without payment, and all puppy payments are considered non-refundable retainers."],
-  ["How do I reserve a puppy?", "Start with the puppy application. Once submitted, we contact you to confirm placement and guide next steps."],
-  ["What is your waitlist process?", "A $500 non-refundable deposit secures your spot on the breed-specific waitlist you choose and applies toward the final puppy total."],
+  ["What comes with my puppy?", puppyPolicy.takeHomeKit],
+  ["Which payment options do you accept?", `Zelle is our preferred payment method. ${puppyPolicy.quote}`],
+  ["Who is my agreement with?", puppyPolicy.seller],
+  ["When is final payment due?", puppyPolicy.balance],
+  ["When should I pick up my puppy?", `${puppyPolicy.pickupWindow} ${puppyPolicy.missedPickup}`],
+  ["Can you help with transportation?", `${puppyPolicy.deliveryFees} ${puppyPolicy.handoff}`],
+  ...puppyPolicy.returnQuestions,
+  ["How do I reserve a puppy?", `Start with the puppy application. ${reservationRule}`],
+  ["What is your waitlist process?", `${waitlistDeposit} ${pickTiming} ${waitlistTerm}`],
   ["Do you perform genetic health testing?", "Yes. Parent dogs are genetically health-tested, with additional testing when needed for accuracy and peace of mind."],
-  ["Do you offer a health guarantee?", "Yes. Every puppy comes with a 2-year health guarantee covering life-threatening congenital or hereditary defects, with a licensed vet visit required within 3 business days of going home."],
+  ["Do you offer a health guarantee?", `${puppyPolicy.guarantee} ${puppyPolicy.claimNotice}`],
+  ["When should I see my vet?", puppyPolicy.firstExam],
+  ["What veterinary care does my puppy receive?", `${puppyPolicy.healthPackage} ${puppyPolicy.parasiteCare}`],
+  ["What happens if my claim qualifies?", `${puppyPolicy.remedy} ${puppyPolicy.testCosts}`],
+  ["What’s excluded from the guarantee?", puppyPolicy.exclusions],
+  ["When does ownership transfer under a payment plan?", puppyPolicy.planCoverage],
+  ["What care will my puppy need?", puppyPolicy.homeCare],
+  ["What are the companion and spay or neuter terms?", puppyPolicy.companionTerms],
   ["Do you remove dew claws or dock tails?", "No. Puppies keep their dew claws and tails intact."],
-  ["Can I choose my own puppy?", "Yes. Puppy selection is based on waitlist order and happens through photos, videos, personality notes, and video calls rather than early in-person visits."],
+  ["Can I choose my own puppy?", `Yes. ${pickTiming} We share photos, videos and personality notes and offer video calls to help you choose.`],
   ["Do you allow visitors to meet puppies?", "No early puppy visits are allowed for health and safety before vaccinations. We provide frequent photo/video updates and can schedule video calls."],
   ["Which generations of Doodles do you breed?", "We breed F1, F1b, and Multigen Doodles."],
   ["Are Doodles hypoallergenic?", "No dog is entirely hypoallergenic, but many Doodles are low-shedding. For moderate to severe allergies, F1b or Multigen Doodles are often recommended."]
@@ -730,27 +744,30 @@ export const puppyIncludedSections = [
   {
     title: "Health & Wellness",
     items: [
-      "Comprehensive vet check",
-      "Age-appropriate first vaccinations",
-      "Routine deworming and parasite prevention",
-      "Microchip included",
+      puppyPolicy.healthPackage,
+      puppyPolicy.parasiteCare,
+      puppyPolicy.firstExam,
       {
         title: "Two-year genetic health guarantee",
-        description: "Coverage for certain serious inherited conditions or birth defects, beginning when your puppy goes home.",
+        description: puppyPolicy.guarantee,
         disclosureLabel: "What does this cover?",
         disclosure: [
-          "For an eligible claim, the agreement provides a replacement puppy from a future litter. It does not provide routine care or general veterinary-bill reimbursement.",
-          "Hernias, cancer, and endocrine disorders are excluded. Other exclusions and requirements apply.",
-          "Notify Red Ranch Dogs within seven days of diagnosis and provide veterinary records as they become available.",
+          "A licensed veterinarian must diagnose the condition during those two years and confirm its origin and severity.",
+          puppyPolicy.claimNotice,
+          puppyPolicy.remedy,
+          puppyPolicy.exclusions,
+          puppyPolicy.testCosts,
+          "If your dog dies, contact us promptly before cremation or disposal. If the records aren’t enough, we may request a necropsy and pay the agreed cost.",
+          puppyPolicy.planCoverage,
           "Previously signed agreements retain their original terms."
         ],
-        href: "/agreements/red-ranch-dogs-puppy-purchase-agreement-2026-09-17.pdf"
+        href: puppyPolicy.purchaseAgreement
       }
     ]
   },
-  ["Training & Early Socialization", ["Early Neurological Stimulation (ENS)", "Early Scent Introduction (ESI)", "Sound and surface exposure", "Potty training foundations", "Crate exposure", "Litterbox training foundations"]],
-  ["Puppy Take-Home Kit", ["Puppy Pal comfort toy scented by mom and littermates", "Premium puppy food sample", "Toys and chews", "Health and vaccine records", "Puppy care guide"]],
-  ["Lifetime Support", ["Ongoing puppy family support", "Advice for feeding, grooming, training, and transition questions", "Optional flight nanny service", "Limited ground transportation in select regions"]]
+  ["Care at home", [puppyPolicy.homeCare, puppyPolicy.companionTerms]],
+  ["Training & Early Socialization", ["We use gentle handling, early neurological stimulation and early scent introduction as we raise our puppies. We introduce new sounds and surfaces gradually.", "We start crate, litterbox and potty training so you have a foundation to build on at home."]],
+  ["Lifetime Support", ["We’re here throughout your dog’s life for questions about feeding, grooming, training and settling in."]]
 ];
 
 export const teamMembers = [
@@ -771,22 +788,22 @@ export const guardianProgram = {
   fitHighlights: [
     ["Your family dog", "She lives with you as a loved indoor pet and future Red Ranch mama."],
     ["Breeding rights", "Red Ranch Dogs retains breeding rights during her breeding career."],
-    ["Whelping happens at Red Ranch", "She stays with you during pregnancy, then returns to Red Ranch before delivery to whelp her puppies."],
+    ["Whelping happens at Red Ranch", "She normally stays with you during pregnancy and comes to Red Ranch before delivery. If she retires while pregnant, she comes to us then and stays through weaning."],
     ["Ownership after retirement", "Full ownership transfers to your family after her breeding career."]
   ],
   benefits: [
     ["No puppy purchase cost", "Approved guardian placements have no puppy purchase cost; your family provides her everyday home and care."],
     ["Breeding-related care", "Red Ranch Dogs covers breeding-related care and appointments."],
-    ["Full ownership after retirement", "When her breeding career is complete, ownership transfers fully to the guardian family."]
+    ["Full ownership after retirement", "The guardian agreement explains her retirement date and when title and microchip registration transfer to you."]
   ],
   process: [
     ["Apply and talk it through", "We discuss your home, location, schedule, and the guardian agreement."],
     ["Welcome her home", "She lives with you as a loved family dog and future Red Ranch mama."],
     ["Coordinate each breeding season", "Notify us when she comes into heat so we can coordinate testing, breeding, drop-off, and return."],
-    ["Whelping at Red Ranch", "Before delivery, she returns to Red Ranch to whelp her puppies. She returns home after the season."]
+    ["Whelping at Red Ranch", "Before delivery, she returns to Red Ranch to whelp her puppies. She comes home after weaning."]
   ],
   expectations: [
-    ["Local availability", "Female guardians should be close enough for breeding visits. Stud guardians need to be in Salado or very close."],
+    ["Local availability", guardianLocation],
     ["Secure fenced yard", "A physical fenced yard is required so the dog can be safely managed at home."],
     ["Routine care", "Guardian families handle routine care, approved food, grooming, exercise, training, and normal veterinary needs."],
     ["Clear communication", "Quick communication matters around heat cycles, appointments, travel, moves, and health."]
@@ -822,7 +839,7 @@ export const migrationChecklist = [
   ["Pricing", "Pricing, deposit language, Zelle details, and payment timing are represented in the process flow."],
   ["FAQ", "FAQ content is organized into reusable accordion sections by buyer topic."],
   ["Available Puppies", "Available Puppies now shows only puppies that are truly available and a clear empty state when none are open."],
-  ["Current Litters", "Current litter routes use the shared litter template and are ordered by go-home timing."],
+  ["Current Litters", "Current litters are shown in birth order. Completed litters appear in Previous Litters."],
   ["Upcoming Litters", "Planned pairings are represented with reusable litter cards and waitlist-focused CTAs."],
   ["Reviews", "Review pages and homepage testimonials use branded reusable review cards with Google review links."],
   ["Parents", "Mamas and studs use shared parent card/profile templates and structured parent data."],

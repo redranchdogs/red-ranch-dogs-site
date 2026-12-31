@@ -120,6 +120,7 @@ export function filledStudAgreement(fields = {}) {
           { type: "p", text: "The Dam Owner agrees to pay the Stud Owner as follows:" },
           { type: "bullet", text: "Stud Service Fee: $1,500" },
           { type: "bullet", text: "Shipped Semen Fee: $350 per shipment" },
+          { type: "p", text: "The $1,500 stud fee is nonrefundable once paid; if a booking is bumped or a breeding does not take, the Dam Owner will receive a credit or a rebreed under the terms of this agreement, never a refund." },
           { type: "p", text: "Preferred Payment Methods:" },
           { type: "bullet", text: "Zelle (associated email: adam@redranchdogs.com)" },
           { type: "bullet", text: "Venmo (handle to be provided upon request)" },

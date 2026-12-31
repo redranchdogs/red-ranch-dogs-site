@@ -14,6 +14,7 @@ const routes = [
   "/puppy-guide/new-puppy-checklist",
   "/puppies/current-litters",
   "/puppies/available",
+  "/process/application-and-waitlist",
   "/penny-wyatt-spring-2026",
   "/whitley-waylon-april-2026",
   "/apply",
@@ -88,7 +89,10 @@ async function auditRoute(page, route) {
   const menuVisible = await page.locator("#mobile-primary-menu.open").isVisible();
   // The visible header siblings and the footer must not capture drawer focus.
   const firstLink = page.locator("#mobile-primary-menu nav a").first();
-  await firstLink.focus();
+  // Verify the opening focus transfer before tabbing. Forcing focus here
+  // races the drawer's first animation frame and can undo Shift+Tab.
+  await page.waitForFunction(() =>
+    document.activeElement === document.querySelector("#mobile-primary-menu nav a"), null, { timeout: 3000 });
   await page.keyboard.press("Shift+Tab");
   const reachedClose = await page.locator(".premium-menu-button").evaluate((button) => document.activeElement === button);
   await page.keyboard.press("Tab");
