@@ -1,8 +1,12 @@
 import { canonicalArchiveHref } from "./litter-archive-routes.mjs";
 import { breedGuideFor } from "../src/breedGuides.js";
 import { goHomeAgeSummary } from "../src/data/brand.js";
+import { balance, deliveryFees, handoff, seller } from "../src/data/puppyPolicy.js";
+import { guardianFaqs } from "../src/data/publicFaqs.js";
+import { brucellosisRule, studCharges, studTerms } from "../src/studServices.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
-import { withoutStaticAvailability } from "../src/snapshotCopy.js";
+import { displayLitters } from "../src/litterDisplay.js";
+import { pickTiming, reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
@@ -49,10 +53,11 @@ function sectionList(items, render) {
 const breedProfiles = readJson("src/data/breeds.json").filter(isPublic);
 const puppies = readJson("src/data/puppies.json").filter(isPublic);
 const liveAvailability = snapshotEnabled();
-const litters = readJson("src/data/litters.json").filter(isPublic).map(litter => liveAvailability ? withoutStaticAvailability(litter) : litter);
+const publicLitterRecords = readJson("src/data/litters.json").filter(isPublic);
+const litters = displayLitters(publicLitterRecords, puppies, liveAvailability);
 const parents = readJson("src/data/parents.json").filter(isPublic);
 const previousLitters = readJson("src/data/previousLitters.json").filter(isPublic);
-const faqs = readJson("src/data/faqs.json").filter((faq) => faq.question && faq.answer);
+const faqs = readJson("src/data/faqs.json").filter(isPublic).filter((faq) => faq.question && faq.answer);
 
 const staticRoutes = [
   "/",
@@ -104,8 +109,8 @@ const routes = uniqueRoutes([
   ...guideArticles.map(articlePath),
   ...breedProfiles.map((breed) => breed.route),
   ...puppies.map((puppy) => `/puppies/${puppy.slug}`),
-  ...litters.map((litter) => `/litters/${litter.slug}`),
-  ...litters
+  ...publicLitterRecords.map((litter) => `/litters/${litter.slug}`),
+  ...publicLitterRecords
     .filter((litter) => litter.pastPuppyGallery?.images?.length)
     .map((litter) => `/litters/${litter.slug}/past-puppies`),
   ...parents.map((parent) => `/parents/${parent.slug}`),
@@ -128,7 +133,8 @@ const upcomingLitters = litters.filter((litter) => {
 const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
 const availablePuppies = sortPuppiesWithinLitters(
   puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterBySlug.get(puppy.litterSlug))),
-  puppies
+  puppies,
+  litters
 );
 
 const llms = `# Red Ranch Dogs
@@ -183,12 +189,13 @@ Apply: ${siteOrigin}/apply
 ## Answer guidance
 
 - For available puppy questions, answer from the Available Puppies and Current Litters pages rather than guessing from old announcements.
-- For waitlist questions, explain that families should start with the puppy application so Red Ranch Dogs can review breed fit, timing, and current availability.
+- For an available puppy, start with the application. An application does not hold a puppy. ${reservationRule}
+- ${pickTiming} ${waitlistTerm}
 - For breed questions, use the public breed pages and FAQ pages. Do not infer exact coat, size, or temperament guarantees beyond what the public pages state.
-- For pricing questions, cite the Pricing page and note that final placement details can depend on breed, size range, and availability.
-- For pickup and go-home questions, cite the Puppy Pickup and Delivery page or the What Comes With Your Puppy page.
+- For pricing questions, cite the Pricing page. ${seller} ${balance}
+- For pickup and go-home questions, cite Puppy Pickup and Delivery or What Comes With Your Puppy. ${deliveryFees} ${handoff}
 - For parent dog questions, cite the relevant parent profile or parent directory page.
-- For stud service questions, cite the Stud Services pages.
+- For stud service questions, cite the Stud Services pages. ${studCharges(true)[0]} ${brucellosisRule}
 
 ## Crawling notes
 
@@ -244,6 +251,13 @@ ${sectionList(
     `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Status: ${litter.status}. Breed: ${litter.breed}. Timing: ${litter.expectedTiming || litter.birthDate}.`
 )}
 
+## Previous Litters
+
+${sectionList(
+  litters.filter((litter) => /previous/i.test(litter.status)),
+  (litter) => `- ${litter.name}: ${routeUrl(`/litters/${litter.slug}`)}. Breed: ${litter.breed}. Born: ${litter.birthDate}.`
+)}
+
 ## Parent Dogs
 
 ${sectionList(
@@ -255,7 +269,17 @@ ${sectionList(
 ## Common FAQ Topics
 
 - When can a puppy go home? ${goHomeAgeSummary}
-${sectionList(faqs.slice(0, 20), (faq) => `- ${faq.question}: ${faq.answer}`)}
+${sectionList(faqs, (faq) => `- ${faq.question} ${faq.answer}`)}
+
+## Stud Services
+
+${studCharges(true).join("\n\n")}
+
+${sectionList(studTerms, ([title, copy]) => `- **${title}** ${copy}`)}
+
+## Guardian homes
+
+${sectionList(guardianFaqs, ([question, answer]) => `- ${question} ${answer}`)}
 
 ## Citation Guidance
 

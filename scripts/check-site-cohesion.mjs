@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { URL } from "node:url";
 import { chromium } from "playwright";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
+import { displayLitters } from "../src/litterDisplay.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 
@@ -16,7 +17,8 @@ for (const file of ["src/styles.css", "src/puppyGuide.css"]) {
 const isPublic = (p) => !["private", "hidden"].includes(String(p.visibility || "public").trim().toLowerCase());
 const sourceFiles = ["puppies", "litters", "parents", "previousLitters", "breeds"].map((name) => `src/data/${name}.json`);
 const before = sourceFiles.map((file) => fs.readFileSync(file));
-const [puppies, litters, parents, archives, breeds] = before.map((data) => JSON.parse(data).filter(isPublic));
+const [puppies, sourceLitters, parents, archives, breeds] = before.map((data) => JSON.parse(data).filter(isPublic));
+const litters = displayLitters(sourceLitters, puppies);
 const available = puppies.filter((p) => String(p.status).trim().toLowerCase() === "available");
 const listed = puppies.filter((p) => listsOnAvailablePuppyPages(p, litters.find((l) => l.slug === p.litterSlug)));
 const parentRoutes = ["/parents", "/parents/mamas", "/parents/studs", "/parents/goldendoodle-parents", "/parents/cavapoo-parents", "/parents/bernedoodle-parents"];
@@ -189,14 +191,15 @@ try {
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await visit(page, "/litters/luna-rose-sundance-december-2026");
+    const previous = litters.find(litter => litter.slug === "luna-rose-sundance-december-2026").status === "Previous Litter";
     const theme = page.locator(".litter-detail-title-block .litter-theme");
     const badge = page.locator(".litter-detail-title-block .litter-detail-status");
     assert.equal(await theme.innerText(), "Our litter theme: Princess Bride");
-    assert.equal(await badge.textContent(), "Waitlist Pending");
+    assert.equal(await badge.textContent(), previous ? "Previous litter" : "Waitlist Pending");
     const a = await theme.boundingBox(), b = await badge.boundingBox();
     assert(a.x >= 0 && a.x + a.width <= width && a.y + a.height <= b.y,
       `Princess Bride has a separate line above the status at ${width}px`);
-    assert.equal(await page.locator(".litter-primary-fact-emphasis").count(), 2, "Price and size stay prominent");
+    assert.equal(await page.locator(".litter-primary-fact-emphasis").count(), previous ? 1 : 2, "Archive keeps size and drops price");
   }
   await page.setViewportSize({ width: 320, height: 568 });
   for (const route of ["/june-waylon", "/phoebe-fynn-2"]) {

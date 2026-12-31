@@ -3,9 +3,14 @@ import { goldendoodleHistory, puppyPortraitAlt } from "../src/pastGoldendoodles.
 import { homeHeroImage } from "../src/seoImages.js";
 import { breedGuideFor } from "../src/breedGuides.js";
 import { buildFAQPage } from "../src/faqSeo.js";
+import {
+  balance, companionTerms, deliveryFees, firstExam, guarantee, handoff, healthPackage,
+  missedPickup, pickupWindow, quote, seller, takeHomeKit
+} from "../src/data/puppyPolicy.js";
+import { pickTiming, reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
-import { withoutStaticAvailability } from "../src/snapshotCopy.js";
+import { breedListings, displayLitters, litterSection, sortedLitterEntries } from "../src/litterDisplay.js";
 import { readFileSync } from "node:fs";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { sortPuppiesByBirthOrder, sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
@@ -47,7 +52,7 @@ const readPublicData = (name) => JSON.parse(readFileSync(new globalThis.URL(`../
 const puppies = readPublicData("puppies");
 const puppyFaqs = readPublicData("faqs");
 const liveAvailability = snapshotEnabled();
-const litters = readPublicData("litters").map(litter => liveAvailability ? withoutStaticAvailability(litter) : litter);
+const litters = displayLitters(readPublicData("litters"), puppies, liveAvailability);
 const archives = readPublicData("previousLitters");
 const parents = readPublicData("parents");
 const breeds = readPublicData("breeds");
@@ -62,12 +67,18 @@ const breedByPath = new Map(breeds.map((breed) => [breed.route, breed]));
 const galleryByPath = new Map(litters.filter((litter) => litter.pastPuppyGallery?.images?.length)
   .map((litter) => [`${litterPath(litter)}/past-puppies`, litter]));
 
+const reservationAndWaitlist = `An application does not hold a puppy. ${reservationRule} ${pickTiming} ${waitlistTerm}`;
 const displayedPageCopy = {
   "/": ["Goldendoodle, Cavapoo & Bernedoodle Puppies", "Lovingly raised in Central Texas."],
   "/contact": ["Contact Us", `${brand.name} in ${brand.location}. Call or text ${brand.phone}.`],
   "/process": ["From application to go-home day", "Follow the five parts of the Red Ranch Dogs puppy journey, with the details you need at each step."],
-  "/process/pickup-and-delivery": ["Pickup & Delivery", pickupAreaSummary],
-  "/process/pricing": ["Puppy Pricing", "Every puppy goes home with the essentials families need for a clear transition."],
+  "/process/pickup-and-delivery": ["Pickup & Delivery", `${pickupAreaSummary} ${pickupWindow} ${balance} ${deliveryFees} ${handoff} ${missedPickup}`],
+  "/apply": ["Puppy Application", `${reservationAndWaitlist} ${seller} ${deliveryFees} ${companionTerms}`],
+  "/puppies/what-comes-with-your-puppy": ["What Comes With Your Puppy", `${takeHomeKit} ${healthPackage} ${firstExam} ${guarantee}`],
+  "/process/how-it-works": ["How It Works", `${reservationAndWaitlist} ${seller} ${pickupWindow}`],
+  "/process/pricing": ["Puppy Pricing", `${reservationAndWaitlist} ${seller} ${quote} ${balance} ${deliveryFees}`],
+  "/process/application-and-waitlist": ["How the Waitlist Works", reservationAndWaitlist],
+  "/process/waitlist": ["Current Waitlist", `${pickTiming} ${waitlistTerm}`],
   "/process/faq": ["Puppy FAQ", "Clear answers about the waitlist, puppy selection, pickup, coat traits, health, and transition home."]
 };
 
@@ -114,12 +125,6 @@ function puppiesFromLitter(litter) {
 
 function puppyEntries(records) {
   return records.map((puppy) => entry(puppyPath(puppy), puppy.name));
-}
-
-function litterSection(litter) {
-  if (/previous/i.test(litter.status)) return "/puppies/previous-litters";
-  if (/planned|upcoming/i.test(litter.status)) return "/puppies/upcoming-litters";
-  return "/puppies/current-litters";
 }
 
 export function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
@@ -263,16 +268,29 @@ function detailContent(route, metadata) {
 
 const entriesForLitters = (records) => records.map((litter) => entry(litterPath(litter), litter.name));
 
-function collectionList(route) {
+function collectionList(route, breed) {
   let entries;
-  if (route === "/puppies/available") {
+  if (breed && !liveAvailability) {
+    const { available, pairings } = breedListings(breed.slug, litters, puppies);
+    entries = [...puppyEntries(available), ...entriesForLitters(pairings)];
+    return entries.length ? { name: `${breed.pluralName} at Red Ranch Dogs`, entries } : null;
+  } else if (route === "/puppies/available") {
     if (liveAvailability) return null;
     entries = puppyEntries(sortPuppiesWithinLitters(
       puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterByPath.get(`/litters/${puppy.litterSlug}`))),
-      puppies
+      puppies,
+      litters
     ));
   } else if (["/puppies/current-litters", "/puppies/upcoming-litters"].includes(route)) {
     entries = entriesForLitters(litters.filter((litter) => litterSection(litter) === route));
+  } else if (route.startsWith("/previous-litters-")) {
+    const historical = archives.filter((item) => groupPath(item.group) === route)
+      .map(litter => ({ href: canonicalArchiveHref(litter.href), litter }));
+    const profiles = litters.filter(litter => /previous/i.test(litter.status) && litter.archivePuppyProfiles &&
+      groupPath(litter.breedSlug.replace(/-puppies$/, "s")) === route)
+      .map(litter => ({ href: litterPath(litter), litter }));
+    entries = sortedLitterEntries([...profiles, ...historical]).map(({ href, litter }) => entry(href, litter.name));
+    return { name: buyerPageSeo[route].title.split(" | ")[0], entries };
   } else if (route === guidePath) {
     entries = guideArticles.map((article) => entry(articlePath(article), article.title));
   } else if (route === "/parents" || route === "/parents/mamas" || route === "/parents/studs") {
@@ -298,25 +316,16 @@ function nextLinks(route, breed, guide) {
       ...(route === "/" ? ["/puppies", "/about", "/guardian-program", "/stud-services"].map((href) => entry(href, sectionLabels[href])) : [])];
   }
   if (breed) {
-    const pairings = litters.filter((litter) => litter.breedSlug === breed.slug
-      && /current|planned|upcoming/i.test(litter.status));
-    if (guide) return [...entriesForLitters(pairings), ...guide.links];
-    return [...entriesForLitters(pairings), availableLink, entry("/process/application-and-waitlist", "How the waitlist works"),
+    // Snapshot builds omit availability lists but retain public pairing links.
+    const links = liveAvailability ? entriesForLitters(breedListings(breed.slug, litters, []).pairings) : [];
+    if (guide) return [...links, ...guide.links];
+    return [...links, availableLink, entry("/process/application-and-waitlist", "How the waitlist works"),
       entry(`/apply?breed=${encodeURIComponent(breed.slug)}`, `Apply for a ${breed.name}`)];
   }
   if (route === "/puppies/previous-litters") {
     const groups = [...new Set(archives.map((item) => item.group))]
       .filter((group) => Object.hasOwn(buyerPageSeo, groupPath(group)));
     return [...groups.map((group) => entry(groupPath(group), group)), ...entriesForLitters(litters.filter((l) => /previous/i.test(l.status)))];
-  }
-  if (route.startsWith("/previous-litters-")) {
-    const links = archives.filter((item) => groupPath(item.group) === route)
-      .map((item) => entry(canonicalArchiveHref(item.href), item.name));
-    if (route !== "/previous-litters-goldendoodles") return links;
-    const additional = litters.filter((item) => item.archivePuppyProfiles
-      && goldendoodleHistory(item, litterPath(item), parents)
-      && !links.some((link) => link.href === litterPath(item)));
-    return [...entriesForLitters(additional), ...links];
   }
   if (route === "/parents") return [entry("/parents/mamas", "Mamas"), entry("/parents/studs", "Studs"),
     ...breeds.map((item) => entry(`/parents/${item.name.toLowerCase()}-parents`, `${item.name} Parents`))];
@@ -340,7 +349,7 @@ function genericContent(route, metadata) {
   const breed = breedByPath.get(route);
   const guide = breedGuideFor(breed, litters, parents);
   const section = `/${route.split("/")[1]}`;
-  const list = collectionList(route);
+  const list = collectionList(route, breed);
   return {
     name: heading || article?.title || parent?.name || breed?.heroTitle || metadata.title.split(" | ")[0],
     description: cleanPublicText(article?.description || metadata.description) || copy,
@@ -393,7 +402,7 @@ export function getPageContent(route, metadata) {
     publisher: { "@id": organizationId },
     breadcrumb: { "@id": breadcrumb["@id"] },
     about: business ? { "@id": businessId } : undefined,
-    mainEntity: itemList || faq ? { "@id": (itemList || faq)["@id"] } : undefined,
+    mainEntity: faq || itemList ? { "@id": (faq || itemList)["@id"] } : undefined,
     video: video ? { "@id": video["@id"] } : undefined
   };
 

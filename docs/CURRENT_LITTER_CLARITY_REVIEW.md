@@ -1,34 +1,33 @@
 # Current Litter Clarity Review
 
-Generated: 6/10/2026, 4:04:21 PM Central
+Generated 12/31/2026, 9:50:14 AM Central
 
-Status: **PASS**
+**Checks passed**
 
-This review reads the current litter data and the public template language so the current-litter experience stays clear for a first-time buyer.
+This review checks the public records and website copy. It does not read private waitlist positions or confirm a payment.
 
 ## Buyer Clarity Goals
 
-1. Families can tell whether puppies are available now, waitlist-first, or reserved.
-2. Waitlist matching does not feel like a dead end; it explains that public openings will be posted after waitlist picks.
-3. Current litter pages can go live before photo day without looking broken.
-4. The next step stays obvious: apply, view current litters, or ask a question.
+1. Among the families we feel comfortable placing an available puppy with, the first to pay the deposit officially reserves that puppy.
+2. We contact waitlist families in deposit order. You have two years from your deposit date to choose a puppy. If you haven’t chosen by then, we remove you from the online waitlist and you lose your place in line. You can still reach out later to use your deposit.
+3. When every puppy in a complete current roster is reserved or matched, the litter appears in Previous Litters. Upcoming pairings stay visible.
 
 ## Current Litter Snapshot
 
-| Litter | Puppies | Available | Waitlist-first | Reserved | Gallery photos | Recommendation |
-| --- | --- | --- | --- | --- | --- | --- |
-| Whitley + Waylon | 6 | 4 | 0 | 2 | 4 | Available puppies are public; keep Apply CTA prominent. |
-| Faye + Sundance | 6 | 6 | 0 | 0 | 4 | Available puppies are public; keep Apply CTA prominent. |
-| Georgia + Waylon | 5 | 4 | 0 | 1 | 4 | Available puppies are public; keep Apply CTA prominent. |
-| Penny + Wyatt | 6 | 2 | 0 | 4 | 4 | Available puppies are public; keep Apply CTA prominent. |
-| Ginny + Butch Cassidy | 6 | 3 | 0 | 3 | 4 | Available puppies are public; keep Apply CTA prominent. |
+| Litter | Puppies | Available | Pending | Waitlist pending or matching | Reserved or matched | Gallery photos | Card status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Luna Rose + Sundance | 5 | 0 | 0 | 5 | 0 | 20 | Waitlist Pending |
+| Mabel + Bram | 5 | 0 | 5 | 0 | 0 | 5 | Availability pending |
+
+No current litter has a complete roster of selected puppies.
 
 ## Template Checks
 
-- Waitlist-first, public-openings, no-public-puppies, and photos-coming-soon language are present.
+The reservation, waitlist, empty listing and photo messages match the checks above.
 
 ## Next Human Spot Check
 
 - Open Current Litters on a phone and confirm each litter card makes sense without prior Red Ranch context.
-- Open one waitlist-first litter and confirm the snapshot, puppy cards, gallery status, and CTA all tell the same story.
-- After the next photo drop, confirm the Photos Coming Soon panel disappears for litters that now have gallery photos.
+- Check a pending litter for deposit order and a link to apply or ask a question.
+- Check that a completed litter keeps its photos and links in Previous Litters.
+- After the next photo update, confirm the placeholder disappears for litters that now have gallery photos.

@@ -6,6 +6,7 @@ import { URL } from "node:url";
 import { chromium } from "playwright";
 import { resolveImageUrl } from "../src/imageVersions.js";
 import { litterPuppyStatus } from "../src/litterPuppyStatus.js";
+import { displayLitters } from "../src/litterDisplay.js";
 import { sortPuppiesByBirthOrder } from "../src/puppyBirthOrder.js";
 
 const statusCases = [
@@ -21,7 +22,7 @@ const files = ["src/data/puppies.json", "src/data/litters.json"];
 const before = files.map((file) => fs.readFileSync(file));
 const isPublic = (item) => !["private", "hidden"].includes(String(item.visibility || "public").toLowerCase());
 const puppies = JSON.parse(before[0]).filter(isPublic);
-const litters = JSON.parse(before[1]).filter(isPublic);
+const litters = displayLitters(JSON.parse(before[1]).filter(isPublic), puppies);
 const current = litters.filter((litter) => litter.status === "Current Litter");
 const port = Number(process.env.LITTER_PUPPY_PORT || 5340);
 const base = process.env.LITTER_PUPPY_BASE_URL || `http://127.0.0.1:${port}`;

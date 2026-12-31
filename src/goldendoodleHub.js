@@ -83,7 +83,7 @@ function pastExample(litter, puppies, Link, photoProps) {
 export function GoldendoodleGuide({ Link = "a", guide, litters, parents, puppies, photoProps }) {
   const records = litters.filter(litter => litter.breedSlug === breedSlug);
   const past = records.filter(litter => /previous/i.test(litter.status));
-  const examples = Array.from(portraits.keys()).map(slug => past.find(l => l.slug === slug)).filter(Boolean);
+  const examples = past.filter(litter => portraits.has(litter.slug));
   const featured = new Set(records.filter(l => /current|planned|upcoming/i.test(l.status) || examples.includes(l) ||
     "/litters/" + l.slug === guide.example?.href).flatMap(l => [l.mamaSlug, l.studSlug]));
   const dogs = parents.filter(p => featured.has(p.slug) && publicParentProfileHref(p, parents));

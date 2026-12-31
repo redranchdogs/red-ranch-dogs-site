@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { afterTwoYears, reservationRule, selectionWindow } from "../src/data/waitlistPolicy.js";
+
+// Keep the core policy independently pinned even if the shared copy changes.
+assert.match(reservationRule, /families we feel comfortable placing an available puppy with.*first to pay the deposit officially reserves that puppy/i);
+assert.match(selectionWindow, /two years from your deposit date to choose a puppy/i);
+assert.match(afterTwoYears, /remove you from the online waitlist.*lose your place in line.*reach out later to use your deposit/i);
 
 const port = Number(process.env.WAITLIST_JOURNEY_PORT || 5298);
 const origin = `http://127.0.0.1:${port}`;
@@ -91,10 +97,69 @@ try {
   assert.equal(await page.locator(".public-waitlist-card").count(), 0);
   assert.equal(await page.locator(".process-status-strip").count(), 1, "Verified empty feed may show zero counts");
   assert.equal(await page.getByRole("alert").count(), 0, "Empty success must not imply failure");
-  await page.goto(origin);
-  await page.getByRole("link", { name: "Current Litters", exact: true }).first().waitFor();
+  for (const path of [
+    "/process/waitlist", "/process/application-and-waitlist", "/process/how-it-works", "/process/pricing",
+    "/apply", "/process/faq", "/puppy-guide/what-happens-after-you-apply-for-a-puppy",
+    "/puppies/goldendoodle-puppies", "/puppies/cavapoo-puppies", "/puppies/bernedoodle-puppies", "/"
+  ]) {
+    await page.goto(origin + path);
+    const main = page.locator("main");
+    // Include answers inside collapsed FAQ disclosures as well as the page copy.
+    await main.getByText(selectionWindow, { exact: false }).first().waitFor({ state: "attached" });
+    const copy = await main.textContent();
+    assert(copy.includes(afterTwoYears), `${path} must explain both loss of position and later deposit use`);
+    if (path !== "/process/waitlist") assert(copy.includes(reservationRule), `${path} needs the reservation rule`);
+    if (path === "/process/how-it-works" || path === "/process/application-and-waitlist") {
+      assert.equal(await main.locator(".step-number, .streamlined-process-list.is-numbered").count(), 0,
+        "Reserving a puppy and joining the waitlist are separate choices");
+    }
+    if (path === "/process/faq") assert.match(copy, /pass, you keep your place in line until two years from your original deposit date/i);
+    assert.doesNotMatch(copy, /no expiry|never expires|forfeit|lose (?:your|the) deposit|all puppy payments are considered/i);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `Overflow on ${path}`);
+  }
+  await page.locator(".home-litter-options, .home-ready-puppy-row").first().waitFor();
   assert(!(await page.locator("main").innerText()).includes("All current puppies have families"));
-  console.log("Waitlist journey PASS: no stale rows/counts/date during loading, HTTP/network/malformed/timeout errors, retry then verified rows, empty success, neutral homepage. All external requests blocked; no writes.");
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const paragraphs = page.locator(".waitlist-steps p");
+    assert.equal(await paragraphs.count(), 4);
+    const clipped = await paragraphs.evaluateAll(nodes => nodes.some(node =>
+      node.clientHeight === 0 || node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth
+    ));
+    assert(!clipped, `Homepage hides reservation or waitlist text at ${width}px`);
+  }
+  await page.goto(origin + "/puppies");
+  await page.locator(".listing-status-strip").getByText(/families contacted in deposit order/i).waitFor();
+  // Read all answers, including the ones collapsed by default.
+  await page.goto(origin + "/process/faq");
+  await page.locator(".grouped-faq").waitFor();
+  const primary = await page.locator(".grouped-faq").textContent();
+  // Exercise the site's fallback copy without changing the FAQ source.
+  await page.route(origin + "/src/data/faqs.json*", route => route.fulfill({
+    contentType: "application/javascript", body: "export default [];"
+  }));
+  await page.goto(origin + "/process/faq");
+  await page.getByText("Can I choose my own puppy?", { exact: true }).waitFor();
+  const backup = await page.locator(".grouped-faq").textContent();
+  const timing = "Waitlist families pick their puppy when the puppies are between 2 and 4 weeks old, in deposit order.";
+  for (const text of [primary, backup]) {
+    assert(text.includes(timing), "Both FAQ sources must explain when waitlist families choose their puppy.");
+  }
+  for (const sentence of [reservationRule, selectionWindow, afterTwoYears]) {
+    assert(backup.includes(sentence), "The backup answers must preserve the same rules.");
+  }
+  assert.doesNotMatch(backup, /forfeit|lose (?:your|the) deposit|all puppy payments are considered/i);
+  for (const text of [primary, backup]) {
+    assert.match(text, /three business days.*optional.*skipping it doesn’t void genetic coverage/i);
+    assert.match(text, /two years from the day you take possession.*life-threatening or prevent.*companion pet/i);
+    assert.match(text, /within seven calendar days of diagnosis/i);
+    assert.match(text, /11:59 PM CT on the 14th calendar day after that date.*first handoff we offer/);
+    assert.match(text, /\$500 deposit, deducted once.*original payment method within 14 calendar days/);
+    assert.match(text, /actually paid.*cancel remaining installments.*default.*section 7/);
+    assert.match(text, /Nicole Scott and Geoff Scott, not to Red Ranch Dogs.*never count toward your puppy’s balance/);
+    assert.doesNotMatch(text, /vet visit required|training treats/i);
+  }
+  console.log("Waitlist journey passed with synthetic rows, failure and retry states, 12 routes and the backup FAQ. No external requests or writes.");
 } finally {
   if (browser) await browser.close();
   if (server.exitCode === null) {

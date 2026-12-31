@@ -29,7 +29,7 @@ export const buyerPageSeo = {
   },
   "/process/application-and-waitlist": {
     title: "How the Puppy Waitlist Works | Red Ranch Dogs",
-    description: "Understand Red Ranch Dogs deposits, breed waitlist order, litter updates, puppy picks, passing, and current public positions."
+    description: "You have two years from your deposit date to choose a puppy. After that, you lose your place on the online waitlist and can still use your deposit."
   },
   "/apply": {
     title: "Apply for a Puppy | Red Ranch Dogs",
@@ -73,7 +73,7 @@ export const buyerPageSeo = {
   },
   "/puppies/what-comes-with-your-puppy": {
     title: "What Comes With Your Puppy | Red Ranch Dogs",
-    description: "Review what Red Ranch Dogs puppies come home with, including care, socialization, records, and transition support."
+    description: "See your puppy’s health records, microchip details, starter supplies and genetic guarantee. Learn how we raise and support our puppies."
   },
   "/puppies/coat-traits": {
     title: "Coat Traits | Red Ranch Dogs",

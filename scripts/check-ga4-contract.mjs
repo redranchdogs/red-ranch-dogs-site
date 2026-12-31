@@ -3,6 +3,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { displayLitters } from "../src/litterDisplay.js";
 
 const root = process.cwd();
 const port = Number(process.env.GA4_CONTRACT_PORT || 5229);
@@ -247,11 +248,19 @@ async function runBrowserContract() {
       type === "event" && event.name === "cta_text_click")?.[1].data.target);
     assert(textTarget === "sms:", "Vercel must record the channel without a phone number.");
 
-    await page.evaluate(() => {
-      window.history.pushState({}, "", "/puppies/current-litters?breed=goldendoodle-puppies");
+    // Once the last current litter moves to Previous, exercise the same
+    // click with an upcoming litter. Keep the page-view count unchanged.
+    const publicRows = file => JSON.parse(read(file)).filter(row => !/^(private|hidden)$/i.test(row.visibility?.trim()));
+    const litters = displayLitters(publicRows("src/data/litters.json"), publicRows("src/data/puppies.json"));
+    const current = litters.find(litter => /current/i.test(litter.status));
+    const pairing = current || litters.find(litter => /planned|upcoming/i.test(litter.status));
+    assert(pairing, "Need a public current or upcoming litter to test view_litter_click.");
+    const litterRoute = `/puppies/${current ? "current" : "upcoming"}-litters?breed=${pairing.breedSlug}`;
+    await page.evaluate(route => {
+      window.history.pushState({}, "", route);
       window.dispatchEvent(new PopStateEvent("popstate"));
-    });
-    await page.waitForURL(`${baseUrl}/puppies/current-litters?breed=goldendoodle-puppies`, { timeout: 8000 });
+    }, litterRoute);
+    await page.waitForURL(baseUrl + litterRoute, { timeout: 8000 });
     await waitForEventCount(page, "page_view", 6);
     await clickFirstVisible(page, ".litter-browser-card-action");
     await page.waitForFunction(() => window.location.pathname.startsWith("/litters/"), {}, { timeout: 8000 });

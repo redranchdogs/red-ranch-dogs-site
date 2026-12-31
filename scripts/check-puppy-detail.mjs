@@ -5,13 +5,15 @@ import { setTimeout as delay } from "node:timers/promises";
 import { URL } from "node:url";
 import { chromium } from "playwright";
 import { listsOnAvailablePuppyPages, publicPuppyPrice } from "../src/litterCardAvailability.js";
+import { displayLitters, isReservedPuppy } from "../src/litterDisplay.js";
 import { resolveImageUrl } from "../src/imageVersions.js";
 
 const dataFile = "src/data/puppies.json";
 const before = fs.readFileSync(dataFile);
 const puppies = JSON.parse(before).filter((p) => !["private", "hidden"].includes(String(p.visibility || "public").toLowerCase()));
 const publicRecord = (p) => !["private", "hidden"].includes(String(p.visibility || "public").trim().toLowerCase());
-const litters = JSON.parse(fs.readFileSync("src/data/litters.json")).filter(publicRecord);
+const sourceLitters = JSON.parse(fs.readFileSync("src/data/litters.json")).filter(publicRecord);
+const litters = displayLitters(sourceLitters, puppies);
 const archives = JSON.parse(fs.readFileSync("src/data/previousLitters.json")).filter(publicRecord);
 const expectedLitterHref = (puppy) => litters.some((litter) => litter.slug === puppy.litterSlug)
   ? `/litters/${puppy.litterSlug}`
@@ -114,7 +116,9 @@ try {
       const note = puppy.personalityNote || puppy.description || "";
       const text = await card.innerText();
       if (note && !/personality notes (will|are)/i.test(note)) assert(text.includes(note), "Preserve personality note");
-      if (puppy.availabilityNote && normalized !== "waitlist matching") assert(text.includes(puppy.availabilityNote), `${puppy.slug}: preserve the approved availability note`);
+      if (puppy.availabilityNote && normalized !== "waitlist matching" && !puppyLitter?.archivedBySelection) {
+        assert(text.includes(puppy.availabilityNote), `${puppy.slug}: preserve the approved availability note`);
+      }
       if (isReserved) assert.doesNotMatch(text, /(?:^|\n)available\./i, `${puppy.slug}: reserved profile must not advertise the puppy as available`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `${puppy.slug}: page overflow ${width}`);
       assert.equal(await card.locator("h1,.puppy-profile-price,dd,.litter-puppy-status,.puppy-profile-primary").evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth + 1)), true, `${puppy.slug}: clipped text ${width}`);
@@ -128,19 +132,21 @@ try {
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 900 });
   const availablePuppy = puppies.find((puppy) => String(puppy.status || "").trim().toLowerCase() === "available");
-  const fallbackPuppy = server
-    ? puppies.find((puppy) => litters.some((litter) => litter.slug === puppy.litterSlug && String(litter.status).toLowerCase() === "current litter"))
-    : puppies.find((puppy) => String(puppy.status || "").trim().toLowerCase() === "reserved" && litters.some((litter) => litter.slug === puppy.litterSlug));
-  assert(availablePuppy || fallbackPuppy, "A public current puppy is needed for navigation coverage");
-  const selectedPuppy = availablePuppy || (server ? { ...fallbackPuppy, status: "Available", availabilityNote: "Local test fixture only." } : fallbackPuppy);
-  if (!availablePuppy && server) {
+  // Changing one source puppy back to Available may also reopen the litter.
+  // When every source litter is historical, follow the family-help link instead.
+  const sample = server && !availablePuppy && puppies.find(puppy => sourceLitters.some(litter =>
+    litter.slug === puppy.litterSlug && litter.status === "Current Litter"));
+  const selectedPuppy = availablePuppy || (sample && { ...sample, status: "Available", availabilityNote: "Local test fixture only." })
+    || puppies.find(puppy => isReservedPuppy(puppy) && litters.some(litter => litter.slug === puppy.litterSlug));
+  assert(selectedPuppy, "A public puppy with a litter is needed for navigation coverage");
+  if (sample) {
     const fixture = JSON.parse(before).map((p) => p.slug === selectedPuppy.slug ? selectedPuppy : p);
     await page.route(`${base}/src/data/puppies.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixture)};` }));
   }
   await page.goto(`${base}/puppies/${selectedPuppy.slug}`);
   const card = page.locator(".puppy-profile-card");
   await card.locator(".puppy-profile-primary").click();
-  await page.waitForURL(availablePuppy || server ? `${base}/apply?interest=${encodeURIComponent(selectedPuppy.slug)}` : `${base}/process/pickup-and-delivery#photos-and-pickup`);
+  await page.waitForURL(availablePuppy || sample ? `${base}/apply?interest=${encodeURIComponent(selectedPuppy.slug)}` : `${base}/process/pickup-and-delivery#photos-and-pickup`);
   await page.goBack();
   await card.waitFor();
   await card.getByRole("link", { name: "View Litter", exact: true }).click();
@@ -149,7 +155,7 @@ try {
   await card.waitFor();
   await page.goForward();
   await page.waitForURL(`**/litters/${selectedPuppy.litterSlug}`);
-  if (!availablePuppy && server) await page.unroute(`${base}/src/data/puppies.json*`);
+  if (sample) await page.unroute(`${base}/src/data/puppies.json*`);
   await page.goto(base);
   await page.locator(".sticky-mobile-cta").waitFor({ state: "attached" });
   await assertStickyUnreachable(page, "Homepage intro");

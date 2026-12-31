@@ -61,12 +61,17 @@ assert.equal(welcome.to, "family@example.com");
 assert.match(welcome.subject, /Puppy Alerts/i);
 assert.equal(welcome.text.includes("<"), false, "welcome email should stay plain text");
 assert.match(welcome.text, /Puppy Alerts list/i);
-assert.match(welcome.text, /first when new litters arrive or open up/i);
+assert.match(welcome.text, /when new litters arrive or puppies become available/i);
 assert.match(welcome.text, new RegExp(AVAILABLE_PUPPIES_URL.replaceAll(".", "\\.")));
 assert.match(welcome.text, new RegExp(UPCOMING_LITTERS_URL.replaceAll(".", "\\.")));
 assert.match(welcome.text, /hit reply/i);
 assert.match(welcome.text, /breed, size, or timeframe/i);
-assert.match(welcome.text, /\$500 waitlist picking spot/i);
+assert.match(welcome.text, /alerts are separate from our breed waitlists/i);
+assert.match(welcome.text, /deposits.*two-year/i);
+assert.match(welcome.text, /agreement is with Red Ranch Dogs LLC.*before you pay/);
+assert.match(welcome.text, /arranged separately.*paid directly to Nicole Scott and Geoff Scott, not to Red Ranch Dogs, and never count toward your puppy’s balance/);
+assert.match(welcome.text, /^https:\/\/www\.redranchdogs\.com\/process\/application-and-waitlist$/m);
+assert.doesNotMatch(welcome.text, /hear from me first|claim a .*spot/i);
 assert.match(welcome.text, /Adam Dietlein/);
 assert.match(welcome.text, /Red Ranch Dogs/);
 assert.doesNotMatch(welcome.text, /Mabel|Bram|Whitley|apply for a puppy/i);
@@ -75,7 +80,7 @@ const welcomeLines = welcome.text
   .split("\n")
   .map((line) => line.trim())
   .filter(Boolean);
-assert.ok(welcomeLines.length >= 4 && welcomeLines.length <= 8, "welcome email should stay short");
+assert.ok(welcomeLines.length >= 4 && welcomeLines.length <= 10, "welcome email should stay short");
 
 await withSmtp(async () => {
   const sent = [];

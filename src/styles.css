@@ -615,8 +615,8 @@ details[open] > summary > .disclosure-icon::before {
 }
 
 .waitlist-steps article {
-  position: relative;
   display: grid;
+  align-content: start;
   gap: 10px;
   padding: 20px;
   background: var(--warm-paper);
@@ -624,17 +624,16 @@ details[open] > summary > .disclosure-icon::before {
   border-radius: var(--radius-md);
 }
 
-.waitlist-steps span {
-  display: inline-grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  color: var(--brand-red);
-  background: rgba(148, 31, 23, 0.07);
-  border: 1px solid rgba(148, 31, 23, 0.16);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 900;
+@media (min-width: 641px) and (max-width: 1039px) {
+  .waitlist-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1040px) {
+  .waitlist-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .waitlist-actions.actions {
@@ -970,10 +969,6 @@ body.menu-locked .sticky-mobile-cta.visible {
 
   .trust-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .waitlist-steps {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .final-cta-panel {
@@ -9034,7 +9029,6 @@ summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
   }
 
   .waitlist-steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
@@ -9043,24 +9037,14 @@ summary:has(> .disclosure-icon)::-webkit-details-marker { display: none; }
     padding: 12px;
   }
 
-  .waitlist-steps span {
-    width: 30px;
-    height: 30px;
-    font-size: 0.72rem;
-  }
-
   .waitlist-steps h3 {
     font-size: 0.94rem;
     line-height: 1.1;
   }
 
   .waitlist-steps p {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: 0.8rem;
-    line-height: 1.3;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    font-size: 0.92rem;
+    line-height: 1.42;
   }
 
   .premium-testimonial-card {
