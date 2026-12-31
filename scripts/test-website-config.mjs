@@ -169,11 +169,11 @@ test("Vite exposes the snapshot decision without exposing server settings", asyn
   disconnect(t);
   const { resolveConfig } = await import("vite");
   const marker = randomBytes(32).toString("hex");
+  // Exercise aliases too, where only the value appears in the browser settings.
+  const settings = Object.fromEntries([...serverNames].map(name => [name, marker]));
   for (const enabled of [false, true]) {
     process.env = {
-      CRM_INTAKE_PRIVATE_KEY: marker,
-      RED_RANCH_BRIDGE_SECRET: marker,
-      META_APP_SECRET: marker,
+      ...settings,
       WEBSITE_CRM_SNAPSHOT_ENABLED: "true",
       WEBSITE_CRM_SNAPSHOT_URL: snapshotUrl,
       WEBSITE_CRM_SNAPSHOT_TOKEN: enabled ? marker : ""
