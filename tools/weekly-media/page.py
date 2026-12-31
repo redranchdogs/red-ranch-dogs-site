@@ -1,5 +1,6 @@
 """Render only the fields needed to review this folder. No external assets."""
 
+import json
 from html import escape
 from pathlib import Path
 from string import Template
@@ -19,8 +20,23 @@ def page(name, **fields):
     )
 
 
-def setup(folder):
-    return page("setup.html", folder=escape(folder))
+def setup(folder, previous=None):
+    return page(
+        "setup.html",
+        folder=escape(folder),
+        previous=json.dumps(previous).replace("<", "\\u003c"),
+    )
+
+
+def editable_roster(batch, issues):
+    # A saved batch can contain custom boundaries and crops. Never replace
+    # those with a partial browser form or edit a review eligible for approval.
+    return (
+        any("clipFolder" not in issue for issue in issues)
+        and "batch.json" not in batch["inputs"]
+        and len(batch["litters"]) == 1
+        and batch["litters"][0]["folder"] == "."
+    )
 
 
 def clip_form(batch, issues):
@@ -58,12 +74,18 @@ def issue_list(batch, issues):
     for issue in issues:
         source = issue["source"]
         title = escape(source) or "This folder"
-        if source in batch["inputs"] and Path(source).suffix.lower() in PHOTOS | MOVIES:
-            title = f'<a href="{source_url(source)}" target="_blank" rel="noreferrer">{title}</a>'
+        ext = Path(source).suffix.lower()
+        if source in batch["inputs"] and ext in PHOTOS | MOVIES:
+            kind = ' class="held-photo"' if ext in PHOTOS else ""
+            title = f'<a{kind} href="{source_url(source)}" target="_blank" rel="noreferrer">{title}</a>'
         entries.append(f"<li>{title} · {escape(issue['reason'])}</li>")
+    correction = (
+        '<a href="/roster">Correct roster</a> to recheck the same copies.'
+        if editable_roster(batch, issues)
+        else "Check the copies and batch file before starting a fresh review."
+    )
     return (
-        "<aside><h2>Unsure</h2><p>Approval is on hold. Check the matches below, "
-        "correct the working copies or roster and start a fresh review.</p><ul>"
+        f"<aside><h2>Unsure</h2><p>Approval is on hold. {correction}</p><ul>"
         + "".join(entries)
         + "</ul></aside>"
     )

@@ -5,7 +5,7 @@ from threading import Lock
 from uuid import uuid4
 
 from group import MOVIES, photos_only, require, validate
-from page import setup
+from page import editable_roster, setup
 from plans import youtube
 from server import review_files
 from workflow import (
@@ -43,6 +43,7 @@ class Session:
     def __init__(self, run, root=None):
         self.run = run
         self.root = root
+        self.token = None
         self.reveal = None
         self.lock = Lock()
         if root is None:
@@ -60,13 +61,49 @@ class Session:
         self.page = (self.run / "contact.html").read_bytes()
         self.root = None
 
+    def check_roster(self, token):
+        require(
+            self.root is None
+            and editable_roster(self.batch, self.issues)
+            and token == self.token
+            and verified(self.run, allow_issues=True)[1] == self.token,
+            "Only a held manual roster can be corrected",
+        )
+
+    def correction_form(self):
+        self.check_roster(self.token)
+        litter = self.batch["litters"][0]
+        previous = {k: litter[k] for k in ("dam", "sire", "number", "week", "breed")}
+        previous.update(
+            date=self.batch["date"],
+            review=self.token,
+            puppies=[
+                {k: pup[k] for k in ("name", "collarColor", "coat")}
+                for pup in litter["puppies"]
+            ],
+        )
+        return setup(self.source.name, previous)
+
+    def recheck(self, roster, prefix):
+        # Always start fresh. Retain the original hold, never any approval.
+        run = self.run.with_name(prefix + "-" + uuid4().hex[:12])
+        review(self.source, run, roster, expected_inputs=self.batch["inputs"])
+        self.run = run
+        self.open_review()
+        return {"started": True}
+
     def start(self, form):
-        require(self.root is not None, "A review is already open")
+        if self.root is None:
+            self.check_roster(form.get("review"))
+        else:
+            require("review" not in form, "Check the current folder")
         batch = setup_batch(form)
         try:
             validate(batch)
         except ValueError as error:
             return {"error": str(error)}
+        if self.root is None:
+            return self.recheck(batch, "checked-roster")
         review(self.root, self.run, batch)
         self.open_review()
         return {"started": True}
@@ -106,16 +143,12 @@ class Session:
                 colors = {p["slug"]: p["collarColor"] for p in litter["puppies"]}
                 require(decision in colors, "Choose a puppy from this litter")
                 litter.setdefault("videoColors", {})[name.as_posix()] = colors[decision]
-        # Rebuild all checks in a fresh folder. The original hold and the
-        # user's files remain intact. This action can never grant approval.
-        run = self.run.with_name("checked-clips-" + uuid4().hex[:12])
-        review(self.source, run, roster, expected_inputs=self.batch["inputs"])
-        self.run = run
-        self.open_review()
-        return {"started": True}
+        return self.recheck(roster, "checked-clips")
 
     def request(self, path, change=None):
         with self.lock:
+            if path == "/roster":
+                return self.correction_form()
             if path == "/start":
                 return self.start(change)
             if path == "/clips":

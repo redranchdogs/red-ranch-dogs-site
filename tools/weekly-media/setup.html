@@ -8,6 +8,7 @@
 <main class="setup">
 <h1>Weekly puppy media</h1>
 <p>Using local copies from <strong>$folder</strong>. Choose one litter and one week.</p>
+<p id="back" hidden><a href="/">Return to held review</a></p>
 <form autocomplete="off">
   <fieldset>
     <legend>Litter details</legend>
@@ -46,6 +47,7 @@
 </template>
 </main>
 <script>
+const previous = $previous
 const form = document.querySelector('form')
 const roster = document.querySelector('#roster')
 const statusLine = document.querySelector('[role=status]')
@@ -71,7 +73,18 @@ function addPuppy() {
   numberRows()
   return row
 }
-addPuppy()
+if (previous) {
+  document.querySelector('#back').hidden = false
+  for (const field of ['dam', 'sire', 'number', 'week', 'breed', 'date']) {
+    form.elements.namedItem(field).value = previous[field]
+  }
+  for (const puppy of previous.puppies) {
+    const row = addPuppy()
+    for (const field of ['name', 'collarColor', 'coat']) {
+      row.querySelector('[name="' + field + '"]').value = puppy[field]
+    }
+  }
+} else addPuppy()
 document.querySelector('#add').onclick = () => addPuppy().querySelector('input').focus()
 form.onsubmit = async event => {
   event.preventDefault()
@@ -83,6 +96,7 @@ form.onsubmit = async event => {
       name: value(row, 'name'), collarColor: value(row, 'collarColor'), coat: value(row, 'coat')
     }))
   }
+  if (previous) data.review = previous.review
   form.querySelector('fieldset').disabled = true
   submit.disabled = true
   statusLine.textContent = 'Checking collars and editing copies…'
@@ -92,7 +106,7 @@ form.onsubmit = async event => {
     })
     if (!response.ok) throw Error()
     const result = await response.json()
-    if (result.started) return location.reload()
+    if (result.started) return location.replace('/')
     statusLine.textContent = result.error
     form.querySelector('fieldset').disabled = false
     submit.disabled = false

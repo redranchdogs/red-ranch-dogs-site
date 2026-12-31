@@ -36,9 +36,37 @@ try {
     }
   };
   await page.goto(origin.href);
-  await saved();
+  const correcting = process.argv.includes("correct");
+  if (!correcting) await saved();
   await layout();
-  if (process.argv.includes("clips")) {
+  if (correcting) {
+    assert.equal(await page.locator("#review fieldset:disabled").count(), 1);
+    await openPhoto(page.locator(".held-photo").first());
+    assert.equal(await viewer.locator("h2").textContent(), "Unsure");
+    assert.ok(await viewer.locator("#front").isHidden());
+    await button("Close").click();
+    const correct = page.getByRole("link", { name: "Correct roster" });
+    await correct.click();
+    await saved();
+    const colors = page.locator('[name="collarColor"]');
+    assert.equal(await colors.first().inputValue(), "Pink");
+    assert.equal(await colors.last().inputValue(), "Green");
+    assert.equal(await page.locator('[name="breed"]').inputValue(), "Mini Goldendoodle");
+    assert.equal(await page.locator('[name="date"]').inputValue(), "2026-12-30");
+    await page.getByRole("link", { name: "Return to held review" }).click();
+    await correct.click();
+    await colors.first().fill("Blue");
+    await button("Review copies").click();
+    await page.locator("#review fieldset:enabled").waitFor();
+    assert.equal(page.url(), origin.href);
+    assert.equal(await correct.count(), 0);
+    assert.equal(await page.locator("aside").count(), 0);
+    assert.deepEqual(await page.locator("section h3").allTextContents(), ["1. Dot", "2. Zig"]);
+    assert.equal(await photos.count(), 3);
+    assert.equal(await page.locator("input:checked").count(), 0);
+    assert.ok(await button("Approve selections").isDisabled());
+    await layout();
+  } else if (process.argv.includes("clips")) {
     const options = page.locator("#clips select");
     assert.equal(await options.count(), 2);
     assert.deepEqual(await options.first().locator("option").allTextContents(),

@@ -196,6 +196,58 @@ class MediaTest(unittest.TestCase):
             ["one/IMG_10.jpg", "one/IMG_2.jpg"],
         )
 
+    def held_manual_review(self):
+        session = Session(self.run_dir, self.raw)
+        form = dict(self.litter, date=self.data["date"])
+        form["puppies"] = list(reversed(form["puppies"]))
+        wrong = deepcopy(form)
+        wrong["puppies"][0]["collarColor"] = "Pink"
+        session.request("/start", wrong)
+        self.assertTrue(session.issues)
+        return session, form
+
+    def test_correct_only_current_held_manual_roster(self):
+        session, form = self.held_manual_review()
+        old = inventory(self.run_dir)
+        before = inventory(self.raw)
+        page = session.request("/roster")
+        self.assertIn(b"Pink", page)
+        self.assertNotIn(b"IMG_10.jpg", page)
+        for invalid in [form, dict(form, review="wrong")]:
+            with self.assertRaises(ValueError):
+                session.request("/start", invalid)
+        change = dict(form, review=session.token)
+        added = self.raw / "added.jpg"
+        photo(added, "peachpuff")
+        with self.assertRaises(ValueError):
+            session.request("/start", change)
+        added.unlink()
+        self.assertTrue(session.request("/start", change)["started"])
+        self.assertEqual(inventory(self.run_dir), old)
+        self.assertEqual(inventory(self.raw), before)
+        self.assertNotEqual(session.run, self.run_dir)
+        state = session.request("/state")
+        self.assertFalse(state["approved"] or state["prepared"])
+        self.assertTrue(all(p["front"] is None for p in state["order"].values()))
+        with self.assertRaises(ValueError):
+            session.request("/roster")
+        with self.assertRaises(ValueError):
+            session.request("/start", dict(form, review=session.token))
+
+    def test_correct_roster_in_browser(self):
+        self.held_manual_review()
+        before = inventory(self.run_dir)
+        self.serve(sys.executable, TOOL, "serve", self.run_dir)
+        subprocess.run(
+            ["node", TOOL / "test_review.mjs", self.url, "correct", *BROWSER_FLAGS],
+            check=True,
+            timeout=90,
+        )
+        self.assertEqual(inventory(self.run_dir), before)
+        self.assertFalse(self.state()["approved"])
+        with self.assertRaises(HTTPError):
+            local_request(self.url + "roster")
+
     def test_raw_folder_clip_decisions(self):
         movie(self.raw / "second-camera.mp4", "teal")
         movie(self.raw / "unknown.mov", "red")
@@ -927,7 +979,9 @@ class MediaTest(unittest.TestCase):
         self.serve(sys.executable, TOOL, "serve", self.run_dir)
         with local_request(self.url, timeout=15) as page:
             self.assertIn(b"<h2>Unsure</h2>", page.read())
-        for path in ("state", "approve", "prepare"):
+        with self.assertRaises(HTTPError):
+            local_request(self.url + "roster")
+        for path in ("state", "approve", "prepare", "reveal", "start"):
             with self.assertRaises(HTTPError) as err:
                 self.state({"confirmed": True}, path=path)
             self.assertEqual(err.exception.code, 409)

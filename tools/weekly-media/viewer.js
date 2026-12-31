@@ -1,5 +1,5 @@
 // Keep full edits and the private collar reference on the same review page.
-const review = document.querySelector("#review");
+const review = document.querySelector("main");
 const viewer = document.querySelector("#viewer");
 const frame = viewer.querySelector("#photo-frame");
 const title = viewer.querySelector("#photo-title");
@@ -22,7 +22,7 @@ function show(position) {
   const link = links[index];
   const section = link.closest("section");
   const radio = link.closest("figure")?.querySelector("input");
-  const name = section.querySelector("h3").textContent;
+  const name = section?.querySelector("h3").textContent || "Unsure";
   title.textContent = name + (radio ? " · " + (index + 1) + " of " + links.length : "");
   filename.textContent = link.textContent;
   previous.hidden = next.hidden = links.length < 2;
@@ -47,11 +47,11 @@ function show(position) {
 }
 
 review.addEventListener("click", event => {
-  const link = event.target.closest('.id, [data-kind="photos"] a');
+  const link = event.target.closest('.id, .held-photo, [data-kind="photos"] a');
   if (!link || !viewer.showModal || event.button ||
       event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  links = link.matches(".id") ? [link] : Array.from(link.closest(".grid").querySelectorAll("a"));
+  links = link.matches(".id, .held-photo") ? [link] : Array.from(link.closest(".grid").querySelectorAll("a"));
   show(links.indexOf(link));
   viewer.showModal();
 });

@@ -113,8 +113,10 @@ def serve(session, open_browser=False):
             if self.headers.get("Host") != host:
                 return self.send_error(403)
             try:
-                if self.path == "/":
-                    body = session.page
+                if self.path in ("/", "/roster"):
+                    body = (
+                        session.page if self.path == "/" else session.request("/roster")
+                    )
                     self.headers_for("text/html; charset=utf-8", len(body))
                     return self.wfile.write(body)
                 if self.path == "/state":
