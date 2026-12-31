@@ -141,7 +141,11 @@ try {
   await page.goto(origin + "/process/faq");
   await page.getByText("Can I choose my own puppy?", { exact: true }).waitFor();
   const backup = await page.locator(".grouped-faq").textContent();
-  for (const sentence of [reservationRule, selectionWindow, afterTwoYears, "Waitlist families choose in deposit order."]) {
+  const timing = "Waitlist families pick their puppy when the puppies are between 2 and 4 weeks old, in deposit order.";
+  for (const text of [primary, backup]) {
+    assert(text.includes(timing), "Both FAQ sources must explain when waitlist families choose their puppy.");
+  }
+  for (const sentence of [reservationRule, selectionWindow, afterTwoYears]) {
     assert(backup.includes(sentence), "The backup answers must preserve the same rules.");
   }
   assert.doesNotMatch(backup, /forfeit|lose (?:your|the) deposit|all puppy payments are considered/i);
