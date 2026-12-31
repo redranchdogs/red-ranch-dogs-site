@@ -572,6 +572,43 @@ class MediaTest(unittest.TestCase):
         )
         self.assertTrue((self.run_dir / "prepared/receipt.json").is_file())
 
+    def test_show_verified_files_in_finder(self):
+        state = self.review()
+        session = Session(self.run_dir)
+        opened = []
+        session.reveal = opened.append
+        self.assertFalse(session.request("/state")["canReveal"])
+        with self.assertRaises(ValueError):
+            session.request("/reveal", state)
+        selected = self.select(state, 1, 3)
+        signed = self.state(dict(selected, confirmed=True), path="approve")
+        with self.assertRaises(ValueError):
+            session.request("/reveal", signed)
+        prepared = self.state(signed, path="prepare")
+        self.assertFalse(prepared["canReveal"])  # CLI never invokes Finder
+        with self.assertRaises(HTTPError):
+            self.state(prepared, path="reveal")
+        with self.assertRaises(ValueError):
+            session.request("/reveal", signed)
+        self.assertEqual(opened, [])
+        result = session.request("/reveal", dict(prepared, folder="other"))
+        self.assertTrue(result["canReveal"])
+        self.assertEqual(opened, [self.run_dir / "prepared"])
+        (opened[0] / "01-youtube.json").write_text("changed")
+        with self.assertRaises(ValueError):
+            session.request("/reveal", result)
+        self.assertEqual(len(opened), 1)
+        launcher = runpy.run_path(str(TOOL / "__main__.py"))
+        with patch("subprocess.run") as finder:
+            finder.return_value.returncode = 0
+            launcher["show_in_finder"](opened[0])
+            finder.assert_called_once_with(
+                ["/usr/bin/open", str(opened[0])], capture_output=True, check=False
+            )
+            finder.return_value.returncode = 1
+            with self.assertRaises(ValueError):
+                launcher["show_in_finder"](opened[0])
+
     def test_finder_launch_and_resume(self):
         launcher = runpy.run_path(str(TOOL / "__main__.py"))
         with patch("subprocess.run") as picker:

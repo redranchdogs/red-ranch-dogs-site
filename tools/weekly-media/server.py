@@ -130,7 +130,8 @@ def serve(session, open_browser=False):
 
         def do_POST(self):
             if (
-                self.path not in ("/state", "/start", "/clips", "/approve", "/prepare")
+                self.path
+                not in ("/state", "/start", "/clips", "/approve", "/prepare", "/reveal")
                 or self.headers.get("Host") != host
                 or self.headers.get("Origin") != "http://" + host
                 or self.headers.get("Content-Type") != "application/json"

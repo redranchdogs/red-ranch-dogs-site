@@ -58,6 +58,34 @@ figure label { min-height: 2.75rem }
 summary { cursor: pointer; color: var(--brown); padding: .5rem 0; font-weight: 600 }
 output, code { user-select: all; font-family: ui-monospace, monospace; overflow-wrap: anywhere }
 aside li { margin: .5rem 0 }
+body:has(dialog[open]) { overflow: hidden }
+dialog::backdrop { background: rgb(53 40 32 / .65) }
+dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(6rem, 1fr) auto;
+  gap: .75rem;
+  width: min(76rem, 96vw);
+  height: 96dvh;
+  max-width: none;
+  max-height: none;
+  padding: 1rem;
+  border: none;
+  border-radius: .5rem;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+dialog .heading { justify-content: space-between; align-items: center }
+dialog .heading div { flex: 1; min-width: 0 }
+dialog h2 { margin: 0; font-size: 1.375rem }
+#filename { max-height: 4.5rem; overflow: auto; font-size: .9375rem }
+#photo-frame { overflow: auto; min-width: 0 }
+#photo-frame img { width: 100%; height: 100%; border-radius: 0; margin: 0 }
+#photo-frame.full img { width: auto; height: auto; aspect-ratio: auto; margin: auto }
+.viewer-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center }
+.viewer-actions button, dialog button.secondary { margin: 0 }
+#front { margin-left: auto }
 @media (max-width: 46rem) {
   .setup-grid, .row { grid-template-columns: 1fr 1fr }
   .row span { grid-column: 1 / -1; border-top: 1px solid var(--rule); padding-top: 1rem; margin-top: .5rem }

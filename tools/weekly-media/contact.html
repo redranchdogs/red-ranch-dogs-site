@@ -25,6 +25,7 @@ $content
   </details>
   <label id="confirm"><input type="checkbox" required>I’m Adam. I approve these matches, fronts and order. No collar IDs are included.</label>
   <button id="action">Approve selections</button>
+  <button id="show-files" type="button" class="secondary" hidden>Show in Finder</button>
   <details id="cli" hidden>
     <summary>Approval code for Terminal</summary>
     <output></output>
@@ -34,12 +35,29 @@ $content
 </fieldset>
 </form>
 </main>
+<dialog id="viewer" aria-labelledby="photo-title">
+  <div class="heading">
+    <div aria-live="polite">
+      <h2 id="photo-title"></h2>
+      <p id="filename" class="detail"></p>
+    </div>
+    <button type="button" id="close-photo" class="secondary" autofocus>Close</button>
+  </div>
+  <div id="photo-frame" tabindex="0" role="region" aria-label="Photo"></div>
+  <div class="viewer-actions">
+    <button type="button" id="previous" class="secondary">Previous</button>
+    <button type="button" id="next" class="secondary">Next</button>
+    <button type="button" id="zoom" class="secondary">Full size</button>
+    <button type="button" id="front" hidden>Use as front</button>
+  </div>
+</dialog>
 <script>
   const form = document.querySelector('#review')
   const fields = form.querySelector('fieldset')
   const confirmation = document.querySelector('#confirm input')
   const notice = document.querySelector('#status')
   const action = document.querySelector('#action')
+  const reveal = document.querySelector('#show-files')
   const cli = document.querySelector('#cli')
   const destination = document.querySelector('#location')
   const jump = document.querySelector('#jump')
@@ -104,6 +122,7 @@ $content
     document.querySelector('#confirm').hidden = state.approved
     action.disabled = !!remaining
     action.textContent = state.prepared ? 'Verify local files' : state.approved ? 'Prepare local files' : 'Approve selections'
+    reveal.hidden = !state.canReveal
     destination.textContent = state.prepared ? 'Prepared in ' + state.folder + '/prepared' : 'Review saved in ' + state.folder
     fields.disabled = false
     showCode()
@@ -154,6 +173,10 @@ $content
   function currentReview() {
     const {review, revision, order, approved, prepared} = state
     return {review, revision, order, approved, prepared}
+  }
+  reveal.onclick = () => {
+    notice.textContent = 'Checking local files…'
+    sync('/reveal', currentReview(), () => reveal.focus())
   }
   function save(figure, step) {
     notice.textContent = 'Saving…'
@@ -211,4 +234,5 @@ $content
       .catch(() => { notice.textContent = 'A photo could not load. Reload to verify the review.' })
   }
 </script>
+<script type="module">$viewer</script>
 </html>

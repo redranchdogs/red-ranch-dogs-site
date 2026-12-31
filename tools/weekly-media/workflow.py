@@ -102,6 +102,7 @@ def tool_version():
             "imaging.py",
             "cream.py",
             "contact.html",
+            "viewer.js",
             "server.py",
             "requirements.txt",
         )

@@ -126,6 +126,7 @@ def contact(batch, issues, token):
         parts.extend(puppy_section(pup) for pup in litter["puppies"])
     return page(
         "contact.html",
+        viewer=(HERE / "viewer.js").read_text(),
         date=batch["date"],
         issues=issue_list(batch, issues),
         hidden="hidden" if issues else "",

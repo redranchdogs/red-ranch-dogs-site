@@ -20,6 +20,13 @@ try {
   const jump = page.locator("#jump");
   const plan = page.locator("#plan");
   const plannedSources = () => plan.locator("li small").allTextContents();
+  const viewer = page.getByRole("dialog");
+  const openPhoto = async link => {
+    await link.click();
+    await viewer.waitFor();
+    await viewer.locator("#zoom:enabled").waitFor();
+    assert.equal(page.context().pages().length, 1);
+  };
   const confirm = page.getByRole("checkbox");
   const button = name => page.getByRole("button", { name, exact: true });
   const layout = async () => {
@@ -38,6 +45,9 @@ try {
       ["Choose a puppy", "1. Dot · Blue", "2. Zig · Green", "Leave out"]);
     assert.equal(await page.locator("#review fieldset:disabled").count(), 1);
     assert.ok(await photos.first().getByRole("radio").isDisabled());
+    await openPhoto(photos.first().locator("a"));
+    assert.equal(await viewer.locator("#front:visible").count(), 0);
+    await button("Close").click();
     await options.first().selectOption("hazel-zig");
     await button("Review matches").click();
     assert.equal(await options.last().inputValue(), "");
@@ -75,6 +85,11 @@ try {
     assert.equal(await jump.getAttribute("href"), "#puppy-hazel-dot");
     await jump.click();
     assert.equal(await page.locator("section:focus").getAttribute("data-key"), "hazel-dot");
+    await openPhoto(photos.last().locator("a"));
+    assert.ok(await page.locator("#next").isHidden());
+    await page.keyboard.press("ArrowLeft");
+    assert.match(await viewer.locator("h2").textContent(), /2\. Zig · 1 of 1/);
+    await button("Close").click();
     await photos.first().getByRole("radio").check();
     await saved();
     assert.equal(await jump.getAttribute("href"), "#puppy-hazel-zig");
@@ -103,10 +118,33 @@ try {
       return dimensions;
     });
     assert.deepEqual(playing, [64, 48]);
-    await photos.nth(1).getByRole("radio").check();
+    await openPhoto(page.locator(".id"));
+    assert.match(await viewer.locator("#filename").textContent(), /Private collar ID/);
+    assert.equal(await viewer.locator("#front:visible").count(), 0);
+    assert.ok(await page.locator("#next").isHidden());
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({ state: "hidden" });
+    assert.equal(await page.locator("input:checked").count(), 0);
+    await openPhoto(photos.first().locator("a"));
+    assert.ok(await button("Previous").isDisabled());
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await viewer.locator("#filename").textContent(), "one/IMG_3.jpg");
+    await button("Next").click();
+    assert.ok(await button("Next").isDisabled());
+    await button("Previous").click();
+    await button("Full size").click();
+    assert.deepEqual(await viewer.locator("img").evaluate(img => [img.width, img.height]), [1120, 1400]);
+    await layout();
+    await button("Fit photo").click();
+    assert.ok(await viewer.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth));
+    await button("Use as front").click();
+    await viewer.waitFor({ state: "hidden" });
     await saved();
     assert.equal(await jump.getAttribute("href"), "#finish");
     assert.ok(await photos.first().getByRole("radio").isChecked());
+    await openPhoto(photos.first().locator("a"));
+    assert.ok(await button("Current front").isDisabled());
+    await button("Close").click();
     await confirm.check();
     assert.equal((await page.locator("output").textContent()).length, 64);
     await photos.last().getByText("Earlier").press("Enter");
@@ -130,6 +168,7 @@ try {
     await button("Prepare local files").click();
     await saved();
     await button("Verify local files").waitFor();
+    assert.ok(await page.locator("#show-files").isHidden());
     assert.match(await page.locator("#location").textContent(), /\/prepared$/);
     await layout();
     await page.route("**/review/photo-1.jpg", route => route.abort());

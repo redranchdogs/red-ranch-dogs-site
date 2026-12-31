@@ -44,6 +44,7 @@ class Session:
     def __init__(self, run, root=None):
         self.run = run
         self.root = root
+        self.reveal = None
         self.lock = Lock()
         if root is None:
             self.open_review()
@@ -126,6 +127,7 @@ class Session:
 
     def state(self, path, change):
         run = self.run
+        prepared = run / "prepared"
         if change is None:
             require(verified(run)[1] == self.token, "Review changed")
             self.snapshot = media_snapshot(run, self.source)
@@ -152,10 +154,14 @@ class Session:
                     approve(run, digest({"Adam": data}))
                 elif path == "/prepare":
                     prepare(run)
+                elif path == "/reveal":
+                    require(
+                        self.reveal is not None and prepared.is_dir(),
+                        "Prepare local files in the Mac app first",
+                    )
                 else:
                     raise ValueError("Unknown action")
         has_approval = (run / "approval.json").exists()
-        prepared = run / "prepared"
         if has_approval:
             _, receipt = approved(run)
             if prepared.exists():
@@ -168,9 +174,17 @@ class Session:
                 )
         else:
             require(not prepared.exists(), "Prepared files without approval")
+        if path == "/reveal":
+            # Only the verified, fixed folder of this run may reach Finder.
+            require(
+                change is not None and prepared.resolve() == prepared,
+                "Check the prepared folder",
+            )
+            self.reveal(prepared)
         return dict(
             data,
             playlists=youtube(self.batch, data["order"])["playlists"],
+            canReveal=self.reveal is not None and prepared.is_dir(),
             approved=has_approval,
             prepared=prepared.exists(),
             folder=str(run),

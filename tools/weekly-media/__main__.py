@@ -29,6 +29,13 @@ def choose_folder():
     return Path(name) if name else None
 
 
+def show_in_finder(folder):
+    result = subprocess.run(
+        ["/usr/bin/open", str(folder)], capture_output=True, check=False
+    )
+    require(result.returncode == 0, "Could not open the local folder")
+
+
 def private_path(path):
     require(not path.is_symlink(), "Choose a regular folder")
     path = path.resolve()
@@ -63,6 +70,8 @@ def launch(path, open_browser):
             session = Session(run)
         else:
             session = Session(run, root)
+    if open_browser and sys.platform == "darwin":
+        session.reveal = show_in_finder
     serve(session, open_browser)
 
 
