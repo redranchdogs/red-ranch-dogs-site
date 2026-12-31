@@ -128,7 +128,20 @@ try {
     ));
     assert(!clipped, `Homepage hides reservation or waitlist text at ${width}px`);
   }
-  console.log("Waitlist journey passed with synthetic rows, failure and retry states, and policy copy on 11 routes. No external requests or writes.");
+  await page.goto(origin + "/puppies");
+  await page.locator(".listing-status-strip").getByText(/families contacted in deposit order/i).waitFor();
+  // Exercise the site's fallback copy without changing the FAQ source.
+  await page.route(origin + "/src/data/faqs.json*", route => route.fulfill({
+    contentType: "application/javascript", body: "export default [];"
+  }));
+  await page.goto(origin + "/process/faq");
+  await page.getByText("Can I choose my own puppy?", { exact: true }).waitFor();
+  const backup = await page.locator(".grouped-faq").textContent();
+  for (const sentence of [reservationRule, selectionWindow, afterTwoYears, "Waitlist families choose in deposit order."]) {
+    assert(backup.includes(sentence), "The backup answers must preserve the same rules.");
+  }
+  assert.doesNotMatch(backup, /forfeit|lose (?:your|the) deposit|all puppy payments are considered/i);
+  console.log("Waitlist journey passed with synthetic rows, failure and retry states, 12 routes and the backup FAQ. No external requests or writes.");
 } finally {
   if (browser) await browser.close();
   if (server.exitCode === null) {

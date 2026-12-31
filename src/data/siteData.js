@@ -694,7 +694,7 @@ export const faqs = [
   ["Do you perform genetic health testing?", "Yes. Parent dogs are genetically health-tested, with additional testing when needed for accuracy and peace of mind."],
   ["Do you offer a health guarantee?", "Yes. Every puppy comes with a 2-year health guarantee covering life-threatening congenital or hereditary defects, with a licensed vet visit required within 3 business days of going home."],
   ["Do you remove dew claws or dock tails?", "No. Puppies keep their dew claws and tails intact."],
-  ["Can I choose my own puppy?", "Yes. Puppy selection is based on waitlist order and happens through photos, videos, personality notes, and video calls rather than early in-person visits."],
+  ["Can I choose my own puppy?", "Yes. Waitlist families choose in deposit order. We share photos, videos and personality notes and offer video calls to help you choose."],
   ["Do you allow visitors to meet puppies?", "No early puppy visits are allowed for health and safety before vaccinations. We provide frequent photo/video updates and can schedule video calls."],
   ["Which generations of Doodles do you breed?", "We breed F1, F1b, and Multigen Doodles."],
   ["Are Doodles hypoallergenic?", "No dog is entirely hypoallergenic, but many Doodles are low-shedding. For moderate to severe allergies, F1b or Multigen Doodles are often recommended."]

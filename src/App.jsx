@@ -3545,15 +3545,9 @@ function litterApplicationAction(litter, puppies, summary) {
   }
 
   const waitlistName = breedWaitlistName(litter);
-  if (summary.hasWaitlistMatching) {
+  if (summary.hasWaitlistMatching || summary.pendingCount) {
     return {
-      copy: `Family selections proceed through the ${waitlistName} waitlist. Individual availability is confirmed after matching. Apply to join the waitlist or ask about this litter.`,
-      primaryLabel: "Join the Waitlist"
-    };
-  }
-  if (summary.pendingCount) {
-    return {
-      copy: `Family selections proceed through the ${waitlistName} waitlist. Apply to join the waitlist or ask about this litter.`,
+      copy: `We contact families on the ${waitlistName} waitlist in deposit order. Once they’ve chosen, we can confirm any openings. Apply to join the waitlist or ask about this litter.`,
       primaryLabel: "Join the Waitlist"
     };
   }
@@ -4005,7 +3999,7 @@ function PuppiesOverviewPage() {
         items={[
           import.meta.env.CRM_SNAPSHOT && needsReview() ? { value: "Availability", label: "Being confirmed" } : { value: availableNow.length, label: `${availableNow.length === 1 ? "puppy" : "puppies"} available now` },
           { value: currentLitterProfiles.length, label: `${currentLitterProfiles.length === 1 ? "current litter" : "current litters"} growing now` },
-          { value: "Waitlist", label: "families contacted first" }
+          { value: "Waitlist", label: "families contacted in deposit order" }
         ]}
       />
       <section className="content-section puppy-hub-path-section">
