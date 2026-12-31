@@ -13,11 +13,12 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 
-from group import group, require
+from group import group, require, slug
 from page import contact
-from plans import handoff, youtube
+from plans import camera_stem, handoff, photo_url, youtube
 
 HERE = Path(__file__).resolve().parent
+SITE_DATA = HERE.parents[1] / "src/data"
 
 
 def encoded(data):
@@ -205,7 +206,7 @@ def review(root, run, batch=None, *, expected_inputs=None):
         require(inventory(root) == inputs, "Inputs changed during review")
         save(private / "manifest.json", batch)
         save(private / "needs-a-person.json", issues)
-        data = initial_choices(batch)
+        data = initial_choices(batch, issues)
         if not issues:
             save(private / "youtube-drafts.json", youtube(batch, data["order"]))
         token = digest(inventory(private))
@@ -240,18 +241,80 @@ def verified(run, allow_issues=False):
     return batch, token
 
 
-def initial_choices(batch):
-    return {
-        "revision": uuid.uuid4().hex,
-        "order": {
-            p["slug"]: {
-                "front": None,
-                "photos": [item["id"] for item in p["photos"]],
-                "videos": [item["id"] for item in p["videos"]],
+def public_profiles(filename):
+    """Optional website defaults. Missing or ambiguous records need a human pick."""
+    try:
+        rows = load(SITE_DATA / filename)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(rows, list):
+        return {}
+    profiles = {}
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("slug"), str):
+            continue
+        if str(row.get("visibility", "")).strip().lower() in ("hidden", "private"):
+            continue
+        key = row["slug"]
+        profiles[key] = row if key not in profiles else None
+    return profiles
+
+
+def card_photo(key, litter, profiles, litters):
+    # App.jsx joins the public profiles by litterSlug. PuppyCard chooses the portrait.
+    puppy = profiles.get(key)
+    if not puppy or not isinstance(puppy.get("litterSlug"), str):
+        return None
+    record = litters.get(puppy["litterSlug"])
+    if (
+        not record
+        or record.get("mamaSlug") != slug(litter["dam"])
+        or record.get("studSlug") != slug(litter["sire"])
+    ):
+        return None
+    status = str(record.get("status", "")).lower()
+    roster = record.get("puppySlugs")
+    if "planned" in status or "upcoming" in status:
+        return None
+    if not isinstance(roster, list) or roster.count(key) != 1:
+        return None
+    return puppy.get("mainPhoto") or puppy.get("image")
+
+
+def matching_front(batch, litter, pup, card, held):
+    if not card:
+        return None
+    matches = []
+    for item in pup["photos"]:
+        source = item["source"]
+        if source == pup.get("marker") or source in held:
+            continue
+        stem = camera_stem(source)
+        if stem and photo_url(batch, litter, pup["slug"], stem) == card:
+            matches.append(item["id"])
+    return matches[0] if len(matches) == 1 else None
+
+
+def initial_choices(batch, issues=()):
+    profiles = public_profiles("puppies.json")
+    litters = public_profiles("litters.json")
+    held = {issue["source"] for issue in issues}
+    order = {}
+    for litter in batch["litters"]:
+        for pup in litter["puppies"]:
+            key = pup["slug"]
+            card = card_photo(key, litter, profiles, litters)
+            front = matching_front(batch, litter, pup, card, held)
+            photos = [item["id"] for item in pup["photos"]]
+            if front is not None:
+                photos.remove(front)
+                photos.insert(0, front)
+            order[key] = {
+                "front": front,
+                "photos": photos,
+                "videos": [item["id"] for item in pup["videos"]],
             }
-            for p in puppies(batch)
-        },
-    }
+    return {"revision": uuid.uuid4().hex, "order": order}
 
 
 def validate_order(batch, order, complete=False):

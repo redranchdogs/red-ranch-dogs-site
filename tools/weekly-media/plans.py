@@ -10,6 +10,18 @@ def folder_name(litter):
     return f"{litter['dam']} {litter['number']} + {litter['sire']}"
 
 
+def camera_stem(source):
+    # Only camera numbers survive across reviews. Never expose arbitrary filenames.
+    camera = re.fullmatch(r"img[_-]([0-9]+)", Path(source).stem.lower())
+    return f"img-{camera[1]}" if camera else None
+
+
+def photo_url(batch, litter, key, stem):
+    week = litter["week"]
+    parents = slug(litter["dam"] + " " + litter["sire"])
+    return f"/images/puppies/{batch['date']}-week-{week}/{parents}/{key}-week-{week}-{stem}.jpg"
+
+
 def ordered(pup, kind, choice):
     by_id = {item["id"]: item for item in pup[kind]}
     return [by_id[i] for i in choice[kind]]
@@ -93,12 +105,9 @@ def handoff(review, batch, order):
         for video in playlist["videos"]:
             first_clips.setdefault(video["puppy"], video["key"])
     for litter in batch["litters"]:
-        dam, sire, week = (litter[k] for k in ("dam", "sire", "week"))
+        week = litter["week"]
         folder = folder_name(litter)
         base = f"Website Hub / Weekly Media Drops / Current Litters / {folder} / Week {week} / Photos"
-        directory = (
-            f"/images/puppies/{batch['date']}-week-{week}/{slug(dam + ' ' + sire)}"
-        )
         gallery, puppies = [], []
         for pup in litter["puppies"]:
             name, key = pup["name"], pup["slug"]
@@ -107,12 +116,8 @@ def handoff(review, batch, order):
             files = []
             for n, pic in enumerate(ordered(pup, "photos", order[key]), 1):
                 require(pic["source"] != pup["marker"], "Cannot stage a collar ID")
-                # Keep camera numbers, never arbitrary filenames, in public paths.
-                camera = re.fullmatch(
-                    r"img[_-]([0-9]+)", Path(pic["source"]).stem.lower()
-                )
-                stem = "img-" + camera[1] if camera else f"photo-{pic['id']}"
-                url = f"{directory}/{key}-week-{week}-{stem}.jpg"
+                stem = camera_stem(pic["source"]) or f"photo-{pic['id']}"
+                url = photo_url(batch, litter, key, stem)
                 target = Path("public" + url)
                 require(target not in copies, "Website filename collision")
                 copies[target] = review / pic["edit"]

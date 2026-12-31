@@ -103,7 +103,7 @@ def main():
         print(
             "Resolve unsure items before approval."
             if status
-            else "Choose each front and check the order."
+            else "Review the order and choose any missing fronts."
         )
         print("Use serve with the saved review folder.")
         return status
