@@ -1,7 +1,9 @@
 """Weekly 4:5 crop, approved global red grade and website JPEG encoder."""
 
 import io
+import shutil
 import subprocess
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageCms, ImageFilter, ImageOps
@@ -106,12 +108,30 @@ def edit(src, dst, coat, settings):
     to_srgb_jpeg(result, dst, sharpen)
 
 
+def id_thumbnail(src, dst):
+    """Small private reference. The original stays available for full inspection."""
+    with Image.open(src) as raw:
+        raw.draft("RGB", (400, 600))
+        thumb = ImageOps.exif_transpose(raw).convert("RGB")
+        thumb.thumbnail((400, 600), Image.Resampling.LANCZOS)
+        thumb.save(dst, "JPEG", quality=88, exif=b"")
+
+
 def frame(src, dst):
     # Force a local movie demuxer. Never let a renamed playlist fetch media.
+    # Finder may launch Terminal without Homebrew in the shell search path.
+    ffmpeg = shutil.which("ffmpeg") or next(
+        (
+            p
+            for p in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg")
+            if Path(p).is_file()
+        ),
+        "ffmpeg",
+    )
     try:
         subprocess.run(
             [
-                "ffmpeg",
+                ffmpeg,
                 "-nostdin",
                 "-loglevel",
                 "error",

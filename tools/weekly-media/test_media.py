@@ -2,11 +2,15 @@
 
 import io
 import json
+import runpy
+import shutil
 import subprocess
 import sys
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -14,9 +18,13 @@ import numpy as np
 from PIL import Image, ImageCms, ImageDraw
 
 import imaging
-from group import group
+from group import group, photos_only, validate
+from plans import youtube
+from server import byte_range
+from workflow import initial_choices, inventory
 
 TOOL = Path(__file__).resolve().parent
+BROWSER_FLAGS = []
 
 
 def read(path):
@@ -92,26 +100,25 @@ class MediaTest(unittest.TestCase):
         self.assertNotIn("Traceback", r.stderr)
         return r
 
-    def review(self):
-        self.config.write_text(json.dumps(self.data))
-        self.cli("review", self.root, self.run_dir)
-        html = (self.run_dir / "contact.html").read_text()
-        self.assertNotIn('type="radio" checked', html)
-        server = subprocess.Popen(
-            [sys.executable, TOOL, "serve", self.run_dir],
-            stdout=subprocess.PIPE,
-            text=True,
-        )
+    def serve(self, *args):
+        server = subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
         self.addCleanup(server.stdout.close)
         self.addCleanup(server.wait, 5)
         self.addCleanup(server.terminate)
         self.url = server.stdout.readline().strip()
         self.assertTrue(self.url.startswith("http://127.0.0.1:"))
+
+    def review(self):
+        self.config.write_text(json.dumps(self.data))
+        self.cli("review", self.root, self.run_dir)
+        html = (self.run_dir / "contact.html").read_text()
+        self.assertNotIn('type="radio" checked', html)
+        self.serve(sys.executable, TOOL, "serve", self.run_dir)
         return self.state()
 
-    def state(self, update=None, origin=None):
+    def state(self, update=None, origin=None, path="state"):
         request = Request(
-            self.url + "state",
+            self.url + path,
             data=json.dumps(update).encode() if update is not None else None,
             headers={
                 "Content-Type": "application/json",
@@ -237,10 +244,12 @@ class MediaTest(unittest.TestCase):
                 **self.litter,
                 "folder": "two",
                 "dam": "Fern",
+                "week": 2,
                 "puppies": [{**self.litter["puppies"][1], "coat": "cream"}],
                 "collarIds": {"IMG_1.jpg": "auto"},
             }
         )
+        self.data["litters"].reverse()
         run = self.run_dir
         self.cli("review", self.root, run, "--approve", ok=False)
         initial = self.review()
@@ -262,24 +271,35 @@ class MediaTest(unittest.TestCase):
         self.cli("approve", run, selected["code"], ok=False)
         self.cli("prepare", run)
         out = run / "prepared"
-        plans = read(out / "01-youtube.json")["playlists"]
-        self.assertEqual(len(plans), 2)
-        self.assertEqual(plans[1]["videos"], [])
-        self.assertEqual(len(plans[1]["draftsWithoutClips"]), 1)
-        self.assertIn("Mini Goldendoodle", plans[1]["description"])
-        self.assertTrue(read(out / "01-youtube.json")["requiresUploadApproval"])
+        plan = read(out / "01-youtube.json")
+        plans = plan["playlists"]
+        self.assertEqual(len(plans), 1)
+        self.assertIn("Mini Goldendoodle", plans[0]["description"])
+        self.assertEqual(plan["status"], "dry-run")
+        self.assertIs(plan["uploadEnabled"], False)
         self.assertTrue(read(out / "03-cards.json")["requiresPublishApproval"])
         self.assertEqual(read(out / "03-cards.json")["status"], "blocked")
         a, b = plans[0]["videos"]
         self.assertIn("Dot", a["title"])
         self.assertIn("Zig", b["title"])
         self.assertIn("Mini Goldendoodle", a["description"])
+        self.assertEqual([a["birthOrder"], b["birthOrder"]], [1, 2])
+        for clip in (a, b):
+            self.assertTrue(clip["localFile"].startswith("private-clips/"))
+            self.assertEqual(
+                (out / clip["localFile"]).read_bytes(),
+                (self.root / clip["source"]).read_bytes(),
+            )
+        self.assertFalse(list((out / "public").rglob("*.mov")))
         self.assertTrue(
             read(out / "02-drive.json")[0]["folder"].endswith(
                 "Hazel 2 + Oak / Week 4 / Photos / Edited - Dot"
             )
         )
         cards = read(out / "03-cards.json")["litters"]
+        self.assertEqual(
+            [l["litter"] for l in cards], ["Hazel 2 + Oak", "Fern 2 + Oak"]
+        )
         puppy = cards[0]["puppies"][0]
         self.assertEqual(puppy["pendingVideoKey"], a["key"])
         self.assertIsNone(cards[1]["puppies"][0]["pendingVideoKey"])
@@ -455,9 +475,212 @@ class MediaTest(unittest.TestCase):
         )
         self.review()
         subprocess.run(
-            ["node", TOOL / "test_review.mjs", self.url], check=True, timeout=35
+            ["node", TOOL / "test_review.mjs", self.url, *BROWSER_FLAGS],
+            check=True,
+            timeout=35,
         )
+        self.assertTrue((self.run_dir / "prepared/receipt.json").is_file())
+
+    def test_finder_launch_and_resume(self):
+        launcher = runpy.run_path(str(TOOL / "__main__.py"))
+        with patch("subprocess.run") as picker:
+            picker.return_value.returncode = 0
+            picker.return_value.stdout = "\n"
+            self.assertIsNone(launcher["choose_folder"]())
+            self.assertEqual(launcher["launch"](None, False), 0)
+            picker.return_value.stdout = "/local/Week 2's photos/\n"
+            self.assertEqual(
+                launcher["choose_folder"](), Path("/local/Week 2's photos")
+            )
+            picker.return_value.returncode = 1
+            with self.assertRaisesRegex(ValueError, "picker"):
+                launcher["choose_folder"]()
+        before = inventory(self.raw)
+        self.serve(TOOL / "Review weekly media.command", "--no-open", self.raw)
+        form = dict(self.litter, date=self.data["date"])
+        form["puppies"] = list(reversed(form["puppies"]))
+        with self.assertRaises(HTTPError):
+            self.state(form, "https://example.org", "start")
+        bad = dict(form, puppies=[form["puppies"][0]] * 2)
+        self.assertIn("Duplicate", self.state(bad, path="start")["error"])
+        self.assertTrue(self.state(form, path="start")["started"])
+        run = self.auto_run()
+        self.assertEqual(run.stat().st_mode & 0o077, 0)
+        self.assertEqual(inventory(self.raw), before)
+        self.assertFalse((self.raw / "batch.json").exists())
+        with self.assertRaises(HTTPError):
+            self.state(form, path="start")
+        self.run_dir = run
+        selected = self.select(self.state(), 2, 3)
+        self.serve(sys.executable, TOOL, "open", "--no-open", run)
+        self.assertEqual(self.state(), selected)
+
+    def auto_run(self):
+        run = Path(self.state()["folder"])
+        self.assertEqual(run.parent, TOOL.parents[1] / "outputs/weekly-media")
+        self.addCleanup(shutil.rmtree, run)
+        return run
+
+    def test_setup_in_browser(self):
+        self.serve(sys.executable, TOOL, "open", "--no-open", self.raw)
+        subprocess.run(
+            ["node", TOOL / "test_review.mjs", self.url, "setup", *BROWSER_FLAGS],
+            check=True,
+            timeout=35,
+        )
+        self.auto_run()
+        self.assertFalse(self.state()["approved"])
+
+    def test_confirmation_and_stale_tabs(self):
+        initial = self.review()
+        for action in ("approve", "prepare"):
+            with self.assertRaises(HTTPError):
+                self.state(dict(initial, confirmed=True), path=action)
+        stale = self.select(initial, 1, 3)
+        for request in (
+            stale,
+            dict(stale, confirmed=False),
+            dict(stale, confirmed=1),
+            dict(stale, confirmed=True, review="wrong"),
+        ):
+            with self.assertRaises(HTTPError):
+                self.state(request, path="approve")
+        changed = deepcopy(stale)
+        changed["order"]["hazel-dot"].update(photos=[2, 1], front=2)
+        current = self.state(changed)
+        with self.assertRaises(HTTPError):
+            self.state(dict(stale, confirmed=True), path="approve")
         self.assertFalse((self.run_dir / "approval.json").exists())
+        ack = self.state(dict(current, confirmed=True), path="approve")
+        self.assertTrue(ack["approved"])
+        self.assertFalse(ack["prepared"])
+        with self.assertRaises(HTTPError):
+            self.state(ack, "https://example.org", "prepare")
+        done = self.state(ack, path="prepare")
+        self.assertTrue(done["prepared"])
+        self.assertTrue(self.state(done, path="prepare")["prepared"])
+        done["order"]["hazel-dot"].update(photos=[1, 2], front=1)
+        retired = self.state(done)
+        self.assertFalse(retired["approved"] or retired["prepared"])
+        with self.assertRaises(HTTPError):
+            self.state(ack, path="prepare")
+
+    def test_same_week_litters_need_dates(self):
+        other = deepcopy(self.litter)
+        other.update(dam="Fern", folder="other")
+        self.data["litters"].append(other)
+        with self.assertRaisesRegex(ValueError, "birthDate"):
+            validate(self.data)
+        self.litter["birthDate"] = "2026-12-02"
+        other["birthDate"] = "2026-11-30"
+        validate(self.data)
+        self.assertEqual([l["dam"] for l in self.data["litters"]], ["Fern", "Hazel"])
+
+    def test_photo_only_date_boundaries_and_planner_guard(self):
+        movie(self.raw / "IMG_13.mp4", "red")
+        self.litter["dam"] = "MaBel"
+        self.assertEqual(self.grouping(), [])
+        self.data["inputs"] = inventory(self.root)
+        # Exercise the plan guard even with a clip already assigned.
+        self.litter["puppies"][0]["videos"] = [{"id": 1, "source": "one/IMG_13.mp4"}]
+        for p in self.litter["puppies"]:
+            p["photos"] = []
+        order = initial_choices(self.data)["order"]
+        for day, stop in [
+            ("2026-12-27", False),
+            ("2026-12-28", True),
+            ("2026-12-31", True),
+            ("2027-01-03", True),
+            ("2027-01-04", False),
+        ]:
+            self.data["date"] = day
+            self.assertIs(photos_only(self.data, self.litter), stop)
+            self.assertEqual(len(youtube(self.data, order)["playlists"]), int(not stop))
+
+    def test_no_mabel_videos_in_any_plan(self):
+        movie(self.raw / "IMG_4.mov", "red")
+        second = self.root / "two"
+        second.mkdir()
+        photo(second / "IMG_1.jpg", "khaki", "blue")
+        # Keep the second puppy's portrait distinct from the first litter.
+        photo(second / "IMG_2.jpg", "peachpuff")
+        movie(second / "IMG_3.mov", "blue")
+        (second / "assigned.M4V").write_bytes(b"unused")
+        self.data["litters"].insert(
+            0,
+            {
+                **self.litter,
+                "dam": "Mabel",
+                "folder": "two",
+                "week": 2,
+                "puppies": [self.litter["puppies"][1]],
+                "collarIds": "auto",
+                "captureOrder": ["IMG_1.jpg", "IMG_2.jpg", "IMG_3.mov"],
+                "videoColors": {"assigned.M4V": "Blue"},
+            },
+        )
+        before = inventory(second)
+        state = self.review()
+        manifest = read(self.run_dir / "review/manifest.json")
+        self.assertEqual(manifest["litters"][1]["omittedClips"], 2)
+        self.assertFalse(state["order"]["mabel-dot"]["videos"])
+        self.assertIn(
+            "Photos only for Mabel", (self.run_dir / "contact.html").read_text()
+        )
+        selected = self.select(state, 1, 3, 5)
+        ack = self.state(dict(selected, confirmed=True), path="approve")
+        self.state(ack, path="prepare")
+        out = self.run_dir / "prepared"
+        for path in [
+            self.run_dir / "review/youtube-drafts.json",
+            out / "01-youtube.json",
+        ]:
+            plan = read(path)
+            self.assertNotIn("mabel", path.read_text().lower())
+            self.assertEqual(len(plan["playlists"]), 1)
+            self.assertEqual(
+                plan["playlists"][0]["videos"][0]["source"], "one/IMG_4.mov"
+            )
+        cards = read(out / "03-cards.json")
+        self.assertEqual(cards["requiredVideoKeys"], ["hazel-zig-week-4-1"])
+        self.assertIsNone(cards["litters"][1]["puppies"][0]["pendingVideoKey"])
+        self.assertEqual(len(list(out.rglob("*.mov"))), 1)
+        self.assertFalse(list(out.rglob("*.m4v")))
+        self.assertEqual(inventory(second), before)
+
+    def test_movie_byte_ranges(self):
+        path = self.raw / "IMG_13.mov"
+        movie(path, "red")
+        self.review()
+        body = path.read_bytes()
+        for value, expected in [
+            ("bytes=0-1", body[:2]),
+            ("bytes=5-", body[5:]),
+            ("bytes=-5", body[-5:]),
+            ("bytes=3-99999", body[3:]),
+        ]:
+            with urlopen(
+                Request(self.url + "source/one/IMG_13.mov", headers={"Range": value}),
+                timeout=5,
+            ) as response:
+                self.assertEqual(response.status, 206)
+                self.assertEqual(response.headers["Accept-Ranges"], "bytes")
+                self.assertEqual(response.read(), expected)
+        for bad in [
+            "bytes=1-0",
+            "bytes=-0",
+            "bytes=2-3,5-6",
+            "bytes=99999-",
+            "bytes=-",
+        ]:
+            with self.assertRaises(ValueError):
+                byte_range(bad, len(body))
+            with self.assertRaises(HTTPError) as err:
+                urlopen(
+                    Request(self.url + "source/one/IMG_13.mov", headers={"Range": bad}),
+                    timeout=5,
+                )
+            self.assertEqual(err.exception.code, 416)
 
     def test_global_red(self):
         pixels = np.array(
@@ -473,4 +696,7 @@ class MediaTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if "--webkit" in sys.argv:
+        sys.argv.remove("--webkit")
+        BROWSER_FLAGS.append("--webkit")
     unittest.main()

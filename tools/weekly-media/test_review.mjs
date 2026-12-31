@@ -1,13 +1,14 @@
-// Run against the fictional review served by test_media.py only.
+// Use only the fictional loopback review created by test_media.py.
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 const origin = new URL(process.argv[2]);
 assert.equal(origin.hostname, "127.0.0.1");
-const browser = await chromium.launch();
+const engine = process.argv.includes("--webkit") ? webkit : chromium;
+const browser = await engine.launch();
 try {
   const page = await browser.newPage();
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route =>
@@ -17,33 +18,69 @@ try {
   const photos = page.locator('[data-kind="photos"] figure');
   const videos = page.locator('[data-kind="videos"] figure');
   const confirm = page.getByRole("checkbox");
+  const button = name => page.getByRole("button", { name, exact: true });
+  const layout = async () => {
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), width.toString());
+    }
+  };
   await page.goto(origin.href);
   await saved();
-  assert.equal(await page.locator("input:checked").count(), 0);
-  assert.equal(await page.locator(".id input, .id button").count(), 0);
-  await page.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
-  assert.deepEqual(await page.locator("img").evaluateAll(images =>
-    images.filter(img => !img.naturalWidth).map(img => img.getAttribute("src"))), []);
-  await photos.nth(1).getByRole("radio").check();
-  await saved();
-  assert.ok(await photos.first().getByRole("radio").isChecked());
-  await confirm.check();
-  await page.getByRole("button", { name: "Show approval code" }).click();
-  assert.equal((await page.locator("output").textContent()).length, 64);
-  await photos.last().getByText("Earlier").click();
-  await saved();
-  assert.equal(await confirm.isChecked(), false);
-  assert.equal(await page.locator("output").textContent(), "");
-  await videos.first().getByText("Later").click();
-  await saved();
-  await page.reload();
-  await saved();
-  assert.deepEqual(await photos.locator("a").allTextContents(), ["one/IMG_3.jpg", "one/IMG_4.jpg", "one/IMG_2.jpg"]);
-  assert.deepEqual(await videos.locator("a").allTextContents(), ["one/IMG_6.mov", "one/IMG_5.mov"]);
-  assert.ok(await photos.first().getByRole("radio").isChecked());
-  for (const width of [320, 390, 1280]) {
-    await page.setViewportSize({ width, height: 844 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await layout();
+  if (process.argv.includes("setup")) {
+    for (const [field, value] of Object.entries({
+      dam: "Hazel", sire: "Oak", number: "2", week: "4", breed: "Mini Goldendoodle", date: "2026-12-30"
+    })) {
+      await page.locator('[name="' + field + '"]').fill(value);
+    }
+    await button("Add puppy").click();
+    await button("Add puppy").click();
+    await button("Remove puppy 3").click();
+    for (const [index, [name, color]] of [["Dot", "Blue"], ["Zig", "Green"]].entries()) {
+      const row = page.locator(".row").nth(index);
+      await row.locator('[name="name"]').fill(name);
+      await row.locator('[name="collarColor"]').fill(color);
+      await row.locator("select").selectOption("red");
+    }
+    await button("Review copies").click();
+    await page.locator("section").first().waitFor();
+    await saved();
+    assert.deepEqual(await page.locator("h3").allTextContents(), ["1. Dot", "2. Zig"]);
+    assert.equal(await photos.count(), 3);
+    assert.ok(await button("Approve selections").isDisabled());
+    await layout();
+  } else {
+    assert.equal(await page.locator("input:checked").count(), 0);
+    assert.equal(await page.locator(".id input, .id button").count(), 0);
+    await page.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    assert.deepEqual(await page.locator("img").evaluateAll(images =>
+      images.filter(img => !img.naturalWidth).map(img => img.getAttribute("src"))), []);
+    assert.equal(await page.locator("video[controls]").count(), 2);
+    await photos.nth(1).getByRole("radio").check();
+    await saved();
+    assert.ok(await photos.first().getByRole("radio").isChecked());
+    await confirm.check();
+    assert.equal((await page.locator("output").textContent()).length, 64);
+    await photos.last().getByText("Earlier").click();
+    await saved();
+    assert.equal(await confirm.isChecked(), false);
+    assert.equal(await page.locator("output").textContent(), "");
+    await videos.first().getByText("Later").click();
+    await saved();
+    await page.reload();
+    await saved();
+    assert.deepEqual(await photos.locator("a").allTextContents(), ["one/IMG_3.jpg", "one/IMG_4.jpg", "one/IMG_2.jpg"]);
+    assert.deepEqual(await videos.locator("a").allTextContents(), ["one/IMG_6.mov", "one/IMG_5.mov"]);
+    assert.ok(await photos.first().getByRole("radio").isChecked());
+    await confirm.check();
+    await button("Approve selections").click();
+    await saved();
+    await button("Prepare local files").click();
+    await saved();
+    await button("Verify local files").waitFor();
+    assert.match(await page.locator("#location").textContent(), /\/prepared$/);
+    await layout();
   }
   assert.deepEqual(errors, []);
 } finally {

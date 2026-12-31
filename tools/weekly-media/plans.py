@@ -1,10 +1,11 @@
 """Build only an offline handoff. The published website and its data are never opened."""
 
 import re
+from hashlib import file_digest
 from pathlib import Path
 from shutil import copyfile
 
-from group import require, slug
+from group import photos_only, require, slug
 
 
 def folder_name(litter):
@@ -19,9 +20,11 @@ def ordered(pup, kind, choice):
 def youtube(batch, order):
     playlists = []
     for litter in batch["litters"]:
+        if photos_only(batch, litter):
+            continue
         label = f"{folder_name(litter)} | Week {litter['week']}"
         breed = litter["breed"]
-        videos, drafts = [], []
+        videos = []
         for pup in litter["puppies"]:
             key, name = pup["slug"], pup["name"]
             clips = ordered(pup, "videos", order[key])
@@ -33,32 +36,68 @@ def youtube(batch, order):
                     f"Week {litter['week']} at Red Ranch Dogs."
                 ),
             }
-            if not clips:
-                drafts.append({"slug": key, **caption})
             for n, video in enumerate(clips, 1):
                 videos.append(
                     {
                         **caption,
+                        "puppy": key,
+                        "birthOrder": pup["birthOrder"],
                         "title": title + (f" | Clip {n}" if len(clips) > 1 else ""),
                         "key": f"{key}-week-{litter['week']}-{n}",
                         "source": video["source"],
                         "sha256": batch["inputs"][video["source"]],
                     }
                 )
+        if not videos:
+            continue
         playlists.append(
             {
                 "title": label,
                 "description": f"{breed} puppies from {litter['dam']} and {litter['sire']} at {litter['week']} weeks.",
                 "videos": videos,
-                "draftsWithoutClips": drafts,
             }
         )
-    return {"status": "draft", "requiresUploadApproval": True, "playlists": playlists}
+    return {"status": "dry-run", "uploadEnabled": False, "playlists": playlists}
+
+
+def copy_clips(out, batch, video_plan):
+    """Keep ordered originals private and separate from the website JPEGs."""
+    by_puppy = {
+        pup["slug"]: (folder_name(litter), litter["week"], pup["name"])
+        for litter in batch["litters"]
+        for pup in litter["puppies"]
+    }
+    for playlist in video_plan["playlists"]:
+        for index, video in enumerate(playlist["videos"], 1):
+            folder, week, name = by_puppy[video["puppy"]]
+            source = Path(batch["root"]) / video["source"]
+            path = (
+                Path("private-clips")
+                / folder
+                / f"Week {week}"
+                / "Videos"
+                / f"{video['birthOrder']:02d} - {name}"
+                / f"{index:02d} - {name}{source.suffix.lower()}"
+            )
+            target = out / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(source, target)
+            with target.open("rb") as stream:
+                require(
+                    file_digest(stream, "sha256").hexdigest() == video["sha256"],
+                    "Clip changed during preparation",
+                )
+            video["localFile"] = path.as_posix()
 
 
 def write_plans(out, review, batch, order, save):
     drive, cards = [], []
     video_plan = youtube(batch, order)
+    copy_clips(out, batch, video_plan)
+    first_clips = {}
+    for playlist in video_plan["playlists"]:
+        for video in playlist["videos"]:
+            first_clips.setdefault(video["puppy"], video["key"])
     for litter in batch["litters"]:
         dam, sire, week = (litter[k] for k in ("dam", "sire", "week"))
         folder = folder_name(litter)
@@ -99,7 +138,6 @@ def write_plans(out, review, batch, order, save):
                     "files": files,
                 }
             )
-            clip_key = f"{key}-week-{week}-1" if pup["videos"] else None
             puppies.append(
                 {
                     "slug": key,
@@ -108,7 +146,7 @@ def write_plans(out, review, batch, order, save):
                     "weeklyPhotos": [
                         {"week": f"Week {week}", "folderHint": base, "photos": photos}
                     ],
-                    "pendingVideoKey": clip_key,
+                    "pendingVideoKey": first_clips.get(key),
                 }
             )
         cards.append(
@@ -127,9 +165,9 @@ def write_plans(out, review, batch, order, save):
                 for video in playlist["videos"]
             ],
             "instructions": [
-                "Verify all YouTube uploads, processing, visibility, playlist placement and puppy matches before applying any cards."
-                if any(p["videos"] for p in video_plan["playlists"])
-                else "No clips supplied. Confirm the batch is photo-only before proceeding.",
+                "Dry run only. No videos or playlists have been uploaded."
+                if first_clips
+                else "Photo-only batch. Preserve all existing video links.",
                 "Obtain separate publication approval after verifying the entire batch.",
                 "Use only verified URLs for youtube_video_url. No pendingVideoKey means leave the link unchanged.",
                 "Replace or prepend only this week's photos and gallery entries. Preserve other weeks and all non-media fields.",

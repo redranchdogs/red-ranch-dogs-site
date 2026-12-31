@@ -1,72 +1,78 @@
-# Weekly puppy media
+# Weekly puppy media on a Mac
 
-Run from the repository root with Python 3.12, NumPy and Pillow on macOS or Linux. Video previews also need a local `ffmpeg` executable. The review server listens only on this computer. The tool uses no accounts or external services.
+This tool edits **local copies**. It has no uploader, account connection, website import or publish command. A YouTube plan is a dry run. Keep everything on a trusted, unsynced Mac outside public and shared folders.
+
+## Start in Finder
+
+1. Double-click **Review weekly media.command** here. Choose a folder of local copies for **one litter and one week**. A flat folder or a week with `Photos/` and `Videos/` works. Cancel leaves the folder alone.
+2. Enter the parents, litter number, breed type, drop date in Central time and age in weeks. Add puppies **first born first** with verified collar colors and coat types. Choose **Review copies**. If the folder already has a `batch.json`, the tool reads that roster instead.
+3. On the review page, compare each private collar ID with its group. Open the full edits and play the clips. Pick the cutest forward-facing photo for each puppy. Use **Earlier** and **Later** for the remaining pictures and clips. The front always comes first. The first clip is the card proposal.
+4. If anything looks wrong, stop. **Unsure** blocks approval. Check the listed files, correct the working copies or roster, then start a fresh review. No ID is a front candidate. A missing preview, a stale tab or a failed save needs a reload and verification before continuing.
+5. Only Adam should check the confirmation and choose **Approve selections**. Then choose **Prepare local files**. Neither action sends anything. Use **Verify local files** before relying on the result. A saved edit moves prior approval and output to `superseded/` and requires fresh approval, even after undoing the edit.
+
+Keep the Terminal window open while reviewing. Press Control-C there when finished. To resume, launch again and choose the **saved review folder** shown on the page under the checkout’s ignored `outputs/weekly-media/`. Choosing the source copies starts fresh. Keep the copies in place. The tool rechecks their contents and the review, selections and tool version. Rebuild old reviews after a tool update. Local confirmation records a decision on a trusted computer without authenticating an account.
+
+**Mabel is photo-only for December 28, 2026 through January 3, 2027 inclusive.** The drop date controls this rule. The tool omits her clips even when supplied and matched. It makes no playlist, draft captions, clip copies or video keys for her that week. Other litters still get their own dry runs if they have clips.
+
+## One-time setup
+
+Use Python 3.12, NumPy and Pillow. Videos also need local ffmpeg. The launcher uses the environment below or an existing offline uv cache. To set up a new checkout from its root with Python 3.12 installed, run these commands.
 
 ```sh
 python3.12 -m venv outputs/media-env
 outputs/media-env/bin/python -m pip install -r tools/weekly-media/requirements.txt
 ```
 
-## One review per drop
+The page listens only on a random port on `127.0.0.1`. The launcher opens the default browser and prints the local address. Opening the saved HTML file directly leaves editing disabled. Camera files, ID shots, receipts, paths and video originals are private. Do not put them in Git or the site.
 
-Put working copies in a private, unsynced folder. Keep the originals. The example uses `outputs/drop/batch.json` and the sibling directory `outputs/drop/Hazel 2 + Oak/` containing this week's `Photos/` and `Videos/`. Both flat and nested media work. Each litter needs its own folder and a verified roster. Add additional litters to the same list.
+## Batch files and matching
+
+For multiple litters, put one folder per litter next to `batch.json`. Each contains only that week’s copies. Supply each litter’s `birthDate` for oldest-first display, listing same-day litters in verified birth order. Older rosters without dates work when ages are distinct. A one-litter batch can use `"folder": "."` for media right next to the roster.
 
 ```json
 {
   "date": "2026-12-30",
   "litters": [{
-    "dam": "Hazel", "number": 2, "sire": "Oak",
+    "dam": "Hazel", "number": 2, "sire": "Oak", "birthDate": "2026-12-02",
     "folder": "Hazel 2 + Oak", "week": 4, "breed": "Mini Goldendoodle",
     "puppies": [
       {"name": "Dot", "birthOrder": 1, "collarColor": "Blue", "coat": "red"},
       {"name": "Zig", "birthOrder": 2, "collarColor": "Orange", "coat": "cream"}
     ],
-    "collarIds": {"Photos/IMG_0001.JPG": "auto", "Photos/IMG_0005.JPG": "Orange"},
-    "crops": {"Photos/IMG_0006.JPG": {"y0": 0.075, "faceOriginal": [0.23, 0.42, 0.63, 0.64]}}
+    "collarIds": "auto"
   }]
 }
 ```
+
+- Use JPEG or PNG photos and MOV, MP4 or M4V clips. A collar photo starts each group and the next collar photo ends it. Camera numbers link photos and clips across subfolders. Use the original clip link if the browser cannot play a format. Never approve a clip you cannot verify.
+- Auto detection looks for narrow blue, green, purple, orange, pink and black ribbons. Lighting and other objects can mislead it. Weak, mixed, conflicting or repeated matches are held. For missed boundaries supply one verified path per puppy, such as `"collarIds": {"Photos/IMG_0001.JPG": "Blue", "Photos/IMG_0005.JPG": "Orange"}`. An explicit color cannot override conflicting or ambiguous evidence.
+- For another camera, verify clips first and use `"videoColors": {"Videos/clip.mov": "Blue"}`. Drop unwanted media with `"exclude": ["Photos/IMG_0003.JPG"]`. Mixed prefixes, tied numbers, jumps over 100 or a counter rollover need a confirmed `captureOrder` list of relative paths. Include every ID and sequence file once. Omit separately matched clips and excluded files.
+- Photos use the widest centered 4∶5 crop by default. Optional `crops` keys are relative paths. Values may specify `y0` (top), `cx` (horizontal center), `width` and `faceOriginal` (left, top, right, bottom) as upright original fractions. White and cream faces default to the upper middle of the crop.
+- Red gets one even edit across the entire crop at gamma 0.82 and saturation 1.12, without a coat cutout. White and cream retain the separate 0.920 highlight target and detail treatment. Output is 1120 × 1400 sRGB JPEG under 400 KiB without EXIF. An optional puppy `slug` overrides the default from dam and puppy name.
+
+## What stays on this Mac
+
+A clean review has initial titles and descriptions in `review/youtube-drafts.json`. The approved order is in `prepared/` after preparation. Use only the current verified files.
+
+- `01-youtube.json` is a dry run with one playlist per litter and week with clips, breed-specific descriptions, clip order and checksums. `private-clips/` holds numbered copies by puppy. Originals can include private metadata.
+- `02-drive.json` lists edited copies in `drive/<Dam> <number> + <Sire>/Week N/Photos/Edited - <Name>/`. Numeric prefixes preserve photo order.
+- `03-cards.json` is a blocked proposal with fronts first and a local `public/images/puppies/` tree. Preserve existing video links for photo-only puppies. Any publication is separate and outside this tool.
+- `receipt.json` records approval and file checksums. To set the work aside, stop the server and keep the review folder separate from future work. No live rollback is needed.
+
+## Terminal and tests
+
+From the checkout root, the following commands open a folder without Finder or serve a saved review. The second command uses the folder created by the first.
 
 ```sh
 outputs/media-env/bin/python tools/weekly-media review outputs/drop outputs/week-4
 outputs/media-env/bin/python tools/weekly-media serve outputs/week-4
 ```
 
-Open the printed loopback URL on this computer. Use a private, trusted machine. Stop the server with Control-C when done. Opening the generated HTML file directly leaves editing disabled.
-
-1. Check the private ID reference against each group in birth order. Open each edit at full size and play each clip. ID shots have no selection controls.
-2. Choose the cutest forward-facing portrait for each puppy. Nothing starts selected. The front moves to first place. Pick another portrait to replace it.
-3. Use Earlier and Later for other photos and for clips within that puppy. The first clip is the proposed card video. Changes save locally and survive reloads. A stale tab must reload before making changes.
-4. Only Adam should confirm and generate the approval code. If the server reports a save failure, reload and verify the choices before using any code.
-
-An **Unsure** section or exit 2 blocks approval. Check `review/needs-a-person.json`, correct the working copies or configuration and run `review` in a new directory. Keep reviews outside the checkout or under ignored `outputs/`.
-
-## Matching and edits
-
-- Use JPEG or PNG photos and MOV, MP4 or M4V clips. List one ID per puppy by relative path with an observed color or `"auto"`. Alternatively, `"collarIds": "auto"` searches for narrow blue, green, purple, orange, pink and black ribbons. Color and shape are cues. Lighting, partial ribbons and other objects can mislead the detector, so verify every boundary. Use explicit paths and verified colors for missing detections. Weak, mixed, conflicting and repeated matches stop the group. A missing group count holds the litter. Never use an ID as a portrait.
-- Each ID starts a group ending at the next ID. Color chooses the puppy. Camera numbers set capture order across photos and videos, even in separate subfolders. Mixed prefixes, tied numbers, jumps over 100 or a counter rollover need a verified `captureOrder` array of relative paths. Include all ID shots and sequence files once. For clips from a separate camera, supply `"videoColors": {"Videos/clip.mov": "Blue"}` after checking their identities. Omit these and any `exclude` entries from `captureOrder`. Use `"exclude": ["Photos/IMG_0003.JPG"]` to drop unwanted pictures or clips.
-- The default is the widest centered 4∶5 crop. Optional `crops` use upright original fractions for top `y0`, horizontal center `cx`, `width` and `faceOriginal` (left, top, right, bottom). For white or cream coats, the face box defaults to the upper middle of the crop. Adjust off-center faces during review.
-- Red uses the complete crop with the Dec 30 global edit, gamma 0.82 and saturation 1.12. White and cream use the separate 0.920 highlight target, tone and detail treatment. The output is 1120 × 1400 sRGB JPEG under 400 KiB with EXIF removed. A puppy's optional `slug` overrides the default derived from dam and name.
-
-## Record and prepare
-
-Use the code from Adam's confirmed sheet. Run these as distinct steps.
+An uncertain review returns exit 2 and is still viewable. For CLI approval, the confirmation checkbox reveals **Approval code for Terminal**. Use that exact code for `approve` before `prepare`.
 
 ```sh
 outputs/media-env/bin/python tools/weekly-media approve outputs/week-4 'PASTE-CODE-HERE'
 outputs/media-env/bin/python tools/weekly-media prepare outputs/week-4
 ```
 
-The code covers the review, revision, fronts and full photo and video order. This is local confirmation on a trusted computer. It does not authenticate an account. A saved change retires `approval.json` and any prepared files to `superseded/`. Undoing the change still requires a fresh code and approval. Never use superseded outputs.
-
-Before using the files, rerun `prepare`. It verifies inputs, configuration, tool files, edits, frames, assignments, choices, approval and the prepared receipt. Finder’s `.DS_Store` is ignored. If verification fails, stop and create a fresh review. Old static reviews require regeneration.
-
-## Local handoff
-
-A clean review includes initial captions in `review/youtube-drafts.json`. After local approval, use only the current `prepared/` output. It contains the receipt, website JPEGs in `public/images/puppies/`, a Drive folder tree and three plans in birth order.
-
-1. `01-youtube.json` uses the approved clip order with source paths, checksums, titles, breed descriptions and one playlist per litter per week. Caption drafts without clips are separate. Obtain approval for Marketing to upload. Verify every clip’s identity, processing, visibility, playlist and URL before card publication.
-2. `02-drive.json` lists files relative to `drive/` under `<Dam> <number> + <Sire>/Week N/Photos/Edited - <Name>/`. Numeric prefixes preserve the selected order when sorted by name. Keep private materials outside family-facing folders.
-3. `03-cards.json` is blocked pending separate publication approval. Resolve every required video key first. For a photo-only batch, confirm that scope and preserve existing links. The proposed gallery and weekly photos put each chosen front first. Preserve other weeks and unrelated data.
-
-The tool cannot upload, publish, update Sheets or change live data. For synthetic tests install the repository’s Node dependencies, Playwright Chromium and ffmpeg, then run `outputs/media-env/bin/python tools/weekly-media/test_media.py -v`.
+With the repository’s Node dependencies, Playwright Chromium and ffmpeg installed, run `outputs/media-env/bin/python tools/weekly-media/test_media.py -v`. Tests generate fictional media, decisions and approvals in ignored temporary folders.

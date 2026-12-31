@@ -1,0 +1,106 @@
+"""Render only the fields needed to review this folder. No external assets."""
+
+from html import escape
+from pathlib import Path
+from string import Template
+
+from group import MOVIES, PHOTOS, photos_only
+from plans import folder_name
+from server import source_url
+
+HERE = Path(__file__).resolve().parent
+
+
+def page(name, **fields):
+    return (
+        Template((HERE / name).read_text())
+        .substitute(styles=(HERE / "styles.css").read_text(), **fields)
+        .encode()
+    )
+
+
+def setup(folder):
+    return page("setup.html", folder=escape(folder))
+
+
+def issue_list(batch, issues):
+    if not issues:
+        return ""
+    entries = []
+    for issue in issues:
+        source = issue["source"]
+        title = escape(source) or "This folder"
+        if source in batch["inputs"] and Path(source).suffix.lower() in PHOTOS | MOVIES:
+            title = f'<a href="{source_url(source)}" target="_blank" rel="noreferrer">{title}</a>'
+        entries.append(f"<li>{title} · {escape(issue['reason'])}</li>")
+    return (
+        "<aside><h2>Unsure</h2><p>Approval is on hold. Check the matches below, "
+        "correct the working copies or roster and start a fresh review.</p><ul>"
+        + "".join(entries)
+        + "</ul></aside>"
+    )
+
+
+def puppy_section(pup):
+    name = escape(pup["name"])
+    parts = [
+        (
+            f'<section data-key="{pup["slug"]}"><div class="heading">'
+            f"<h3>{pup['birthOrder']}. {name}</h3>"
+            f'<span class="detail">{escape(pup["collarColor"])} collar · {pup["coat"]} coat</span></div>'
+        )
+    ]
+    if "marker" in pup:
+        marker = pup["marker"]
+        url = source_url(marker)
+        parts.append(
+            f'<a class="id" href="{url}" target="_blank" rel="noreferrer">'
+            f'<img src="review/{pup["thumbnail"]}" alt="">Private collar ID · {escape(marker)}</a>'
+        )
+    parts.append('<div class="grid" data-kind="photos">')
+    for pic in pup["photos"]:
+        url = "review/" + pic["edit"]
+        source = escape(pic["source"])
+        parts.append(
+            f'<figure data-id="{pic["id"]}"><a href="{url}" target="_blank" rel="noreferrer">'
+            f'<img src="{url}" alt="Full edit of {name}">{source}</a>'
+            f'<label><input type="radio" required name="{pup["slug"]}" value="{pic["id"]}" '
+            f'aria-label="Front photo for {name}, {source}">Front photo</label></figure>'
+        )
+    parts.append('</div><div class="grid" data-kind="videos">')
+    for video in pup["videos"]:
+        url = source_url(video["source"])
+        source = escape(video["source"])
+        parts.append(
+            f'<figure data-id="{video["id"]}"><video controls playsinline preload="none" '
+            f'aria-label="{name}, {source}" poster="review/{video["frame"]}" src="{url}"></video>'
+            f'<a href="{url}" target="_blank" rel="noreferrer">{source}</a>'
+            '<p class="clip"></p></figure>'
+        )
+    return "".join(parts) + "</div></section>"
+
+
+def contact(batch, issues, token):
+    parts = []
+    has_clips = False
+    for litter in batch["litters"]:
+        parts.append(
+            f"<h2>{escape(folder_name(litter))} · Week {litter['week']}</h2>"
+            f'<p class="detail">{escape(litter["breed"])}</p>'
+        )
+        if photos_only(batch, litter):
+            parts.append(
+                "<p>Photos only for Mabel this week. No clips or playlist.</p>"
+            )
+        elif any(pup["videos"] for pup in litter["puppies"]):
+            has_clips = True
+        parts.extend(puppy_section(pup) for pup in litter["puppies"])
+    return page(
+        "contact.html",
+        date=batch["date"],
+        issues=issue_list(batch, issues),
+        hidden="hidden" if issues else "",
+        content="\n".join(parts),
+        video_note=" Play each clip and put the card clip first." if has_clips else "",
+        digest=token,
+    )

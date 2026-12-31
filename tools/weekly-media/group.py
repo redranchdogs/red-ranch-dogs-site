@@ -3,7 +3,7 @@
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, timedelta
 from itertools import pairwise
 from pathlib import Path
 
@@ -22,6 +22,14 @@ def slug(value):
 
 def positive(n):
     return type(n) is int and n > 0
+
+
+def photos_only(batch, litter):
+    """The drop date is a Central calendar date, independent of age and run time."""
+    start = date(2026, 12, 28)
+    return slug(litter["dam"]) == "mabel" and start <= date.fromisoformat(
+        batch["date"]
+    ) < start + timedelta(days=7)
 
 
 def label(s):
@@ -52,17 +60,25 @@ def validate(batch):
             "puppies",
             "collarIds",
         }
-        options = {"crops", "exclude", "captureOrder", "videoColors"}
+        options = {"birthDate", "crops", "exclude", "captureOrder", "videoColors"}
         require(required <= litter.keys() <= required | options, "Check litter fields")
         folder = litter["folder"]
         require(
-            all(label(litter[k]) for k in ("folder", "dam", "sire", "breed")),
+            (label(folder) or (folder == "." and len(batch["litters"]) == 1))
+            and all(label(litter[k]) for k in ("dam", "sire", "breed")),
             "Invalid folder or label",
         )
         require(
             positive(litter["week"]) and positive(litter["number"]),
             "Expected positive week and litter number",
         )
+        if "birthDate" in litter:
+            born = date.fromisoformat(litter["birthDate"])
+            require(
+                born.isoformat() == litter["birthDate"]
+                and born.isoformat() <= batch["date"],
+                "Check the litter birth date",
+            )
         target = (
             slug(litter["dam"]),
             litter["number"],
@@ -103,6 +119,21 @@ def validate(batch):
             orders.add(order)
             pups.add(key)
         litter["puppies"].sort(key=lambda p: p["birthOrder"])
+
+    litters = batch["litters"]
+    if any("birthDate" in litter for litter in litters):
+        require(
+            all("birthDate" in litter for litter in litters),
+            "Give every litter a birthDate",
+        )
+        litters.sort(key=lambda litter: litter["birthDate"])
+    else:
+        # Older batch files contain only ages for the same weekly drop.
+        require(
+            len({litter["week"] for litter in litters}) == len(litters),
+            "Litters of the same age need a birthDate for each litter",
+        )
+        litters.sort(key=lambda litter: -litter["week"])
 
 
 def scan(root, names):
@@ -155,9 +186,11 @@ def group(root, batch, inputs):
     duplicates = Counter(inputs.values())
     unknown = set(inputs) - {"batch.json"}
     for litter in batch["litters"]:
-        prefix = litter["folder"] + "/"
+        prefix = "" if litter["folder"] == "." else litter["folder"] + "/"
         names = {
-            path.removeprefix(prefix) for path in inputs if path.startswith(prefix)
+            path.removeprefix(prefix)
+            for path in inputs
+            if path != "batch.json" and path.startswith(prefix)
         }
         unknown.difference_update(prefix + name for name in names)
 
@@ -174,8 +207,24 @@ def group(root, batch, inputs):
                 if color and name not in litter.get("exclude", [])
             }
             litter["collarIds"] = markers
+        ignored = set()
+        if photos_only(batch, litter):
+            # Even a separately matched or unplayable clip must stay out of this
+            # review, its preview frames, the card plan and both YouTube drafts.
+            ignored = {name for name in names if Path(name).suffix.lower() in MOVIES}
+            litter["omittedClips"] = len(ignored)
+            if "captureOrder" in litter:
+                litter["captureOrder"] = [
+                    name for name in litter["captureOrder"] if name not in ignored
+                ]
+            if "videoColors" in litter:
+                litter["videoColors"] = {
+                    name: color
+                    for name, color in litter["videoColors"].items()
+                    if name not in ignored
+                }
         videos = litter.get("videoColors", {})
-        excluded = set(litter.get("exclude", []))
+        excluded = set(litter.get("exclude", [])) | ignored
         crops = litter.get("crops", {})
         for name in sorted(markers.keys() & (excluded | videos.keys() | crops.keys())):
             hold(name, "Collar IDs cannot be selected or discarded")
