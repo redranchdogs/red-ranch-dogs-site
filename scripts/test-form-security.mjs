@@ -3,7 +3,6 @@ import path from "node:path";
 import vm from "node:vm";
 import { sanitizeSpreadsheetCell } from "../api/forms.js";
 import { submitFormPayload } from "../src/formSubmission.js";
-import "./test-website-config.mjs";
 
 function assert(condition, message) {
   if (!condition) {
@@ -462,3 +461,6 @@ assert(
 );
 
 console.log("Focused form security regression tests passed without sending external emails or sheet rows.");
+
+// Start the configuration tests only after the handler and bridge checks finish.
+await import("./test-website-config.mjs");

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { generateKeyPairSync, randomBytes } from "node:crypto";
+import { createHmac, generateKeyPairSync, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,20 +39,30 @@ test("Git keeps only the root dotenv example, and deployment rules exclude it to
   const privatePaths = [
     ".env", ".env.local", ".env.production", ".env.production.local", ".env.preview",
     ".env.test", ".env.development.local", ".env.example.bak", ".envrc", ".env-staging",
-    "api/.env.example", "api/.env.preview.local", "dev/local.env", "dev/site.env.test",
+    ".env copy", ".env~", "dev/.env_backup", "api/.env.example", "api/.env.preview.local",
+    "dev/local.env", "dev/site.env.test", "dev/site.env.production.local",
     "intake.pem", "local/signing.key", "backup.pem.bak", "signing.p8", "auth.pkcs8",
-    "private.der", "signing.p12", "local/login.pfx", "signing.jwk", "id_ed25519",
+    "intake.key.b64", "intake.der.b64", "intake.pkcs8.base64", "signing.jwk.json",
+    "private.der", "signing.p12", "local/login.pfx", "signing.jwk", "signing.pk8", "signing.jks",
+    "id_ed25519", "private-key.json", "crm-intake-private-key.txt", "CRM_INTAKE_PRIVATE_KEY",
+    "keys.json", ".secrets", "secrets.json", "token.json", "local/service_account.json",
     "credentials.json", "api/service-account-dev.json", "client_secret_fixture.json",
     "keys/intake", "secrets/bridge", ".private/records.csv", "private/backup.zip",
     "private-exports/leads.csv", "local/exports/forms.xlsx", "forms.private.json",
+    ".private-exports/mock.json", "exports-private/records.tsv", "private-export.csv",
+    "private-exports.zip", "private_exports.tar.gz", "leads-export.csv", "website-leads.tsv",
     "backups/records.sql.gz", "outputs/drive-folder-index.json", "drive-folder-index.json",
     "lead-queue-snapshot.tsv", "content-sheet-exports/puppy-tracker.tsv", "local/mock.sqlite"
   ];
-  const publicPaths = ["api/forms.js", "src/data/puppies.json", "scripts/export-content-sheets.mjs", "public/icon.webp"];
+  const publicPaths = [
+    "api/forms.js", "src/data/puppies.json", "scripts/export-content-sheets.mjs", "public/icon.webp",
+    "scripts/test.env.mjs", "src/form.key.js", "contracts/lead-source-cases.json", "data/public.tsv"
+  ];
   const input = [...privatePaths, ".env.example", ...publicPaths].join("\n") + "\n";
   for (const rules of [".gitignore", ".vercelignore"]) {
     writeFileSync(join(cwd, ".gitignore"), read(rules));
-    const ignored = execFileSync("git", ["check-ignore", "--no-index", "--stdin"], { cwd, env, input, encoding: "utf8" });
+    const args = ["-c", "core.ignoreCase=false", "check-ignore", "--no-index", "--stdin"];
+    const ignored = execFileSync("git", args, { cwd, env, input, encoding: "utf8" });
     const expected = rules === ".gitignore" ? privatePaths : [...privatePaths, ".env.example"];
     assert.deepEqual(ignored.trimEnd().split("\n"), expected, rules);
   }
@@ -62,6 +72,7 @@ function disconnect(t) {
   const saved = process.env;
   const blocked = t.mock.fn(() => { throw new Error("Unexpected external call"); });
   t.mock.method(globalThis, "fetch", blocked);
+  process.env = {};
   t.after(() => {
     process.env = saved;
     assert.equal(blocked.mock.callCount(), 0, "No provider requests or notifications expected");
@@ -73,29 +84,37 @@ test("absent or partial intake, bridge and email settings cannot confirm form de
   const blocked = disconnect(t);
   const handler = createFormsHandler({ sendPuppyAlertWelcomeEmail: blocked });
   const key = generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "der" });
+  const intake = { CRM_INTAKE_URL: "https://intake.invalid", CRM_INTAKE_PRIVATE_KEY: key.toString("base64") };
+  const extended = { WEBSITE_CRM_EXTENDED_INTAKE_ENABLED: "true" };
   const body = {
     submissionId: "offline-form", email: "fixture@example.invalid", name: "Fixture", message: "Test",
     phone: "fictional", preferredBreed: "Cavapoo", processAgreement: "yes", signature: "Fixture"
   };
   for (const settings of [
-    {},
-    { CRM_INTAKE_URL: "https://intake.invalid" },
-    { CRM_INTAKE_PRIVATE_KEY: key.toString("base64") },
+    {}, extended,
+    { ...extended, CRM_INTAKE_URL: intake.CRM_INTAKE_URL },
+    { ...extended, CRM_INTAKE_PRIVATE_KEY: intake.CRM_INTAKE_PRIVATE_KEY },
     { RED_RANCH_BRIDGE_URL: "https://bridge.invalid" },
     { RED_RANCH_BRIDGE_SECRET: "fixture" },
+    { ...extended, CRM_INTAKE_URL: intake.CRM_INTAKE_URL, RED_RANCH_BRIDGE_SECRET: "fixture" },
     { FORM_SHEET_ID: "fixture", FORM_SHEET_NAME: "fixture" },
-    { RESEND_API_KEY: "fixture", FORM_TO_EMAIL: body.email }
+    { RESEND_API_KEY: "fixture", FORM_TO_EMAIL: body.email },
+    { RESEND_API_KEY: "fixture", FORM_FROM_EMAIL: body.email },
+    { FORM_TO_EMAIL: body.email, FORM_FROM_EMAIL: body.email }
   ]) {
-    process.env = { VERCEL_ENV: "production", WEBSITE_CRM_EXTENDED_INTAKE_ENABLED: "true", ...settings };
+    process.env = { VERCEL_ENV: "production", ...settings };
     for (const [formType, status] of [["contact", 500], ["newsletter", 500], ["application", 503]]) {
       const result = await handler({ method: "POST", body: { ...body, formType } }, createResponse());
       assert.equal(result.statusCode, status, `${formType} with ${Object.keys(settings).join(", ") || "no settings"}`);
     }
   }
+  process.env = { VERCEL_ENV: "production", ...intake };
+  const contact = await handler({ method: "POST", body: { ...body, formType: "contact" } }, createResponse());
+  assert.equal(contact.statusCode, 500, "Intake credentials alone must not opt contacts into extended intake");
 });
 
 test("a read-only snapshot stays off with any setting absent or blank", async t => {
-  const request = t.mock.fn();
+  const request = disconnect(t);
   const complete = {
     WEBSITE_CRM_SNAPSHOT_ENABLED: "true",
     WEBSITE_CRM_SNAPSHOT_URL: "https://snapshot.invalid/api/integrations/website/public-snapshot",
@@ -108,20 +127,25 @@ test("a read-only snapshot stays off with any setting absent or blank", async t 
     env[name] = "  ";
     assert.deepEqual(await readSnapshot([], [], env, request), { state: "off" }, name);
   }
-  assert.equal(request.mock.callCount(), 0);
 });
 
-test("incomplete Meta settings reject requests before lookup, reply or alert", async t => {
+test("Meta verification, webhook signing and replies require separate settings", async t => {
   const blocked = disconnect(t);
   t.mock.method(console, "info", () => {});
   const deps = { fetch: blocked, sendAlert: blocked, awaitDelivery: true };
   const url = "https://meta.invalid/?hub.mode=subscribe&hub.verify_token=fixture&hub.challenge=check";
-  for (const settings of [{}, { META_PAGE_ACCESS_TOKEN: "fixture" }, { META_REPLY_SECRET: "fixture" }]) {
+  const body = JSON.stringify({ object: "page", entry: [] });
+  const signature = createHmac("sha256", "fixture").update(body).digest("hex");
+  for (const settings of [
+    {}, { META_PAGE_ACCESS_TOKEN: "fixture" }, { META_REPLY_SECRET: "fixture" },
+    { META_VERIFY_TOKEN: "fixture" }, { META_APP_SECRET: "fixture" }
+  ]) {
     process.env = settings;
     assert.equal((await reply.GET(new globalThis.Request(url), deps)).status, 503);
     assert.equal((await reply.POST(new globalThis.Request(url, { method: "POST" }), deps)).status, 503);
-    assert.equal((await webhook.GET(new globalThis.Request(url))).status, 403);
-    const post = new globalThis.Request(url, { method: "POST", body: "{}" });
-    assert.equal((await webhook.POST(post, deps)).status, 401);
+    assert.equal((await webhook.GET(new globalThis.Request(url))).status, settings.META_VERIFY_TOKEN ? 200 : 403);
+    const headers = { "x-hub-signature-256": `sha256=${signature}` };
+    const post = new globalThis.Request(url, { method: "POST", headers, body });
+    assert.equal((await webhook.POST(post, deps)).status, settings.META_APP_SECRET ? 200 : 401);
   }
 });
