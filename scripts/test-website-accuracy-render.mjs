@@ -45,9 +45,9 @@ async function rehearse(t, data, mismatch = false) {
   const problems = [];
   const report = (route, problem) => problems.push(route + " | " + problem);
   const model = catalog(data, report);
-  const pages = await renderOffline(render => inspectPages(route => {
+  const { pages, pricedLegacyProfiles } = await renderOffline(render => inspectPages(route => {
     const html = render(mismatch && route === "/puppies/available" ? route + "?breed=" + data.breeds[1].slug : route);
-    assert.doesNotMatch(html, /PrivateFixture|private-fixture/);
+    assert.ok(!/PrivateFixture|private-fixture/.test(html), "A nonpublic puppy was rendered.");
     return html;
   }, model, data, report), [{
     name: "fictional-catalog",
@@ -58,6 +58,7 @@ async function rehearse(t, data, mismatch = false) {
     }
   }]);
   assert.ok(pages >= 50);
+  assert.equal(pricedLegacyProfiles, 0);
   assert.equal(network.mock.callCount(), 0);
   assert.deepEqual(data, before);
   if (!mismatch) assert.deepEqual(problems, []);
