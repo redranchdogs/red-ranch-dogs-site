@@ -285,6 +285,30 @@ test("a valid sentence cannot hide a refund promise, another pick window or a tr
   ]) assert.deepEqual(policyFindings(correct + " " + valid, required), [], valid);
 });
 
+test("fee reversals, combined totals and reversed or negated selection rules cannot hide in otherwise valid copy", () => {
+  for (const conflict of [
+    "You can get your stud fee back.", "We offer refunds on stud fees.", "Refunds for the stud service fee are possible.",
+    "The puppy price and delivery total $3,200.", "Puppy price with delivery: $3,500.",
+    "The puppy price and transportation fees combined are $3,200.", "Delivery is not excluded from the puppy price.",
+    "Delivery is not included in the quote but is added to the balance.",
+    "Delivery is never paid to the driver and will be billed by Red Ranch Dogs.",
+    "Waitlist families choose between two and four weeks in reverse order of deposit.",
+    "Waitlist families do not pick between two and four weeks in deposit order."
+  ]) assert.ok(policyFindings(correct + " " + conflict, required).length, conflict);
+  for (const valid of [
+    "No refunds on stud fees.", "We do not offer refunds on the stud fee.", "You cannot get your stud fee back.",
+    "You will not receive a refund of your stud fee.", "We never give a refund for the stud fee.",
+    "We do not offer a refund of the stud fee.", "Delivery fees will not be added to your balance.",
+    "Transport fees are not applied to your balance.", "Transport costs are never billed by Red Ranch Dogs.",
+    "The delivery fee is never bundled with the puppy price.",
+    "The puppy price and delivery are separate.", "The price includes a health guarantee, but delivery is separate.",
+    "The puppy price includes a health guarantee and delivery is separate.",
+    "Puppy pricing includes first shots while transport is billed separately.",
+    "Puppies leave at 8 weeks, after families select at 2 to 4 weeks in deposit order."
+  ]) assert.deepEqual(policyFindings(correct + " " + valid, required), [], valid);
+  assert.deepEqual(policyFindings("Stud fees are never refundable.", ["stud"]), []);
+});
+
 test("a litter shortcut must match the group, count, birth order and application link", () => {
   const { model } = audit();
   const html = '<nav class="available-litter-jumps"><a href="#available-orchard"><strong>Orchard</strong>' +
