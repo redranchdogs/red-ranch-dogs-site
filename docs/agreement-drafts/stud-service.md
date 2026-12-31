@@ -14,7 +14,7 @@ This contract is dated [Agreement date] between Red Ranch Dogs LLC (“Stud Owne
 
 Stud Owner agrees to provide the services of [Stud name] (“Stud Dog”) for Dam Owner’s dog [Dam name] (“Dam”) during [Heat cycle]. The intended service is [Local session or shipped semen].
 
-**Priority of Stud Owner’s females.** If one of Stud Owner’s own females comes into heat at the same time and needs the Stud Dog, she takes priority over the Dam. Dam Owner must use a backup stud for the affected breeding. Stud Owner will notify Dam Owner promptly, identify the affected service and record whether collection, breeding or shipment has occurred. Section 2 governs the money already paid.
+**Priority of Stud Owner’s females.** If one of Stud Owner’s own females comes into heat at the same time and needs the Stud Dog, she takes priority over the Dam. Dam Owner must use a backup stud for the affected breeding. Stud Owner will notify Dam Owner promptly, identify the affected service and record whether collection, breeding or shipment has occurred. Section 2 governs fees and any displaced repeat.
 
 ## 2. Payment terms
 
@@ -22,7 +22,7 @@ The stud service fee is **$1,500**. Shipped semen costs **$350 per shipment**. A
 
 ### Decision S1. When the service fee becomes nonrefundable
 
-Choose one event for the booked cycle. Subject to S2 and S3, the $1,500 fee is refundable before that event and nonrefundable from that event onward. Neither option makes payment alone the trigger.
+Choose one event for the booked cycle. Subject to S2 and S3, the $1,500 fee is refundable before that event and nonrefundable from that event onward. Payment alone does not trigger either option. [If collection comes first, keep the current due date or require payment before collection. Specify any balance due if priority intervenes before payment.]
 
 **Option A. Start of work.** The first collection for this Dam or the first breeding session for this Dam begins, whichever occurs first.
 
@@ -30,15 +30,15 @@ Choose one event for the booked cycle. Subject to S2 and S3, the $1,500 fee is r
 
 ### Decision S2. If Stud Owner invokes priority
 
-Choose a result for each stage below. Priority terms control over S1, including after its trigger. Only the amount of the service fee actually paid is available for a refund or credit.
+Choose a result for each stage of the original booking. If priority prevents service, S2 controls over S1. Refunds and credits together cannot exceed the fee actually paid. [State how to resolve a simultaneous cancellation or other competing cause.]
 
 **Before the trigger.** If priority prevents service before the chosen event in S1, Stud Owner will [refund the full fee / credit the full fee / let Dam Owner choose a full refund or full credit].
 
-**After the trigger.** If priority prevents a session or shipment after the event in S1, Stud Owner will [retain the fee / refund / credit]. For a refund or credit specify [full fee or formula for unused work]. Choose separately for collection without delivery under option A and for a missed second attempt after a completed first attempt.
+**At or after the trigger.** If priority prevents all or part of the service at or after the event in S1, Stud Owner will [retain the fee / refund / credit]. For each refund or credit specify [full fee or unused-work formula]. Decide separately for work started without delivery under option A and for a missed second attempt after a completed first attempt.
 
-**Refund and credit terms.** For a choice, Dam Owner must respond by [deadline and method]. If there is no response, [default remedy]. Stud Owner must refund or record the credit within ____ calendar days of [starting event]. Apply a credit to [same Dam’s next heat or agreed alternate stud]. State its expiry, any price difference and the remedy if no eligible service is available. A refund and a credit cannot both be used for the same amount.
+**Refund and credit terms.** If Dam Owner has a choice, Dam Owner must respond by [deadline and method]. If there is no response, [default remedy]. Stud Owner must refund or record the credit within ____ calendar days of [starting event]. Apply a credit to [same Dam’s next heat or agreed alternate stud]. State its expiry, any price difference and the remedy if no eligible service is available. A refund and a credit cannot both be used for the same amount.
 
-**Repeat service.** If priority prevents a §3 repeat, Stud Owner will [preserve it for a later cycle / offer a substitute]. [Set the fallback if neither is available.] No second $1,500 payment is assumed. Decide if relief for partial service replaces or preserves a repeat under §3.
+**Repeat service.** If priority displaces the §3 repeat, apply this paragraph instead of the original booking choices. Stud Owner will [keep the repeat for a later cycle / offer a substitute as the backup under §1]. [Set timing, acceptance and a fallback if the substitute or later service is unavailable.] No second $1,500 payment is assumed. For a partially completed original booking, specify how relief affects §3 and how use of a backup affects proof.
 
 ### Decision S3. Other interruptions and separate charges
 
@@ -52,7 +52,7 @@ If the Dam does not conceive during the current heat cycle, Stud Owner guarantee
 
 The repeat excludes shipping, veterinary services and the $125 per-session payment to the Stud Dog’s guardian family. Dam Owner must conduct progesterone testing to determine timing and limit attempts to two sessions or shipments per heat cycle.
 
-**Decision S4. Litter and repeat eligibility.** A litter means at least two live puppies. Choose a repeat for nonconception alone or extend it to pregnancies resulting in zero or one live puppy. If the latter, specify when puppies are counted and what veterinary proof is required. Confirm deadlines for proof and use, transfer rules and what happens if a repeat fails or no substitute is available. A priority cancellation before any service is handled under S2.
+**Decision S4. Litter and repeat eligibility.** A litter means at least two live puppies. Choose a repeat for nonconception alone or extend it to pregnancies resulting in zero or one live puppy. For the broader option, set the count time and required proof for loss or a singleton. Confirm deadlines for proof and use, transfer rules and what happens if a repeat fails or no substitute is available. For a priority conflict, S2 controls over this section. An unused booking alone does not establish nonconception after service.
 
 ## 4. Shipped semen protocol
 

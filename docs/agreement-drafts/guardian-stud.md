@@ -44,33 +44,33 @@ Guardian reports all income received from Breeder and is responsible for applica
 
 **Death.** Guardian has no financial liability to Breeder for the Dog’s death from natural causes, illness or an unpreventable accident, provided Guardian strictly follows the indoor, fencing and leash precautions in §2.
 
-**Decision G4. Liability insurance.** [Choose Guardian coverage, Breeder coverage or no requirement.] If required, [party] must carry [policy type] covering injury and property damage caused by this Dog in this placement, at least $____ per occurrence, from [start] through [end]. Provide proof [when and at renewal]. Verify dog, custody, ownership and breeding exclusions with the insurer. [Allocate premiums and deductibles. Decide whether to require additional insured status for Breeder.]
+**Decision G4. Liability insurance.** [Choose Guardian coverage, Breeder coverage or no requirement.] If required, [party] must carry [policy type] covering injury and property damage caused by this Dog in this placement, at least $____ per occurrence, from [start] through [end]. Give the other party proof [when and at renewal]. Check dog, custody, ownership and breeding exclusions with the insurer. [Allocate premiums and deductibles. Decide whether to require additional insured status for Breeder.]
 
-The policyholder must report cancellation, lapse or reduced coverage to the other party within ____ hours of learning of it. [Set replacement deadline and fallback.] With or without insurance, Guardian must notify Breeder of a bite, injury, loss or animal-control complaint within ____ hours of learning of it. This does not replace emergency care, required reports or insurer notices.
+If coverage is required, the policyholder must tell the other party of cancellation, lapse or reduced coverage within ____ hours of learning of it. [Set replacement deadline and fallback.] With or without insurance, Guardian must notify Breeder of a bite, injury, loss or animal-control complaint within ____ hours of learning of it. This does not replace emergency care, required reports or insurer notices.
 
 **Decision G6. Indemnity.** Guardian agrees to indemnify and hold Breeder harmless from claims, damage or injuries caused by the Dog, including bites and property damage, while in Guardian’s possession. [Counsel to retain, narrow or replace this term and address fault, defense costs and limits.]
 
 ## 6. Ownership, retirement and neutering
 
-Breeder holds title during the breeding career. The microchip stays registered to Breeder while the Dog is active and transfers to Guardian only at retirement. At retirement Breeder contributes $250 toward neutering. Guardian pays any costs of that procedure above $250.
+Breeder holds title and microchip registration pending the retirement transfer under G2. At retirement Breeder contributes $250 toward neutering. Guardian pays any costs of that procedure above $250.
 
-**Decision G1. End date and retirement.** This agreement starts on [Start date] and ends on ____ / ____ / ______ (month/day/year), unless it ends sooner under §7 or Breeder retires the Dog earlier by written notice for health or program reasons. At the end date the Dog retires automatically if still in the program. No further collection or breeding is allowed under this agreement. Delayed surgery or paperwork cannot extend the term.
+**Decision G1. End date and retirement.** This agreement starts on [Start date] and ends on ____ / ____ / ______ (month/day/year), unless it ends sooner under §7 or Breeder retires the Dog earlier by written notice for health or program reasons. At expiry the Dog retires if still in the program. Once the term ends, no further collection or breeding is allowed under this agreement. Delayed surgery or paperwork cannot extend the term.
 
 [Decide whether to add an earlier age or service limit. Specify treatment of previously collected semen and pending compensation at retirement.]
 
-**Decision G2. Retirement transfer.** Breeder will transfer title in writing and update microchip registration to Guardian within ____ calendar days after [retirement or, if later, receipt of veterinary proof of surgery]. [If proof is required, set a proof deadline and a transfer date for medically delayed or inadvisable surgery. Assign interim care.] Breeder holds title until transfer. A return for rehoming or breach is separate from retirement.
+**Decision G2. Retirement transfer.** Breeder will transfer title in writing and update microchip registration to Guardian within ____ calendar days after [choose retirement alone or the later of retirement and receipt of veterinary proof of surgery]. [If required, set a proof deadline, action for missing proof and a firm transfer date if surgery is delayed or inadvisable. Assign interim care.] Breeder holds title until transfer. Return for rehoming or breach is separate from retirement.
 
 ## 7. Termination
 
-Death, permanent return, relocation outside the area, termination for breach or retirement ends this agreement. Duties to complete transfer, return, care and payment survive until performed.
+This agreement ends on death, permanent return, relocation outside the area, termination for breach or retirement. Duties to complete transfer, return, care and payment survive until performed.
 
 **Decision G3. Reclaim procedure.** Guardian must live within [permitted area near Salado] and report a planned move [days] in advance. A move outside the area requires immediate return for rehoming. If unable to keep the Dog, Guardian must contact Breeder for voluntary return.
 
-**Notice and correction.** Breeder sends notice by [method] to Guardian’s listed contact, effective upon [receipt rule]. State the Dog, facts, contract provision, required action and response contact. Guardian has ____ calendar days from receipt to correct a curable, non-safety breach and show proof. If unresolved, Breeder may terminate by written return notice.
+**Notice and correction.** Breeder sends written notice by [method] to Guardian’s listed contact, effective upon [receipt rule]. The notice identifies the Dog, facts, provision, required action and response contact. Guardian has ____ calendar days from receipt to correct a curable, non-safety breach and show proof. If the breach remains uncured at the deadline, Breeder may terminate by written return notice.
 
-**Urgent return.** If Breeder determines that noncompliance puts the Dog at risk, Breeder may terminate immediately and demand immediate safe return without a cure period. Breeder must explain the risk and handoff instructions at once and confirm them in writing. [List any other grounds for immediate return.]
+**Urgent return.** If Breeder determines that noncompliance puts the Dog at risk, Breeder will terminate immediately and require immediate safe return without a cure period. Breeder must explain the risk and handoff instructions at once and confirm them in writing. [List any other grounds for immediate return.]
 
-**Handoff and disputes.** Unless immediate return applies, Guardian must deliver the Dog within ____ hours of receiving Breeder’s written return notice. Breeder names the recipient, safe place and time. [Assign transport costs.] Guardian provides medications, records and belongings. Both parties document receipt and condition. If refused or disputed, Breeder may seek court relief or help from authorities. No unauthorized entry or force is permitted. Emergency care and official movement restrictions take priority.
+**Handoff and disputes.** Unless immediate return applies, Guardian must deliver the Dog within ____ hours of receiving Breeder’s written return notice. Breeder names the recipient, safe place and time. [Assign transport costs.] Guardian provides medications, records and belongings. Both parties document receipt and condition. If refused or disputed, Breeder may seek court relief or help from authorities. This agreement authorizes neither entry onto property nor force. Emergency care and official movement restrictions take priority.
 
 ## Signatures
 
