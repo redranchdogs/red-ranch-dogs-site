@@ -6,6 +6,29 @@ Default permission: **read-only inspect, report, and recommend**
 
 This workflow keeps the live Red Ranch Dogs website healthy as puppy/litter data, forms, media, SEO, analytics, and CRM intake continue changing. It reuses the existing website repo checks instead of creating a separate app.
 
+## Offline accuracy and daily review
+
+**Each morning**, open the [Website Health runs](https://github.com/redranchdogs/red-ranch-dogs-site/actions/workflows/website-health.yml). Find the latest **scheduled** run for the default branch. Look for the daily report and, on Mondays, the separate weekly report. A passing PR, a push or a manual check cannot stand in for a missed schedule. The scheduled times are 6:15 am and Monday 6:45 am Central in winter, one hour later in daylight time.
+
+1. Match the artifact name to the lane, run number shown in the run URL, attempt and outcome. Read `STATUS.md` first. Compare the commit, attempt and generation times with that run. The daily file is `WEBSITE_HEALTH_LIGHT_REPORT.md`. The weekly set adds `VISUAL_QA_REPORT.md`, `CONTENT_FRESHNESS_REVIEW.md` and `MOBILE_TEMPLATE_QA.md`.
+2. Treat a missing run, cancellation, timeout, absent artifact, incomplete set, failed result or mismatched timestamp as an exception. Inspect the first failed step and the available reports. Keep the previous result dated. A checkout, file modification time or newly generated dashboard cannot prove a fresh pass. The local dashboard marks the daily result stale after 30 hours and treats legacy reports without a machine timestamp as unverified.
+3. For an accuracy exception, use the printed public route or file and position. Compare the affected cards, profiles, application summary and records in birth order. The Website owner verifies display. Refer disputed statuses and prices to the record owner before editing anything. Do not infer a sale, payment or assignment from a label.
+
+**To reproduce locally**, install the locked dependencies with `npm ci` on a machine with Node 22.12 or later. Installation needs the registry or a populated npm cache. After setup, run these commands from the checkout without credentials or a network connection.
+
+```sh
+npm run check:accuracy
+npm run test:accuracy
+npm run test:health
+npm run test:recovery
+```
+
+The checker renders the app in memory with the optional CRM feed off. It compares the public catalog with the homepage, breed tabs, profiles, application summaries, litter pages, archives, pricing chart and crawler sections. It checks selection timing, nonrefundable stud fees and separate travel costs. It exits with 0 for a match, 1 for differences or 2 if the check cannot finish. Review each finding before a release. The command never changes source records or regenerates files.
+
+Puppies follow birth rank within the litter. Older rosters without ranks keep their recorded order, which cannot independently prove chronology. Litter lists use birth dates or expected dates, with unknowns last. Matched puppies display as Reserved. A complete selected roster belongs in Previous Litters even when the raw status is still Current. A pending, incomplete or empty roster cannot prove selection. The checker reports conflicts and leaves all decisions with the owner.
+
+The offline check covers the saved public data and initial React render. Live CRM, browser interactions, payments, real submissions and backups require separate evidence. See the [offline recovery checklist](WEBSITE_DATA_RECOVERY.md). The existing `health:daily` command also makes public GET requests. Do not use it for an offline rehearsal.
+
 ## Ownership Boundary
 
 The Website project owns:
@@ -81,6 +104,7 @@ The Daily Light Check also runs source-of-truth and redirect verification so sta
 The daily wrapper runs:
 
 ```bash
+npm run check:accuracy
 npm run agent:website-qa
 npm run check:buyer-flow
 npm run test:forms
@@ -146,7 +170,9 @@ GitHub Actions runs the repository-only weekly check with `npm run health:weekly
 - Weekly repository health check every Monday morning.
 - After-change checks on pushes to `main` or `codex/launch-candidate` and pull requests to `main`.
 
-GitHub artifacts retain the generated health reports. The workflow does not deploy, write sheets, or require production credentials.
+Daily and weekly jobs have independent run groups. A new push or PR revision supersedes only its own event and ref. The workflow uses read-only repository permissions and pinned action revisions. It does not deploy, write sheets or need production credentials.
+
+The hosted wrapper creates an empty report directory outside the checkout. Only files with matching headings, timestamps and run details reach the artifact folder. A failed command stays failed. An incomplete set can retain verified reports under an incomplete label. If no report qualifies, there is no artifact. A canceled job never starts an upload. The weekly command explicitly writes the freshness report.
 
 Weekly report format:
 
@@ -315,7 +341,7 @@ npm run health:daily
 npm run health:weekly
 ```
 
-Do not schedule the daily or weekly runs until Adam explicitly approves the automation schedule and destination for reports.
+The schedules above already exist. Changes to their timing or report destination need separate approval.
 
 ## Available puppy display
 
