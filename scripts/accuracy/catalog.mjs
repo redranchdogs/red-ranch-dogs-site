@@ -35,7 +35,7 @@ function publicRows(rows, file, report) {
     const location = file + " row " + (index + 1);
     const visibility = normalize(row?.visibility);
     if (["hidden", "private"].includes(visibility)) return false;
-    const key = file === "previousLitters.json" ? row?.href?.slice(1) : row?.slug;
+    const key = file === "previousLitters.json" ? String(row?.href || "").slice(1) : row?.slug;
     if (!["", "public"].includes(visibility) || !validSlug(key) ||
         (file === "previousLitters.json" && row.href !== "/" + key)) {
       report(location, "Verify visibility and the public identifier.");
@@ -49,18 +49,33 @@ function publicRows(rows, file, report) {
 
 export function checkStatusCopy(text, states, report) {
   const count = states.filter(isAvailable).length;
-  const copy = normalize(text).replace(/\s+/g, " ");
-  const closed = /\b(no longer available|not (?:currently )?available|no (?:more )?(?:available puppies|puppies (?:are )?(?:currently )?available)|fully (?:reserved|selected|sold)|all (?:of )?(?:the )?puppies[^.!?]{0,30} (?:reserved|selected|sold|matched))\b/.test(copy);
-  const openings = /\b(?:is|are|still|currently|now) (?:currently |still |now )?available\b|^available\b|\bavailable (?:now|for reservation)\b/.test(copy);
-  const stated = copy.match(/\b(\d+) pupp(?:y|ies) (?:are |is )?(?:currently )?available\b/);
-  if ((closed && count) || (openings && !closed && !count) || (stated && Number(stated[1]) !== count)) {
-    report("Availability wording disagrees with the roster.");
-  }
-  if (states.length === 1) {
-    const claim = copy.match(/(?:^|\bis (?:now )?)(reserved|sold|matched|pending)\b/);
-    if (claim && statusLabel({ status: claim[1] }) !== statusLabel(states[0])) {
+  const claims = normalize(text).replace(/\s+/g, " ").split(/[.!?;]+|\b(?:but|however)\b/);
+  for (let claim of claims) {
+    // Photos or pickup slots being available say nothing about a puppy.
+    claim = claim.trim().replace(/\b(?:guardian (?:family )?placement|payment|pickup|paperwork) is pending\b/g, "")
+      .replace(/\b(?:photos?|videos?|updates?|appointments?|pickup slots?) (?:are|is) (?:now )?available\b/g, "");
+    const closed = /\b(?:no longer available|not (?:currently )?available|no (?:more )?(?:available puppies|puppies (?:are )?(?:currently )?available)|fully (?:reserved|selected|sold)|(?:all (?:of )?(?:the )?|^)puppies (?:are |have been )?(?:all |now )?(?:reserved|selected|sold|matched)|sold out)\b/;
+    const counts = [...claim.matchAll(/\b(\d+) (?:pupp(?:y|ies) )?(?:are |is )?(?:currently )?available\b/g)];
+    const opening = /\b(?:is|are|still|currently|now) (?:currently |still |now )?available\b|^(?:puppies )?available\b|\bavailable (?:now|for reservation)\b/;
+    const pending = /\bavailability (?:is )?pending\b/.test(claim);
+    if (counts.some(m => Number(m[1]) !== count) || ((closed.test(claim) || pending) && count) ||
+        (!count && !closed.test(claim) && !counts.length && opening.test(claim))) {
+      report("Availability wording disagrees with the roster.");
+    }
+    if (states.length !== 1) continue;
+    const state = statusLabel(states[0]);
+    const label = claim.match(/(?:^|\bis |\bhas been )(?:now |already )?(reserved|sold|matched|pending)\b/)?.[1];
+    if (label && statusLabel({ status: label }) !== state && !(label === "pending" && state.endsWith("pending"))) {
       report("Selection wording disagrees with the puppy status.");
     }
+  }
+}
+
+function checkRanks(rows, required, report) {
+  if (!required && !rows.some(p => p.birthOrder != null)) return;
+  const ranks = rows.map(p => p.birthOrder);
+  if (ranks.some((rank, i) => !Number.isSafeInteger(rank) || rank <= 0 || (i && rank <= ranks[i - 1]))) {
+    report("Birth ranks are missing, invalid, duplicated or out of order.");
   }
 }
 
@@ -75,12 +90,7 @@ function checkRoster(litter, rows, report) {
     same([...expected].sort(), [...actual].sort());
   if (!complete) report("Puppy roster is incomplete, duplicated or linked to another litter.");
   else if (!same(actual, expected)) report("Puppy order differs between the two records.");
-  if (rows.some(p => p.birthOrder != null) || litter.stage === "current") {
-    const ranks = rows.map(p => p.birthOrder);
-    if (ranks.some((rank, i) => !Number.isSafeInteger(rank) || rank <= 0 || (i && rank <= ranks[i - 1]))) {
-      report("Birth ranks are missing, invalid, duplicated or out of order.");
-    }
-  }
+  checkRanks(rows, litter.stage === "current", report);
   if (rows.some(p => p.breedSlug !== litter.breedSlug || p.birthDate !== litter.birthDate)) {
     report("Puppy birth date or breed differs from the litter.");
   }
@@ -90,6 +100,7 @@ function checkRoster(litter, rows, report) {
     litter.derivedArchive = true;
   }
   if (litter.stage === "previous") {
+    if (!litter.derivedArchive) checkStatusCopy([litter.availabilitySummary, litter.availabilityNote].join(". "), rows, report);
     if (rows.some(p => !selected(p)) || (!litter.derivedArchive && (litter.featuredAvailable || litter.litterAvailabilityConfirmed))) {
       report("Archive contains an opening, an unresolved puppy or an active listing flag.");
     }
@@ -135,6 +146,7 @@ export function catalog(data, report) {
     const breedSlug = breeds.find(b => b.shortName === record.group)?.slug;
     if (!breedSlug) report(record.href, "No public archive for this breed.");
     const profiles = puppies.filter(p => "/" + p.litterSlug === record.href);
+    if (!bySlug.has(record.href.slice(1))) checkRanks(profiles, false, reason => report(record.href, reason));
     if (profiles.length && (!same(profiles.map(p => p.name), record.puppies || []) ||
         profiles.some(p => !selected(p) || p.birthDate !== birthDate || p.breedSlug !== breedSlug))) {
       report(record.href, "Historical roster, order, selection, birth date or breed disagrees with puppy records.");

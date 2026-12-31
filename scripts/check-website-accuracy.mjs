@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { catalog } from "./accuracy/catalog.mjs";
-import { inspectCrawlers } from "./accuracy/crawlers.mjs";
+import { inspectCrawlers, sitemapRoutes } from "./accuracy/crawlers.mjs";
 import { policyFindings } from "./accuracy/copy.mjs";
 import { inspectPages } from "./accuracy/pages.mjs";
 import { renderOffline } from "./accuracy/render.mjs";
@@ -15,10 +15,7 @@ function check() {
   const findings = new Set();
   const report = (where, reason) => findings.add(where + " | " + reason);
   const model = catalog(data, report);
-  const locations = [...read("public/sitemap.xml").matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
-  data.routes = locations.filter(url => /^https:\/\/www\.redranchdogs\.com\/[a-z0-9/-]*$/.test(url))
-    .map(url => new URL(url).pathname);
-  if (!locations.length || data.routes.length !== locations.length) report("sitemap.xml", "Verify the public route list.");
+  data.routes = sitemapRoutes(read("public/sitemap.xml"), model, report);
   inspectCrawlers(model, { "llms.txt": read("public/llms.txt"), "llms-full.txt": read("public/llms-full.txt") }, report);
   policyFindings(agreementPlainText(), ["stud"]).forEach(reason => report("Stud agreement", reason));
   return renderOffline((render, faqs) => {
