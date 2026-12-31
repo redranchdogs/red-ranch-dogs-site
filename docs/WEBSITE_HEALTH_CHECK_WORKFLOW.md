@@ -14,6 +14,20 @@ This workflow keeps the live Red Ranch Dogs website healthy as puppy/litter data
 2. Treat a missing run, cancellation, timeout, absent artifact, incomplete set, failed result or mismatched timestamp as an exception. Inspect the first failed step and the available reports. Keep the previous result dated. A checkout, file modification time or newly generated dashboard cannot prove a fresh pass. The local dashboard accepts only complete standalone daily reports up to 30 hours old. It treats old formats and hosted files copied into the checkout as unverified. The 30-hour limit allows six extra hours after the daily interval.
 3. For an accuracy exception, use the printed public route or file and position. Compare the affected cards, profiles, application summary and records in birth order. The Website owner verifies display. Refer disputed statuses and prices to the record owner before editing anything. Do not infer a sale, payment or assignment from a label.
 
+### Check a downloaded report
+
+On GitHub, confirm the latest scheduled run for that check finished successfully. If the latest run failed or was canceled, keep the exception open even if an earlier run passed. Extract the artifact into its own empty folder outside the checkout.
+
+Use the folder containing `STATUS.md`, then `daily` or `weekly`, the run ID, the attempt number and the full 40-character commit from the GitHub run. Get these values from GitHub independently of the download. Replace the fictional values in this example.
+
+```sh
+npm run check:health-report -- "$HOME/Downloads/website-health" daily 111 1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+```
+
+This read-only command checks the report set, schedule, timestamps, result and file checksums without contacting GitHub. A daily set expires 30 hours after the check began. A weekly set expires after 174 hours, a week plus six hours. If verification fails, inspect the run and keep the last good evidence dated. A local pass cannot establish that the download came from GitHub, prove a newer run succeeded or replace a missing scheduled run.
+
+### Reproduce the checks offline
+
 **To reproduce locally**, install the locked dependencies with `npm ci` on a machine with Node 22.12 or later. Installation needs the registry or a populated npm cache. After setup, run these commands from the checkout without credentials or a network connection.
 
 ```sh

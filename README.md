@@ -22,7 +22,7 @@ npm run verify:routes
 
 After installing the locked dependencies, run `npm run check:accuracy` from the website folder. It compares public records, rendered pages and search summaries without starting a browser or accessing a live service. Run `npm run test:accuracy`, `npm run test:health` and `npm run test:recovery` for the offline regression tests.
 
-See [Website Health and report freshness](docs/WEBSITE_HEALTH_CHECK_WORKFLOW.md#offline-accuracy-and-daily-review) and [the separate website data recovery checklist](docs/WEBSITE_DATA_RECOVERY.md).
+See [Website Health and report freshness](docs/WEBSITE_HEALTH_CHECK_WORKFLOW.md#offline-accuracy-and-daily-review), [how to check a downloaded report](docs/WEBSITE_HEALTH_CHECK_WORKFLOW.md#check-a-downloaded-report) and [the separate website data recovery checklist](docs/WEBSITE_DATA_RECOVERY.md).
 
 ## Content Updates
 
