@@ -109,6 +109,15 @@ try {
   }
   await page.getByRole("link", { name: "Current Litters", exact: true }).first().waitFor();
   assert(!(await page.locator("main").innerText()).includes("All current puppies have families"));
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const paragraphs = page.locator(".waitlist-steps p");
+    assert.equal(await paragraphs.count(), 4);
+    const clipped = await paragraphs.evaluateAll(nodes => nodes.some(node =>
+      node.clientHeight === 0 || node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth
+    ));
+    assert(!clipped, `Homepage hides reservation or waitlist text at ${width}px`);
+  }
   console.log("Waitlist journey passed with synthetic rows, failure and retry states, and policy copy on 11 routes. No external requests or writes.");
 } finally {
   if (browser) await browser.close();

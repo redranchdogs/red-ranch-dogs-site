@@ -1661,19 +1661,18 @@ function WhyRedRanch() {
 
 function WaitlistSteps() {
   const steps = [
-    ["1", "Apply for an available puppy", `An application does not hold a puppy. ${reservationRule}`],
-    ["2", "Join a breed waitlist", waitlistDeposit],
-    ["3", "Pick or pass", `${selectionWindow} ${pickOrPass}`],
-    ["4", "After two years", afterTwoYears]
+    ["Available puppies", `An application does not hold a puppy. ${reservationRule}`],
+    ["Breed waitlists", waitlistDeposit],
+    ["Pick or pass", `${selectionWindow} ${pickOrPass}`],
+    ["After two years", afterTwoYears]
   ];
 
   return (
     <section className="premium-section waitlist-section">
-      <SectionIntro title="How the waitlist works" />
+      <SectionIntro title="Reserving a puppy or joining a waitlist" />
       <div className="waitlist-steps">
-        {steps.map(([number, title, copy]) => (
+        {steps.map(([title, copy]) => (
           <article key={title}>
-            <span>{number}</span>
             <h3>{title}</h3>
             <p>{copy}</p>
           </article>
