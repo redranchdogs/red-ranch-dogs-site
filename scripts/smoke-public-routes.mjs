@@ -397,7 +397,8 @@ const routeExpectations = [
     requiredText: ["stud services", "shipped semen", "bernedoodle studs", "goldendoodle studs", "poodle studs",
       "$1,500 stud fee is nonrefundable once paid", "one heat cycle with up to two sessions or shipments", "$350 per shipment", "$125 per session",
       "within 30 days before the first breeding session or shipment", "full credit within 14 days or rebreed",
-      "stud fee credits can never be converted to a refund", "same dam within 12 months of issue", "we refund unused shipment fees", "one repeat service", "one live puppy doesn’t qualify", "licensed reproductive veterinary clinic",
+      "we credit your stud fee toward a later cycle", "stud fee credits can never be converted to a refund",
+      "same dam within 12 months of issue", "we refund unused shipment fees", "one repeat service", "one live puppy doesn’t qualify", "licensed reproductive veterinary clinic",
       "credit the stud as “Red Ranch Dogs”", "pet stores, research facilities or shelters"],
     forbiddenText: ["stud fee is refundable", "refund the stud fee", "full refund"],
     requiredSelectors: [".stud-breeds", ".stud-resources", ".stud-inquiry-shell", "a[href='#stud-inquiry']"]
