@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHmac, generateKeyPairSync, randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -13,6 +13,7 @@ import { readSnapshot } from "../lib/website-snapshot.js";
 import { createResponse } from "./handler-response.mjs";
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const root = fileURLToPath(new URL("..", import.meta.url));
 const snapshotUrl = "https://snapshot.invalid/api/integrations/website/public-snapshot";
 
 function settingNames(...files) {
@@ -42,12 +43,25 @@ test("the example lists each website setting once and leaves every value empty",
   assert.deepEqual([...required], [], "Missing website settings");
 });
 
+// Never inherit another checkout's Git index or the developer's global exclusions.
+const gitEnv = { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: devNull };
+
+function trackedIgnoredCount(cwd) {
+  // A forced add bypasses ignore rules. Ask for a constant instead of private filenames.
+  const args = ["ls-files", "--cached", "--ignored", "--exclude-from=.gitignore", "--format=ignored"];
+  return execFileSync("git", args, { cwd, env: gitEnv, encoding: "utf8" }).split("\n").filter(Boolean).length;
+}
+
+test("the repository index contains no files excluded by the root Git rules", t => {
+  if (!existsSync(join(root, ".git"))) return t.skip("Source archive without a Git index");
+  assert.equal(trackedIgnoredCount(root), 0, "Review tracked ignored files privately before publishing");
+});
+
 test("Git keeps only the root dotenv example, and deployment rules exclude it too", t => {
   const cwd = mkdtempSync(join(tmpdir(), "website-config-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  // Use only this project's patterns, never the developer's global Git exclusions.
-  const env = { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: devNull };
-  execFileSync("git", ["init", "--quiet", "--template="], { cwd, env });
+  const options = { cwd, env: gitEnv };
+  execFileSync("git", ["init", "--quiet", "--template="], options);
   const privatePaths = [
     ".env", ".env.local", ".env.production", ".env.production.local", ".env.preview",
     ".env.test", ".env.development.local", ".env.example.bak", ".envrc", ".env-staging",
@@ -74,10 +88,20 @@ test("Git keeps only the root dotenv example, and deployment rules exclude it to
   for (const rules of [".gitignore", ".vercelignore"]) {
     writeFileSync(join(cwd, ".gitignore"), read(rules));
     const args = ["-c", "core.ignoreCase=false", "check-ignore", "--no-index", "--stdin"];
-    const ignored = execFileSync("git", args, { cwd, env, input, encoding: "utf8" });
+    const ignored = execFileSync("git", args, { ...options, input, encoding: "utf8" });
     const expected = rules === ".gitignore" ? privatePaths : [...privatePaths, ".env.example"];
     assert.deepEqual(ignored.trimEnd().split("\n"), expected, rules);
   }
+
+  // Only the temporary repository gets empty files and a simulated forced add.
+  writeFileSync(join(cwd, ".gitignore"), read(".gitignore"));
+  mkdirSync(join(cwd, "private"));
+  const forced = [".env.preview", "intake.pem", "private/fixture.json"];
+  for (const file of [".env.example", ...forced]) writeFileSync(join(cwd, file), "");
+  execFileSync("git", ["add", "--", ".env.example"], options);
+  assert.equal(trackedIgnoredCount(cwd), 0);
+  execFileSync("git", ["add", "--force", "--", ...forced], options);
+  assert.equal(trackedIgnoredCount(cwd), forced.length);
 });
 
 function disconnect(t) {
@@ -144,7 +168,6 @@ test("a read-only snapshot stays off with any setting absent or blank", async t 
 test("Vite exposes the snapshot decision without exposing server settings", async t => {
   disconnect(t);
   const { resolveConfig } = await import("vite");
-  const root = fileURLToPath(new URL("..", import.meta.url));
   const marker = randomBytes(32).toString("hex");
   for (const enabled of [false, true]) {
     process.env = {
