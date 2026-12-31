@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { displayLitters, sortedLitterEntries } from "../src/litterDisplay.js";
+import { breedListings, displayLitters, litterSection, sortedLitterEntries } from "../src/litterDisplay.js";
 import { archiveNotes, litterCardAvailability, litterCardPrice } from "../src/litterCardAvailability.js";
 import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
 
@@ -52,6 +52,21 @@ test("planned, upcoming and manually archived litters retain their stage", () =>
     assert.equal(displayLitters([pairing], selected)[0], pairing);
     assert.equal(displayLitters([pairing], [])[0], pairing);
   }
+});
+
+test("breed links keep upcoming litters and follow the last selection in birth order", () => {
+  const breed = "sample-breed";
+  const present = { ...current, breedSlug: breed };
+  const planned = { slug: "future", breedSlug: breed, status: "Planned Litter", expectedTiming: "March 2027" };
+  const source = [planned, { ...planned, slug: "other", breedSlug: "another-breed" }, present];
+  const available = selected.map(puppy => ({ ...puppy, breedSlug: breed, status: "Available" }));
+  const open = breedListings(breed, displayLitters(source, available), available);
+  assert.deepEqual(open.available.map(item => item.slug), ["a", "b"]);
+  assert.deepEqual(open.pairings.map(litterSection), ["/puppies/current-litters", "/puppies/upcoming-litters"]);
+  const closed = selected.map(puppy => ({ ...puppy, breedSlug: breed }));
+  const litters = displayLitters(source, closed);
+  assert.equal(litterSection(litters[0]), "/puppies/previous-litters");
+  assert.deepEqual(breedListings(breed, litters, closed), { available: [], pairings: [planned] });
 });
 
 test("archive notes preserve history without obsolete invitations or prices", () => {

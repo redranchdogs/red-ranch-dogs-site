@@ -92,6 +92,11 @@ const expected = publicLitters.filter((litter) => litter.status === "Current Lit
   });
 const port = Number(process.env.LITTER_CARDS_PORT || 5326);
 const base = process.env.LITTER_CARDS_BASE_URL || `http://127.0.0.1:${port}`;
+async function schemaItems(page, type) {
+  const schema = await page.locator('script[data-schema="red-ranch-dogs-schema"]').textContent();
+  return JSON.parse(schema)["@graph"].find(node => node["@type"] === type)?.itemListElement || [];
+}
+const schemaPaths = async page => (await schemaItems(page, "ItemList")).map(item => new globalThis.URL(item.url).pathname);
 const server = process.env.LITTER_CARDS_BASE_URL ? null : spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { stdio: "ignore" });
 let browser;
 try {
@@ -211,11 +216,21 @@ try {
     assert.equal(await page.locator(".home-mama-link").count(), 0);
     await page.goto(`${base}/puppies/current-litters?breed=bernedoodle-puppies`);
     await page.getByRole("heading", { name: "No current litters are listed right now." }).waitFor();
+    assert.deepEqual(await schemaPaths(page), []);
     await page.locator(".litter-browser-empty-link").click();
     await page.locator('.litter-browser-card a[href="/litters/tilly-cash"]').first().waitFor();
+    assert((await schemaPaths(page)).includes("/litters/tilly-cash"));
+    await page.goto(`${base}/puppies/bernedoodle-puppies`);
+    await page.locator('main a[href="/litters/tilly-cash"]').first().waitFor();
+    const breedList = await schemaPaths(page);
+    assert(breedList.includes("/litters/tilly-cash") && !breedList.includes("/litters/sample-pair"));
     await page.goto(`${base}/previous-litters-bernedoodles`);
+    await page.locator('.previous-litter-card a[href="/litters/sample-pair"]').first().waitFor();
+    assert.equal((await schemaPaths(page)).filter(href => href === "/litters/sample-pair").length, 1);
     await page.locator('.previous-litter-card a[href="/litters/sample-pair"]').click();
     assert.equal(await page.locator(".litter-detail-status").textContent(), "Previous litter");
+    assert.deepEqual(await schemaPaths(page), ["/puppies/first", "/puppies/second"]);
+    assert((await schemaItems(page, "BreadcrumbList")).at(-2).item.endsWith("/puppies/previous-litters"));
     assert.deepEqual(await page.locator(".litter-puppy-profile h2").allTextContents(), ["First", "Second"]);
     assert.doesNotMatch(await page.locator("main").innerText(), /puppies available|\$\s*\d/i);
     await page.goto(`${base}/apply?litter=sample-pair`);

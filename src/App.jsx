@@ -17,7 +17,7 @@ import { publicPuppyLitterHref, publicParentProfileHref } from "./publicProfileL
 import { guidePath, guideMeta, articleForPath, guideSchema } from "./data/puppyGuideIndex.js";
 import { brand, goHomeAgeSummary, localBusinessDetails, minimumGoHomeWeeks, pickupAreaSummary } from "./data/brand.js";
 import { hasActiveGallery } from "./gallerySession.js";
-import { allPuppiesSelected, displayLitters, isReservedPuppy, sortedLitterEntries } from "./litterDisplay.js";
+import { allPuppiesSelected, breedListings, displayLitters, isReservedPuppy, litterSection, sortedLitterEntries } from "./litterDisplay.js";
 import { sortPuppiesByBirthOrder, sortPuppiesWithinLitters } from "./puppyBirthOrder.js";
 import { archiveNotes, archiveText, confirmedBeforeProfiles, listsOnAvailablePuppyPages, litterCardAvailability, litterCardPhoto, litterCardPrice, publicPuppyPrice } from "./litterCardAvailability.js";
 import { track } from "@vercel/analytics";
@@ -678,6 +678,7 @@ function recordTitleForPath(path) {
 function breadcrumbDataFor(path) {
   if (path === "/") return null;
   const segments = path.split("/").filter(Boolean);
+  const litter = segments[0] === "litters" && litterProfileBySlug.get(segments[1]);
   const items = [
     {
       "@type": "ListItem",
@@ -688,9 +689,10 @@ function breadcrumbDataFor(path) {
   ];
 
   segments.forEach((segment, index) => {
-    const partialPath = `/${segments.slice(0, index + 1).join("/")}`;
+    const partialPath = litter && index === 0 ? litterSection(litter) : `/${segments.slice(0, index + 1).join("/")}`;
     const isLast = index === segments.length - 1;
-    const name = isLast ? recordTitleForPath(partialPath) || breadcrumbLabels[segment] || titleCaseSlug(segment) : breadcrumbLabels[segment] || titleCaseSlug(segment);
+    const label = partialPath.split("/").pop();
+    const name = (isLast || litter ? recordTitleForPath(partialPath) : null) || breadcrumbLabels[label] || titleCaseSlug(segment);
     items.push({
       "@type": "ListItem",
       position: items.length + 1,
@@ -779,6 +781,18 @@ function listItemForRecord(item, index, url, image) {
 function itemListSchemaForPath(path) {
   if (import.meta.env.CRM_SNAPSHOT && (path === "/puppies/available" || breedProfiles.some(item => item.route === path))) return null;
   const canonical = `${siteOrigin}${path === "/" ? "/" : path}`;
+  const litter = publicLitterProfiles.find(item => path === `/litters/${item.slug}`);
+  if (litter || publicPreviousLitterArchivePaths.includes(path)) {
+    const urls = litter
+      ? puppiesForLitter(litter).map(puppy => `/puppies/${puppy.slug}`)
+      : previousLitterCards(previousLitterArchiveGroups[path]).map(card => card.href);
+    return {
+      "@type": "ItemList",
+      "@id": `${canonical}#item-list`,
+      name: litter ? `Puppies from ${litter.name}` : buyerPageSeo[path].title.split(" | ")[0],
+      itemListElement: urls.map((url, index) => ({ "@type": "ListItem", position: index + 1, url: absoluteUrl(url) }))
+    };
+  }
   let name = "";
   let records = [];
   let getUrl = () => canonical;
@@ -817,16 +831,10 @@ function itemListSchemaForPath(path) {
   } else {
     const breed = breedProfiles.find((item) => item.route === path);
     if (breed) {
+      const { available, pairings } = breedListings(breed.slug, publicLitterProfiles, publicPuppyProfiles);
       name = `${breed.pluralName} at Red Ranch Dogs`;
-      records = [
-        ...sortPuppiesWithinLitters(
-          publicPuppyProfiles.filter((item) => item.breedSlug === breed.slug && item.status === "Available"),
-          publicPuppyProfiles,
-          publicLitterProfiles
-        ),
-        ...currentLitterProfiles.filter((item) => item.breedSlug === breed.slug)
-      ];
-      getUrl = (item) => isCurrentLitter(item) ? `${siteOrigin}/litters/${item.slug}` : `${siteOrigin}/puppies/${item.slug}`;
+      records = [...available, ...pairings];
+      getUrl = (item) => isAvailablePuppy(item) ? `${siteOrigin}/puppies/${item.slug}` : `${siteOrigin}/litters/${item.slug}`;
       getImage = (item) => item.mainPhoto || item.weeklyUpdateGallery?.[0];
     }
   }
@@ -3310,9 +3318,9 @@ function BreedPageTemplate({ breed }) {
   const puppies = puppyData.filter((puppy) => puppy.breedSlug === breed.slug);
   const goldendoodle = breed.slug === "goldendoodle-puppies";
   const bernedoodle = breed.slug === "bernedoodle-puppies";
-  const availableBreedPuppies = sortPuppiesWithinLitters(puppies.filter(isAvailablePuppy), puppies, publicLitterProfiles);
   const litters = publicLitterProfiles.filter((litter) => litter.breedSlug === breed.slug);
-  const cardLitters = goldendoodle ? litters.filter(litter => isCurrentLitter(litter) || isPlannedLitter(litter)) : litters;
+  const { available: availableBreedPuppies, pairings } = breedListings(breed.slug, litters, puppies);
+  const cardLitters = goldendoodle ? pairings : litters;
   const parents = publicParentProfiles.filter((parent) => parent.breedSlug === breed.slug);
   const breedImage = breedProgramImageFor(breed);
   const traits = breedProgramTraits[breed.slug] || ["Family-ready", "Thoughtfully paired", "Raised with care"];

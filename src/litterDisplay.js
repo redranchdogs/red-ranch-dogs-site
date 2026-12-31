@@ -1,4 +1,5 @@
 import { withoutStaticAvailability } from "./snapshotCopy.js";
+import { sortPuppiesWithinLitters } from "./puppyBirthOrder.js";
 import { compareUpcomingLitters as compareByBirth } from "./upcomingLitterOrder.js";
 
 const normalize = value => String(value ?? "").trim().toLowerCase();
@@ -34,6 +35,24 @@ export function displayLitters(litters, puppies, liveAvailability = false) {
       availabilityNote: ""
     };
   }).sort(compareByBirth);
+}
+
+export function litterSection(litter) {
+  if (/previous/i.test(litter.status)) return "/puppies/previous-litters";
+  if (/planned|upcoming/i.test(litter.status)) return "/puppies/upcoming-litters";
+  return "/puppies/current-litters";
+}
+
+// Use the same public, birth-ordered records on a direct visit and when
+// navigating between breed pages. Past pairings belong in the archive.
+export function breedListings(breedSlug, litters, puppies) {
+  return {
+    available: sortPuppiesWithinLitters(
+      puppies.filter(puppy => puppy.breedSlug === breedSlug && normalize(puppy.status) === "available"),
+      puppies, litters
+    ),
+    pairings: litters.filter(litter => litter.breedSlug === breedSlug && /current|planned|upcoming/i.test(litter.status))
+  };
 }
 
 // Legacy cards keep their dates in the facts list. Compare canonical URLs,

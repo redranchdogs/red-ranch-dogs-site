@@ -6,7 +6,7 @@ import { buildFAQPage } from "../src/faqSeo.js";
 import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
-import { displayLitters, sortedLitterEntries } from "../src/litterDisplay.js";
+import { breedListings, displayLitters, litterSection, sortedLitterEntries } from "../src/litterDisplay.js";
 import { readFileSync } from "node:fs";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { sortPuppiesByBirthOrder, sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
@@ -120,12 +120,6 @@ function puppiesFromLitter(litter) {
 
 function puppyEntries(records) {
   return records.map((puppy) => entry(puppyPath(puppy), puppy.name));
-}
-
-function litterSection(litter) {
-  if (/previous/i.test(litter.status)) return "/puppies/previous-litters";
-  if (/planned|upcoming/i.test(litter.status)) return "/puppies/upcoming-litters";
-  return "/puppies/current-litters";
 }
 
 export function videoForPuppy(puppy, canonical, description, thumbnailUrl) {
@@ -269,9 +263,13 @@ function detailContent(route, metadata) {
 
 const entriesForLitters = (records) => records.map((litter) => entry(litterPath(litter), litter.name));
 
-function collectionList(route) {
+function collectionList(route, breed) {
   let entries;
-  if (route === "/puppies/available") {
+  if (breed && !liveAvailability) {
+    const { available, pairings } = breedListings(breed.slug, litters, puppies);
+    entries = [...puppyEntries(available), ...entriesForLitters(pairings)];
+    return entries.length ? { name: `${breed.pluralName} at Red Ranch Dogs`, entries } : null;
+  } else if (route === "/puppies/available") {
     if (liveAvailability) return null;
     entries = puppyEntries(sortPuppiesWithinLitters(
       puppies.filter((puppy) => listsOnAvailablePuppyPages(puppy, litterByPath.get(`/litters/${puppy.litterSlug}`))),
@@ -280,6 +278,14 @@ function collectionList(route) {
     ));
   } else if (["/puppies/current-litters", "/puppies/upcoming-litters"].includes(route)) {
     entries = entriesForLitters(litters.filter((litter) => litterSection(litter) === route));
+  } else if (route.startsWith("/previous-litters-")) {
+    const historical = archives.filter((item) => groupPath(item.group) === route)
+      .map(litter => ({ href: canonicalArchiveHref(litter.href), litter }));
+    const profiles = litters.filter(litter => /previous/i.test(litter.status) && litter.archivePuppyProfiles &&
+      groupPath(litter.breedSlug.replace(/-puppies$/, "s")) === route)
+      .map(litter => ({ href: litterPath(litter), litter }));
+    entries = sortedLitterEntries([...profiles, ...historical]).map(({ href, litter }) => entry(href, litter.name));
+    return { name: buyerPageSeo[route].title.split(" | ")[0], entries };
   } else if (route === guidePath) {
     entries = guideArticles.map((article) => entry(articlePath(article), article.title));
   } else if (route === "/parents" || route === "/parents/mamas" || route === "/parents/studs") {
@@ -305,24 +311,16 @@ function nextLinks(route, breed, guide) {
       ...(route === "/" ? ["/puppies", "/about", "/guardian-program", "/stud-services"].map((href) => entry(href, sectionLabels[href])) : [])];
   }
   if (breed) {
-    const pairings = litters.filter((litter) => litter.breedSlug === breed.slug
-      && /current|planned|upcoming/i.test(litter.status));
-    if (guide) return [...entriesForLitters(pairings), ...guide.links];
-    return [...entriesForLitters(pairings), availableLink, entry("/process/application-and-waitlist", "How the waitlist works"),
+    // Snapshot builds omit availability lists but retain public pairing links.
+    const links = liveAvailability ? entriesForLitters(breedListings(breed.slug, litters, []).pairings) : [];
+    if (guide) return [...links, ...guide.links];
+    return [...links, availableLink, entry("/process/application-and-waitlist", "How the waitlist works"),
       entry(`/apply?breed=${encodeURIComponent(breed.slug)}`, `Apply for a ${breed.name}`)];
   }
   if (route === "/puppies/previous-litters") {
     const groups = [...new Set(archives.map((item) => item.group))]
       .filter((group) => Object.hasOwn(buyerPageSeo, groupPath(group)));
     return [...groups.map((group) => entry(groupPath(group), group)), ...entriesForLitters(litters.filter((l) => /previous/i.test(l.status)))];
-  }
-  if (route.startsWith("/previous-litters-")) {
-    const historical = archives.filter((item) => groupPath(item.group) === route)
-      .map(litter => ({ href: canonicalArchiveHref(litter.href), litter }));
-    const profiles = litters.filter(litter => /previous/i.test(litter.status) && litter.archivePuppyProfiles &&
-      groupPath(litter.breedSlug.replace(/-puppies$/, "s")) === route)
-      .map(litter => ({ href: litterPath(litter), litter }));
-    return sortedLitterEntries([...profiles, ...historical]).map(({ href, litter }) => entry(href, litter.name));
   }
   if (route === "/parents") return [entry("/parents/mamas", "Mamas"), entry("/parents/studs", "Studs"),
     ...breeds.map((item) => entry(`/parents/${item.name.toLowerCase()}-parents`, `${item.name} Parents`))];
@@ -346,7 +344,7 @@ function genericContent(route, metadata) {
   const breed = breedByPath.get(route);
   const guide = breedGuideFor(breed, litters, parents);
   const section = `/${route.split("/")[1]}`;
-  const list = collectionList(route);
+  const list = collectionList(route, breed);
   return {
     name: heading || article?.title || parent?.name || breed?.heroTitle || metadata.title.split(" | ")[0],
     description: cleanPublicText(article?.description || metadata.description) || copy,
@@ -399,7 +397,7 @@ export function getPageContent(route, metadata) {
     publisher: { "@id": organizationId },
     breadcrumb: { "@id": breadcrumb["@id"] },
     about: business ? { "@id": businessId } : undefined,
-    mainEntity: itemList || faq ? { "@id": (itemList || faq)["@id"] } : undefined,
+    mainEntity: faq || itemList ? { "@id": (faq || itemList)["@id"] } : undefined,
     video: video ? { "@id": video["@id"] } : undefined
   };
 
