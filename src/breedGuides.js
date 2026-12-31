@@ -1,3 +1,4 @@
+import { deliveryFees } from "./data/puppyPolicy.js";
 import { waitlistTerm } from "./data/waitlistPolicy.js";
 
 // Pairing estimates can be narrower than the general adult size chart.
@@ -46,7 +47,7 @@ export function breedGuideFor(breed, litters, parents) {
     },
     {
       question: "Can I pick up my Micro Bernedoodle in Salado, TX, or arrange delivery?",
-      answer: "Yes. Most families pick up in Salado or elsewhere in Central Texas. Ask about flight nanny service or limited ground delivery for your litter. Transportation costs are separate."
+      answer: `Yes. Most families pick up in Salado or elsewhere in Central Texas. ${deliveryFees}`
     }
   ];
 

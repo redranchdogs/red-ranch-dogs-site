@@ -394,7 +394,12 @@ const routeExpectations = [
   },
   {
     route: "/stud-services",
-    requiredText: ["stud services", "shipped semen", "bernedoodle studs", "goldendoodle studs", "poodle studs"],
+    requiredText: ["stud services", "shipped semen", "bernedoodle studs", "goldendoodle studs", "poodle studs",
+      "$1,500 stud fee is nonrefundable once paid", "one heat cycle with up to two sessions or shipments", "$350 per shipment", "$125 per session",
+      "within 30 days before the first breeding session or shipment", "full credit within 14 days or rebreed",
+      "stud fee credits can never be converted to a refund", "we refund unused shipment fees", "one repeat service", "one live puppy doesn’t qualify", "licensed reproductive veterinary clinic",
+      "credit the stud as “Red Ranch Dogs”", "pet stores, research facilities or shelters"],
+    forbiddenText: ["stud fee is refundable", "refund the stud fee", "full refund"],
     requiredSelectors: [".stud-breeds", ".stud-resources", ".stud-inquiry-shell", "a[href='#stud-inquiry']"]
   },
   {
@@ -404,13 +409,16 @@ const routeExpectations = [
   },
   {
     route: "/stud-services/our-studs",
-    requiredText: ["goldendoodle studs", "bernedoodle studs", "poodle studs", "cavalier king charles spaniel studs", "stud inquiry", "preferred stud", "brucellosis status"],
+    requiredText: ["goldendoodle studs", "bernedoodle studs", "poodle studs", "cavalier king charles spaniel studs", "stud inquiry", "preferred stud", "brucellosis status",
+      "for both side-by-side AI and shipped semen", "within 30 days before the first breeding session or shipment", "$1,500 stud fee is nonrefundable once paid"],
     requiredSelectors: [".stud-card-grid", ".stud-inquiry-shell", ".lead-form", "select[name='preferredStud']", "select[name='serviceType']"]
   },
   {
     route: "/apply",
     requiredText: ["puppy application", "you do not need to choose a puppy or litter before applying", "contact info", "puppy interest", "review and send"],
-    requiredSelectors: [".application-page-hero", ".application-form-note", ".application-form-sections", ".lead-form"]
+    requiredSelectors: [".application-page-hero", ".application-form-note", ".application-form-sections", ".lead-form",
+      "#puppy-agreement-terms a[href='/agreements/red-ranch-dogs-puppy-purchase-agreement-2026-09-17.pdf'][target='_blank']",
+      "input[name='processAgreement'][aria-describedby='puppy-agreement-terms']"]
   },
   ...listedAvailablePuppies.map((puppy) => ({
     route: `/apply?interest=${puppy.slug}`,
@@ -434,13 +442,15 @@ const routeExpectations = [
   { route: "/parents", requiredSelectors: [".parent-directory-nav", ".parent-directory-grid"] },
   { route: "/process", requiredSelectors: [".process-overview-path-section"] },
   { route: "/process/how-it-works", requiredText: ["weeks minimum at go-home", "at least 8 weeks old"], requiredSelectors: [".process-compact-section"] },
-  { route: "/process/pricing", requiredSelectors: [".pricing-factor-grid"] },
+  { route: "/process/pricing", requiredSelectors: [".pricing-factor-grid"],
+    requiredText: ["your written quote confirms your total", "separate signed payment plan", "14 days of that message", "returns and rehoming"] },
   { route: "/process/application-and-waitlist", requiredSelectors: [".streamlined-process-list"] },
-  { route: "/process/pickup-and-delivery", requiredSelectors: ["#photos-and-pickup"] },
+  { route: "/process/pickup-and-delivery", requiredSelectors: ["#photos-and-pickup"],
+    requiredText: ["within 7 days after the go-home date", "no holding fee", "cleared funds before pickup or delivery", "at handoff"] },
   { route: "/process/faq", requiredSelectors: [".faq-item summary"] },
   { route: "/guardian-program", requiredSelectors: [".guardian-process-card", ".guardian-faq-list .faq-item summary"] },
   { route: "/guardian-program/faq", requiredSelectors: [".faq-list .faq-item[open] summary"] },
-  { route: "/stud-services/reproductive-services", requiredText: ["Reproductive Services"] },
+  { route: "/stud-services/reproductive-services", requiredText: ["Reproductive Services", "within 30 days before the first breeding session or shipment", "we check viability before the first shipment", "$1,500 stud fee is nonrefundable once paid"] },
   { route: "/stud-services/reproductive-education", requiredText: ["Breeding Timing and Progesterone Testing"] },
   { route: "/stud-agreement", requiredSelectors: [".stud-agreement-form"] },
   { route: "/about", requiredSelectors: [".about-overview-hero"] },
@@ -461,7 +471,10 @@ const routeExpectations = [
   },
   {
     route: "/puppies/what-comes-with-your-puppy",
-    requiredText: ["what comes with your puppy", "two-year genetic health guarantee", "coverage for certain serious inherited conditions or birth defects", "what does this cover?"],
+    requiredText: ["what comes with your puppy", "two-year genetic health guarantee", "serious inherited or congenital conditions",
+      "life-threatening or prevent your dog from functioning as a companion pet", "what does this cover?",
+      "puppy pal comfort toy", "vet exam report", "including any repeat treatments", "skipping it doesn’t void genetic coverage"],
+    forbiddenText: ["optional flight nanny service", "limited ground transportation", "training treats"],
     requiredSelectors: [".process-checklist-grid", ".check-list-detail", ".check-list-disclosure"],
     guaranteeCheck: true
   },
@@ -732,6 +745,20 @@ async function auditRoute(context, config, viewportName) {
       }
     }
 
+    if (["/apply", "/process/pricing", "/process/pickup-and-delivery", "/process/faq"].includes(config.route)) {
+      const terms = normalize(await page.locator("main").textContent());
+      for (const phrase of ["delivery and transport are arranged separately", "paid directly to nicole scott and geoff scott, not to red ranch dogs", "never count toward your puppy’s balance"]) {
+        if (!terms.includes(phrase)) failures.push(`Missing transport term: ${phrase}`);
+      }
+    }
+    if (config.route === "/guardian-program/faq") {
+      const terms = normalize(await page.locator(".faq-list").textContent());
+      for (const phrase of ["about 60 minutes", "about 30 minutes", "30 days’ notice", "stud back immediately",
+        "within 7 days", "safely managed and spayed or neutered", "jarrell animal hospital", "nearest emergency clinic", "never delay emergency care"]) {
+        if (!terms.includes(phrase)) failures.push(`Missing guardian term: ${phrase}`);
+      }
+    }
+
     if (config.guaranteeCheck) {
       const disclosure = page.locator(".check-list-disclosure");
       if (await disclosure.getAttribute("open") !== null) failures.push("Health guarantee disclosure should start closed.");
@@ -742,9 +769,11 @@ async function auditRoute(context, config, viewportName) {
       const expandedText = normalize(await disclosure.innerText());
       const expectedDetails = [
         "replacement puppy from a future litter",
-        "does not provide routine care or general veterinary-bill reimbursement",
-        "hernias, cancer, and endocrine disorders are excluded",
-        "within seven days of diagnosis",
+        "equal or lesser value", "subject to availability", "can’t guarantee color or sex", "keep your original dog",
+        "original shipping is nonrefundable", "you pay for replacement travel", "only the original buyer",
+        "agreed cost of second opinions or additional tests we request", "doesn’t reimburse routine care or general vet bills",
+        "hernias, hypoglycemia, parasites, cancer, endocrine disorders", "injury, toxins or foreign objects",
+        "within seven calendar days of diagnosis", "while payments are current",
         "previously signed agreements retain their original terms"
       ];
       expectedDetails.filter((phrase) => !includesText(expandedText, phrase)).forEach((phrase) => failures.push(`Missing health guarantee detail: ${phrase}`));

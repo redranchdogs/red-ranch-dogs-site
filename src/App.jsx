@@ -1,5 +1,5 @@
 import { goldendoodleHistory, goldendoodleHub, puppyPortraitAlt } from "./pastGoldendoodles.js";
-import { StudContent, StudDirectoryLink, studGroups, services, directory, coordination, timing } from "./studServices.js";
+import { StudContent, StudDirectoryLink, studGroups, services, directory, coordination, timing, brucellosisRule } from "./studServices.js";
 import { photoProps } from "./photoProps.js";
 import { defaultSocialImage, homeHeroImage, shareImageFor } from "./seoImages.js";
 import { BernedoodleGuide, BernedoodleLink, BernedoodleLitters } from "./bernedoodleHub.js";
@@ -60,6 +60,8 @@ import {
   teamMembers
 } from "./data/siteData.js";
 import { primaryNav } from "./data/navigation.js";
+import * as puppyPolicy from "./data/puppyPolicy.js";
+import { guardianLocation, guardianPets } from "./data/publicFaqs.js";
 import { afterTwoYears, pickOrPass, reservationRule, selectionWindow, waitlistDeposit, waitlistTerm } from "./data/waitlistPolicy.js";
 import breedProfiles from "./data/breeds.json";
 import { gatedProfile, needsReview, reviewMessage, useSnapshotPage } from "./puppyAvailability.js";
@@ -294,7 +296,7 @@ const staticSeo = {
   },
   "/what-come-with-your-puppy": {
     title: "What Comes With Your Puppy | Red Ranch Dogs",
-    description: "See the health care, microchip, genetic guarantee, socialization, starter supplies, and support included with each Red Ranch Dogs puppy."
+    description: "See your puppy’s health records, microchip details, starter supplies and genetic guarantee. Learn how we raise and support our puppies."
   },
   "/available-puppies": {
     title: "Available Puppies | Red Ranch Dogs",
@@ -2602,6 +2604,7 @@ const faqTopicLabels = {
   "Puppy selection": "Choosing a puppy",
   "Pricing and payments": "Pricing",
   "Pickup and transportation": "Pickup and travel",
+  "Returns and rehoming": "Returns",
   "Health and care": "Health",
   "Training and transition": "Training",
   "Coat traits and shedding": "Coats",
@@ -3020,21 +3023,24 @@ const streamlinedWaitlistSteps = [
 const pricingStats = [
   { value: "$500", label: "non-refundable deposit" },
   { value: "Zelle", label: "preferred payment method" },
-  { value: "Final payment", label: "due before pickup" },
-  { value: "Travel costs", label: "separate if needed" }
+  { value: "Final payment", label: "before handoff unless on a signed plan" },
+  { value: "Travel costs", label: "paid separately" }
 ];
 
 const pricingTimingCards = [
   ["Available puppies", `${reservationRule} The $500 non-refundable deposit goes toward your puppy’s price. For a $3,200 puppy, that leaves $2,700 before any travel costs.`],
   ["Future litters", `${waitlistDeposit} We contact families in deposit order. ${waitlistTerm}`],
-  ["Final Payment", "We confirm your final balance and due date in writing before pickup. Zelle is currently preferred."],
-  ["Transportation", "Pickup, delivery, or flight nanny plans are coordinated by litter and family. Travel costs are separate from puppy pricing."]
+  ["Before you pay", `${puppyPolicy.seller} ${puppyPolicy.quote}`],
+  ["Final payment", `${puppyPolicy.balance} We prefer Zelle for puppy payments to Red Ranch Dogs at ${brand.paymentEmail}.`],
+  ["Pickup or delivery", `${puppyPolicy.pickupWindow} ${puppyPolicy.missedPickup}`],
+  ["Travel costs", puppyPolicy.deliveryFees]
 ];
 
 const pickupDeliveryCards = [
-  ["Local pickup", `${pickupAreaSummary} We confirm timing, records, and what to bring before go-home.`],
-  ["Travel options", "When travel is needed, we can help coordinate options. Flight nanny or delivery costs are separate from puppy pricing."],
-  ["Preparation", "Families receive timing, records, supply notes, and transition guidance before pickup so go-home feels clear."]
+  ["Local pickup", `${pickupAreaSummary} ${puppyPolicy.pickupWindow}`],
+  ["Payment", puppyPolicy.balance],
+  ["Travel options", `${puppyPolicy.deliveryFees} ${puppyPolicy.handoff}`],
+  ["If plans change", puppyPolicy.missedPickup]
 ];
 
 const goHomeDayGuidanceCards = [
@@ -3054,8 +3060,8 @@ const goHomeDayGuidanceCards = [
     icon: ShieldCheck
   },
   {
-    title: "Payment and records",
-    copy: "Final payment timing, records, pickup time, and any travel details are confirmed before go-home so each family knows what is due.",
+    title: "Records",
+    copy: puppyPolicy.healthPackage,
     icon: CheckCircle2
   }
 ];
@@ -3067,7 +3073,7 @@ const guardianOpportunityStats = [
 ];
 
 const guardianOpportunityCards = [
-  ["Local guardian fit", "Guardian homes should be close enough to Salado for breeding-related visits and clear communication."],
+  ["Local guardian fit", guardianLocation],
   ["Apply early", "Submit the guardian application so we know your location, home setup, and interest."],
   ["Fit comes first", "We look for great care, clear communication, a fenced yard, and reasonable distance from Salado."]
 ];
@@ -3091,11 +3097,8 @@ const pricingFactors = [
 ];
 
 const includedWithPuppy = [
-  "Vet records and age-appropriate care notes",
-  "Early handling and socialization foundations",
-  "Go-home and transition guidance",
-  "Communication as your puppy grows",
-  "Support after pickup"
+  puppyPolicy.healthPackage,
+  puppyPolicy.takeHomeKit
 ];
 
 const waitlistPolicies = [
@@ -3303,7 +3306,7 @@ function BreedQuestions({ breed, guide }) {
     const amount = micro?.split(":")[1]?.trim();
     if (amount) items.splice(1, 0, {
       question: "What’s the average price of a Micro Bernedoodle?",
-      answer: `Our listed price for a Micro Bernedoodle is ${amount}. We don’t publish a statewide average. Delivery and flight nanny costs are separate.`
+      answer: `Our listed price for a Micro Bernedoodle is ${amount}. We don’t publish a statewide average. ${puppyPolicy.deliveryFees}`
     });
   }
   return (
@@ -5190,10 +5193,14 @@ function PricingPage() {
         className="pricing-timing-grid"
         items={pricingTimingCards.map(([title, copy]) => ({
           title,
-          copy: title === "Final Payment" ? `${copy} Zelle recipient: Red Ranch Dogs, ${brand.paymentEmail}.` : copy,
+          copy,
           icon: title === "Available puppies" ? CheckCircle2 : MessageCircle
         }))}
       />
+      <section className="content-section narrow process-faq-preview">
+        <SectionHeader title="Returns and rehoming" />
+        <FAQSection items={puppyPolicy.returnQuestions} />
+      </section>
     </ProcessPageTemplate>
   );
 }
@@ -5442,8 +5449,8 @@ function ReviewsPage() {
 function WhatsIncludedPage() {
   return (
     <Layout>
-      <PageHero title="What Comes With Your Puppy?" copy="Every puppy is prepared for home with health care, early socialization, confidence-building, and transition support." />
-      <ChecklistCardGrid items={puppyIncludedSections} />
+      <PageHero title="What Comes With Your Puppy?" copy={puppyPolicy.takeHomeKit} />
+      <ChecklistCardGrid items={puppyIncludedSections} columns="two" />
       <CTASection
         title="Planning for go-home day"
         copy="See how pickup, travel coordination, records, and ride-home details are handled."
@@ -5557,7 +5564,8 @@ function ApplicationProcessPage() {
     ["Future litters", waitlistDeposit],
     ["Pick or pass", `${selectionWindow} ${pickOrPass}`],
     ["After two years", afterTwoYears],
-    ["Go home", `${goHomeAgeSummary} They leave with vet records, vaccines, and starter guidance.`]
+    ["Before you pay", puppyPolicy.seller],
+    ["Go home", `${goHomeAgeSummary} ${puppyPolicy.pickupWindow}`]
   ];
 
   return (
@@ -5903,15 +5911,15 @@ function GuardianApplicationPage() {
       <section className="content-section narrow">
         <article className="group-panel guardian-before-apply">
           <h2>Guardian family fit</h2>
-          <p>Guardian families should be close enough to Salado for breeding-related visits, comfortable with clear communication, and ready to keep the dog as a loved indoor family pet.</p>
+          <p>We look for a loving indoor home and clear communication about visits. {guardianPets}</p>
           <dl className="compact-details">
             <div>
               <dt>Female Guardians</dt>
-              <dd>Usually 30-60 minutes from Salado</dd>
+              <dd>Within about 60 minutes of Salado</dd>
             </div>
             <div>
               <dt>Stud Guardians</dt>
-              <dd>Salado or very close by</dd>
+              <dd>Salado or very close by, within about 30 minutes</dd>
             </div>
             <div>
               <dt>Home Setup</dt>
@@ -6395,10 +6403,15 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
         <div className="form-section-heading">
           <h3>Review and Send</h3>
           <p>Joining a breed waitlist? {waitlistTerm}</p>
+          <p>{puppyPolicy.seller}</p>
+          <p>{puppyPolicy.deliveryFees}</p>
+          <p id="puppy-agreement-terms">
+            <a className="inline-link" href={puppyPolicy.purchaseAgreement} target="_blank" rel="noreferrer">Read the purchase agreement (PDF)</a>. {puppyPolicy.companionTerms}
+          </p>
         </div>
         <div className="field-grid">
           <label className="checkbox-line full">
-            <input name="processAgreement" type="checkbox" value="Understands process, pricing, deposit policy, and spay/neuter agreement" required />
+            <input name="processAgreement" type="checkbox" aria-describedby="puppy-agreement-terms" value="Understands process, pricing, deposit policy, and spay/neuter agreement" required />
             <span>I understand the Red Ranch Dogs process, pricing, deposit policy, and spay/neuter agreement.</span>
           </label>
           <label className="full">
@@ -6579,7 +6592,7 @@ function StudInquiryFields({ preferredStud, setPreferredStud }) {
       <section className="form-section">
         <div className="form-section-heading">
           <h3>Your Female</h3>
-          <p>Just the basics are enough for the first inquiry. We can request records once timing is closer.</p>
+          <p>Just the basics for now. Before service, please send your dam’s genetic test results, brucellosis result and progesterone timing.</p>
         </div>
         <div className="field-grid">
           <label>
@@ -6602,7 +6615,7 @@ function StudInquiryFields({ preferredStud, setPreferredStud }) {
           </label>
           <label className="checkbox-line full">
             <input name="studPolicyAgreement" type="checkbox" value="Understands negative brucellosis and payment timing requirements" required />
-            <span>I understand a current negative brucellosis test is required before service, and payment is due before breeding or shipment.</span>
+            <span>{brucellosisRule} I understand that payment is due before breeding or shipment and the $1,500 stud fee is nonrefundable once paid.</span>
           </label>
           <label className="full">
             Anything else we should know?

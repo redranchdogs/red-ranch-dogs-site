@@ -251,6 +251,30 @@ for (const route of ["/apply", "/process/how-it-works", "/process/pricing", "/pr
   assert.doesNotMatch(copy, /no expiry|never expires|forfeit|lose (?:your|the) deposit/i, route);
 }
 
+// The indexed copy must keep the payment recipients and the stud fee separate
+// from shipment charges, even on pages that intentionally omit dollar amounts.
+const shortIndex = read("dist/llms.txt");
+const fullIndex = read("dist/llms-full.txt");
+for (const copy of [shortIndex, fullIndex, ...["/apply", "/process/faq", "/process/pricing", "/process/pickup-and-delivery"]
+  .map(route => pages.get(htmlPath(route)).html)]) {
+  assert.ok(copy.includes("paid directly to Nicole Scott and Geoff Scott, not to Red Ranch Dogs"));
+  assert.ok(copy.includes("never count toward your puppy’s balance"));
+}
+for (const copy of [shortIndex, fullIndex, ...["/stud-services", "/stud-services/reproductive-services"]
+  .map(route => pages.get(htmlPath(route)).html)]) {
+  assert.ok(copy.includes("stud fee is nonrefundable once paid"));
+  assert.ok(copy.includes("within 30 days before the first breeding session or shipment"));
+  assert.ok(!/stud fee is refundable|refund the stud fee/i.test(copy));
+}
+for (const copy of [fullIndex, pages.get(htmlPath("/process/faq")).html]) {
+  assert.ok(copy.includes("11:59 PM CT on the 14th calendar day after"));
+  assert.ok(copy.includes("skipping it doesn’t void genetic coverage"));
+}
+for (const copy of [fullIndex, pages.get(htmlPath("/guardian-program/faq")).html]) {
+  assert.ok(copy.includes("Jarrell Animal Hospital") && copy.includes("nearest emergency clinic"));
+  assert.ok(copy.includes("Never delay emergency care over payment"));
+}
+
 function checkList(route, list, expected) {
   const items = list?.itemListElement;
   assert.ok(Array.isArray(items), `${route}: missing ItemList`);

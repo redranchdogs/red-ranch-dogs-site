@@ -39,6 +39,14 @@ try {
     await page.goto(`${base}/apply`);
     const name = page.getByRole("textbox", { name: "Full name", exact: true });
     await name.fill("Layout QA");
+    const terms = page.locator("#puppy-agreement-terms");
+    const consent = page.locator("input[name='processAgreement']");
+    assert.equal(await consent.getAttribute("aria-describedby"), "puppy-agreement-terms");
+    assert.match(await terms.innerText(), /companions only.*no breeding rights.*18 months.*proof.*Gonad-sparing.*Missing proof voids.*post publicly for marketing/s);
+    const agreement = terms.getByRole("link", { name: "Read the purchase agreement (PDF)" });
+    assert.equal(await agreement.getAttribute("href"), "/agreements/red-ranch-dogs-puppy-purchase-agreement-2026-09-17.pdf");
+    assert.equal(await agreement.getAttribute("target"), "_blank");
+    assert((await terms.boundingBox()).y < (await consent.boundingBox()).y, "Read terms before acknowledging them.");
     for (const path of ["/process/pricing", "/process/how-it-works", "/puppy-guide", "/process/faq"]) {
       const link = page.locator(`.application-form-links a[href="${path}"]`);
       assert.equal(await link.getAttribute("target"), "_blank");

@@ -9,6 +9,25 @@ export const directory = services + "/our-studs";
 export const coordination = services + "/reproductive-services";
 export const timing = services + "/reproductive-education";
 
+export const brucellosisRule = "For both side-by-side AI and shipped semen, we require a negative brucellosis result dated within 30 days before the first breeding session or shipment.";
+
+export const studTerms = [
+  ["Before service", `Send your dam’s genetic results and progesterone timing. ${brucellosisRule} Payment is due before breeding or shipment.`],
+  ["If our female takes priority", "Please have a backup stud ready. If we bump your booking before the first session or shipment, we’ll issue full credit within 14 days or rebreed on your dam’s next heat. After the first session or shipment, we’ll move the remaining attempts to her next heat or offer a suitable substitute at no new stud fee."],
+  ["If plans change", "If you cancel, we credit a later cycle. Use the credit for the same dam within 12 months. Stud fee credits can never be converted to a refund. If you miss a cycle or your dam doesn’t ovulate, we reschedule for her next heat at no new fee."],
+  ["Repeat service", "If your dam doesn’t conceive, or a confirmed pregnancy produces no live puppy, we offer one repeat service on her next heat with a licensed vet’s certification. One live puppy doesn’t qualify. We use the same stud if available or offer a suitable replacement. If our female takes priority during a repeat, we’ll move it to a later cycle or offer a substitute at no new stud fee."],
+  ["Shipping", "You arrange and pay for the receiving clinic and courier. We check viability before the first shipment. The pregnancy guarantee for shipped semen applies only if a licensed reproductive veterinary clinic handles it. If we can’t ship viable semen or provide the service, we credit the stud fee or arrange a rebreed. The attempt doesn’t count. We refund unused shipment fees. Courier costs already incurred remain your responsibility."],
+  ["After whelping", "Send the whelping date and photos or video, and report any possible hereditary issues. Credit the stud as “Red Ranch Dogs” in promotions. The puppies belong to you as the dam owner and may not go to pet stores, research facilities or shelters."]
+];
+
+// The static HTML omits dollar amounts, as it does on the stud cards.
+export function studCharges(showAmounts) {
+  return [
+    `The ${showAmounts ? "$1,500 " : ""}stud fee is nonrefundable once paid. It covers one heat cycle with up to two sessions or shipments, including side-by-side AI in Salado. Shipped semen costs extra${showAmounts ? " ($350 per shipment)" : " per shipment"}.`,
+    `You pay for progesterone testing, your dam’s vet care and courier costs. Repeat service excludes shipping and veterinary care. We charge you the guardian payment${showAmounts ? " of $125 per session" : ""} only on a repeat. We itemize any other charge before booking.`
+  ];
+}
+
 const roster = [
   ["bernedoodle", "Bernedoodle", ["garth-brooks", "hank-williams", "beau"]],
   ["goldendoodle", "Goldendoodle", ["waylon-jennings", "tex", "sundance", "enzo", "butch-cassidy", "knox"]],
@@ -30,7 +49,7 @@ export function studGroups(parents) {
 const pages = {
   [services]: {
     title: "Stud Services in Salado, Texas",
-    intro: "Stud services for approved breeding programs. Side-by-side AI is included in Salado. Ask about shipped semen.",
+    intro: "We work with approved breeding programs in Salado and arrange shipped semen with your receiving clinic.",
     links: [[directory, "Compare all studs"], [coordination, "Collection and shipping"], [timing, "Breeding timing"]]
   },
   [directory]: {
@@ -42,8 +61,7 @@ const pages = {
     title: "Reproductive Services",
     intro: "Send a short inquiry about stud fit, timing, AI, or shipping.",
     sections: [
-      ["Timing support", "When your girl comes in, we usually start a group text to coordinate cycle timing, progesterone updates, AI, or shipping."],
-      ["Collection and delivery", "Before service, we confirm negative brucellosis, timing, payment, and whether you are coming to Salado or using shipped semen."]
+      ["Timing support", "When your dam comes into heat, we usually start a group text to coordinate progesterone updates and timing for local AI or shipping."]
     ],
     links: [[directory, "Compare studs"], [timing, "Breeding timing and progesterone testing"]]
   },
@@ -95,8 +113,14 @@ export function StudContent({ route, groups, Link = "a", photoProps, selectStud,
       groups.map(({ id, breed }) => h(Link, { key: id, href: (catalog ? "" : directory) + "#" + id },
         catalog ? (id === "cavalier" ? "Cavalier" : breed) : breed + " studs"))
     ),
-    route === services && h("p", null, "A current negative brucellosis test is required before service."),
     page.sections?.map(([title, copy]) => h("section", { key: title }, h("h2", null, title), h("p", null, copy))),
+    (route === services || route === coordination) && h("section", null,
+      h("h2", null, "What the stud fee covers"),
+      studCharges(Boolean(fees)).map(copy => h("p", { key: copy }, copy))
+    ),
+    (route === services || route === coordination) && studTerms.map(([title, copy]) =>
+      h("section", { key: title }, h("h2", null, title), h("p", null, copy))
+    ),
     catalog && groups.map(({ id, breed, dogs }) => h("section", { className: "stud-group-panel", key: id, id },
       h("h2", null, breed + " Studs"),
       h("div", { className: "stud-card-grid" }, dogs.map(dog =>

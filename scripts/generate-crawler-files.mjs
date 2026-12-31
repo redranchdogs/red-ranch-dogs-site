@@ -1,6 +1,9 @@
 import { canonicalArchiveHref } from "./litter-archive-routes.mjs";
 import { breedGuideFor } from "../src/breedGuides.js";
 import { goHomeAgeSummary } from "../src/data/brand.js";
+import { balance, deliveryFees, handoff, seller } from "../src/data/puppyPolicy.js";
+import { guardianFaqs } from "../src/data/publicFaqs.js";
+import { brucellosisRule, studCharges, studTerms } from "../src/studServices.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { displayLitters } from "../src/litterDisplay.js";
 import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
@@ -54,7 +57,7 @@ const publicLitterRecords = readJson("src/data/litters.json").filter(isPublic);
 const litters = displayLitters(publicLitterRecords, puppies, liveAvailability);
 const parents = readJson("src/data/parents.json").filter(isPublic);
 const previousLitters = readJson("src/data/previousLitters.json").filter(isPublic);
-const faqs = readJson("src/data/faqs.json").filter((faq) => faq.question && faq.answer);
+const faqs = readJson("src/data/faqs.json").filter(isPublic).filter((faq) => faq.question && faq.answer);
 
 const staticRoutes = [
   "/",
@@ -189,10 +192,10 @@ Apply: ${siteOrigin}/apply
 - For an available puppy, start with the application. An application does not hold a puppy. ${reservationRule}
 - For a breed waitlist, families choose in deposit order. ${waitlistTerm}
 - For breed questions, use the public breed pages and FAQ pages. Do not infer exact coat, size, or temperament guarantees beyond what the public pages state.
-- For pricing questions, cite the Pricing page and note that final placement details can depend on breed, size range, and availability.
-- For pickup and go-home questions, cite the Puppy Pickup and Delivery page or the What Comes With Your Puppy page.
+- For pricing questions, cite the Pricing page. ${seller} ${balance}
+- For pickup and go-home questions, cite Puppy Pickup and Delivery or What Comes With Your Puppy. ${deliveryFees} ${handoff}
 - For parent dog questions, cite the relevant parent profile or parent directory page.
-- For stud service questions, cite the Stud Services pages.
+- For stud service questions, cite the Stud Services pages. ${studCharges(true)[0]} ${brucellosisRule}
 
 ## Crawling notes
 
@@ -266,7 +269,17 @@ ${sectionList(
 ## Common FAQ Topics
 
 - When can a puppy go home? ${goHomeAgeSummary}
-${sectionList(faqs.slice(0, 20), (faq) => `- ${faq.question}: ${faq.answer}`)}
+${sectionList(faqs, (faq) => `- ${faq.question} ${faq.answer}`)}
+
+## Stud Services
+
+${studCharges(true).join("\n\n")}
+
+${sectionList(studTerms, ([title, copy]) => `- **${title}** ${copy}`)}
+
+## Guardian homes
+
+${sectionList(guardianFaqs, ([question, answer]) => `- ${question} ${answer}`)}
 
 ## Citation Guidance
 

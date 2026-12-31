@@ -3,6 +3,7 @@ import { goldendoodleHistory, puppyPortraitAlt } from "../src/pastGoldendoodles.
 import { homeHeroImage } from "../src/seoImages.js";
 import { breedGuideFor } from "../src/breedGuides.js";
 import { buildFAQPage } from "../src/faqSeo.js";
+import { balance, deliveryFees, handoff, pickupWindow, seller } from "../src/data/puppyPolicy.js";
 import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
@@ -68,10 +69,10 @@ const displayedPageCopy = {
   "/": ["Goldendoodle, Cavapoo & Bernedoodle Puppies", "Lovingly raised in Central Texas."],
   "/contact": ["Contact Us", `${brand.name} in ${brand.location}. Call or text ${brand.phone}.`],
   "/process": ["From application to go-home day", "Follow the five parts of the Red Ranch Dogs puppy journey, with the details you need at each step."],
-  "/process/pickup-and-delivery": ["Pickup & Delivery", pickupAreaSummary],
-  "/apply": ["Puppy Application", reservationAndWaitlist],
-  "/process/how-it-works": ["How It Works", reservationAndWaitlist],
-  "/process/pricing": ["Puppy Pricing", reservationAndWaitlist],
+  "/process/pickup-and-delivery": ["Pickup & Delivery", `${pickupAreaSummary} ${pickupWindow} ${balance} ${deliveryFees} ${handoff}`],
+  "/apply": ["Puppy Application", `${reservationAndWaitlist} ${seller} ${deliveryFees}`],
+  "/process/how-it-works": ["How It Works", `${reservationAndWaitlist} ${seller} ${pickupWindow}`],
+  "/process/pricing": ["Puppy Pricing", `${reservationAndWaitlist} ${seller} ${balance} ${deliveryFees}`],
   "/process/application-and-waitlist": ["How the Waitlist Works", reservationAndWaitlist],
   "/process/waitlist": ["Current Waitlist", `We contact families in deposit order. ${waitlistTerm}`],
   "/process/faq": ["Puppy FAQ", "Clear answers about the waitlist, puppy selection, pickup, coat traits, health, and transition home."]

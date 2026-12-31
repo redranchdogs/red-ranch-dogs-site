@@ -68,6 +68,8 @@ assert.match(welcome.text, /hit reply/i);
 assert.match(welcome.text, /breed, size, or timeframe/i);
 assert.match(welcome.text, /alerts are separate from our breed waitlists/i);
 assert.match(welcome.text, /deposits.*two-year/i);
+assert.match(welcome.text, /agreement is with Red Ranch Dogs LLC.*before you pay/);
+assert.match(welcome.text, /arranged separately.*paid directly to Nicole Scott and Geoff Scott, not to Red Ranch Dogs, and never count toward your puppy’s balance/);
 assert.match(welcome.text, /^https:\/\/www\.redranchdogs\.com\/process\/application-and-waitlist$/m);
 assert.doesNotMatch(welcome.text, /hear from me first|claim a .*spot/i);
 assert.match(welcome.text, /Adam Dietlein/);
@@ -78,7 +80,7 @@ const welcomeLines = welcome.text
   .split("\n")
   .map((line) => line.trim())
   .filter(Boolean);
-assert.ok(welcomeLines.length >= 4 && welcomeLines.length <= 8, "welcome email should stay short");
+assert.ok(welcomeLines.length >= 4 && welcomeLines.length <= 10, "welcome email should stay short");
 
 await withSmtp(async () => {
   const sent = [];

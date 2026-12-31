@@ -130,6 +130,10 @@ try {
   }
   await page.goto(origin + "/puppies");
   await page.locator(".listing-status-strip").getByText(/families contacted in deposit order/i).waitFor();
+  // Read all answers, including the ones collapsed by default.
+  await page.goto(origin + "/process/faq");
+  await page.locator(".grouped-faq").waitFor();
+  const primary = await page.locator(".grouped-faq").textContent();
   // Exercise the site's fallback copy without changing the FAQ source.
   await page.route(origin + "/src/data/faqs.json*", route => route.fulfill({
     contentType: "application/javascript", body: "export default [];"
@@ -141,6 +145,16 @@ try {
     assert(backup.includes(sentence), "The backup answers must preserve the same rules.");
   }
   assert.doesNotMatch(backup, /forfeit|lose (?:your|the) deposit|all puppy payments are considered/i);
+  for (const text of [primary, backup]) {
+    assert.match(text, /three business days.*optional.*skipping it doesn’t void genetic coverage/i);
+    assert.match(text, /two years from the day you take possession.*life-threatening or prevent.*companion pet/i);
+    assert.match(text, /within seven calendar days of diagnosis/i);
+    assert.match(text, /11:59 PM CT on the 14th calendar day after that date.*first handoff we offer/);
+    assert.match(text, /\$500 deposit, deducted once.*original payment method within 14 calendar days/);
+    assert.match(text, /actually paid.*cancel remaining installments.*default.*section 7/);
+    assert.match(text, /Nicole Scott and Geoff Scott, not to Red Ranch Dogs.*never count toward your puppy’s balance/);
+    assert.doesNotMatch(text, /vet visit required|training treats/i);
+  }
   console.log("Waitlist journey passed with synthetic rows, failure and retry states, 12 routes and the backup FAQ. No external requests or writes.");
 } finally {
   if (browser) await browser.close();
