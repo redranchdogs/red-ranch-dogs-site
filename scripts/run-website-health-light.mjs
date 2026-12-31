@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { reportFile, reportStamp } from "./health-evidence.mjs";
+import { reportFile, reportStamp, writeHealthReport } from "./health-evidence.mjs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -179,7 +179,7 @@ function writeReport({ commandResults, completedAt, liveResults }) {
   ];
 
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
-  fs.writeFileSync(reportPath, `${lines.join("\n")}\n`);
+  writeHealthReport(reportPath, lines.join("\n"));
 
   return overallOk;
 }

@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { reportFile, reportStamp } from "./health-evidence.mjs";
+import { reportFile, reportStamp, writeHealthReport } from "./health-evidence.mjs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -378,7 +378,7 @@ const report = [
   "",
 ].join("\n");
 
-fs.writeFileSync(outputPath, report);
+writeHealthReport(outputPath, report);
 
 console.log(`Mobile template QA written to ${path.relative(root, outputPath)}`);
 console.log(`Status: ${blockers.length ? "FAIL" : "PASS"}`);
