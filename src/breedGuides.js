@@ -1,3 +1,5 @@
+import { waitlistTerm } from "./data/waitlistPolicy.js";
+
 // Pairing estimates can be narrower than the general adult size chart.
 function pairingExample(breed, litters, parents) {
   const litter = litters.find((item) => item.slug === breed.exampleLitter && item.breedSlug === breed.slug);
@@ -31,7 +33,7 @@ export function breedGuideFor(breed, litters, parents) {
     },
     {
       question: "How do I join the Goldendoodle waitlist in Texas?",
-      answer: "Start with a puppy application. We’ll talk through your preferred size and timing for a Goldendoodle, then explain the breed waitlist. When a litter is announced, you can choose that litter or pass and keep your spot."
+      answer: `Start with a puppy application. We’ll talk about size and timing, then explain how to join the Goldendoodle waitlist. ${waitlistTerm}`
     }
   ] : [
     {

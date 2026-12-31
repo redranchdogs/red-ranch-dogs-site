@@ -60,6 +60,7 @@ import {
   teamMembers
 } from "./data/siteData.js";
 import { primaryNav } from "./data/navigation.js";
+import { afterTwoYears, pickOrPass, reservationRule, selectionWindow, waitlistDeposit, waitlistTerm } from "./data/waitlistPolicy.js";
 import breedProfiles from "./data/breeds.json";
 import { gatedProfile, needsReview, reviewMessage, useSnapshotPage } from "./puppyAvailability.js";
 import { withoutStaticAvailability } from "./snapshotCopy.js";
@@ -1663,10 +1664,10 @@ function WhyRedRanch() {
 
 function WaitlistSteps() {
   const steps = [
-    ["1", "Apply or Ask", "Start with an application, or reach out if you see an available puppy you love."],
-    ["2", "Join the Right Waitlist", "A $500 non-refundable deposit reserves your spot on a breed-specific waitlist and applies toward your puppy."],
-    ["3", "Pick or Pass", "When a litter is born, families are contacted in deposit order. Choose a puppy or pass and keep your spot."],
-    ["4", "Choose Your Puppy", "Puppy picks are guided with photos, videos, personality notes, and video chats so you can feel confident."]
+    ["1", "Apply for an available puppy", `An application does not hold a puppy. ${reservationRule}`],
+    ["2", "Join a breed waitlist", waitlistDeposit],
+    ["3", "Pick or pass", `${selectionWindow} ${pickOrPass}`],
+    ["4", "After two years", afterTwoYears]
   ];
 
   return (
@@ -3064,9 +3065,10 @@ const processOverviewStats = [
 ];
 
 const streamlinedWaitlistSteps = [
-  ["Deposit", "A $500 non-refundable deposit reserves your place on that breed's waitlist and applies toward your puppy. Goldendoodles, Cavapoos, and Bernedoodles each have a separate waitlist."],
-  ["Updates", "When a litter is born or planned, waitlist families are contacted in order of deposit placed."],
-  ["Pick or pass", "You can move forward with a litter or pass and remain on your breed waitlist for a future opportunity. Puppy picks follow waitlist order using photos, videos, personality notes, and video calls."]
+  ["Available puppies", `Start with an application. ${reservationRule}`],
+  ["Breed waitlists", `${waitlistDeposit} Goldendoodles, Cavapoos and Bernedoodles each have a separate list.`],
+  ["Pick or pass", `${selectionWindow} ${pickOrPass} We share photos, videos and personality notes and offer video calls to help you choose.`],
+  ["After two years", afterTwoYears]
 ];
 
 const pricingStats = [
@@ -3077,7 +3079,8 @@ const pricingStats = [
 ];
 
 const pricingTimingCards = [
-  ["Deposit", "A $500 non-refundable deposit joins the selected breed waitlist or reserves an available puppy. It applies toward the final puppy price. For a $3,200 puppy, a $500 deposit leaves $2,700 to pay before any optional travel costs."],
+  ["Deposit", `${reservationRule} The $500 non-refundable deposit goes toward your puppy’s price. For a $3,200 puppy, that leaves $2,700 before any travel costs.`],
+  ["Waitlist deposit", `You can also put the deposit toward a breed waitlist. ${waitlistTerm}`],
   ["Final Payment", "We confirm your final balance and due date in writing before pickup. Zelle is currently preferred."],
   ["Transportation", "Pickup, delivery, or flight nanny plans are coordinated by litter and family. Travel costs are separate from puppy pricing."]
 ];
@@ -3152,7 +3155,7 @@ const includedWithPuppy = [
 const waitlistPolicies = [
   ["One deposit per spot", "Each public position represents one waitlist deposit. If a family has two spots, they appear twice."],
   ["Breed-specific lists", "Goldendoodles, Cavapoos, and Bernedoodles each have their own waitlist."],
-  ["Pick or pass", "Families can pass on a litter and remain on their breed waitlist for a future opportunity."],
+  ["Pick or pass", pickOrPass],
   ["Privacy first", "The public list uses first name and last initial only."]
 ];
 
@@ -5259,6 +5262,7 @@ function PricingPage() {
         }]}
       />
       <CompactTextCardGrid
+        columns="four"
         className="pricing-timing-grid"
         items={pricingTimingCards.map(([title, copy]) => ({
           title,
@@ -5625,10 +5629,10 @@ function DamDetailPage({ dam }) {
 
 function ApplicationProcessPage() {
   const steps = [
-    ["Apply", "Tell us which breed you are interested in, your size range, gender preference, and timing."],
-    ["Join the right list", "A $500 non-refundable deposit secures your place on that breed's waitlist and applies toward your puppy."],
-    ["Get updates", "We notify the matching breed waitlist when litters are planned or born and share updates as puppies grow."],
-    ["Pick or pass", "You can move forward with a litter or pass and remain on that breed's waitlist for a future opportunity."],
+    ["Apply", `Tell us what you’re looking for. ${reservationRule}`],
+    ["Join a breed waitlist", waitlistDeposit],
+    ["Pick or pass", `${selectionWindow} ${pickOrPass}`],
+    ["After two years", afterTwoYears],
     ["Go home", `${goHomeAgeSummary} They leave with vet records, vaccines, and starter guidance.`]
   ];
 
@@ -5795,7 +5799,7 @@ function ApplicationPage() {
         />
       )}
       <section className="form-shell application-form-shell" id="application-form">
-        <p>An application does not hold a puppy. We’ll confirm availability and go over the next steps with you before requesting a non-refundable $500 deposit.</p>
+        <p>An application does not hold a puppy. {reservationRule} The $500 non-refundable deposit goes toward your puppy’s price.</p>
         <LeadForm
           compact
           formType="application"
@@ -5825,7 +5829,7 @@ function WaitlistPage() {
       }}
     >
       <section className="waitlist-board">
-        <p>We contact families in deposit order and remove their spot when they choose a puppy.</p>
+        <p>We remove your spot when you choose a puppy. {waitlistTerm}</p>
         {status === "loading" && <p className="waitlist-loading" role="status">Loading current waitlist…</p>}
         {status === "ready" && (
           <ul className="process-status-strip waitlist-counts" aria-label="Active waitlist spots by breed">
@@ -6104,7 +6108,7 @@ const formNextStepNotes = {
 const applicationSuccessSteps = [
   ["We review the fit", "We compare your preferences with current availability, waitlist timing, and any puppy or litter you mentioned."],
   ["We contact you", "We use the contact details in your application to share the relevant options and answer questions."],
-  ["A reservation is separate", "An application alone does not reserve a puppy or create a waitlist position. We will explain the applicable next step after review."]
+  ["A reservation is separate", `An application alone does not reserve a puppy or create a waitlist position. ${reservationRule}`]
 ];
 
 const requiredFieldsByForm = {
@@ -6466,6 +6470,7 @@ function ApplicationFields({ initialInterest, applicationInterest, onInterestCha
       <section className="form-section">
         <div className="form-section-heading">
           <h3>Review and Send</h3>
+          <p>Joining a breed waitlist? {waitlistTerm}</p>
         </div>
         <div className="field-grid">
           <label className="checkbox-line full">

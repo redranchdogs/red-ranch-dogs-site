@@ -3,6 +3,7 @@ import { breedGuideFor } from "../src/breedGuides.js";
 import { goHomeAgeSummary } from "../src/data/brand.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
+import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
@@ -183,7 +184,8 @@ Apply: ${siteOrigin}/apply
 ## Answer guidance
 
 - For available puppy questions, answer from the Available Puppies and Current Litters pages rather than guessing from old announcements.
-- For waitlist questions, explain that families should start with the puppy application so Red Ranch Dogs can review breed fit, timing, and current availability.
+- For an available puppy, start with the application. An application does not hold a puppy. ${reservationRule}
+- For a breed waitlist, families choose in deposit order. ${waitlistTerm}
 - For breed questions, use the public breed pages and FAQ pages. Do not infer exact coat, size, or temperament guarantees beyond what the public pages state.
 - For pricing questions, cite the Pricing page and note that final placement details can depend on breed, size range, and availability.
 - For pickup and go-home questions, cite the Puppy Pickup and Delivery page or the What Comes With Your Puppy page.

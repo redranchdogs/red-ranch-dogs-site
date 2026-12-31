@@ -1,4 +1,5 @@
 import { articlePath, guideArticles as summaries } from "./puppyGuideIndex.js";
+import { pickOrPass, reservationRule, waitlistTerm } from "./waitlistPolicy.js";
 
 export { guidePath, guideMeta, articlePath, guideSchema } from "./puppyGuideIndex.js";
 
@@ -110,8 +111,10 @@ const contents = {
         paragraphs: [[
           "If the breed, size or timing you want isn’t available today, look at our ",
           { label: "upcoming litters", href: "/puppies/upcoming-litters" },
-          ". An upcoming litter is different from choosing a specific puppy who’s available now. Before birth, we don’t know how many puppies there will be or what the mix of boys and girls will be. Ask us about that litter’s waitlist and how puppy picking works before you decide."
-        ]]
+          ". Before birth, we don’t know how many puppies there will be or what the mix of boys and girls will be. Ask us about joining the ",
+          { label: "waitlist for your breed", href: "/process/application-and-waitlist" },
+          `. ${pickOrPass}`
+        ], waitlistTerm]
       },
       {
         id: "before-you-make-a-deposit",
@@ -120,8 +123,9 @@ const contents = {
           "We’ll confirm the puppy is still available and make sure the posted go-home window works for you. If you’re traveling or need a different pickup date, bring that up before you reserve. Don’t assume we can hold a puppy beyond the posted window.",
           [
             "The reservation deposit is ", { strong: "$500 and nonrefundable" },
-            ". We’ll share the payment instructions once we’ve confirmed the details with you. After we receive the deposit and confirm the reservation, we’ll start a group text with our team so you have one place for updates and pickup questions."
-          ]
+            `. It goes toward your puppy’s total. ${reservationRule}`
+          ],
+          "We’ll share payment instructions after we confirm the details with you. Once you’ve reserved your puppy, we’ll start a group text with our team for updates and pickup questions."
         ]
       },
       {

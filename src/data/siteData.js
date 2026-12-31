@@ -1,4 +1,5 @@
 import { guardianFaqs } from "./publicFaqs.js";
+import { reservationRule, waitlistDeposit, waitlistTerm } from "./waitlistPolicy.js";
 import previousLitters from "./previousLitters.json";
 const seed = "/images/seed";
 
@@ -687,9 +688,9 @@ export const faqs = [
   ["Where are you located?", "We are located in Salado, Texas, conveniently between Austin and Waco."],
   ["What are your prices?", "Our puppies are priced between $2,800 and $4,500, depending on breed, size, and individual traits."],
   ["What comes with my puppy?", "A 2-year genetic health guarantee, microchip, health records, current food sample, training treats, Puppy Pal toy, and transition support."],
-  ["Which payment options do you accept?", "Zelle is the preferred payment method. No puppy is reserved without payment, and all puppy payments are considered non-refundable retainers."],
-  ["How do I reserve a puppy?", "Start with the puppy application. Once submitted, we contact you to confirm placement and guide next steps."],
-  ["What is your waitlist process?", "A $500 non-refundable deposit secures your spot on the breed-specific waitlist you choose and applies toward the final puppy total."],
+  ["Which payment options do you accept?", "Zelle is our preferred payment method."],
+  ["How do I reserve a puppy?", `Start with the puppy application. ${reservationRule}`],
+  ["What is your waitlist process?", `${waitlistDeposit} We contact families in deposit order. ${waitlistTerm}`],
   ["Do you perform genetic health testing?", "Yes. Parent dogs are genetically health-tested, with additional testing when needed for accuracy and peace of mind."],
   ["Do you offer a health guarantee?", "Yes. Every puppy comes with a 2-year health guarantee covering life-threatening congenital or hereditary defects, with a licensed vet visit required within 3 business days of going home."],
   ["Do you remove dew claws or dock tails?", "No. Puppies keep their dew claws and tails intact."],

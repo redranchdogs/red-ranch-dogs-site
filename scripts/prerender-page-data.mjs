@@ -3,6 +3,7 @@ import { goldendoodleHistory, puppyPortraitAlt } from "../src/pastGoldendoodles.
 import { homeHeroImage } from "../src/seoImages.js";
 import { breedGuideFor } from "../src/breedGuides.js";
 import { buildFAQPage } from "../src/faqSeo.js";
+import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { withoutStaticAvailability } from "../src/snapshotCopy.js";
@@ -62,12 +63,17 @@ const breedByPath = new Map(breeds.map((breed) => [breed.route, breed]));
 const galleryByPath = new Map(litters.filter((litter) => litter.pastPuppyGallery?.images?.length)
   .map((litter) => [`${litterPath(litter)}/past-puppies`, litter]));
 
+const reservationAndWaitlist = `An application does not hold a puppy. ${reservationRule} For a breed waitlist, we contact families in deposit order. ${waitlistTerm}`;
 const displayedPageCopy = {
   "/": ["Goldendoodle, Cavapoo & Bernedoodle Puppies", "Lovingly raised in Central Texas."],
   "/contact": ["Contact Us", `${brand.name} in ${brand.location}. Call or text ${brand.phone}.`],
   "/process": ["From application to go-home day", "Follow the five parts of the Red Ranch Dogs puppy journey, with the details you need at each step."],
   "/process/pickup-and-delivery": ["Pickup & Delivery", pickupAreaSummary],
-  "/process/pricing": ["Puppy Pricing", "Every puppy goes home with the essentials families need for a clear transition."],
+  "/apply": ["Puppy Application", reservationAndWaitlist],
+  "/process/how-it-works": ["How It Works", reservationAndWaitlist],
+  "/process/pricing": ["Puppy Pricing", reservationAndWaitlist],
+  "/process/application-and-waitlist": ["How the Waitlist Works", reservationAndWaitlist],
+  "/process/waitlist": ["Current Waitlist", `We contact families in deposit order. ${waitlistTerm}`],
   "/process/faq": ["Puppy FAQ", "Clear answers about the waitlist, puppy selection, pickup, coat traits, health, and transition home."]
 };
 

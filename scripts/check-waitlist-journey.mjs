@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { afterTwoYears, reservationRule, selectionWindow } from "../src/data/waitlistPolicy.js";
 
 const port = Number(process.env.WAITLIST_JOURNEY_PORT || 5298);
 const origin = `http://127.0.0.1:${port}`;
@@ -91,10 +92,24 @@ try {
   assert.equal(await page.locator(".public-waitlist-card").count(), 0);
   assert.equal(await page.locator(".process-status-strip").count(), 1, "Verified empty feed may show zero counts");
   assert.equal(await page.getByRole("alert").count(), 0, "Empty success must not imply failure");
-  await page.goto(origin);
+  for (const path of [
+    "/process/waitlist", "/process/application-and-waitlist", "/process/how-it-works", "/process/pricing",
+    "/apply", "/process/faq", "/puppy-guide/what-happens-after-you-apply-for-a-puppy",
+    "/puppies/goldendoodle-puppies", "/puppies/cavapoo-puppies", "/puppies/bernedoodle-puppies", "/"
+  ]) {
+    await page.goto(origin + path);
+    const main = page.locator("main");
+    // Include answers inside collapsed FAQ disclosures as well as the page copy.
+    await main.getByText(selectionWindow, { exact: false }).first().waitFor({ state: "attached" });
+    const copy = await main.textContent();
+    assert(copy.includes(afterTwoYears), `${path} must explain both loss of position and later deposit use`);
+    if (path !== "/process/waitlist") assert(copy.includes(reservationRule), `${path} needs the reservation rule`);
+    assert.doesNotMatch(copy, /no expiry|never expires|forfeit|lose (?:your|the) deposit|all puppy payments are considered/i);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `Overflow on ${path}`);
+  }
   await page.getByRole("link", { name: "Current Litters", exact: true }).first().waitFor();
   assert(!(await page.locator("main").innerText()).includes("All current puppies have families"));
-  console.log("Waitlist journey PASS: no stale rows/counts/date during loading, HTTP/network/malformed/timeout errors, retry then verified rows, empty success, neutral homepage. All external requests blocked; no writes.");
+  console.log("Waitlist journey passed with synthetic rows, failure and retry states, and policy copy on 11 routes. No external requests or writes.");
 } finally {
   if (browser) await browser.close();
   if (server.exitCode === null) {
