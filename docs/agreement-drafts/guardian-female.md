@@ -1,6 +1,6 @@
 # Guardian Family Program Agreement for a Female
 
-**DRAFT - NOT FOR USE**
+**Draft for Adam's review. Not for signing until Adam approves.**
 
 ## 1. Dog and party information
 

@@ -1,6 +1,6 @@
 # Guardian Family Agreement for a Stud
 
-**DRAFT - NOT FOR USE**
+**Draft for Adam's review. Not for signing until Adam approves.**
 
 **Agreement date** [Month, day, year]
 

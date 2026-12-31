@@ -1,6 +1,6 @@
 # Agreement decision worksheet
 
-**DRAFT - NOT FOR USE**
+**Draft for Adam's review. Not for signing until Adam approves.**
 
 Red Ranch Dogs LLC, December 31, 2026. All 14 business decisions are settled for this draft. The [review packet](review/agreement-review-packet.pdf) includes the four forms and room for optional comments. Keep completed copies private. Notes do not amend an agreement or record approval.
 

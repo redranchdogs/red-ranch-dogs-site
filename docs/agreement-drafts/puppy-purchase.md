@@ -1,6 +1,6 @@
 # Puppy Purchase Agreement
 
-**DRAFT - NOT FOR USE**
+**Draft for Adam's review. Not for signing until Adam approves.**
 
 Red Ranch Dogs LLC, a Texas limited liability company in Salado, Texas (“Seller,” “we” or “us”), and the signing buyer (“Buyer” or “you”) agree to the terms below. This agreement takes effect when both parties sign. It does not change any previously signed agreement.
 

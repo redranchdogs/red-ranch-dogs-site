@@ -1,6 +1,6 @@
 # Stud Service Agreement
 
-**DRAFT - NOT FOR USE**
+**Draft for Adam's review. Not for signing until Adam approves.**
 
 This contract is dated [Agreement date] between Red Ranch Dogs LLC (“Stud Owner”) and [Full legal name] (“Dam Owner”).
 

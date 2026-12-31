@@ -1,6 +1,6 @@
 # Agreement changes for Adam and Texas counsel
 
-**DRAFT - NOT FOR USE**
+**Draft for Adam's review. Not for signing until Adam approves.**
 
 Red Ranch Dogs LLC, December 31, 2026
 
