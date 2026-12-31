@@ -4,7 +4,7 @@ Use this checklist after a bad release, a missing media folder or a gap in appli
 
 ## Practice offline
 
-From a local website checkout with Node 22 or later, run `npm run test:recovery`. This drill uses built-in Node modules, in-memory examples and fictional IDs. It needs no login, browser, backup access or running server. It checks five independent results. The example allows a 24-hour window ending at noon Central on the fictional incident date. The actual recovery window must be agreed for the incident.
+From a local website checkout with Node 22 or later, run `npm run test:recovery`. This drill uses built-in Node modules, in-memory examples and fictional IDs. It needs no login, browser, backup access or running server. It checks five independent results. The example allows a 24-hour window ending at noon Central on the fictional incident date. For a real incident, agree on the recovery window and use timestamps with an explicit offset. The drill rejects ambiguous times, checks each queue against its own saved order, and compares each fictional acknowledgment with a separately recorded lead and family link.
 
 A green test run proves the rehearsal caught the deliberate failures. It says nothing about the existence, freshness or restorability of real backups. The drill has no input for real exports and no replay or submit step.
 
