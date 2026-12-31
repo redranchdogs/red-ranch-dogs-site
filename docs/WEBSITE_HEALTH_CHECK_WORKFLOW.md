@@ -27,6 +27,8 @@ The checker renders the app in memory with the optional CRM feed off. It compare
 
 Puppies follow birth rank within the litter. Older rosters without ranks keep their recorded order, which cannot independently prove chronology. Litter lists use birth dates or expected dates, with unknowns last. Matched puppies display as Reserved. A complete selected roster belongs in Previous Litters even when the raw status is still Current. A pending, incomplete or empty roster cannot prove selection. The checker reports conflicts and leaves all decisions with the owner.
 
+The archive check compares each name, date and puppy count with its saved roster. It also checks the order of names on older pages without a modern litter profile. `npm run test:accuracy` replaces the catalog in memory with fictional litters to rehearse the last selection, mixed prices, pending puppies and a litter awaiting individual profiles. Leave the real data files in place.
+
 The offline check covers the saved public data and initial React render. The browser smoke tests also check prices, order, profile links and labels after the app loads. A changed listing can leave the sitemap or search summaries out of date. If the records are approved, regenerate those files locally with `npm run seo:crawler`, inspect the diff and run the offline check again. Live CRM, browser interactions, payments, real submissions and backups require separate evidence. See the [offline recovery checklist](WEBSITE_DATA_RECOVERY.md). The existing `health:daily` command also makes public GET requests. Do not use it for an offline rehearsal.
 
 ## Ownership Boundary

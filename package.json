@@ -9,7 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "lint": "eslint .",
     "check:accuracy": "node scripts/check-website-accuracy.mjs",
-    "test:accuracy": "node --test scripts/test-website-accuracy.mjs",
+    "test:accuracy": "node --test scripts/test-website-accuracy.mjs scripts/test-website-accuracy-render.mjs",
     "check:source": "node scripts/check-source-of-truth.mjs",
     "check:source-of-truth": "node scripts/check-source-of-truth.mjs",
     "check:publish-ready": "node scripts/check-content-publish-ready.mjs",

@@ -143,6 +143,38 @@ export function checkLitterPage(page, litter, bySlug, report) {
   checkPuppyCards(page, litter.roster, bySlug, "litter", report);
 }
 
+function archiveOffer(page) {
+  return /\$\s*\d|\b(?:\d+ (?:pupp(?:y|ies) )?available|puppies (?:are )?available|available (?:now|puppies))\b/i.test(text(page)) ||
+    all(page, "a").some(a => targetedApplication(href(a)));
+}
+
+export function checkArchiveCards(page, expected, report) {
+  const cards = all(page, ".previous-litter-card");
+  compareList(cards.map(c => href(first(first(c, ".litter-card-actions"), "a"))),
+    expected.map(a => a.href), "Archive entries", report);
+  cards.forEach((card, i) => {
+    const record = expected[i];
+    if (!record) return;
+    const count = field(card, ".previous-litter-card-summary").match(/\b(\d+) pupp(?:y|ies)\b/)?.[1];
+    if (field(card, "h2") !== record.name || fact(card, /^Date$/) !== record.birthDate ||
+        Number(count || 0) !== record.names.length) {
+      report("Archive name, date or puppy count is wrong at position " + (i + 1) + ".");
+    }
+    if (archiveOffer(card)) report("Archive advertises a price, opening or targeted application.");
+  });
+}
+
+export function checkHistoricalPage(page, record, report) {
+  const panel = first(page, ".previous-litter-overview-panel");
+  if (field(page, "h1") !== record.name || field(panel, "h2") !== "Previous litter" ||
+      fact(panel, /^(Born|Delivery|Expected)$/) !== record.birthDate) {
+    report("Historical name, stage or date differs from the archive.");
+  }
+  compareList(all(page, ".previous-puppy-photo-card").map(card => field(card, "h3")),
+    record.names, "Historical puppy names", report);
+  if (archiveOffer(page)) report("Historical page advertises a price, opening or targeted application.");
+}
+
 function checkPricing(page, pricing, report) {
   const cards = all(page, ".pricing-profile-card");
   compareList(cards.map(c => field(c, "h2")), pricing.map(p => p.breed), "Pricing groups", report);
@@ -259,12 +291,12 @@ export function inspectPages(render, model, data, report) {
         checkLitterCards(page, breed.slug === "goldendoodle-puppies" ? pairings : active, ".litter-card", issue);
       }
     });
-    inspect("/previous-litters-" + normalize(breed.shortName), (page, issue) => {
-      const cards = all(page, ".previous-litter-card");
-      compareList(cards.map(c => href(first(first(c, ".litter-card-actions"), "a"))),
-        archive.filter(matching).map(a => a.href), "Archive entries", issue);
-      if (cards.some(c => /\$\s*\d|\b(?:\d+ (?:pupp(?:y|ies) )?available|puppies (?:are )?available|available (?:now|puppies))\b/i.test(text(c)))) issue("Archive advertises a price or opening.");
-    });
+    inspect("/previous-litters-" + normalize(breed.shortName),
+      (page, issue) => checkArchiveCards(page, archive.filter(matching), issue));
+  }
+  // Redirect twins were already checked using the canonical litter detail.
+  for (const record of archive) {
+    if (!record.href.startsWith("/litters/")) inspect(record.href, (page, issue) => checkHistoricalPage(page, record, issue));
   }
   for (const route of new Set([...policies.keys(), ...data.routes])) {
     if (!checked.has(route)) inspect(route);
