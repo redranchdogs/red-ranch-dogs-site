@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self'; form-action 'none'">
+<title>Weekly puppy media</title>
+<style>$styles</style>
+<main>
+<div class="heading"><h1>Weekly puppy media</h1><time>$date</time></div>
+<p>Check each collar ID and review the selected fronts. Choose a forward-facing photo for any missing front.$video_note</p>
+<div class="progress">
+  <span id="status" role="status">Start the local review server to edit.</span>
+  <a id="jump" hidden></a>
+</div>
+$issues
+<form id="review" autocomplete="off">
+<fieldset disabled>
+$content
+<footer id="finish" $hidden>
+  <h2>Local files</h2>
+  <p>YouTube is a dry run. Nothing is uploaded or published.</p>
+  <details id="plan" hidden>
+    <summary>Preview YouTube playlists</summary>
+    <div></div>
+  </details>
+  <label id="confirm"><input type="checkbox" required>I’m Adam. I approve these matches, fronts and order. No collar IDs are included.</label>
+  <button id="action">Approve selections</button>
+  <button id="show-files" type="button" class="secondary" hidden>Show in Finder</button>
+  <details id="cli" hidden>
+    <summary>Approval code for Terminal</summary>
+    <output></output>
+  </details>
+  <p class="hint" id="location"></p>
+</footer>
+</fieldset>
+</form>
+</main>
+<dialog id="viewer" aria-labelledby="photo-title">
+  <div class="heading">
+    <div aria-live="polite">
+      <h2 id="photo-title"></h2>
+      <p id="filename" class="detail"></p>
+    </div>
+    <button type="button" id="close-photo" class="secondary" autofocus>Close</button>
+  </div>
+  <div id="photo-frame" tabindex="0" role="region" aria-label="Photo"></div>
+  <div class="viewer-actions">
+    <button type="button" id="previous" class="secondary">Previous</button>
+    <button type="button" id="next" class="secondary">Next</button>
+    <button type="button" id="zoom" class="secondary">Full size</button>
+    <button type="button" id="front" hidden>Use as front</button>
+  </div>
+</dialog>
+<script>
+  const form = document.querySelector('#review')
+  const fields = form.querySelector('fieldset')
+  const confirmation = document.querySelector('#confirm input')
+  const notice = document.querySelector('#status')
+  const action = document.querySelector('#action')
+  const reveal = document.querySelector('#show-files')
+  const cli = document.querySelector('#cli')
+  const destination = document.querySelector('#location')
+  const jump = document.querySelector('#jump')
+  const plan = document.querySelector('#plan')
+  let state
+  function showCode() {
+    cli.hidden = !confirmation.checked || state.approved || !form.checkValidity()
+    cli.querySelector('output').textContent = cli.hidden ? '' : state.code
+  }
+  function drawGrid(grid, choice) {
+    const kind = grid.dataset.kind
+    const order = choice[kind]
+    const start = kind === 'photos' && choice.front ? 1 : 0
+    order.forEach((id, index) => {
+      const figure = grid.querySelector('[data-id="' + id + '"]')
+      if (grid.children[index] !== figure) grid.insertBefore(figure, grid.children[index])
+      if (kind === 'photos') {
+        figure.querySelector('input').checked = id === choice.front
+      } else {
+        figure.querySelector('.clip').textContent = index ? 'Playlist clip' : 'Card clip'
+      }
+      for (const button of figure.querySelectorAll('button')) button.remove()
+      if (index < start || order.length - start < 2) return
+      for (const step of [-1, 1]) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'secondary'
+        button.dataset.step = step
+        button.textContent = step < 0 ? 'Earlier' : 'Later'
+        button.setAttribute('aria-label', button.textContent + ' · ' + figure.querySelector('a').textContent)
+        button.disabled = index + step < start || index + step >= order.length
+        button.onclick = () => {
+          order.splice(index, 1)
+          order.splice(index + step, 0, id)
+          save(figure, step)
+        }
+        figure.append(button)
+      }
+    })
+  }
+  function render() {
+    let remaining = 0
+    let firstMissing
+    for (const section of form.querySelectorAll('section')) {
+      const choice = state.order[section.dataset.key]
+      if (!choice.front) {
+        remaining++
+        firstMissing ??= section
+      }
+      for (const grid of section.querySelectorAll('.grid')) drawGrid(grid, choice)
+    }
+    drawPlan()
+    jump.textContent = remaining ? 'First missing front' : 'Local files'
+    jump.href = remaining ? '#' + firstMissing.id : '#finish'
+    jump.hidden = false
+    notice.textContent = state.prepared ? 'Local files verified. Changes void approval.'
+      : state.approved ? 'Approved locally. Changes void approval.'
+      : remaining ? 'Front photos left to choose · ' + remaining : 'Saved locally · Approval needed'
+    confirmation.checked = false
+    confirmation.required = !state.approved
+    confirmation.disabled = !!remaining || state.approved
+    document.querySelector('#confirm').hidden = state.approved
+    action.disabled = !!remaining
+    action.textContent = state.prepared ? 'Verify local files' : state.approved ? 'Prepare local files' : 'Approve selections'
+    reveal.hidden = !state.canReveal
+    destination.textContent = state.prepared ? 'Prepared in ' + state.folder + '/prepared' : 'Review saved in ' + state.folder
+    fields.disabled = false
+    showCode()
+  }
+  function drawPlan() {
+    const list = plan.querySelector('div')
+    list.replaceChildren()
+    plan.hidden = !state.playlists.length
+    const add = (parent, tag, text) => {
+      const node = document.createElement(tag)
+      node.textContent = text
+      parent.append(node)
+      return node
+    }
+    for (const playlist of state.playlists) {
+      add(list, 'h3', playlist.title)
+      add(list, 'p', playlist.description)
+      const clips = add(list, 'ol', '')
+      for (const video of playlist.videos) {
+        const clip = add(clips, 'li', '')
+        add(clip, 'strong', video.title)
+        add(clip, 'p', video.description)
+        add(clip, 'small', video.source)
+      }
+    }
+  }
+  async function sync(path = '/state', body, focus) {
+    fields.disabled = true
+    jump.hidden = true
+    plan.hidden = true
+    cli.hidden = true
+    cli.querySelector('output').textContent = ''
+    try {
+      const response = await fetch(path, body ? {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+      } : {})
+      if (!response.ok) throw Error()
+      state = await response.json()
+      if (state.review !== '$digest') throw Error()
+      render()
+      if (focus) focus()
+    } catch {
+      fields.disabled = true
+      destination.textContent = ''
+      notice.textContent = 'Could not verify saved choices. Reload before continuing.'
+    }
+  }
+  function currentReview() {
+    const {review, revision, order, approved, prepared} = state
+    return {review, revision, order, approved, prepared}
+  }
+  reveal.onclick = () => {
+    notice.textContent = 'Checking local files…'
+    sync('/reveal', currentReview(), () => reveal.focus())
+  }
+  function save(figure, step) {
+    notice.textContent = 'Saving…'
+    sync('/state', currentReview(), () => {
+      const target = step
+        ? figure.querySelector('[data-step="' + step + '"]:enabled') || figure.querySelector('button:enabled')
+        : figure.querySelector('input')
+      target?.focus({preventScroll: true})
+    })
+  }
+  form.onchange = event => {
+    if (event.target === confirmation) return showCode()
+    if (event.target.type !== 'radio') return
+    const choice = state.order[event.target.name]
+    choice.front = Number(event.target.value)
+    choice.photos = [choice.front, ...choice.photos.filter(id => id !== choice.front)]
+    save(event.target.closest('figure'))
+  }
+  form.onsubmit = event => {
+    event.preventDefault()
+    if (fields.disabled || !form.reportValidity()) return
+    const body = currentReview()
+    if (state.approved) {
+      notice.textContent = 'Verifying local files…'
+      sync('/prepare', body, () => action.focus())
+    } else if (confirmation.checked) {
+      notice.textContent = 'Checking the review…'
+      sync('/approve', {...body, confirmed: true}, () => action.focus())
+    }
+  }
+  const clips = document.querySelector('#clips')
+  if (clips && location.protocol === 'http:') {
+    notice.textContent = 'Match the clips before choosing fronts.'
+    clips.onsubmit = async event => {
+      event.preventDefault()
+      const decisions = Array.from(clips.querySelectorAll('select'), select => select.value)
+      clips.querySelector('fieldset').disabled = true
+      notice.textContent = 'Rechecking the copies…'
+      try {
+        const response = await fetch('/clips', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({review: '$digest', decisions})
+        })
+        if (!response.ok || !(await response.json()).started) throw Error()
+        location.reload()
+      } catch {
+        notice.textContent = 'Could not check the matches. Reload before continuing.'
+      }
+    }
+  } else if (document.querySelector('aside')) notice.textContent = 'Resolve unsure items and review again.'
+  else if (location.protocol === 'http:') {
+    notice.textContent = 'Checking previews…'
+    Promise.all(Array.from(document.images, image => image.decode()))
+      .then(() => sync())
+      .catch(() => { notice.textContent = 'A photo could not load. Reload to verify the review.' })
+  }
+</script>
+<script type="module">$viewer</script>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'">
+<title>Weekly puppy media</title>
+<style>$styles</style>
+<main class="setup">
+<h1>Weekly puppy media</h1>
+<p>Using local copies from <strong>$folder</strong>. Choose one litter and one week.</p>
+<p id="back" hidden><a href="/">Return to held review</a></p>
+<form autocomplete="off">
+  <fieldset>
+    <legend>Litter details</legend>
+    <div class="setup-grid">
+      <label>Dam<input name="dam" required></label>
+      <label>Sire<input name="sire" required></label>
+      <label>Litter number<input name="number" type="number" min="1" required></label>
+      <label>Breed type<input name="breed" required></label>
+      <label>Drop date (Central)<input name="date" type="date" required></label>
+      <label>Week of age<input name="week" type="number" min="1" required></label>
+    </div>
+    <h2>Puppies in birth order</h2>
+    <p>Start with the first born. Check the collar colors and choose an edit for each coat.</p>
+    <div id="roster"></div>
+    <button type="button" id="add" class="secondary">Add puppy</button>
+  </fieldset>
+  <footer>
+    <p role="status"></p>
+    <button>Review copies</button>
+  </footer>
+</form>
+<template>
+  <div class="row">
+    <span></span>
+    <label>Puppy name<input name="name" required></label>
+    <label>Collar color<input name="collarColor" required></label>
+    <label>Coat<select name="coat" required>
+      <option value="">Choose coat</option>
+      <option value="red">Red</option>
+      <option value="cream">Cream</option>
+      <option value="white">White</option>
+      <option value="other">Other · crop only</option>
+    </select></label>
+    <button type="button" class="secondary">Remove</button>
+  </div>
+</template>
+</main>
+<script>
+const previous = $previous
+const form = document.querySelector('form')
+const roster = document.querySelector('#roster')
+const statusLine = document.querySelector('[role=status]')
+const submit = form.querySelector('footer button')
+function numberRows() {
+  Array.from(roster.children).forEach((row, index) => {
+    row.querySelector('span').textContent = index + 1
+    row.setAttribute('role', 'group')
+    row.setAttribute('aria-label', 'Puppy ' + (index + 1))
+    const remove = row.querySelector('button')
+    remove.setAttribute('aria-label', 'Remove puppy ' + (index + 1))
+    remove.disabled = roster.childElementCount === 1
+  })
+}
+function addPuppy() {
+  const row = document.querySelector('template').content.firstElementChild.cloneNode(true)
+  row.querySelector('button').onclick = () => {
+    row.remove()
+    numberRows()
+    document.querySelector('#add').focus()
+  }
+  roster.append(row)
+  numberRows()
+  return row
+}
+if (previous) {
+  document.querySelector('#back').hidden = false
+  for (const field of ['dam', 'sire', 'number', 'week', 'breed', 'date']) {
+    form.elements.namedItem(field).value = previous[field]
+  }
+  for (const puppy of previous.puppies) {
+    const row = addPuppy()
+    for (const field of ['name', 'collarColor', 'coat']) {
+      row.querySelector('[name="' + field + '"]').value = puppy[field]
+    }
+  }
+} else addPuppy()
+document.querySelector('#add').onclick = () => addPuppy().querySelector('input').focus()
+form.onsubmit = async event => {
+  event.preventDefault()
+  const value = (container, name) => container.querySelector('[name="' + name + '"]').value.trim()
+  const data = {
+    date: value(form, 'date'), week: Number(value(form, 'week')), number: Number(value(form, 'number')),
+    dam: value(form, 'dam'), sire: value(form, 'sire'), breed: value(form, 'breed'),
+    puppies: Array.from(roster.children, row => ({
+      name: value(row, 'name'), collarColor: value(row, 'collarColor'), coat: value(row, 'coat')
+    }))
+  }
+  if (previous) data.review = previous.review
+  form.querySelector('fieldset').disabled = true
+  submit.disabled = true
+  statusLine.textContent = 'Checking collars and editing copies…'
+  try {
+    const response = await fetch('/start', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+    })
+    if (!response.ok) throw Error()
+    const result = await response.json()
+    if (result.started) return location.replace('/')
+    statusLine.textContent = result.error
+    form.querySelector('fieldset').disabled = false
+    submit.disabled = false
+  } catch {
+    statusLine.textContent = 'Could not start the review. Reload to check the folder and try again.'
+  }
+}
+</script>
+</html>
