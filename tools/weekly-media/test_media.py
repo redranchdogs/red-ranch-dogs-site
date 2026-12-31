@@ -22,7 +22,7 @@ from group import group, photos_only, validate
 from plans import youtube
 from server import byte_range
 from session import Session
-from workflow import initial_choices, inventory
+from workflow import encoded, initial_choices, inventory, prepare
 
 TOOL = Path(__file__).resolve().parent
 BROWSER_FLAGS = []
@@ -411,6 +411,71 @@ class MediaTest(unittest.TestCase):
         self.cli("prepare", run)
         (out / "03-cards.json").write_text("{}")
         self.cli("prepare", run, ok=False)
+
+    def test_read_only_verification_uses_approved_inputs(self):
+        movie(self.raw / "IMG_13.mov", "teal")
+        selected = self.select(self.review(), 1, 4)
+        run = self.run_dir
+        self.cli("approve", run, selected["code"])
+        with self.assertRaises(ValueError):
+            prepare(run, verify_only=True)
+        out = run / "prepared"
+        self.assertFalse(out.exists())
+        prepare(run)
+        before = inventory(out)
+        session = Session(run)
+        opened = []
+        session.reveal = opened.append
+        with (
+            patch("workflow.copyfile", side_effect=AssertionError("copied twice")),
+            patch(
+                "workflow.TemporaryDirectory", side_effect=AssertionError("restaged")
+            ),
+        ):
+            prepare(run)
+            ready = session.request("/state")
+            session.request("/prepare", ready)
+            session.request("/reveal", ready)
+        self.assertEqual(opened, [out])
+        self.assertEqual(inventory(out), before)
+        # Changing the local copy and its receipt together cannot validate it.
+        clip = next(out.rglob("*.mov"))
+        clip.write_bytes(b"changed clip")
+        receipt = read(out / "receipt.json")
+        files = inventory(out)
+        files.pop("receipt.json")
+        receipt["files"] = files
+        (out / "receipt.json").write_bytes(encoded(receipt))
+        with self.assertRaises(ValueError):
+            session.request("/state")
+        with self.assertRaises(ValueError):
+            session.request("/reveal", ready)
+        self.assertEqual(opened, [out])
+        self.cli("prepare", run, ok=False)
+        self.assertEqual(clip.read_bytes(), b"changed clip")
+
+    def test_incomplete_media_copy_never_becomes_prepared(self):
+        movie(self.raw / "IMG_13.mov", "teal")
+        selected = self.select(self.review(), 1, 4)
+        run = self.run_dir
+        self.cli("approve", run, selected["code"])
+        before = inventory(run)
+
+        def interrupted(source, target):
+            if source.suffix == ".mov":
+                target.write_bytes(b"incomplete")
+            else:
+                shutil.copyfile(source, target)
+
+        with (
+            patch("workflow.copyfile", interrupted),
+            self.assertRaisesRegex(ValueError, "Incomplete media copy"),
+        ):
+            prepare(run)
+        self.assertFalse((run / "prepared").exists())
+        self.assertEqual(inventory(run), before)
+        prepare(run)
+        self.assertTrue((run / "prepared/receipt.json").is_file())
 
     def test_exact_review(self):
         movie(self.raw / "standalone.mov", "teal")

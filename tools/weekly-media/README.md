@@ -59,7 +59,7 @@ A clean review has initial titles and descriptions in `review/youtube-drafts.jso
 - `01-youtube.json` is a dry run with one playlist per litter and week with clips, breed-specific descriptions, clip order and checksums. `private-clips/` holds numbered copies by puppy. Originals can include private metadata.
 - `02-drive.json` lists edited copies in `drive/<Dam> <number> + <Sire>/Week N/Photos/Edited - <Name>/`. Numeric prefixes preserve photo order.
 - `03-cards.json` is a blocked proposal with fronts first and a local `public/images/puppies/` tree. Preserve existing video links for photo-only puppies. Any publication is separate and outside this tool.
-- `receipt.json` records approval and file checksums. To set the work aside, stop the server and keep the review folder separate from future work. No live rollback is needed.
+- `receipt.json` records approval and file checksums. Verification checks each output against the approved inputs without copying the videos again. A changed file or receipt blocks verification and Finder access. To set the work aside, stop the server and keep the review folder separate from future work. No live rollback is needed.
 
 ## Terminal and tests
 

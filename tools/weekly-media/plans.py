@@ -1,9 +1,7 @@
 """Build only an offline handoff. The published website and its data are never opened."""
 
 import re
-from hashlib import file_digest
 from pathlib import Path
-from shutil import copyfile
 
 from group import photos_only, require, slug
 
@@ -60,7 +58,7 @@ def youtube(batch, order):
     return {"status": "dry-run", "uploadEnabled": False, "playlists": playlists}
 
 
-def copy_clips(out, batch, video_plan):
+def plan_clips(batch, video_plan, copies):
     """Keep ordered originals private and separate from the website JPEGs."""
     by_puppy = {
         pup["slug"]: (folder_name(litter), litter["week"], pup["name"])
@@ -79,21 +77,17 @@ def copy_clips(out, batch, video_plan):
                 / f"{video['birthOrder']:02d} - {name}"
                 / f"{index:02d} - {name}{source.suffix.lower()}"
             )
-            target = out / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            copyfile(source, target)
-            with target.open("rb") as stream:
-                require(
-                    file_digest(stream, "sha256").hexdigest() == video["sha256"],
-                    "Clip changed during preparation",
-                )
+            require(path not in copies, "Video filename collision")
+            copies[path] = source
             video["localFile"] = path.as_posix()
 
 
-def write_plans(out, review, batch, order, save):
+def handoff(review, batch, order):
+    """Describe every file from the approved order without writing media."""
     drive, cards = [], []
+    copies = {}
     video_plan = youtube(batch, order)
-    copy_clips(out, batch, video_plan)
+    plan_clips(batch, video_plan, copies)
     first_clips = {}
     for playlist in video_plan["playlists"]:
         for video in playlist["videos"]:
@@ -119,16 +113,14 @@ def write_plans(out, review, batch, order, save):
                 )
                 stem = "img-" + camera[1] if camera else f"photo-{pic['id']}"
                 url = f"{directory}/{key}-week-{week}-{stem}.jpg"
-                target = out / ("public" + url)
-                target.parent.mkdir(exist_ok=True, parents=True)
-                require(not target.exists(), "Website filename collision")
-                copyfile(review / pic["edit"], target)
+                target = Path("public" + url)
+                require(target not in copies, "Website filename collision")
+                copies[target] = review / pic["edit"]
                 photos.append(url)
                 relative = dest / f"{n:02d} - {name} - Week {week} - {stem}.jpg"
-                local = out / "drive" / relative
-                local.parent.mkdir(parents=True, exist_ok=True)
-                require(not local.exists(), "Drive filename collision")
-                copyfile(target, local)
+                local = Path("drive") / relative
+                require(local not in copies, "Drive filename collision")
+                copies[local] = review / pic["edit"]
                 files.append(relative.as_posix())
             gallery.append(photos[0])
             drive.append(
@@ -152,11 +144,10 @@ def write_plans(out, review, batch, order, save):
         cards.append(
             {"litter": folder, "weeklyUpdateGallery": gallery, "puppies": puppies}
         )
-    save(out / "01-youtube.json", video_plan)
-    save(out / "02-drive.json", drive)
-    save(
-        out / "03-cards.json",
-        {
+    documents = {
+        "01-youtube.json": video_plan,
+        "02-drive.json": drive,
+        "03-cards.json": {
             "status": "blocked",
             "requiresPublishApproval": True,
             "requiredVideoKeys": [
@@ -174,4 +165,5 @@ def write_plans(out, review, batch, order, save):
             ],
             "litters": cards,
         },
-    )
+    }
+    return documents, copies

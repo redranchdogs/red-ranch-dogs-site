@@ -9,12 +9,13 @@ from contextlib import contextmanager
 from datetime import datetime
 from hashlib import file_digest, sha256
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 
 from group import group, require
 from page import contact
-from plans import write_plans, youtube
+from plans import handoff, youtube
 
 HERE = Path(__file__).resolve().parent
 
@@ -339,20 +340,41 @@ def approved(run):
     return batch, receipt
 
 
-def prepare(run):
+def prepare(run, *, verify_only=False):
     batch, receipt = approved(run)
     target = run / "prepared"
+    review_dir = run / "review"
+    documents, copies = handoff(
+        review_dir, batch, receipt["record"]["choices"]["order"]
+    )
+    # Derive the exact expected output from the approved inputs. Checking an
+    # existing run never needs a second set of video files or a trusted receipt
+    # in the prepared folder.
+    expected = {name: digest(data) for name, data in documents.items()}
+    for path, source in copies.items():
+        if source.parent == review_dir:
+            expected[path.as_posix()] = checksum(source)
+        else:
+            name = source.relative_to(batch["root"]).as_posix()
+            expected[path.as_posix()] = batch["inputs"][name]
+    documents["receipt.json"] = {"approval": receipt, "files": expected.copy()}
+    expected["receipt.json"] = digest(documents["receipt.json"])
+    require(not target.is_symlink(), "Unsafe prepared folder")
+    if verify_only or target.exists():
+        require(inventory(target) == expected, "Prepared files differ. Review again.")
+        return
     with TemporaryDirectory(dir=run) as tmp:
         out = Path(tmp)
-        write_plans(
-            out, run / "review", batch, receipt["record"]["choices"]["order"], save
-        )
-        save(out / "receipt.json", {"approval": receipt, "files": inventory(out)})
+        for path, source in copies.items():
+            destination = out / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            require(not destination.exists(), "Local filename collision")
+            copyfile(source, destination)
+        for name, data in documents.items():
+            save(out / name, data)
+        require(inventory(out) == expected, "Incomplete media copy")
         require(approved(run) == (batch, receipt), "Review changed during preparation")
-        if target.exists():
-            require(
-                inventory(target) == inventory(out),
-                "Prepared files differ. Review again.",
-            )
-        else:
-            out.rename(target)
+        require(
+            not target.exists() and not target.is_symlink(), "Output already exists"
+        )
+        out.rename(target)

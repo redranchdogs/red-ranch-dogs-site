@@ -14,7 +14,6 @@ from workflow import (
     choices,
     digest,
     exclusive,
-    inventory,
     load,
     media_snapshot,
     prepare,
@@ -163,15 +162,11 @@ class Session:
                     raise ValueError("Unknown action")
         has_approval = (run / "approval.json").exists()
         if has_approval:
-            _, receipt = approved(run)
             if prepared.exists():
-                files = inventory(prepared)
-                files.pop("receipt.json", None)
-                require(
-                    load(prepared / "receipt.json")
-                    == {"approval": receipt, "files": files},
-                    "Check prepared files",
-                )
+                if path != "/prepare":
+                    prepare(run, verify_only=True)
+            else:
+                approved(run)
         else:
             require(not prepared.exists(), "Prepared files without approval")
         if path == "/reveal":
