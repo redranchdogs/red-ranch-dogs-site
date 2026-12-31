@@ -7,7 +7,7 @@ import {
   balance, companionTerms, deliveryFees, firstExam, guarantee, handoff, healthPackage,
   missedPickup, pickupWindow, quote, seller, takeHomeKit
 } from "../src/data/puppyPolicy.js";
-import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
+import { pickTiming, reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { breedListings, displayLitters, litterSection, sortedLitterEntries } from "../src/litterDisplay.js";
@@ -67,7 +67,7 @@ const breedByPath = new Map(breeds.map((breed) => [breed.route, breed]));
 const galleryByPath = new Map(litters.filter((litter) => litter.pastPuppyGallery?.images?.length)
   .map((litter) => [`${litterPath(litter)}/past-puppies`, litter]));
 
-const reservationAndWaitlist = `An application does not hold a puppy. ${reservationRule} For a breed waitlist, we contact families in deposit order. ${waitlistTerm}`;
+const reservationAndWaitlist = `An application does not hold a puppy. ${reservationRule} ${pickTiming} ${waitlistTerm}`;
 const displayedPageCopy = {
   "/": ["Goldendoodle, Cavapoo & Bernedoodle Puppies", "Lovingly raised in Central Texas."],
   "/contact": ["Contact Us", `${brand.name} in ${brand.location}. Call or text ${brand.phone}.`],
@@ -78,7 +78,7 @@ const displayedPageCopy = {
   "/process/how-it-works": ["How It Works", `${reservationAndWaitlist} ${seller} ${pickupWindow}`],
   "/process/pricing": ["Puppy Pricing", `${reservationAndWaitlist} ${seller} ${quote} ${balance} ${deliveryFees}`],
   "/process/application-and-waitlist": ["How the Waitlist Works", reservationAndWaitlist],
-  "/process/waitlist": ["Current Waitlist", `We contact families in deposit order. ${waitlistTerm}`],
+  "/process/waitlist": ["Current Waitlist", `${pickTiming} ${waitlistTerm}`],
   "/process/faq": ["Puppy FAQ", "Clear answers about the waitlist, puppy selection, pickup, coat traits, health, and transition home."]
 };
 

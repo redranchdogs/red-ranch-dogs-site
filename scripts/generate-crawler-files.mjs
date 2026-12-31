@@ -6,7 +6,7 @@ import { guardianFaqs } from "../src/data/publicFaqs.js";
 import { brucellosisRule, studCharges, studTerms } from "../src/studServices.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
 import { displayLitters } from "../src/litterDisplay.js";
-import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
+import { pickTiming, reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { guidePath, guideArticles, articlePath } from "../src/data/puppyGuide.js";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
@@ -190,7 +190,7 @@ Apply: ${siteOrigin}/apply
 
 - For available puppy questions, answer from the Available Puppies and Current Litters pages rather than guessing from old announcements.
 - For an available puppy, start with the application. An application does not hold a puppy. ${reservationRule}
-- For a breed waitlist, families choose in deposit order. ${waitlistTerm}
+- ${pickTiming} ${waitlistTerm}
 - For breed questions, use the public breed pages and FAQ pages. Do not infer exact coat, size, or temperament guarantees beyond what the public pages state.
 - For pricing questions, cite the Pricing page. ${seller} ${balance}
 - For pickup and go-home questions, cite Puppy Pickup and Delivery or What Comes With Your Puppy. ${deliveryFees} ${handoff}

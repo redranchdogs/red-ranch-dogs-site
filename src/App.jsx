@@ -62,7 +62,7 @@ import {
 import { primaryNav } from "./data/navigation.js";
 import * as puppyPolicy from "./data/puppyPolicy.js";
 import { guardianLocation, guardianPets } from "./data/publicFaqs.js";
-import { afterTwoYears, pickOrPass, reservationRule, selectionWindow, waitlistDeposit, waitlistTerm } from "./data/waitlistPolicy.js";
+import { afterTwoYears, pickOrPass, pickTiming, reservationRule, selectionWindow, waitlistDeposit, waitlistTerm } from "./data/waitlistPolicy.js";
 import breedProfiles from "./data/breeds.json";
 import { gatedProfile, needsReview, reviewMessage, useSnapshotPage } from "./puppyAvailability.js";
 import puppyProfiles from "./data/puppies.json";
@@ -3026,7 +3026,7 @@ const pricingStats = [
 
 const pricingTimingCards = [
   ["Available puppies", `${reservationRule} The $500 non-refundable deposit goes toward your puppy’s price. For a $3,200 puppy, that leaves $2,700 before any travel costs.`],
-  ["Future litters", `${waitlistDeposit} We contact families in deposit order. ${waitlistTerm}`],
+  ["Future litters", `${waitlistDeposit} ${pickTiming} ${waitlistTerm}`],
   ["Before you pay", `${puppyPolicy.seller} ${puppyPolicy.quote}`],
   ["Final payment", `${puppyPolicy.balance} We prefer Zelle for puppy payments to Red Ranch Dogs at ${brand.paymentEmail}.`],
   ["Pickup or delivery", `${puppyPolicy.pickupWindow} ${puppyPolicy.missedPickup}`],
@@ -5750,6 +5750,7 @@ function WaitlistPage() {
       }}
     >
       <section className="waitlist-board">
+        <p>{pickTiming}</p>
         <p>When you choose a puppy, we remove that spot from the waitlist. {waitlistTerm}</p>
         {status === "loading" && <p className="waitlist-loading" role="status">Loading current waitlist…</p>}
         {status === "ready" && (

@@ -1,6 +1,6 @@
 import { guardianFaqs, guardianLocation } from "./publicFaqs.js";
 import * as puppyPolicy from "./puppyPolicy.js";
-import { reservationRule, waitlistDeposit, waitlistTerm } from "./waitlistPolicy.js";
+import { pickTiming, reservationRule, waitlistDeposit, waitlistTerm } from "./waitlistPolicy.js";
 import previousLitters from "./previousLitters.json";
 const seed = "/images/seed";
 
@@ -696,7 +696,7 @@ export const faqs = [
   ["Can you help with transportation?", `${puppyPolicy.deliveryFees} ${puppyPolicy.handoff}`],
   ...puppyPolicy.returnQuestions,
   ["How do I reserve a puppy?", `Start with the puppy application. ${reservationRule}`],
-  ["What is your waitlist process?", `${waitlistDeposit} We contact families in deposit order. ${waitlistTerm}`],
+  ["What is your waitlist process?", `${waitlistDeposit} ${pickTiming} ${waitlistTerm}`],
   ["Do you perform genetic health testing?", "Yes. Parent dogs are genetically health-tested, with additional testing when needed for accuracy and peace of mind."],
   ["Do you offer a health guarantee?", `${puppyPolicy.guarantee} ${puppyPolicy.claimNotice}`],
   ["When should I see my vet?", puppyPolicy.firstExam],
@@ -707,7 +707,7 @@ export const faqs = [
   ["What care will my puppy need?", puppyPolicy.homeCare],
   ["What are the companion and spay or neuter terms?", puppyPolicy.companionTerms],
   ["Do you remove dew claws or dock tails?", "No. Puppies keep their dew claws and tails intact."],
-  ["Can I choose my own puppy?", "Yes. Waitlist families choose in deposit order. We share photos, videos and personality notes and offer video calls to help you choose."],
+  ["Can I choose my own puppy?", `Yes. ${pickTiming} We share photos, videos and personality notes and offer video calls to help you choose.`],
   ["Do you allow visitors to meet puppies?", "No early puppy visits are allowed for health and safety before vaccinations. We provide frequent photo/video updates and can schedule video calls."],
   ["Which generations of Doodles do you breed?", "We breed F1, F1b, and Multigen Doodles."],
   ["Are Doodles hypoallergenic?", "No dog is entirely hypoallergenic, but many Doodles are low-shedding. For moderate to severe allergies, F1b or Multigen Doodles are often recommended."]
