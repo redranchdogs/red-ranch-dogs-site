@@ -6,7 +6,7 @@ import { buildFAQPage } from "../src/faqSeo.js";
 import { reservationRule, waitlistTerm } from "../src/data/waitlistPolicy.js";
 import { buyerPageSeo, pastPuppiesSeo } from "../src/buyerSeo.js";
 import { snapshotEnabled } from "../lib/website-snapshot.js";
-import { archiveEntries, displayLitters } from "../src/litterDisplay.js";
+import { displayLitters, sortedLitterEntries } from "../src/litterDisplay.js";
 import { readFileSync } from "node:fs";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 import { sortPuppiesByBirthOrder, sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
@@ -322,7 +322,7 @@ function nextLinks(route, breed, guide) {
     const profiles = litters.filter(litter => /previous/i.test(litter.status) && litter.archivePuppyProfiles &&
       groupPath(litter.breedSlug.replace(/-puppies$/, "s")) === route)
       .map(litter => ({ href: litterPath(litter), litter }));
-    return archiveEntries([...profiles, ...historical]).map(({ href, litter }) => entry(href, litter.name));
+    return sortedLitterEntries([...profiles, ...historical]).map(({ href, litter }) => entry(href, litter.name));
   }
   if (route === "/parents") return [entry("/parents/mamas", "Mamas"), entry("/parents/studs", "Studs"),
     ...breeds.map((item) => entry(`/parents/${item.name.toLowerCase()}-parents`, `${item.name} Parents`))];

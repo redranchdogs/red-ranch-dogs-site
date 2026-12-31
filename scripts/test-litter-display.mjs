@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { archiveEntries, displayLitters } from "../src/litterDisplay.js";
-import { litterCardAvailability, litterCardPrice } from "../src/litterCardAvailability.js";
+import { displayLitters, sortedLitterEntries } from "../src/litterDisplay.js";
+import { archiveNotes, litterCardAvailability, litterCardPrice } from "../src/litterCardAvailability.js";
 import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
 
 const current = Object.freeze({
@@ -18,6 +18,7 @@ test("only a complete selected roster moves to Previous, without a source change
     assert.equal(past.status, "Previous Litter");
     assert.equal(past.slug, current.slug);
     assert.equal(past.archivePuppyProfiles, true);
+    assert.equal(past.archivedBySelection, true);
     assert.equal(past.featuredAvailable, false);
     assert.equal(past.availabilityNote, "");
     assert.equal(litterCardAvailability(past, selected).label, "Previous litter");
@@ -53,6 +54,14 @@ test("planned, upcoming and manually archived litters retain their stage", () =>
   }
 });
 
+test("archive notes preserve history without obsolete invitations or prices", () => {
+  assert.deepEqual(archiveNotes([
+    "One puppy was reserved for a family from the waitlist.",
+    "Our first litter. Puppies will be $3,200. We recommend joining the breed waitlist early.",
+    "Join our waitlist."
+  ]), ["One puppy was reserved for a family from the waitlist.", "Our first litter."]);
+});
+
 test("birth dates outrank pickup dates and puppy ranks start over in each litter", () => {
   const older = { ...current, slug: "earlier", birthDate: "August 20, 2026", goHomeDate: "2026-11-08" };
   const third = { slug: "c", litterSlug: "earlier", birthOrder: 3 };
@@ -65,5 +74,6 @@ test("birth dates outrank pickup dates and puppy ranks start over in each litter
 test("one archive entry per canonical URL keeps repeat pairings in birth order", () => {
   const recent = { href: "/litters/new", litter: { ...current, name: "Example pair" } };
   const older = { href: "/earlier", litter: { name: "Example pair", facts: [["Delivery", "June 4, 2025"]] } };
-  assert.deepEqual(archiveEntries([recent, older, { ...older, href: recent.href }]), [older, recent]);
+  const upcoming = { href: "/litters/next", litter: { expectedTiming: "Early January 2027" } };
+  assert.deepEqual(sortedLitterEntries([upcoming, recent, older, { ...older, href: recent.href }]), [older, recent, upcoming]);
 });

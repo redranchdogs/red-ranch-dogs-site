@@ -19,7 +19,13 @@ export function litterCardPhoto(litter) {
   return litter.parentPairingImage || litter.image || litter.weeklyUpdateGallery?.[0];
 }
 
-// Presentation only. Source puppy statuses and the detail-page status rules stay unchanged.
+// A litter-wide confirmation is for the stage before individual profiles exist.
+// If expected profiles are missing, the remaining records cannot confirm an opening.
+export function confirmedBeforeProfiles(litter, puppies) {
+  return normalize(litter?.status) === "current litter" && litter.birthConfirmed &&
+    litter.litterAvailabilityConfirmed && !litter.puppySlugs?.length && !puppies.length;
+}
+
 export function litterCardAvailability(litter, puppies = [], fallbackLabel = "") {
   const status = normalize(litter?.status);
   if (status.includes("previous")) return { label: "Previous litter", tone: "neutral" };
@@ -32,7 +38,7 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
   if (puppies.length && puppies.every((puppy) => normalize(puppy.status) === "waitlist pending")) {
     return { label: "Waitlist Pending", tone: "neutral" };
   }
-  if (status.includes("current") && litter?.birthConfirmed && litter?.litterAvailabilityConfirmed && puppies.length === 0) {
+  if (confirmedBeforeProfiles(litter, puppies)) {
     return { label: "Puppies available", tone: "available" };
   }
   if (allPuppiesSelected(litter, puppies)) {
@@ -46,17 +52,19 @@ export function litterCardAvailability(litter, puppies = [], fallbackLabel = "")
 
 const dollarAmount = /\$\s*\d/;
 
-export function textWithoutDollarAmounts(value) {
+// Keep historical facts, including a puppy's waitlist match. A dated invitation
+// to join this litter's waitlist no longer applies once it is archived.
+export function archiveText(value) {
   return String(value ?? "")
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence && !dollarAmount.test(sentence))
+    .filter(sentence => sentence && !dollarAmount.test(sentence) && !/\bjoin(?:ing)?\b[^.!?]*\bwaitlist\b/i.test(sentence))
     .join(" ");
 }
 
-export function listWithoutDollarAmounts(values) {
+export function archiveNotes(values) {
   if (!Array.isArray(values)) return [];
-  return values.map((item) => textWithoutDollarAmounts(item)).filter(Boolean);
+  return values.map(archiveText).filter(Boolean);
 }
 
 // Previous-litter pages keep the stored price and leave it off the public page.

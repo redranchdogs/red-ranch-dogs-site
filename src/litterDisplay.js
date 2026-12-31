@@ -26,6 +26,7 @@ export function displayLitters(litters, puppies, liveAvailability = false) {
     return {
       ...litter,
       status: "Previous Litter",
+      archivedBySelection: true,
       archivePuppyProfiles: true,
       featuredAvailable: false,
       litterAvailabilityConfirmed: false,
@@ -37,12 +38,14 @@ export function displayLitters(litters, puppies, liveAvailability = false) {
 
 // Legacy cards keep their dates in the facts list. Compare canonical URLs,
 // never parent names, since the same pairing can have more than one litter.
-export function archiveEntries(entries) {
+export function sortedLitterEntries(entries) {
   const unique = new Map();
   for (const entry of entries) {
     if (!unique.has(entry.href)) unique.set(entry.href, entry);
   }
-  const date = ({ litter }) => litter.birthDate ||
-    litter.facts?.find(([label]) => ["Born", "Delivery", "Expected"].includes(label))?.[1];
-  return [...unique.values()].sort((a, b) => compareByBirth({ birthDate: date(a) }, { birthDate: date(b) }));
+  const timing = ({ litter }) => litter.facts ? {
+    ...litter,
+    birthDate: litter.birthDate || litter.facts.find(([label]) => ["Born", "Delivery", "Expected"].includes(label))?.[1]
+  } : litter;
+  return [...unique.values()].sort((a, b) => compareByBirth(timing(a), timing(b)));
 }

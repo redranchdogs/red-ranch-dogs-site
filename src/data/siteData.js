@@ -823,7 +823,7 @@ export const migrationChecklist = [
   ["Pricing", "Pricing, deposit language, Zelle details, and payment timing are represented in the process flow."],
   ["FAQ", "FAQ content is organized into reusable accordion sections by buyer topic."],
   ["Available Puppies", "Available Puppies now shows only puppies that are truly available and a clear empty state when none are open."],
-  ["Current Litters", "Current litter routes use the shared litter template and are ordered by go-home timing."],
+  ["Current Litters", "Current litters are shown in birth order. Completed litters appear in Previous Litters."],
   ["Upcoming Litters", "Planned pairings are represented with reusable litter cards and waitlist-focused CTAs."],
   ["Reviews", "Review pages and homepage testimonials use branded reusable review cards with Google review links."],
   ["Parents", "Mamas and studs use shared parent card/profile templates and structured parent data."],

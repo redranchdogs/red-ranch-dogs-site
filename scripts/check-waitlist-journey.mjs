@@ -107,7 +107,7 @@ try {
     assert.doesNotMatch(copy, /no expiry|never expires|forfeit|lose (?:your|the) deposit|all puppy payments are considered/i);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `Overflow on ${path}`);
   }
-  await page.getByRole("link", { name: "Current Litters", exact: true }).first().waitFor();
+  await page.locator(".home-litter-options, .home-ready-puppy-row").first().waitFor();
   assert(!(await page.locator("main").innerText()).includes("All current puppies have families"));
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });

@@ -11,6 +11,7 @@ const puppiesWith = (...statuses) => statuses.map((status, index) => ({ status, 
 const cases = [
   [current, [], "", "Availability pending", "neutral"],
   [{ ...current, litterAvailabilityConfirmed: true }, [], "", "Puppies available", "available"],
+  [{ ...current, litterAvailabilityConfirmed: true, puppySlugs: ["missing"] }, [], "", "Availability pending", "neutral"],
   [{ ...current, puppySlugs: ["sample-0"], litterAvailabilityConfirmed: true }, puppiesWith("Reserved"), "", "Fully reserved", "reserved"],
   [{ ...current, puppySlugs: ["sample-0", "sample-1"] }, puppiesWith("Reserved", "Matched"), "", "Fully reserved", "reserved"],
   [current, puppiesWith("Reserved"), "", "Availability pending", "neutral"],
@@ -105,7 +106,8 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${base}/puppies/current-litters?breed=goldendoodle-puppies`);
-    await page.locator(".litter-availability-banner").first().waitFor();
+    await page.locator(".litter-browser-panel").waitFor();
+    assert.deepEqual(await page.locator(".litter-browser-card h2").allTextContents(), expected.map(([name]) => name));
     await page.evaluate(() => document.fonts.ready);
     for (const [name, label, tone, price] of expected) {
       const card = page.locator(".litter-browser-card").filter({ has: page.getByRole("heading", { name, exact: true }) });
@@ -129,22 +131,26 @@ try {
       }
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `Overflow at ${width}px`);
-    if (process.env.LITTER_CARDS_SCREENSHOT_DIR) {
+    if (process.env.LITTER_CARDS_SCREENSHOT_DIR && expected.length) {
       fs.mkdirSync(process.env.LITTER_CARDS_SCREENSHOT_DIR, { recursive: true });
       await page.locator(".litter-browser-card").first().screenshot({ path: `${process.env.LITTER_CARDS_SCREENSHOT_DIR}/reserved-${width}.png` });
-      await page.locator(".litter-browser-card.is-available").first().screenshot({ path: `${process.env.LITTER_CARDS_SCREENSHOT_DIR}/available-${width}.png` });
+      const available = page.locator(".litter-browser-card.is-available").first();
+      if (await available.count()) await available.screenshot({ path: `${process.env.LITTER_CARDS_SCREENSHOT_DIR}/available-${width}.png` });
     }
-    const [currentName, , currentTone] = expected[0];
-    const currentLitter = publicLitters.find((litter) => litter.name === currentName && litter.status === "Current Litter" && litter.breedSlug === "goldendoodle-puppies");
-    const currentAction = currentTone === "reserved" ? "View litter updates" : "View litter";
-    const currentLink = page.locator(".litter-browser-card").filter({ has: page.getByRole("heading", { name: currentName, exact: true }) }).getByRole("link", { name: currentAction, exact: true });
-    assert.equal(await currentLink.getAttribute("href"), `/litters/${currentLitter.slug}`);
-    await currentLink.click();
-    await page.waitForURL(`**/litters/${currentLitter.slug}`);
-    await page.goBack();
+    if (expected.length) {
+      const [currentName] = expected[0];
+      const currentLitter = publicLitters.find((litter) => litter.name === currentName && litter.status === "Current Litter" && litter.breedSlug === "goldendoodle-puppies");
+      const currentLink = page.locator(".litter-browser-card").first().getByRole("link", { name: "View litter", exact: true });
+      assert.equal(await currentLink.getAttribute("href"), `/litters/${currentLitter.slug}`);
+      await currentLink.click();
+      await page.waitForURL(`**/litters/${currentLitter.slug}`);
+      await page.goBack();
+    }
     await page.getByRole("tab", { name: "Bernedoodles", exact: true }).click();
     await page.getByRole("tab", { name: "Bernedoodles", exact: true }).click();
-    assert.equal(await page.getByRole("heading", { name: "No current Bernedoodle litters are listed right now.", exact: true }).count(), 1);
+    const empty = publicLitters.some(litter => litter.status === "Current Litter")
+      ? "No current Bernedoodle litters are listed right now." : "No current litters are listed right now.";
+    assert.equal(await page.getByRole("heading", { name: empty, exact: true }).count(), 1);
     await page.goBack();
     assert.equal(await page.locator(".litter-browser-card").count(), expected.length, "Back restores the prior selected breed.");
     await page.goto(`${base}/puppies/upcoming-litters?breed=cavapoo-puppies`);
@@ -159,7 +165,9 @@ try {
     assert.equal(await page.locator(".litter-card-price").count(), 0, "No speculative price for unconfirmed litters");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     await page.goto(`${base}/puppies/goldendoodle-puppies`);
-    await page.locator(".litter-card.has-availability-banner").first().waitFor();
+    await page.locator(".golden-pairings").waitFor();
+    const goldenCards = publicLitters.filter(litter => litter.breedSlug === "goldendoodle-puppies" && /current|planned|upcoming/i.test(litter.status));
+    assert.equal(await page.locator(".litter-card.has-availability-banner").count(), goldenCards.length);
     assert.equal(await page.locator(".litter-card-heading > p").count(), 0);
     for (const card of await page.locator(".litter-card.has-availability-banner").all()) {
       const bounds = await card.boundingBox();
@@ -177,6 +185,44 @@ try {
     await page.close();
   }
   if (server) {
+    // The last selection leaves no Current cards. Use a new, uncurated
+    // Bernedoodle litter so this cannot pass via a hand-maintained archive.
+    const sample = {
+      slug: "sample-pair", name: "Sample pair", breedSlug: "bernedoodle-puppies",
+      breed: "Micro Bernedoodle", mama: "Sample mama", stud: "Sample stud",
+      status: "Current Litter", birthConfirmed: true, birthDate: "December 17, 2026",
+      puppySlugs: ["first", "second"], featuredAvailable: true,
+      availabilityNote: "Puppies available.", priceRange: "$3,200"
+    };
+    const samplePups = [
+      { name: "Second", slug: "second", birthOrder: 2, status: "Matched" },
+      { name: "First", slug: "first", birthOrder: 1, status: "Reserved" }
+    ].map(puppy => ({ ...puppy, litterSlug: sample.slug, breedSlug: sample.breedSlug, price: "$3,200" }));
+    const pairings = [...publicLitters.filter(item => item.status !== "Current Litter"), sample];
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.on("pageerror", error => errors.push(error.message));
+    for (const [file, records] of [["litters", pairings], ["puppies", [...publicPuppies, ...samplePups]]]) {
+      await page.route(`${base}/src/data/${file}.json*`, route => route.fulfill({
+        contentType: "application/javascript", body: `export default ${JSON.stringify(records)};`
+      }));
+    }
+    await page.goto(base);
+    await page.locator('.home-litter-options a.primary[href="/puppies/upcoming-litters"]').waitFor();
+    assert.equal(await page.locator(".home-mama-link").count(), 0);
+    await page.goto(`${base}/puppies/current-litters?breed=bernedoodle-puppies`);
+    await page.getByRole("heading", { name: "No current litters are listed right now." }).waitFor();
+    await page.locator(".litter-browser-empty-link").click();
+    await page.locator('.litter-browser-card a[href="/litters/tilly-cash"]').first().waitFor();
+    await page.goto(`${base}/previous-litters-bernedoodles`);
+    await page.locator('.previous-litter-card a[href="/litters/sample-pair"]').click();
+    assert.equal(await page.locator(".litter-detail-status").textContent(), "Previous litter");
+    assert.deepEqual(await page.locator(".litter-puppy-profile h2").allTextContents(), ["First", "Second"]);
+    assert.doesNotMatch(await page.locator("main").innerText(), /puppies available|\$\s*\d/i);
+    await page.goto(`${base}/apply?litter=sample-pair`);
+    await page.getByRole("heading", { name: "Apply for a Similar Litter" }).waitFor();
+    assert.equal(await page.locator(".application-puppy-price").count(), 0);
+    await page.close();
+
     // Test alternate prices/statuses via a local-only response fixture. Never
     // change the source records or intercept a production response.
     const litterFixture = JSON.parse(preimages[1]);
@@ -184,7 +230,11 @@ try {
     Object.assign(example, { status: "Current Litter", archivePuppyProfiles: false });
     for (const scenario of ["range", "missing-price", "fully-reserved"]) {
       const fixture = JSON.parse(preimages[0]);
-      if (scenario !== "fully-reserved") {
+      if (scenario === "fully-reserved") {
+        for (const puppy of fixture.filter(item => item.litterSlug === example.slug)) {
+          puppy.availabilityNote = "Waitlist pending. Contact us for details.";
+        }
+      } else {
         const syntheticPuppy = fixture.find((item) => item.slug === "evie-orange-collar-boy");
         syntheticPuppy.status = "Available";
         fixture.find((puppy) => puppy.slug === "columbo").status = "Available";
@@ -192,7 +242,6 @@ try {
       for (const puppy of fixture.filter((item) => item.litterSlug === "evie-waylon-october-2026" && item.status === "Available")) {
         if (scenario === "range" && puppy.name === "Moran") puppy.price = "$2,800";
         if (scenario === "missing-price" && puppy.name === "Moran") puppy.price = "";
-        if (scenario === "fully-reserved") puppy.status = "Reserved";
       }
       for (const width of [320, 390, 768]) {
         const page = await browser.newPage({ viewport: { width, height: 900 } });
@@ -219,6 +268,10 @@ try {
           assert.equal(await page.locator(".litter-puppy-list .litter-puppy-card").count(), example.puppySlugs.length);
           assert.equal(await page.locator('.litter-primary-cta-section a.primary').getAttribute("href"), "/apply");
           assert.equal(await page.locator(".litter-puppy-price,.litter-card-price").count(), 0);
+          await page.locator(".litter-puppy-primary").first().click();
+          const profile = page.locator(".puppy-profile-card");
+          assert.equal(await profile.locator(".litter-puppy-status").textContent(), "Reserved");
+          assert.doesNotMatch(await profile.innerText(), /waitlist pending|\$\s*\d/i);
           await page.close();
           continue;
         }
