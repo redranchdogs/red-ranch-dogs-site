@@ -22,6 +22,15 @@ function checkCardPrice(label, card, recorded, shown, report) {
   if (amounts.length !== recorded.length) report(`${label} has an unexpected number of amounts.`);
 }
 
+function matchesTone(banner, tone) {
+  return same(classes(banner).filter(c => /^is-(available|reserved|neutral)$/.test(c)), ["is-" + tone]);
+}
+
+function targetedApplication(link) {
+  const url = new URL(link, "https://offline.invalid");
+  return url.pathname === "/apply" && (url.searchParams.has("interest") || url.searchParams.has("litter"));
+}
+
 export function checkPuppyCards(page, expected, bySlug, kind, report) {
   const profile = kind === "profile";
   const home = kind === "home";
@@ -43,12 +52,12 @@ export function checkPuppyCards(page, expected, bySlug, kind, report) {
     if (field(card, profile ? "h1" : home || kind === "available" ? "h3" : "h2") !== puppy.name) {
       report(label + " name does not match its profile.");
     }
-    if (normalize(text(banner)) !== state || !classes(banner).includes("is-" + tone) ||
+    if (normalize(text(banner)) !== state || !matchesTone(banner, tone) ||
         all(card, ".litter-puppy-status").length !== 1) report(label + " status or color differs from its record.");
     const price = field(card, home ? ".home-ready-puppy-price" : profile ? ".puppy-profile-price" : ".litter-puppy-price");
     checkCardPrice(label, card, litter?.stage === "previous" ? [] : priceCents(puppy.price), price.replace(/^Price:\s*/, ""), report);
     const links = all(card, "a").map(href);
-    const apply = links.filter(link => link.startsWith("/apply?interest="));
+    const apply = links.filter(targetedApplication);
     const canApply = isAvailable(puppy) && ["home", "profile", "available"].includes(kind);
     if (!same(apply, canApply ? ["/apply?interest=" + puppy.slug] : [])) report(label + " application action disagrees with availability.");
     if ((profile || kind === "available") && !links.includes(litter ? litterPath(litter) : "/" + puppy.litterSlug)) {
@@ -60,7 +69,7 @@ export function checkPuppyCards(page, expected, bySlug, kind, report) {
   });
 }
 
-function litterLabel(litter, detail) {
+export function litterLabel(litter, detail) {
   if (litter.stage === "previous") return "Previous litter";
   const puppies = litter.roster;
   const count = puppies.filter(isAvailable).length;
@@ -101,7 +110,12 @@ export function checkLitterCards(page, expected, selector, report) {
     if (!litter) return;
     const label = "Litter " + (i + 1);
     if (field(card, "h2") !== litter.name) report(label + " name disagrees with the record.");
-    if (field(card, ".litter-availability-banner") !== litterLabel(litter, false)) report(label + " availability label is wrong.");
+    const banner = first(card, ".litter-availability-banner");
+    const wording = litterLabel(litter, false);
+    const tone = /available$/i.test(wording) ? "available" : "neutral";
+    if (text(banner) !== wording || !matchesTone(banner, tone) || all(card, ".litter-availability-banner").length !== 1) {
+      report(label + " availability label or color is wrong.");
+    }
     checkCardPrice(label, card, listingPrice(litter), field(first(card, ".litter-card-price"), "strong"), report);
   });
 }
@@ -114,9 +128,16 @@ export function checkLitterPage(page, litter, bySlug, report) {
     report("Litter name, section or status differs from the roster.");
   }
   const facts = first(page, ".litter-primary-facts");
-  checkPrice("Litter", archived ? [] : priceCents(litter.priceRange), fact(facts, /^Price$/), report);
+  const prices = archived ? [] : priceCents(litter.priceRange);
+  checkCardPrice("Litter", facts, prices, fact(facts, /^Price$/), report);
+  const action = href(first(first(page, ".litter-primary-cta-section"), "a"));
+  if (action !== (archived ? "/apply" : "/apply?litter=" + litter.slug)) report("Wrong litter application destination.");
+  const about = first(page, ".litter-about-disclosure");
+  if (litter.roster.length) checkStatusCopy(text(about), litter.roster, report);
+  const extra = text(about).match(/\$[\d,]+(?:\.\d+)?/g) || [];
+  if (extra.some(amount => !prices.includes(priceCents(amount)[0]))) report("Additional litter price differs from the record.");
   if (litter.stage !== "upcoming" && fact(facts, /Birth/) !== litter.birthDate) report("Litter birth date differs from its record.");
-  if (archived && (/\$\s*\d/.test(text(page)) || all(page, "a").some(a => /^\/apply\?(?:interest|litter)=/.test(href(a))))) {
+  if (archived && (/\$\s*\d/.test(text(page)) || all(page, "a").some(a => targetedApplication(href(a))))) {
     report("Archived page still offers a price or an application for this litter.");
   }
   checkPuppyCards(page, litter.roster, bySlug, "litter", report);
@@ -129,12 +150,45 @@ function checkPricing(page, pricing, report) {
     const items = pricing[i]?.items || [];
     const labels = all(card, "dt").map(text);
     const amounts = all(card, "dd").map(text);
-    if (labels.length !== items.length || amounts.length !== items.length ||
+    if (labels.some(label => /\b(?:delivery|transport(?:ation)?|travel)\b/i.test(label)) ||
+        labels.length !== items.length || amounts.length !== items.length ||
         items.some((item, j) => {
           const [label, amount] = item.split(": ");
           const recorded = priceCents(amount);
           return labels[j] !== label || !recorded.length || !same(recorded, priceCents(amounts[j]));
         })) report("Check pricing chart " + (i + 1) + " against pricing.json.");
+  });
+}
+
+export function checkApplication(page, puppy, litter, report) {
+  const active = !puppy || isAvailable(puppy);
+  const title = !active ? "Puppy Application" : puppy ? "Apply for " + puppy.name :
+    litter.stage === "previous" ? "Apply for a Similar Litter" : "Apply for " + litter.name;
+  const summary = first(page, ".application-interest-summary");
+  const links = all(page, ".application-litter-link").map(href);
+  const expected = active && litter ? [litterPath(litter)] : [];
+  if (field(page, "h1") !== title || Boolean(summary) !== active || !same(links, expected)) {
+    report("Application targets the wrong puppy or litter.");
+  }
+  const prices = !active ? [] : puppy ? priceCents(puppy.price) : listingPrice(litter);
+  const fields = all(page, ".application-puppy-price");
+  if (fields.length !== (prices.length ? 1 : 0)) report("Unexpected or missing application price field.");
+  checkCardPrice("Application", summary, prices, field(fields[0], "strong"), report);
+}
+
+export function checkAvailableGroups(page, litters, report) {
+  const open = litters.filter(l => l.roster.some(isAvailable));
+  const links = all(first(page, ".available-litter-jumps"), "a");
+  const groups = all(page, ".available-litter-group");
+  compareList(links.map(href), open.flatMap(l => ["#available-" + l.slug, "/apply?litter=" + l.slug]), "Litter shortcuts", report);
+  compareList(groups.map(g => attr(first(g, "h2"), "id")), open.map(l => "available-" + l.slug), "Puppy groups", report);
+  open.forEach((litter, i) => {
+    const link = links[i * 2];
+    const puppies = litter.roster.filter(isAvailable);
+    if (field(link, "strong") !== litter.name || field(link, "span") !== puppies.length + " available" ||
+        field(groups[i], "h2") !== litter.name || all(groups[i], ".litter-puppy-profile").length !== puppies.length) {
+      report("Litter name or available count is wrong at position " + (i + 1) + ".");
+    }
   });
 }
 
@@ -157,34 +211,42 @@ export function inspectPages(render, model, data, report) {
   inspect("/process/pricing", (page, issue) => checkPricing(page, data.pricing, issue));
   for (const puppy of puppies) {
     inspect(puppyPath(puppy), (page, issue) => checkPuppyCards(page, [puppy], bySlug, "profile", issue));
-    inspect("/apply?interest=" + puppy.slug, (page, issue) => {
-      const price = field(first(page, ".application-puppy-price"), "strong");
-      checkPrice("Application", isAvailable(puppy) ? priceCents(puppy.price) : [], price, issue);
-      const title = isAvailable(puppy) ? "Apply for " + puppy.name : "Puppy Application";
-      if (field(page, "h1") !== title) issue("Application targets the wrong puppy or an unavailable puppy.");
-    });
+    inspect("/apply?interest=" + puppy.slug, (page, issue) => checkApplication(page, puppy, bySlug.get(puppy.litterSlug), issue));
   }
   for (const litter of litters) {
     inspect(litterPath(litter), (page, issue) => checkLitterPage(page, litter, bySlug, issue));
-    inspect("/apply?litter=" + litter.slug, (page, issue) => {
-      checkPrice("Application", listingPrice(litter), field(first(page, ".application-puppy-price"), "strong"), issue);
-    });
+    inspect("/apply?litter=" + litter.slug, (page, issue) => checkApplication(page, null, litter, issue));
+  }
+
+  // Check the initial tab as well as every explicit breed choice. The landing
+  // pages can select the wrong breed even if the query links all work.
+  for (const mode of ["available", "current", "upcoming"]) {
+    const path = mode === "available" ? "/puppies/available" : "/puppies/" + mode + "-litters";
+    const rows = litters.filter(l => l.stage === mode);
+    const landing = breeds.find(b => rows.some(l => l.breedSlug === b.slug)) || breeds[0];
+    for (const choice of [null, ...breeds]) {
+      const breed = choice || landing;
+      if (!breed) continue;
+      const route = path + (choice ? "?breed=" + breed.slug : "");
+      inspect(route, (page, issue) => {
+        const prefix = mode === "available" ? "available-puppy-tab-" : "litter-tab-" + mode + "-";
+        const selected = all(first(page, ".litter-browser-tabs"), "button").filter(b => attr(b, "aria-selected") === "true");
+        if (!same(selected.map(b => attr(b, "id")), [prefix + breed.slug]) ||
+            attr(first(page, ".litter-browser-panel"), "aria-labelledby") !== prefix + breed.slug) issue("Wrong breed selected.");
+        const match = row => row.breedSlug === breed.slug;
+        if (mode === "available") {
+          checkAvailableGroups(page, litters.filter(match), issue);
+          checkPuppyCards(page, available.filter(match), bySlug, mode, issue);
+        } else {
+          checkLitterCards(page, rows.filter(match), ".litter-browser-card", issue);
+        }
+      });
+    }
   }
   for (const breed of breeds) {
     const matching = item => item.breedSlug === breed.slug;
     const active = litters.filter(matching);
     const openings = available.filter(matching);
-    const query = "?breed=" + breed.slug;
-    inspect("/puppies/available" + query, (page, issue) => {
-      if (attr(first(page, ".litter-browser-panel"), "aria-labelledby") !== "available-puppy-tab-" + breed.slug) issue("Wrong breed selected.");
-      checkPuppyCards(page, openings, bySlug, "available", issue);
-    });
-    for (const stage of ["current", "upcoming"]) {
-      inspect("/puppies/" + stage + "-litters" + query, (page, issue) => {
-        if (attr(first(page, ".litter-browser-panel"), "aria-labelledby") !== "litter-tab-" + stage + "-" + breed.slug) issue("Wrong breed selected.");
-        checkLitterCards(page, active.filter(l => l.stage === stage), ".litter-browser-card", issue);
-      });
-    }
     inspect("/puppies/" + breed.slug, (page, issue) => {
       checkPuppyCards(page, openings, bySlug, "breed", issue);
       const pairings = active.filter(l => l.stage !== "previous");
@@ -201,7 +263,7 @@ export function inspectPages(render, model, data, report) {
       const cards = all(page, ".previous-litter-card");
       compareList(cards.map(c => href(first(first(c, ".litter-card-actions"), "a"))),
         archive.filter(matching).map(a => a.href), "Archive entries", issue);
-      if (cards.some(c => /\$\s*\d|\b\d+ (?:puppies? )?available\b/i.test(text(c)))) issue("Archive advertises a price or opening.");
+      if (cards.some(c => /\$\s*\d|\b(?:\d+ (?:pupp(?:y|ies) )?available|puppies (?:are )?available|available (?:now|puppies))\b/i.test(text(c)))) issue("Archive advertises a price or opening.");
     });
   }
   for (const route of new Set([...policies.keys(), ...data.routes])) {
