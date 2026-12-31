@@ -708,6 +708,27 @@ class MediaTest(unittest.TestCase):
         self.assertIsNone(order["hazel-dot"]["front"])
         self.assertEqual(order["hazel-dot"]["photos"], [1, 2, 3])
         self.assertEqual(order["hazel-zig"]["front"], 4)
+        # A confirmed order can disambiguate two cameras with the same
+        # counter. Both edits must survive the approved handoff.
+        session = Session(self.run_dir)
+        state = session.request("/state")
+        state["order"]["hazel-dot"].update(front=3, photos=[3, 2, 1])
+        selected = session.request("/state", state)
+        approved = session.request("/approve", dict(selected, confirmed=True))
+        session.request("/prepare", approved)
+        out = self.run_dir / "prepared"
+        card = read(out / "03-cards.json")["litters"][0]["puppies"][0]
+        urls = card["weeklyPhotos"][0]["photos"]
+        self.assertEqual(card["mainPhoto"], urls[0])
+        self.assertEqual(len(set(urls)), 3)
+        self.assertTrue(urls[-1].endswith("img-11.jpg"))
+        for url, number in zip(urls, [3, 2, 1], strict=True):
+            self.assertEqual(
+                (out / "public" / url.lstrip("/")).read_bytes(),
+                (self.run_dir / f"review/photo-{number}.jpg").read_bytes(),
+            )
+        self.assertEqual(len(list((out / "drive").rglob("*.jpg"))), 4)
+        self.assertTrue(session.request("/state")["prepared"])
 
     def test_site_front_cannot_select_a_marker_or_held_photo(self):
         site, _, dot, zig = self.site_cards()

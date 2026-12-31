@@ -1,6 +1,7 @@
 """Build only an offline handoff. The published website and its data are never opened."""
 
 import re
+from collections import Counter
 from pathlib import Path
 
 from group import photos_only, require, slug
@@ -113,9 +114,14 @@ def handoff(review, batch, order):
             photos = []
             dest = Path(folder) / f"Week {week}" / "Photos" / f"Edited - {name}"
             files = []
+            counters = Counter(camera_stem(pic["source"]) for pic in pup["photos"])
             for n, pic in enumerate(ordered(pup, "photos", order[key]), 1):
                 require(pic["source"] != pup["marker"], "Cannot stage a collar ID")
-                stem = camera_stem(pic["source"]) or f"photo-{pic['id']}"
+                # Never arbitrarily award a repeated camera number to the first
+                # image in the list. Use the unique review IDs for both edits.
+                stem = camera_stem(pic["source"])
+                if stem is None or counters[stem] > 1:
+                    stem = f"photo-{pic['id']}"
                 url = photo_url(batch, litter, key, stem)
                 target = Path("public" + url)
                 require(target not in copies, "Website filename collision")
