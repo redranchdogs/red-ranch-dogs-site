@@ -11,7 +11,7 @@ export async function renderOffline(inspect) {
     optimizeDeps: { noDiscovery: true },
     define: { "import.meta.env.CRM_SNAPSHOT": "false" }
   });
-  const savedWindow = globalThis.window;
+  const savedWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   const savedError = console.error;
   try {
     const { default: App } = await server.ssrLoadModule("/src/App.jsx");
@@ -21,16 +21,17 @@ export async function renderOffline(inspect) {
       if (!String(args[0]).includes("useLayoutEffect does nothing")) savedError(...args);
     };
     function render(route) {
-      globalThis.window = {
+      const browser = {
         location: new URL(route, "https://offline.invalid"), URL, URLSearchParams,
         history: { state: {} }, innerWidth: 1440, matchMedia: () => ({ matches: false })
       };
+      Object.defineProperty(globalThis, "window", { configurable: true, value: browser });
       return renderToStaticMarkup(createElement(App));
     }
     return await inspect(render, faqs);
   } finally {
     if (savedWindow === undefined) delete globalThis.window;
-    else globalThis.window = savedWindow;
+    else Object.defineProperty(globalThis, "window", savedWindow);
     console.error = savedError;
     await server.close();
   }
