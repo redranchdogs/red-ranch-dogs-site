@@ -4,7 +4,10 @@ import { catalog, priceCents } from "./accuracy/catalog.mjs";
 import { policyFindings } from "./accuracy/copy.mjs";
 import { inspectCrawlers, sitemapRoutes } from "./accuracy/crawlers.mjs";
 import { parse } from "./accuracy/markup.mjs";
-import { checkApplication, checkAvailableGroups, checkLitterCards, checkLitterPage, checkPuppyCards } from "./accuracy/pages.mjs";
+import {
+  checkApplication, checkArchiveCards, checkAvailableGroups, checkHistoricalPage,
+  checkLitterCards, checkLitterPage, checkPuppyCards
+} from "./accuracy/pages.mjs";
 
 const breed = { slug: "sample-puppies", shortName: "Samples" };
 const litter = {
@@ -88,6 +91,35 @@ test("legacy links retain historical roster order even without explicit ranks", 
   assert.equal(audit(historic).problems, "");
   assert.match(audit(d => { historic(d); d.puppies.reverse(); }).problems, /Historical roster/);
   assert.match(audit(d => { historic(d); d.puppies[0].birthOrder = 2; }).problems, /ranks/);
+  assert.match(audit(d => { historic(d); d.previousLitters[0].puppies[1] = "PLUM"; }).problems, /duplicated names/);
+});
+
+test("past litter cards and legacy pages keep their date, roster and closed status", () => {
+  const past = { href: "/orchard", name: "Orchard", birthDate: "May 12, 2026", names: ["Plum", "Apple"] };
+  const entry = '<article class="previous-litter-card"><h2>Orchard</h2><div><dt>Date</dt><dd>May 12, 2026</dd></div>' +
+    '<p class="previous-litter-card-summary">2 puppies · 4 weekly photos</p>' +
+    '<div class="litter-card-actions"><a href="/orchard">View</a></div></article>';
+  const detail = '<h1>Orchard</h1><section class="previous-litter-overview-panel"><h2>Previous litter</h2>' +
+    "<div><dt>Born</dt><dd>May 12, 2026</dd></div></section>";
+  const card = name => '<article class="previous-puppy-photo-card"><h3>' + name + "</h3></article>";
+  const archive = (listing, page, record = past) => {
+    const problems = [];
+    const report = problem => problems.push(problem);
+    checkArchiveCards(parse(listing), [record], report);
+    checkHistoricalPage(parse(page), record, report);
+    return problems.join("\n");
+  };
+  const page = detail + card("Plum") + card("Apple");
+  assert.equal(archive(entry, page), "");
+  assert.equal(archive(entry.replace("2 puppies · ", ""), detail, { ...past, names: [] }), "");
+  assert.match(archive(entry.replace("2 puppies", "5 puppies"), page), /puppy count/);
+  assert.match(archive(entry.replace("/orchard", "/other"), page), /Archive entries/);
+  assert.match(archive(entry, detail + card("Apple") + card("Plum")), /birth order/);
+  assert.match(archive(entry, page.replace("May", "July")), /date/);
+  for (const offer of ["$2,000", "1 puppy available", '<a href="/apply?litter=orchard">Apply</a>']) {
+    assert.match(archive(entry, page + offer), /advertises/);
+    assert.match(archive(entry.replace("</article>", offer + "</article>"), page), /advertises/);
+  }
 });
 
 test("parse complete positive prices to cents without swallowing fees or rounding", () => {

@@ -4,8 +4,9 @@ import { createServer } from "vite";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-export async function renderOffline(inspect) {
+export async function renderOffline(inspect, plugins = []) {
   const server = await createServer({
+    plugins,
     appType: "custom", mode: "production", envFile: false, logLevel: "silent",
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true },

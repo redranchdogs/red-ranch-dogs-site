@@ -139,7 +139,8 @@ export function catalog(data, report) {
     checkRoster(litter, litter.roster, issue);
   }
   const archive = litters.filter(l => l.stage === "previous" && (l.archivePuppyProfiles || l.derivedArchive))
-    .map(l => ({ href: litterPath(l), birthDate: l.birthDate, breedSlug: l.breedSlug }));
+    .map(l => ({ href: litterPath(l), name: l.name, birthDate: l.birthDate, breedSlug: l.breedSlug,
+      names: l.roster.map(p => p.name) }));
   for (const record of legacy) {
     const href = canonicalArchiveHref(record.href);
     const birthDate = record.facts?.find(([key]) => ["Born", "Delivery", "Expected"].includes(key))?.[1];
@@ -151,7 +152,11 @@ export function catalog(data, report) {
         profiles.some(p => !selected(p) || p.birthDate !== birthDate || p.breedSlug !== breedSlug))) {
       report(record.href, "Historical roster, order, selection, birth date or breed disagrees with puppy records.");
     }
-    if (!archive.some(a => a.href === href)) archive.push({ href, birthDate, breedSlug });
+    const names = record.puppies || [];
+    if (new Set(names.map(normalize)).size !== names.length || names.some(name => !normalize(name))) {
+      report(record.href, "Historical roster contains missing or duplicated names.");
+    }
+    if (!archive.some(a => a.href === href)) archive.push({ href, name: record.name, birthDate, breedSlug, names });
   }
   for (const litter of litters) {
     if ((litter.stage === "previous") !== archive.some(a => a.href === litterPath(litter))) {
