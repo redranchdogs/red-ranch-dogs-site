@@ -6,6 +6,8 @@ Red Ranch Dogs LLC, December 31, 2026
 
 These four proposals are for review only. No policy option is selected. The first decisions are the length of the puppy refund window, each guardian placement’s outside date, reclaim and insurance rules, and the treatment of a paid stud fee when the company needs the stud.
 
+**[Open the 18-page review packet](review/agreement-review-packet.pdf)** to compare the four drafts. The first five pages contain blank fields for short notes. Save a private copy before typing. The numbered prompts are also available in the [Markdown worksheet](decision-worksheet.md). Use the Word files for wording changes.
+
 | Agreement | Editable copy | Markdown source | Start here |
 | --- | --- | --- | --- |
 | Puppy purchase | [Word](review/puppy-purchase.docx) | [Purchase](puppy-purchase.md) | P1 and P2 under returns |
