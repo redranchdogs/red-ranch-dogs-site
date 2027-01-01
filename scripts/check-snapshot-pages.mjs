@@ -38,13 +38,11 @@ try {
     if (records) return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(records)};` });
     if (url.pathname !== "/api/puppy-availability") return route.continue();
     if (fail) return route.fulfill({ status: 503, json: { review: true } });
-    const result = await readSnapshot(puppies, litters, env, async () => ({
-      status: 200,
-      json: async () => ({
-        version: 1, generatedAt: new Date().toISOString(), validUntil: new Date(Date.now() + duration).toISOString(),
-        puppies: rows, waitlists: []
-      })
+    const result = await readSnapshot(puppies, litters, env, async () => globalThis.Response.json({
+      version: 1, generatedAt: new Date().toISOString(), validUntil: new Date(Date.now() + duration).toISOString(),
+      puppies: rows, waitlists: []
     }));
+    assert("available" in result, "Expected a complete local availability snapshot");
     return route.fulfill({ json: {
       available: result.available, review: result.review, validUntil: result.expires, remaining: result.expires - Date.now()
     } });
