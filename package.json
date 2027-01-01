@@ -47,6 +47,7 @@
     "review:seo": "node scripts/audit-seo-metadata.mjs",
     "review:deploy": "node scripts/audit-deploy-package.mjs",
     "review:sheets": "node scripts/audit-sheet-sync.mjs",
+    "review:sheets:offline": "node scripts/audit-sheet-sync.mjs --offline",
     "review:analytics": "node scripts/generate-conversion-analytics-review.mjs",
     "review:crm-intake": "node scripts/audit-crm-intake-contract.mjs",
     "review:mobile-nav": "node scripts/audit-mobile-nav-interactions.mjs",
