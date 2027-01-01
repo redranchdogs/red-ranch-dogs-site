@@ -1,15 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { websiteSheets } from "./export-content-sheets.mjs";
+import { captureIssue, centralTime, dataState, readSnapshot, retry } from "./offline/hub-snapshot.mjs";
 import { createHash } from "node:crypto";
 
 const root = process.cwd();
-const outputDir = path.join(root, "outputs", "content-sheet-exports");
 const outputPath = path.join(root, "docs", "SHEET_SYNC_REVIEW.md");
 // Explicitly reviewed legacy omissions, not a general mismatch exemption.
 // Repair these mirror cells in a separately approved source update.
-const deferredLinks = JSON.parse(fs.readFileSync(path.join(root, "docs/handoff-evidence/deferred-parent-link-mirrors-20261022.json"), "utf8")).entries;
-const parentRecords = JSON.parse(fs.readFileSync(path.join(root, "src/data/parents.json"), "utf8"));
+let deferredLinks;
+let parentRecords;
 
 function isUnchangedDeferredLink(job, mismatch, liveValues) {
   if (job.label !== "Parent Dogs" || mismatch.header !== "healthTestingLinks") return false;
@@ -42,11 +42,6 @@ function loadLocalEnv() {
       }
     });
 }
-
-loadLocalEnv();
-
-const BRIDGE_URL = process.env.RED_RANCH_BRIDGE_URL;
-const BRIDGE_SECRET = process.env.RED_RANCH_BRIDGE_SECRET;
 
 const JOBS = [
   {
@@ -84,28 +79,8 @@ const JOBS = [
   },
 ];
 
-function runExport() {
-  const result = spawnSync(process.execPath, ["scripts/export-content-sheets.mjs"], {
-    cwd: root,
-    stdio: "inherit",
-  });
-
-  if (result.status !== 0) {
-    throw new Error("Sheet export failed.");
-  }
-}
-
-function readTsv(fileName) {
-  const filePath = path.join(outputDir, fileName);
-  return fs
-    .readFileSync(filePath, "utf8")
-    .trimEnd()
-    .split(/\r?\n/)
-    .map((line) => line.split("\t"));
-}
-
 function rowToMap(headers, row) {
-  return Object.fromEntries(headers.map((header, index) => [header, String(row[index] || "").trim()]));
+  return Object.fromEntries(headers.map((header, index) => [header, String(row[index] ?? "").trim()]));
 }
 
 function makeKey(rowMap, keyColumns) {
@@ -133,22 +108,28 @@ function normalizeForCompare(value) {
 }
 
 function asRowsByKey(values, keyColumns) {
-  const headers = values[0] || [];
+  if (!Array.isArray(values) || !Array.isArray(values[0])) throw Error();
+  const [headers] = values;
+  if (!headers.length || headers.some(h => typeof h !== "string" || !h.trim() || h.trim() !== h) ||
+      new Set(headers).size !== headers.length || !keyColumns.every(h => headers.includes(h))) throw Error();
   const rows = new Map();
-
-  values.slice(1).forEach((row) => {
+  const positions = new Map();
+  values.slice(1).forEach((row, i) => {
+    if (!Array.isArray(row) || row.length > headers.length ||
+        row.some(v => v != null && !["string", "number", "boolean"].includes(typeof v))) throw Error();
+    if (row.every(v => !String(v ?? "").trim())) return;
     const rowMap = rowToMap(headers, row);
     const key = makeKey(rowMap, keyColumns);
-
-    if (key.replace(/:/g, "")) {
-      rows.set(key, rowMap);
-    }
+    if (!key || rows.has(key)) throw Error();
+    rows.set(key, rowMap);
+    positions.set(key, i + 2);
   });
-
-  return { headers, rows };
+  return { headers, rows, positions };
 }
 
 async function callBridge(payload) {
+  const BRIDGE_URL = process.env.RED_RANCH_BRIDGE_URL;
+  const BRIDGE_SECRET = process.env.RED_RANCH_BRIDGE_SECRET;
   if (!BRIDGE_URL || !BRIDGE_SECRET) {
     throw new Error("RED_RANCH_BRIDGE_URL and RED_RANCH_BRIDGE_SECRET are required.");
   }
@@ -158,13 +139,8 @@ async function callBridge(payload) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ secret: BRIDGE_SECRET, ...payload }),
   });
-  const text = await response.text();
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error(`Bridge returned non-JSON response: ${text.slice(0, 200)}`);
-  }
+  if (!response.ok) throw Error();
+  return response.json();
 }
 
 function compareJob(job, generatedValues, liveValues) {
@@ -181,7 +157,7 @@ function compareJob(job, generatedValues, liveValues) {
     const liveRow = live.rows.get(key);
 
     if (!liveRow) {
-      missingRows.push(key);
+      missingRows.push(generated.positions.get(key));
       return;
     }
 
@@ -192,7 +168,7 @@ function compareJob(job, generatedValues, liveValues) {
       const actual = liveRow[header] || "";
 
       if (normalizeForCompare(expected) !== normalizeForCompare(actual)) {
-        const mismatch = { key, header, expected, actual };
+        const mismatch = { key, header, expected, actual, row: live.positions.get(key) };
         if (isUnchangedDeferredLink(job, mismatch, liveValues)) deferred.push(mismatch);
         else mismatches.push(mismatch);
       }
@@ -202,7 +178,7 @@ function compareJob(job, generatedValues, liveValues) {
   if (!job.allowExtraLiveRows) {
     live.rows.forEach((_, key) => {
       if (!generated.rows.has(key)) {
-        extraRows.push(key);
+        extraRows.push(live.positions.get(key));
       }
     });
   }
@@ -219,83 +195,104 @@ function compareJob(job, generatedValues, liveValues) {
   };
 }
 
-function bulletList(items, formatter = (item) => item) {
-  if (!items.length) return "- None.";
-  return items.map((item) => `- ${formatter(item)}`).join("\n");
+// Never put contents of the supplied files, including names, IDs or notes,
+// in a report, an exception or the terminal. Only website column names and
+// physical row positions are needed to locate a discrepancy.
+function writeReport(results, blockers, { capturedAt, digest, offline }) {
+  const status = blockers.length ? "FAIL" : "PASS";
+  const deferred = results.flatMap(result => result.deferred.map(item =>
+    result.label + " " + deferredLinks.find(entry => entry.slug === item.key).cell));
+  const report = [
+    "# Sheet Sync Review",
+    "Generated: " + centralTime(Date.now()),
+    "Status: **" + status + "**",
+    "Source: " + (offline ? "Offline Website Hub snapshot" : "Live Website Hub read"),
+    "Captured: " + capturedAt,
+    "Website data SHA-256: " + digest,
+    "",
+    offline ? "This compares a supplied copy only. Live Hub state is unverified." :
+      "This is a read-only comparison with the Website Hub sheets.",
+    "No sheet cells were changed.",
+    "",
+    "## Sheet Summary",
+    "| Sheet | Website rows | Hub rows | Missing columns | Missing rows | Extra rows | Cell mismatches |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ...results.map(r => "| " + [r.label, r.generatedRows, r.liveRows, r.missingHeaders.length,
+      r.missingRows.length, r.extraRows.length, r.mismatches.length].join(" | ") + " |"),
+    "",
+    "## Reviewed Legacy Mirror Omissions (deferred repair)",
+    "Only previously reviewed blank links on unchanged parent records qualify.",
+    deferred.length ? deferred.join(", ") : "None.",
+    "",
+    "## Items To Fix",
+    ...(!blockers.length ? ["- None."] : blockers.slice(0, 50).map(item => "- " + item)),
+    ...(blockers.length > 50 ? ["- Additional issues omitted. Total " + blockers.length + "."] : []),
+    "",
+    "## Recommended Fix",
+    blockers.length ? "Review flagged rows with the Website owner and compare again. Do not sync from this report." :
+      "No differences requiring action were found in this comparison.",
+    ""
+  ].join("\n");
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  const temp = outputPath + "." + process.pid + ".tmp";
+  fs.writeFileSync(temp, report, { flag: "wx" });
+  fs.renameSync(temp, outputPath);
+  console.log("Sheet comparison written to docs/SHEET_SYNC_REVIEW.md (" + status + ").");
 }
 
-runExport();
-
-const results = [];
-
-for (const job of JOBS) {
-  const live = await callBridge({
-    action: "getSheetValues",
-    spreadsheetId: job.spreadsheetId,
-    sheetName: job.sheetName,
-  });
-
-  if (!live.ok) {
-    throw new Error(`${job.label}: ${live.error || "could not read live sheet"}`);
+async function review() {
+  const args = process.argv.slice(2);
+  const offline = args[0] === "--offline";
+  if (args.length && (!offline || args.length !== 2)) throw Error();
+  const before = dataState();
+  const snapshot = offline ? readSnapshot(args[1], JOBS) : null;
+  if (!offline) loadLocalEnv();
+  deferredLinks = JSON.parse(fs.readFileSync("docs/handoff-evidence/deferred-parent-link-mirrors-20261022.json", "utf8")).entries;
+  parentRecords = JSON.parse(fs.readFileSync("src/data/parents.json", "utf8"));
+  const sheets = websiteSheets();
+  const capturedAt = offline ? snapshot.capturedAt : new Date().toISOString();
+  const issue = captureIssue(capturedAt, before.changed);
+  const results = [];
+  for (const job of JOBS) {
+    let values;
+    if (offline) {
+      const tab = snapshot.sheets[job.label];
+      values = Array.isArray(tab) ? tab : tab?.values;
+    } else {
+      const live = await callBridge({
+        action: "getSheetValues", spreadsheetId: job.spreadsheetId, sheetName: job.sheetName
+      });
+      if (!live.ok) throw Error();
+      values = live.values;
+    }
+    const website = sheets.find(sheet => sheet.fileName === job.generatedFile);
+    results.push(compareJob(job, website.values, values));
   }
-
-  results.push(compareJob(job, readTsv(job.generatedFile), live.values || []));
+  const blockers = results.flatMap(r => [
+    ...r.missingHeaders.map(column => r.label + " is missing website column " + column + "."),
+    ...r.missingRows.map(row => r.label + " is missing website row " + row + "."),
+    ...r.extraRows.map(row => r.label + " has an extra Hub row " + row + "."),
+    ...r.mismatches.map(m => r.label + " differs at Hub row " + m.row + ", column " + m.header + ".")
+  ]);
+  if (issue) blockers.unshift(issue);
+  if (dataState().digest !== before.digest) blockers.unshift("Website data changed during comparison.");
+  writeReport(results, blockers, { capturedAt, digest: before.digest, offline });
+  if (blockers.length) {
+    console.error(blockers.length + " issue(s). " + blockers[0]);
+    console.error("After review, supply a current snapshot and run " + retry);
+    process.exitCode = 1;
+  }
 }
 
-const blockers = results.flatMap((result) => [
-  ...result.missingHeaders.map((header) => `${result.label}: live sheet is missing column "${header}".`),
-  ...result.missingRows.map((key) => `${result.label}: live sheet is missing generated record "${key}".`),
-  ...result.extraRows.map((key) => `${result.label}: live sheet has extra record "${key}".`),
-  ...result.mismatches.map(
-    (mismatch) =>
-      `${result.label}: ${mismatch.key} column "${mismatch.header}" is out of sync. Website="${mismatch.expected}" Sheet="${mismatch.actual}".`
-  ),
-]);
-const status = blockers.length ? "FAIL" : "PASS";
-const generatedAt = new Date().toLocaleString("en-US", { timeZone: "America/Chicago" });
-
-const report = [
-  "# Sheet Sync Review",
-  "",
-  `Generated: ${generatedAt} Central`,
-  "",
-  `Status: **${status}**`,
-  "",
-  "This is a read-only comparison between website-generated sheet exports and the live Website Hub sheets. It does not write to Google Sheets.",
-  "",
-  "## Sheet Summary",
-  "",
-  "| Sheet | Website rows | Live rows | Missing columns | Missing rows | Extra rows | Cell mismatches |",
-  "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-  ...results.map(
-    (result) =>
-      `| ${result.label} | ${result.generatedRows} | ${result.liveRows} | ${result.missingHeaders.length} | ${result.missingRows.length} | ${result.extraRows.length} | ${result.mismatches.length} |`
-  ),
-  "",
-  "## Reviewed Legacy Mirror Omissions (deferred repair)",
-  "",
-  "Only exact frozen parent records, physical cells, expected URLs and existing blank mirror values qualify. Changed/new records and every other field remain strict. No source Sheet cells are repaired by this audit.",
-  bulletList(results.flatMap((result) => result.deferred.map((item) => `${result.label}: ${item.key} ${deferredLinks.find((entry) => entry.slug === item.key).cell}; existing blank Embark mirror retained for separately approved repair.`))),
-  "",
-  "## Items To Fix",
-  "",
-  bulletList(blockers.slice(0, 50)),
-  blockers.length > 50 ? `- ...and ${blockers.length - 50} more sheet sync items.` : "",
-  "",
-  "## Recommended Fix",
-  "",
-  blockers.length
-    ? "Run `npm run sync:sheets` after confirming the website data is the source of truth, then rerun `npm run review:sheets`."
-    : "No sheet sync fixes are needed right now.",
-  "",
-].filter(Boolean).join("\n");
-
-fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-fs.writeFileSync(outputPath, report);
-
-console.log(`Sheet sync review written to ${path.relative(root, outputPath)}`);
-console.log(`Status: ${status}`);
-
-if (blockers.length) {
-  process.exit(1);
+try {
+  await review();
+} catch {
+  if (process.argv.length > 2) {
+    console.error("Offline comparison stopped. Check the capture time, four tabs, headers and unique row keys.");
+    console.error("See docs/OFFLINE_WEBSITE_REVIEW.md. Run " + retry);
+  } else {
+    console.error("Live Website Hub comparison stopped. Check bridge access and the four tab formats.");
+  }
+  console.error("No new report was issued. Do not rely on a previous pass for this attempt.");
+  process.exitCode = 2;
 }

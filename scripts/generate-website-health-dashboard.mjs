@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { dailyStatus } from "./health-evidence.mjs";
 import path from "node:path";
 
 const root = process.cwd();
@@ -83,11 +84,13 @@ const reportRows = reportInputs.map((input) => {
     ...input,
     exists: existsStatus(input.path),
     generated: generatedFromDoc(source),
-    status: source ? statusFromDoc(source) : "MISSING"
+    status: input.command === "npm run health:daily" ? dailyStatus(source) : source ? statusFromDoc(source) : "MISSING"
   };
 });
 
+const daily = reportRows.find(row => row.command === "npm run health:daily");
 const blockers = [
+  daily.status !== "PASS" ? `Daily evidence is ${daily.status}. Check the latest scheduled run and its STATUS.md before relying on it.` : "",
   !scriptCommand("health:daily") ? "Missing `health:daily` script." : "",
   !scriptCommand("health:weekly") ? "Missing `health:weekly` script." : "",
   !scriptCommand("health:dashboard") ? "Missing `health:dashboard` script." : "",
@@ -107,7 +110,9 @@ const report = [
   "",
   `Status: **${blockers.length ? "FAIL" : "PASS"}**`,
   "",
-  "## Current Report Snapshot",
+  "## Local report history",
+  "",
+  "This page reads local files only. Rebuilding it does not refresh any checks. Daily evidence must be at most 30 hours old. Other rows show historical results only.",
   "",
   "| Area | Status | Last generated | Report exists | Command | Purpose |",
   "| --- | --- | --- | --- | --- | --- |",

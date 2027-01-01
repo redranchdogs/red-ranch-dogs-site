@@ -38,13 +38,11 @@ try {
     if (records) return route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(records)};` });
     if (url.pathname !== "/api/puppy-availability") return route.continue();
     if (fail) return route.fulfill({ status: 503, json: { review: true } });
-    const result = await readSnapshot(puppies, litters, env, async () => ({
-      status: 200,
-      json: async () => ({
-        version: 1, generatedAt: new Date().toISOString(), validUntil: new Date(Date.now() + duration).toISOString(),
-        puppies: rows, waitlists: []
-      })
+    const result = await readSnapshot(puppies, litters, env, async () => globalThis.Response.json({
+      version: 1, generatedAt: new Date().toISOString(), validUntil: new Date(Date.now() + duration).toISOString(),
+      puppies: rows, waitlists: []
     }));
+    assert("available" in result, "Expected a complete local availability snapshot");
     return route.fulfill({ json: {
       available: result.available, review: result.review, validUntil: result.expires, remaining: result.expires - Date.now()
     } });
@@ -76,7 +74,7 @@ try {
   }
   await page.goto(base + "puppies/pippin");
   await page.getByText("Availability to be confirmed", { exact: true }).first().waitFor();
-  assert.equal(await page.locator('a[href="/apply?interest=pippin"]').count(), 0);
+  assert.equal(await page.locator('main a[href^="/apply"], .sticky-mobile-cta a[href^="/apply"]').count(), 0);
   console.log("Snapshot pages passed for both lists, expiry, review and retained detail links.");
 } finally {
   await browser?.close();

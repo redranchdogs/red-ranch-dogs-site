@@ -3,7 +3,14 @@ import { sortPuppiesWithinLitters } from "./puppyBirthOrder.js";
 import { compareUpcomingLitters as compareByBirth } from "./upcomingLitterOrder.js";
 
 const normalize = value => String(value ?? "").trim().toLowerCase();
-export const isReservedPuppy = puppy => ["reserved", "matched"].includes(normalize(puppy?.status));
+const selections = new Set(["reserved", "matched", "selected", "sold", "gone home"]);
+export const isSelectedPuppy = puppy => selections.has(normalize(puppy?.status));
+
+// An old link or a stale puppy status must not reopen a historical litter.
+export function canApplyForPuppy(puppy, litter) {
+  return normalize(puppy?.status) === "available" && normalize(litter?.status) === "current litter" &&
+    puppy.litterSlug === litter.slug;
+}
 
 // An empty availability feed, a partial roster, or a missing profile is not
 // evidence of a selection. Match every expected public profile exactly once.
@@ -13,7 +20,7 @@ export function allPuppiesSelected(litter, puppies) {
   const remaining = new Set(expected);
   return remaining.size === expected.length && puppies.every(puppy =>
     puppy.litterSlug === litter.slug && typeof puppy.slug === "string" && puppy.slug.trim() &&
-    remaining.delete(puppy.slug) && ["", "public"].includes(normalize(puppy.visibility)) && isReservedPuppy(puppy)
+    remaining.delete(puppy.slug) && ["", "public"].includes(normalize(puppy.visibility)) && isSelectedPuppy(puppy)
   );
 }
 
@@ -30,6 +37,7 @@ export function displayLitters(litters, puppies, liveAvailability = false) {
       archivedBySelection: true,
       archivePuppyProfiles: true,
       featuredAvailable: false,
+      availableDisplayMode: "",
       litterAvailabilityConfirmed: false,
       availabilitySummary: "All puppies have been selected.",
       availabilityNote: ""
@@ -46,9 +54,10 @@ export function litterSection(litter) {
 // Use the same public, birth-ordered records on a direct visit and when
 // navigating between breed pages. Past pairings belong in the archive.
 export function breedListings(breedSlug, litters, puppies) {
+  const bySlug = new Map(litters.map(litter => [litter.slug, litter]));
   return {
     available: sortPuppiesWithinLitters(
-      puppies.filter(puppy => puppy.breedSlug === breedSlug && normalize(puppy.status) === "available"),
+      puppies.filter(puppy => puppy.breedSlug === breedSlug && canApplyForPuppy(puppy, bySlug.get(puppy.litterSlug))),
       puppies, litters
     ),
     pairings: litters.filter(litter => litter.breedSlug === breedSlug && /current|planned|upcoming/i.test(litter.status))

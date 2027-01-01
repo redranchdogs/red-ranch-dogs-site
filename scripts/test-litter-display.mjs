@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { breedListings, displayLitters, litterSection, sortedLitterEntries } from "../src/litterDisplay.js";
-import { archiveNotes, litterCardAvailability, litterCardPrice } from "../src/litterCardAvailability.js";
+import { archiveNotes, listsOnAvailablePuppyPages, litterCardAvailability, litterCardPrice, publicPuppyPrice } from "../src/litterCardAvailability.js";
 import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
 
 const current = Object.freeze({
@@ -21,8 +21,8 @@ test("only a complete selected roster moves to Previous, without a source change
     assert.equal(past.archivedBySelection, true);
     assert.equal(past.featuredAvailable, false);
     assert.equal(past.availabilityNote, "");
-    assert.equal(litterCardAvailability(past, selected).label, "Previous litter");
-    assert.equal(litterCardPrice(past, selected), null);
+    assert.equal(litterCardAvailability(past, [...selected]).label, "Previous litter");
+    assert.equal(litterCardPrice(past, [...selected]), null);
   }
   assert.equal(current.status, "Current Litter");
   assert.equal(displayLitters([current], [first, { ...second, status: "Available" }])[0].status, "Current Litter");
@@ -46,12 +46,39 @@ test("a hidden, partial, ambiguous or unconfirmed roster stays current", () => {
   }
 });
 
+test("every combination of final statuses closes a complete roster but never a partial one", () => {
+  const final = ["Reserved", "Matched", "Selected", " Sold ", "GONE HOME"];
+  for (const a of final) {
+    for (const b of final) {
+      const roster = [{ ...first, status: a }, { ...second, status: b }];
+      for (const snapshot of [true, false]) {
+        const [archived] = displayLitters([current], roster, snapshot);
+        assert.equal(archived.status, "Previous Litter");
+        assert.equal(litterCardPrice(archived, roster), null);
+        assert.equal(displayLitters([current], roster.slice(1), snapshot)[0].status, current.status);
+        assert.equal(displayLitters([current], [roster[0], { ...second, status: "Pending" }], snapshot)[0].status, current.status);
+      }
+    }
+  }
+});
+
 test("planned, upcoming and manually archived litters retain their stage", () => {
   for (const status of ["Planned Litter", "Upcoming Litter", "Previous Litter"]) {
     const pairing = { ...current, status };
     assert.equal(displayLitters([pairing], selected)[0], pairing);
     assert.equal(displayLitters([pairing], [])[0], pairing);
   }
+});
+
+test("a stale Available flag on an archive cannot reopen any listing", () => {
+  const archived = { ...current, status: "Previous Litter", breedSlug: "sample-breed" };
+  const puppy = { ...first, status: "Available", price: "$3,200", breedSlug: archived.breedSlug };
+  assert.equal(listsOnAvailablePuppyPages(puppy, archived), false);
+  assert.equal(publicPuppyPrice(puppy, archived), "");
+  assert.equal(publicPuppyPrice(puppy, undefined), "");
+  assert.deepEqual(breedListings(archived.breedSlug, [archived], [puppy]).available, []);
+  assert.equal(listsOnAvailablePuppyPages(puppy, current), true);
+  assert.equal(publicPuppyPrice(puppy, current), puppy.price);
 });
 
 test("breed links keep upcoming litters and follow the last selection in birth order", () => {

@@ -8,6 +8,7 @@ import { displayLitters } from "../src/litterDisplay.js";
 
 const current = { slug: "sample", status: "Current Litter", birthConfirmed: true };
 const puppiesWith = (...statuses) => statuses.map((status, index) => ({ status, slug: `sample-${index}`, litterSlug: current.slug }));
+/** @type {Array<[object, object[], string, string, string]>} */
 const cases = [
   [current, [], "", "Availability pending", "neutral"],
   [{ ...current, litterAvailabilityConfirmed: true }, [], "", "Puppies available", "available"],
@@ -38,6 +39,7 @@ const awaitingProfiles = {
   ...current, publicListingStage: "awaiting-puppy-profiles", featuredAvailable: false,
   puppySlugs: [], priceRange: "$4,500", litterPriceConfirmed: true
 };
+/** @type {Array<[object, object[], object | null]>} */
 const priceCases = [
   [current, [], null],
   [{ ...current, litterAvailabilityConfirmed: true, priceRange: "$3,200" }, [], null],
@@ -73,7 +75,7 @@ const priceCases = [
   [{ ...current, litterPriceConfirmed: true, featuredAvailable: false, priceRange: "$4,500" }, puppiesWith("Waitlist Pending"), null],
   [{ status: "Planned Litter", pregnancyConfirmed: true, priceRange: "$4,500", litterPriceConfirmed: true }, puppiesWith("Reserved"), null],
   [{ status: "Previous Litter" }, [priced("Available", "$3,200")], null],
-  ...[undefined, "", "$0", "$-10", "$3,20", "USD 3200", "$2,800–$3,200", "From $3,200"].map((value) => [current, [priced("Available", value)], null]),
+  ...[undefined, "", "$0", "$-10", "$3,20", "USD 3200", "$2,800–$3,200", "From $3,200"].map(/** @returns {[object, object[], null]} */ (value) => [current, [priced("Available", value)], null]),
   [current, [priced("Available", "$3,200"), priced("Available", "")], null]
 ];
 for (const [litter, puppies, expectedPrice] of priceCases) {
@@ -83,8 +85,8 @@ for (const [litter, puppies, expectedPrice] of priceCases) {
 const sourcePaths = ["src/data/puppies.json", "src/data/litters.json"];
 const preimages = sourcePaths.map((file) => fs.readFileSync(file));
 const isPublic = (item) => !["private", "hidden"].includes(String(item.visibility || "public").toLowerCase());
-const publicPuppies = JSON.parse(preimages[0]).filter(isPublic);
-const publicLitters = displayLitters(JSON.parse(preimages[1]).filter(isPublic), publicPuppies);
+const publicPuppies = JSON.parse(preimages[0].toString("utf8")).filter(isPublic);
+const publicLitters = displayLitters(JSON.parse(preimages[1].toString("utf8")).filter(isPublic), publicPuppies);
 const expected = publicLitters.filter((litter) => litter.status === "Current Litter" && litter.breedSlug === "goldendoodle-puppies")
   .map((litter) => {
     const availability = litterCardAvailability(litter, publicPuppies.filter((puppy) => puppy.litterSlug === litter.slug));
@@ -200,8 +202,8 @@ try {
       availabilityNote: "Puppies available.", priceRange: "$3,200"
     };
     const samplePups = [
-      { name: "Second", slug: "second", birthOrder: 2, status: "Matched" },
-      { name: "First", slug: "first", birthOrder: 1, status: "Reserved" }
+      { name: "Second", slug: "second", birthOrder: 2, status: "Gone home" },
+      { name: "First", slug: "first", birthOrder: 1, status: "Sold" }
     ].map(puppy => ({ ...puppy, litterSlug: sample.slug, breedSlug: sample.breedSlug, price: "$3,200" }));
     const pairings = [...publicLitters.filter(item => item.status !== "Current Litter"), sample];
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -233,6 +235,16 @@ try {
     assert((await schemaItems(page, "BreadcrumbList")).at(-2).item.endsWith("/puppies/previous-litters"));
     assert.deepEqual(await page.locator(".litter-puppy-profile h2").allTextContents(), ["First", "Second"]);
     assert.doesNotMatch(await page.locator("main").innerText(), /puppies available|\$\s*\d/i);
+    for (const puppy of samplePups) {
+      await page.goto(`${base}/puppies/${puppy.slug}`);
+      const card = page.locator(".puppy-profile-card");
+      assert.equal(await card.locator(".litter-puppy-status").textContent(), puppy.status);
+      assert.doesNotMatch(await card.innerText(), /\$\s*\d/i);
+      assert.equal(await page.locator('main a[href^="/apply"], .sticky-mobile-cta a[href^="/apply"]').count(), 0);
+      await page.goto(`${base}/apply?interest=${puppy.slug}`);
+      await page.getByRole("heading", { name: "Puppy Application", exact: true }).waitFor();
+      assert.equal(await page.locator('input[name="puppySlug"], input[name="litterSlug"], .application-puppy-price').count(), 0);
+    }
     await page.goto(`${base}/apply?litter=sample-pair`);
     await page.getByRole("heading", { name: "Apply for a Similar Litter" }).waitFor();
     assert.equal(await page.locator(".application-puppy-price").count(), 0);
@@ -240,11 +252,11 @@ try {
 
     // Test alternate prices/statuses via a local-only response fixture. Never
     // change the source records or intercept a production response.
-    const litterFixture = JSON.parse(preimages[1]);
+    const litterFixture = JSON.parse(preimages[1].toString("utf8"));
     const example = litterFixture.find((litter) => litter.slug === "evie-waylon-october-2026");
     Object.assign(example, { status: "Current Litter", archivePuppyProfiles: false });
     for (const scenario of ["range", "missing-price", "fully-reserved"]) {
-      const fixture = JSON.parse(preimages[0]);
+      const fixture = JSON.parse(preimages[0].toString("utf8"));
       if (scenario === "fully-reserved") {
         for (const puppy of fixture.filter(item => item.litterSlug === example.slug)) {
           puppy.availabilityNote = "Waitlist pending. Contact us for details.";
