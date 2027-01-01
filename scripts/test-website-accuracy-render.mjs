@@ -87,7 +87,7 @@ test("Sold and Gone home close complete current litters even with stale promotio
   const states = ["Sold", "Gone home", "Selected", "Matched", "Reserved", "sold", " GONE HOME ", "Reserved"];
   data.puppies.filter(p => p.visibility === "public").forEach((p, i) => {
     p.status = states[i];
-    p.availabilityNote = "Available now. Apply for this puppy.";
+    Object.assign(p, { availabilityNote: "Available now. Apply for this puppy." });
   });
   for (const litter of data.litters) {
     Object.assign(litter, { featuredAvailable: true, litterAvailabilityConfirmed: true,

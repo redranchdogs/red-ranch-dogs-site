@@ -10,11 +10,11 @@ import { resolveImageUrl } from "../src/imageVersions.js";
 
 const dataFile = "src/data/puppies.json";
 const before = fs.readFileSync(dataFile);
-const puppies = JSON.parse(before).filter((p) => !["private", "hidden"].includes(String(p.visibility || "public").toLowerCase()));
+const puppies = JSON.parse(before.toString("utf8")).filter((p) => !["private", "hidden"].includes(String(p.visibility || "public").toLowerCase()));
 const publicRecord = (p) => !["private", "hidden"].includes(String(p.visibility || "public").trim().toLowerCase());
-const sourceLitters = JSON.parse(fs.readFileSync("src/data/litters.json")).filter(publicRecord);
+const sourceLitters = JSON.parse(fs.readFileSync("src/data/litters.json", "utf8")).filter(publicRecord);
 const litters = displayLitters(sourceLitters, puppies);
-const archives = JSON.parse(fs.readFileSync("src/data/previousLitters.json")).filter(publicRecord);
+const archives = JSON.parse(fs.readFileSync("src/data/previousLitters.json", "utf8")).filter(publicRecord);
 const expectedLitterHref = (puppy) => litters.some((litter) => litter.slug === puppy.litterSlug)
   ? `/litters/${puppy.litterSlug}`
   : archives.find((archive) => archive.href === `/${puppy.litterSlug}`)?.href || "";
@@ -93,7 +93,7 @@ try {
       if (photo) {
         const img = card.locator("img");
         assert.equal(await img.getAttribute("alt"), `${puppy.name} - ${puppy.breed || "Breed to be announced"}`);
-        await img.evaluate((el) => el.decode());
+        await img.evaluate(/** @param {HTMLImageElement} el */ (el) => el.decode());
         assert.equal(await img.evaluate((el) => window.getComputedStyle(el).objectFit), "contain", "Real photos retain full frame");
         assert.equal(new URL(await img.getAttribute("src"), base).pathname, new URL(resolveImageUrl(photo), base).pathname, "Same source photo and approved cache-version alias");
       }
@@ -140,7 +140,7 @@ try {
     || puppies.find(puppy => isSelectedPuppy(puppy) && litters.some(litter => litter.slug === puppy.litterSlug));
   assert(selectedPuppy, "A public puppy with a litter is needed for navigation coverage");
   if (sample) {
-    const fixture = JSON.parse(before).map((p) => p.slug === selectedPuppy.slug ? selectedPuppy : p);
+    const fixture = JSON.parse(before.toString("utf8")).map((p) => p.slug === selectedPuppy.slug ? selectedPuppy : p);
     await page.route(`${base}/src/data/puppies.json*`, (route) => route.fulfill({ contentType: "application/javascript", body: `export default ${JSON.stringify(fixture)};` }));
   }
   await page.goto(`${base}/puppies/${selectedPuppy.slug}`);

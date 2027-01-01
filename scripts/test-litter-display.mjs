@@ -21,8 +21,8 @@ test("only a complete selected roster moves to Previous, without a source change
     assert.equal(past.archivedBySelection, true);
     assert.equal(past.featuredAvailable, false);
     assert.equal(past.availabilityNote, "");
-    assert.equal(litterCardAvailability(past, selected).label, "Previous litter");
-    assert.equal(litterCardPrice(past, selected), null);
+    assert.equal(litterCardAvailability(past, [...selected]).label, "Previous litter");
+    assert.equal(litterCardPrice(past, [...selected]), null);
   }
   assert.equal(current.status, "Current Litter");
   assert.equal(displayLitters([current], [first, { ...second, status: "Available" }])[0].status, "Current Litter");
