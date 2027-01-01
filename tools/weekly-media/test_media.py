@@ -1494,8 +1494,22 @@ class MediaTest(unittest.TestCase):
                 text=True,
             )
 
+        def hints(name):
+            return json.dumps(
+                [
+                    {
+                        "photoFolderHint": f"Website Hub / Weekly Media Drops / {group} Litters / {name}"
+                    }
+                    for group in ("Current", "Previous")
+                ],
+                separators=(",", ":"),
+            )
+
+        (site / "public.js").write_text(hints("Example"))
         self.assertEqual(inspect().returncode, 0)
         for name, content in (
+            ("leak.js", hints("choices.json")),
+            ("private.js", '"folder":"Red Ranch Weekly Media/Reviews"'),
             ("choices.json", "{}"),
             ("private-clips/fictional.mov", ""),
             ("bundle.js", "/tools/weekly-media/contact.html"),
