@@ -49,6 +49,17 @@ test("Barn tables use a verified identity map or an existing exact website sourc
   }
 });
 
+test("an extra sibling or inconsistent litter ID in another file blocks ranking in either file order", () => {
+  const identified = rows.map((row, i) => ({ ...row, ...native[i] }));
+  const extra = [{ id: "other", litter_id: "fake-group" }];
+  const conflict = [{ ...identified[0], litter_id: "other" }];
+  for (const files of [[extra, identified], [identified, extra]]) {
+    assert.deepEqual(examine(...files).ordered, []);
+  }
+  assert.throws(() => examine(identified, conflict));
+  assert.throws(() => examine(conflict, identified));
+});
+
 test("nested CRM exports use only the individual birth fields and verify the parent link", () => {
   const crm = { payload: { litters: [{ ops_litter_id: "fake-group", birthDate: "2026-05-12",
     puppies: native.map((p, i) => ({ ops_puppy_id: p.id, birth_order: String(i + 1),
@@ -59,7 +70,7 @@ test("nested CRM exports use only the individual birth fields and verify the par
   delete first.birth_order;
   delete first.original_birth_at;
   assert.deepEqual(review().ordered, [], "a litter date cannot fill a missing individual date");
-  first.ops_litter_id = "other";
+  Object.assign(first, { ops_litter_id: "other" });
   assert.throws(review);
 });
 

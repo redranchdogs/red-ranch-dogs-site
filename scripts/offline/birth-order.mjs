@@ -113,6 +113,7 @@ export function reviewBirthOrder(puppies, litters, exports, links = []) {
   const records = new Map();
   const issues = new Map();
   const unmatched = [];
+  const unmatchedGroups = new Set();
   if (!profiles.length || profiles.length !== bySlug.size || !Array.isArray(links)) throw Error();
   for (const p of profiles) {
     if (!slug(p.slug) || !slug(p.litterSlug)) throw Error();
@@ -142,6 +143,7 @@ export function reviewBirthOrder(puppies, litters, exports, links = []) {
   }
   if (new Set([...linkById.keys()].map(key => byId.get(key))).size !== linkById.size) throw Error();
 
+  const recordedGroups = new Map(linkById);
   exports.forEach((input, file) => {
     const rows = exportRows(input);
     if (!rows.length) throw Error();
@@ -156,7 +158,10 @@ export function reviewBirthOrder(puppies, litters, exports, links = []) {
           (profile && litter && litter !== profile.litterSlug) ||
           (id && profile?.sourcePuppyId && String(profile.sourcePuppyId) !== id) ||
           (linkById.has(id) && linkById.get(id) !== group)) throw Error();
-      if (profile && id) bind(byId, id, profile);
+      if (profile && id) {
+        bind(byId, id, profile);
+        if (group) bind(recordedGroups, id, group);
+      }
       if (profile && group) {
         bind(litterKeys, group, profile.litterSlug);
         bind(seenGroups, profile.litterSlug, group);
@@ -166,9 +171,9 @@ export function reviewBirthOrder(puppies, litters, exports, links = []) {
     identified.forEach(({ profile, row, group, litter }, i) => {
       if (!profile) {
         unmatched.push({ file: file + 1, row: i + 1 });
-        const key = litter || litterKeys.get(group);
-        issues.get(key)?.add("unmatched litter member");
-        if (!key && !group) issues.forEach(set => set.add("unidentified export row"));
+        issues.get(litter)?.add("unmatched litter member");
+        if (group) unmatchedGroups.add(group);
+        if (!litter && !group) issues.forEach(set => set.add("unidentified export row"));
         return;
       }
       if (seen.has(profile.slug)) issues.get(profile.litterSlug).add("duplicate export rows");
@@ -177,6 +182,12 @@ export function reviewBirthOrder(puppies, litters, exports, links = []) {
       records.get(profile.slug).push(row);
     });
   });
+
+  // Another file may be the first to identify an extra sibling's litter.
+  // Resolve every such group before proposing any positions.
+  for (const group of unmatchedGroups) {
+    issues.get(litterKeys.get(group))?.add("unmatched litter member");
+  }
 
   const results = [];
   for (const [litter, group] of groups) {
