@@ -26,6 +26,8 @@ npm run check:health-report -- "$HOME/Downloads/website-health" daily 111 1 aaaa
 
 This read-only command checks the report set, schedule, timestamps, result and file checksums without contacting GitHub. A daily set expires 30 hours after the check began. A weekly set expires after 174 hours, a week plus six hours. If verification fails, inspect the run and keep the last good evidence dated. A local pass cannot establish that the download came from GitHub, prove a newer run succeeded or replace a missing scheduled run.
 
+See [Review website records offline](OFFLINE_WEBSITE_REVIEW.md) to refresh the Hub comparison or check birth ranks against a recorded export.
+
 ### Reproduce the checks offline
 
 **To reproduce locally**, install the locked dependencies with `npm ci` on a machine with Node 22.12 or later. Installation needs the registry or a populated npm cache. After setup, run these commands from the checkout without credentials or a network connection.
