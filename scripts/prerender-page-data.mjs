@@ -79,7 +79,8 @@ const displayedPageCopy = {
   "/process/pricing": ["Puppy Pricing", `${reservationAndWaitlist} ${seller} ${quote} ${balance} ${deliveryFees}`],
   "/process/application-and-waitlist": ["How the Waitlist Works", reservationAndWaitlist],
   "/process/waitlist": ["Current Waitlist", `${pickTiming} ${waitlistTerm}`],
-  "/process/faq": ["Puppy FAQ", "Clear answers about the waitlist, puppy selection, pickup, coat traits, health, and transition home."]
+  "/process/faq": ["Puppy FAQ", "Clear answers about the waitlist, puppy selection, pickup, coat traits, health, and transition home."],
+  "/accessibility": ["Accessibility", "Red Ranch Dogs aims to make this website accessible and uses WCAG 2.1 AA as its target."]
 };
 
 const sectionLabels = {

@@ -649,7 +649,8 @@ const breadcrumbLabels = {
   reviews: "Reviews",
   contact: "Contact",
   apply: "Apply",
-  privacy: "Privacy Policy"
+  privacy: "Privacy Policy",
+  accessibility: "Accessibility"
 };
 
 function titleCaseSlug(slug) {
@@ -1886,9 +1887,16 @@ function youtubeEmbedFromUrl(value = "") {
   return null;
 }
 
-function YouTubeFacade({ title, url, image }) {
+function YouTubeFacade({ title, url, image, playLabel }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const embed = useMemo(() => youtubeEmbedFromUrl(url), [url]);
+  const iframeRef = useRef(null);
+
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const frame = window.requestAnimationFrame(() => iframeRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [isPlaying]);
 
   if (!embed) return null;
 
@@ -1896,13 +1904,20 @@ function YouTubeFacade({ title, url, image }) {
     <div className="video-facade">
       {isPlaying ? (
         <iframe
+          ref={iframeRef}
           src={embed.src}
           title={title}
+          tabIndex={0}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
         />
       ) : (
-        <button className="video-facade-button" type="button" onClick={() => setIsPlaying(true)}>
+        <button
+          className="video-facade-button"
+          type="button"
+          aria-label={`Play Video: ${playLabel || title}`}
+          onClick={() => setIsPlaying(true)}
+        >
           {(image || embed.thumbnail) ? (
             <img loading="lazy" {...photoProps(image, "card")} src={image || embed.thumbnail} alt="" />
           ) : (
@@ -1968,6 +1983,19 @@ function ImageGallery({ images: gallery = [], variants, label = "Gallery image",
   );
 }
 
+function weekLabelForGalleryImage(image = "") {
+  const match = String(image).match(/week[-_ ]?(\d+)/i);
+  return match ? `Week ${Number(match[1])}` : "";
+}
+
+function litterGalleryAlt(puppyName, image, label, index) {
+  const week = weekLabelForGalleryImage(image);
+  if (puppyName && week) return `${puppyName}, ${week} - ${label}`;
+  if (puppyName) return `${puppyName} - ${label}`;
+  if (week) return `${label}, ${week} ${index + 1}`;
+  return `${label} ${index + 1}`;
+}
+
 function puppyNameForGalleryImage(image = "", puppies = []) {
   const fileName = image.split("/").pop()?.toLowerCase() || "";
 
@@ -1993,7 +2021,7 @@ function LitterImageGallery({ images: gallery = [], puppies = [], photoNames, la
       const puppyName = photoNames?.[index] || puppyNameForGalleryImage(image, puppies);
       return {
         src: image,
-        alt: puppyName ? `${puppyName} - ${label}` : `${label} ${index + 1}`,
+        alt: litterGalleryAlt(puppyName, image, label, index),
         caption: puppyName || `${label} ${index + 1}`,
         puppyName
       };
@@ -3483,7 +3511,7 @@ function PuppyDetailPage({ puppy }) {
       {videoHref && (
         <section className="content-section puppy-video-section">
           <SectionHeader title={`${puppy.name} video`} />
-          <YouTubeFacade title={`${puppy.name} puppy video`} url={videoHref} image={puppy.mainPhoto || puppy.image} />
+          <YouTubeFacade title={`${puppy.name} puppy video`} playLabel={puppy.name} url={videoHref} image={puppy.mainPhoto || puppy.image} />
         </section>
       )}
       <PuppyPhotos key={puppy.slug} puppy={puppy} ImageGallery={ImageGallery} SectionHeader={SectionHeader} />
@@ -3814,7 +3842,7 @@ function LitterPage({ litter }) {
       {litter.videoPlaylistUrl && (
         <section className="content-section litter-video-section">
           <SectionHeader title={`${litter.name} videos`} />
-          <YouTubeFacade title={`${litter.name} video playlist`} url={litter.videoPlaylistUrl} image={fallbackLitterImage} />
+          <YouTubeFacade title={`${litter.name} video playlist`} playLabel={litter.name} url={litter.videoPlaylistUrl} image={fallbackLitterImage} />
         </section>
       )}
       {isCurrent && (
@@ -5310,6 +5338,37 @@ function PrivacyPage() {
   );
 }
 
+function AccessibilityPage() {
+  return (
+    <Layout>
+      <PageHero
+        title="Accessibility"
+        copy="Red Ranch Dogs aims to make this website usable for everyone who visits."
+        className="compact-page-hero"
+      />
+      <section className="content-section narrow privacy-detail-panel">
+        <p>Published January 2, 2027</p>
+        <p>
+          We use WCAG 2.1 AA as our target. That is the Web Content Accessibility Guidelines, Level AA.
+          We do not claim that every page fully conforms in every case.
+        </p>
+        <h2>Need help or found a barrier?</h2>
+        <p>
+          If you have trouble using this website, need information in another format, or want to report a barrier,
+          email <a href={`mailto:${brand.email}`}>{brand.email}</a>. Please include the page address and a short description of the problem.
+          You can also call or text {brand.phone}.
+        </p>
+      </section>
+      <CTASection
+        title="Need help using this website?"
+        primaryHref="/contact"
+        primaryLabel="Contact Red Ranch Dogs"
+        secondaryHref=""
+      />
+    </Layout>
+  );
+}
+
 function TeamPage() {
   const cards = teamProfiles.length ? teamProfiles : teamMembers;
   const featuredTeam = ["Callie", "Nicole", "Adam"]
@@ -6088,16 +6147,20 @@ function validateLeadPayload(formType, payload) {
     const missingLabels = missingFields.map(([, label]) => label);
     return {
       fieldName: missingFields[0][0],
+      fieldNames: missingFields.map(([key]) => key),
       message: `Please add ${formatList(missingLabels)} before submitting.`,
-      missingLabels
+      missingLabels,
+      missingItems: missingFields.map(([fieldName, label]) => ({ fieldName, label }))
     };
   }
 
   if (payload.email && !isValidEmail(payload.email)) {
     return {
       fieldName: "email",
+      fieldNames: ["email"],
       message: "Please enter a valid email address before submitting.",
-      missingLabels: ["a valid email address"]
+      missingLabels: ["a valid email address"],
+      missingItems: [{ fieldName: "email", label: "a valid email address" }]
     };
   }
 
@@ -6767,8 +6830,9 @@ function LeadForm({ formType, title, studPreference, compact = false, newsletter
   const focusStatus = useRef(false);
   const statusId = useId();
   const formRef = useRef(null);
-  const [invalidField, setInvalidField] = useState("");
+  const [invalidFields, setInvalidFields] = useState([]);
   const [missingSummary, setMissingSummary] = useState([]);
+  const errorSummaryId = `${statusId}-errors`;
 
   useLayoutEffect(() => {
     if (!status || !focusStatus.current) return;
@@ -6785,19 +6849,30 @@ function LeadForm({ formType, title, studPreference, compact = false, newsletter
   }, [status, busy, submitted, formType]);
 
   useEffect(() => {
-    if (!invalidField) return undefined;
-    const fields = [...formRef.current.elements].filter((field) => field.name === invalidField);
-    const previous = fields.map((field) => field.getAttribute("aria-describedby"));
-    fields.forEach((field) => {
-      field.setAttribute("aria-invalid", "true");
-      field.setAttribute("aria-describedby", [field.getAttribute("aria-describedby"), statusId].filter(Boolean).join(" "));
+    if (!invalidFields.length || !formRef.current) return undefined;
+    const marked = [];
+    invalidFields.forEach((name) => {
+      const fields = [...formRef.current.elements].filter((field) => field.name === name);
+      const group = fields[0]?.closest("fieldset");
+      if (fields[0] && !fields[0].id) fields[0].id = `${errorSummaryId}-${name}`.replace(/:/g, "");
+      const targets = group ? [group, ...fields] : fields;
+      targets.forEach((field) => {
+        marked.push({
+          field,
+          describedBy: field.getAttribute("aria-describedby"),
+          invalid: field.getAttribute("aria-invalid")
+        });
+        field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-describedby", [field.getAttribute("aria-describedby"), errorSummaryId].filter(Boolean).join(" "));
+      });
     });
-    return () => fields.forEach((field, index) => {
-      field.removeAttribute("aria-invalid");
-      if (previous[index]) field.setAttribute("aria-describedby", previous[index]);
+    return () => marked.forEach(({ field, describedBy, invalid }) => {
+      if (invalid) field.setAttribute("aria-invalid", invalid);
+      else field.removeAttribute("aria-invalid");
+      if (describedBy) field.setAttribute("aria-describedby", describedBy);
       else field.removeAttribute("aria-describedby");
     });
-  }, [invalidField, statusId]);
+  }, [invalidFields, errorSummaryId]);
   const applicationFields = formType === "application" && !newsletterOnly;
   // Preserve the server’s contact-first instructions without a conflicting retry prompt.
   const hasApplicationGuidance = applicationFields && /call or text|before submitting again/i.test(status);
@@ -6827,7 +6902,7 @@ function LeadForm({ formType, title, studPreference, compact = false, newsletter
     event.preventDefault();
     if (submissionInFlight.current || submitted) return;
     const formElement = event.currentTarget;
-    setInvalidField("");
+    setInvalidFields([]);
     setMissingSummary([]);
     const successMessage = formSuccessMessages[formType];
     updateStatus("", "");
@@ -6856,11 +6931,10 @@ function LeadForm({ formType, title, studPreference, compact = false, newsletter
     const validationError = validateLeadPayload(formType, payload);
     if (validationError) {
       trackSiteEvent("form_validation_error", eventContext);
-      setMissingSummary(validationError.missingLabels || []);
-      setInvalidField(validationError.fieldName);
+      setMissingSummary(validationError.missingItems || []);
+      setInvalidFields(validationError.fieldNames || [validationError.fieldName].filter(Boolean));
       const field = formElement.elements[validationError.fieldName];
       (field?.length ? field[0] : field)?.focus?.();
-      updateStatus(validationError.message, "error");
       return;
     }
 
@@ -6920,11 +6994,10 @@ function LeadForm({ formType, title, studPreference, compact = false, newsletter
       ref={formRef}
       noValidate={applicationFields || undefined}
       onChange={(event) => {
-        if (event.target.name === invalidField) {
-          setInvalidField("");
-          setMissingSummary([]);
-          updateStatus("", "");
-        }
+        const name = event.target.name;
+        if (!name || !invalidFields.includes(name)) return;
+        setInvalidFields((current) => current.filter((fieldName) => fieldName !== name));
+        setMissingSummary((current) => current.filter((item) => item.fieldName !== name));
       }}
       aria-busy={busy}
       onFocusCapture={onFormFocusCapture}
@@ -6987,10 +7060,14 @@ function LeadForm({ formType, title, studPreference, compact = false, newsletter
         </p>
       )}
       {!submitted && missingSummary.length > 0 && (
-        <div className="form-status error form-error-summary" role="alert">
+        <div className="form-status error form-error-summary" id={errorSummaryId} role="alert">
           <p>Please add:</p>
           <ul>
-            {missingSummary.map((label) => <li key={label}>{label}</li>)}
+            {missingSummary.map((item) => (
+              <li key={item.fieldName}>
+                <a href={`#${`${errorSummaryId}-${item.fieldName}`.replace(/:/g, "")}`}>{item.label}</a>
+              </li>
+            ))}
           </ul>
         </div>
       )}
@@ -7000,7 +7077,7 @@ function LeadForm({ formType, title, studPreference, compact = false, newsletter
       {status && (
         <div ref={statusRef} id={statusId} tabIndex={-1} className={`form-status ${statusType}`} role={statusType === "error" ? "alert" : "status"} aria-live="polite">
           <p>{status}</p>
-          {statusType === "error" && !invalidField && (
+          {statusType === "error" && !invalidFields.length && (
             <p>Your answers are still here.{!hasApplicationGuidance && " Please try again, or call or text us for help."}</p>
           )}
         </div>
@@ -7034,6 +7111,7 @@ function Footer({ menuOpen }) {
             <Link href="/process/faq">FAQ</Link>
             <Link href="/contact">Contact</Link>
             <Link href="/privacy">Privacy</Link>
+            <Link href="/accessibility">Accessibility</Link>
           </div>
           <div className="footer-link-row">
             <a href={brand.sms}>Text Us</a>
@@ -7281,6 +7359,7 @@ export default function App() {
       "/faq": <FaqPage />,
       "/contact": <ContactPage />,
       "/privacy": <PrivacyPage />,
+      "/accessibility": <AccessibilityPage />,
       "/contact-1": <ContactPage />,
       "/meet-our-team": <TeamPage />,
       "/our-family": <FamilyPage />,

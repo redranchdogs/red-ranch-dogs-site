@@ -96,6 +96,7 @@ const staticRoutes = [
   "/about/reviews",
   "/contact",
   "/privacy",
+  "/accessibility",
   "/apply",
   "/previous-litters-goldendoodles",
   "/previous-litters-bernedoodles",
