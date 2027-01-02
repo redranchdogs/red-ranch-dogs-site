@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { checkDeferredContent } from "./check-deferred-content.mjs";
@@ -57,6 +57,10 @@ for (const [source, alias] of entries) {
   const versioned = readFileSync(path.join("public", alias));
   assert.deepEqual(versioned, canonical, `Canonical and versioned image bytes differ: ${source}`);
   assert(alias.endsWith(`-v${hash(canonical).slice(0, 12)}${jpegAliasPaths.has(source) ? ".jpg" : ".webp"}`), `Alias must identify its content: ${alias}`);
+  if (source.includes("/mabel-bram/")) {
+    for (const url of [source, alias]) assert(!existsSync(path.join("dist", url)), "Held media must stay offline");
+    continue;
+  }
   assert.deepEqual(readFileSync(path.join("dist", source)), readFileSync(path.join("public", source)), `Built canonical image differs: ${source}`);
   assert.deepEqual(readFileSync(path.join("dist", alias)), canonical, `Built versioned image differs: ${alias}`);
 }
@@ -105,20 +109,22 @@ try {
   routes.push("/litters/whitley-wyatt-november-2026", ...Object.keys(whitleyCovers).map((name) => `/puppies/whitley-${name}`));
   routes.push(
     "/litters/luna-rose-sundance-december-2026",
-    "/litters/mabel-bram-december-2026",
     "/puppies/luna-rose-fezzik",
     "/puppies/luna-rose-westley",
     "/puppies/luna-rose-inigo",
     "/puppies/luna-rose-buttercup",
-    "/puppies/luna-rose-valerie",
-    "/puppies/mabel-dean",
-    "/puppies/mabel-cole"
+    "/puppies/luna-rose-valerie"
   );
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     // The prerendered fallback has a main element before React renders the image galleries.
     const mounted = page.locator(".premium-header");
     const found = new Set();
+    const held = sourceData[0].filter(row => row.litterSlug === "mabel-bram-december-2026");
+    assert.equal(held.length, 5);
+    for (const route of ["/litters/mabel-bram-december-2026", ...held.map(p => "/puppies/" + p.slug)]) {
+      assert.equal((await page.goto(base + route)).status(), 404, "Held profiles must be unavailable");
+    }
     for (const route of routes) {
       await page.goto(`${base}${route}`);
       await mounted.waitFor();
@@ -130,7 +136,7 @@ try {
         if (sources.includes(alias)) found.add(alias);
       }
     }
-    assert.equal(found.size, new Set(entries.map(([, alias]) => alias)).size, `Every approved alias must render at ${width}px.`);
+    assert.deepEqual(found, new Set(entries.filter(([src]) => !src.includes("/mabel-bram/")).map(([, alias]) => alias)), `Every approved alias must render at ${width}px.`);
     await page.goto(`${base}/june-waylon`);
     await mounted.waitFor();
     assert(await page.locator(`img[src="${imageVersions["/images/studs/waylon-jennings-red-ranch-dogs.webp"]}"]`).count(), "Historical pairing must show the new individual Waylon portrait.");

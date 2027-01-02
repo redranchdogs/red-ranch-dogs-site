@@ -4,6 +4,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
+import { commandFailure } from "./health-reasons.mjs";
+
 const root = process.cwd();
 const maxOutputLength = 3500;
 
@@ -31,13 +33,16 @@ function runCommand(check, execute, hosted) {
     env: process.env,
   });
 
+  const ok = result.status === 0 && !result.error && !result.signal;
+  const reason = ok ? "" : commandFailure(result);
   return {
     ...check,
     durationMs: Date.now() - started,
-    ok: result.status === 0,
+    ok,
+    reason,
     unavailable: result.status === check.unavailableExitCode,
     // Avoid copying arbitrary command output into a public workflow artifact.
-    output: hosted ? "Reproduce with " + commandLine(check) + " in the matching checkout." : truncateOutput(`${result.stdout || ""}${result.stderr || ""}`),
+    output: hosted ? reason + ". Reproduce with " + commandLine(check) + " in the matching checkout." : truncateOutput(`${result.stdout || ""}${result.stderr || ""}`),
     status: result.status,
   };
 }
@@ -57,13 +62,13 @@ async function checkLiveRoute(route, baseUrl, request, hosted) {
       ok: response.status >= 200 && response.status < 400,
       route,
       status: response.status,
-      statusText: response.statusText,
+      statusText: hosted ? "HTTP " + response.status : response.statusText,
       url,
     };
   } catch (error) {
     return {
       durationMs: Date.now() - started,
-      error: hosted ? "Page request failed." : error.message,
+      error: hosted ? (error?.name === "TimeoutError" ? "Page request timed out." : "Page request failed.") : error.message,
       ok: false,
       route,
       status: 0,
@@ -137,10 +142,17 @@ function writeReport({ commandResults, completedAt, liveResults, reportPath, hos
 
 // Tests provide both operations and an isolated path. Importing this module
 // cannot start a page request, a subprocess or a report write.
-export async function runDailyHealth({ request, execute, reportPath, hosted, run, baseUrl }) {
+export async function runDailyHealth({ request, execute, reportPath, hosted, run, baseUrl, log = console.error }) {
   const liveResults = [];
   for (const route of dailyRoutes) liveResults.push(await checkLiveRoute(route, baseUrl, request, hosted));
   const commandResults = dailyChecks(hosted).map(check => runCommand(check, execute, hosted));
+  for (const result of liveResults) {
+    if (!result.ok) log("FAIL public page " + result.route + " | " + (result.status ? "HTTP " + result.status :
+      result.error === "Page request timed out." ? "request timed out" : "request failed"));
+  }
+  for (const result of commandResults) {
+    if (!result.ok) log((result.urgent ? "FAIL " : "WATCH ") + result.label + " | " + result.reason + " | " + commandLine(result));
+  }
   return writeReport({ commandResults, completedAt: new Date(), liveResults, reportPath, hosted, run, baseUrl });
 }
 

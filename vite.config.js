@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { cpSync, createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { snapshotEnabled } from "./lib/website-snapshot.js";
 import sharp from "sharp";
@@ -51,20 +51,54 @@ function listingPhotoSizes() {
 
 // Apply the existing publication control before litter records reach the browser.
 function publicLitterData() {
+  const held = "mabel-bram-december-2026";
   const litterFile = fileURLToPath(new URL("./src/data/litters.json", import.meta.url));
+  const puppyFile = fileURLToPath(new URL("./src/data/puppies.json", import.meta.url));
+  const versionsFile = fileURLToPath(new URL("./src/imageVersions.js", import.meta.url));
   const parentFile = fileURLToPath(new URL("./src/data/parents.json", import.meta.url));
   const isHidden = (record) => ["hidden", "private"].includes(String(record.visibility || "public").trim().toLowerCase());
   return {
     name: "public-litter-data",
+    // A Hub refresh cannot end a waitlist hold. Release the hold explicitly
+    // together with the approved litter, profiles and media.
+    buildStart() {
+      const rows = (file) => JSON.parse(readFileSync(file, "utf8"));
+      if (!rows(litterFile).some(row => row.slug === held && isHidden(row)) ||
+          rows(puppyFile).some(row => row.litterSlug === held && !isHidden(row))) {
+        throw new Error("Waitlist hold requires hidden litter and puppy profiles.");
+      }
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const url = new URL(request.url, "http://localhost");
+        if (!url.pathname.includes("/mabel-bram/")) return next();
+        response.statusCode = 404;
+        response.end();
+      });
+    },
+    writeBundle(options) {
+      // Vite otherwise copies even unreferenced galleries to public URLs.
+      cpSync("public", options.dir, {
+        recursive: true,
+        filter: file => path.basename(file) !== "mabel-bram"
+      });
+    },
     enforce: "pre",
     transform(code, id) {
       const file = id.split("?")[0];
-      if (file !== litterFile && file !== parentFile) return;
+      if (file === versionsFile) {
+        return code.split("\n").filter(line => !line.includes("/mabel-bram/")).join("\n");
+      }
+      if (file !== litterFile && file !== parentFile && file !== puppyFile) return;
       let records = JSON.parse(code);
       if (file === litterFile) records = records.filter((record) => !isHidden(record));
       else {
         this.addWatchFile(litterFile);
         const hiddenSlugs = new Set(JSON.parse(readFileSync(litterFile, "utf8")).filter(isHidden).map((record) => record.slug));
+        if (file === puppyFile) return {
+          code: JSON.stringify(records.filter(record => !isHidden(record) && record.litterSlug !== held)),
+          map: null
+        };
         records = records.map((record) => Array.isArray(record.relatedLitters)
           ? { ...record, relatedLitters: record.relatedLitters.filter((slug) => !hiddenSlugs.has(slug)) }
           : record);
@@ -220,6 +254,7 @@ export default defineConfig({
   define: { "import.meta.env.CRM_SNAPSHOT": JSON.stringify(snapshotEnabled()) },
   plugins: [publicLitterData(), listingPhotoSizes(), buildPhotos(), retiredMediaRoute(), studAgreementApiRoute(), previewNotFoundPages(), galleryChunkUrl()],
   build: {
+    copyPublicDir: false,
     rolldownOptions: {
       output: {
         codeSplitting: {

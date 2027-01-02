@@ -313,3 +313,24 @@ test("a local daily report is readable by the dashboard and cannot substitute fo
   assert.equal(dailyStatus(body.replace("check:accuracy", "unknown")), "UNVERIFIED");
   assert.deepEqual(collect({ start: 0, end: Date.now() }).files, []);
 });
+
+test("failed routes and checks log only approved public paths and fixed reasons", async t => {
+  const { source } = fixture(t);
+  const logs = [];
+  const reportPath = path.join(source, light);
+  const secret = "private@example.invalid";
+  const ok = await runDailyHealth({
+    hosted: true, reportPath, run: stamp.replace("weekly", "daily"), baseUrl: "https://example.invalid",
+    request: async url => ({ status: url.endsWith("/apply") ? 503 : 200, statusText: secret }),
+    execute: (_, args) => args[1] === "check:public-routes" ? {
+      status: 1, stdout: "- desktop /apply: Missing text: puppies are available " + secret,
+      stderr: "- mobile /apply: Missing text: " + secret + "\n- desktop /" + secret + ": Unexpected text: " + secret
+    } : { status: 0 },
+    log: line => logs.push(line)
+  });
+  assert.equal(ok, false);
+  assert.match(logs.join("\n"), /FAIL public page \/apply .*HTTP 503/);
+  assert.match(logs.join("\n"), /Playwright public route smoke .*mobile \/apply required text missing.*desktop unexpected text displayed/);
+  assert.match(logs.join("\n"), /desktop \/apply missing availability wording/);
+  assert.ok(!(logs.join("") + readFileSync(reportPath, "utf8")).includes(secret));
+});

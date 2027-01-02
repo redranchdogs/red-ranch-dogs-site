@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { breedListings, displayLitters, litterSection, sortedLitterEntries } from "../src/litterDisplay.js";
+import { canApplyForPuppy, breedListings, displayLitters, litterSection, sortedLitterEntries } from "../src/litterDisplay.js";
 import { archiveNotes, listsOnAvailablePuppyPages, litterCardAvailability, litterCardPrice, publicPuppyPrice } from "../src/litterCardAvailability.js";
 import { sortPuppiesWithinLitters } from "../src/puppyBirthOrder.js";
 
@@ -118,4 +118,13 @@ test("one archive entry per canonical URL keeps repeat pairings in birth order",
   const older = { href: "/earlier", litter: { name: "Example pair", facts: [["Delivery", "June 4, 2025"]] } };
   const upcoming = { href: "/litters/next", litter: { expectedTiming: "Early January 2027" } };
   assert.deepEqual(sortedLitterEntries([upcoming, recent, older, { ...older, href: recent.href }]), [older, recent, upcoming]);
+});
+
+test("private records never open applications and marketplace prices never set go-home pricing", () => {
+  const puppy = { ...first, status: "Available", price: "$2,000", goodDogPrice: "$2,300" };
+  assert.equal(canApplyForPuppy(puppy, current), true);
+  assert.equal(canApplyForPuppy({ ...puppy, visibility: "hidden" }, current), false);
+  assert.equal(canApplyForPuppy(puppy, { ...current, visibility: "Private" }), false);
+  assert.equal(publicPuppyPrice(puppy, current), "$2,000");
+  assert.equal(publicPuppyPrice({ ...puppy, price: null }, current), "");
 });

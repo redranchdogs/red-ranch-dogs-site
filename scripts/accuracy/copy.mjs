@@ -27,12 +27,14 @@ function affirmative(line, claims) {
   return [...line.matchAll(claims)].some(match => !negative.test(line.slice(0, match.index)));
 }
 
+const transportPayment = "families always pay red ranch dogs by zelle (adam@redranchdogs.com) for delivery and transport";
+
 function travelClaim(line) {
   if (!travel.test(line)) return /\$\s*[\d,.]+ (?:delivered|with shipping)\b/.test(line);
   if (/\b(?:not|never|isn't|aren't) (?:charged |billed |arranged )?(?:separate(?:ly)?|excluded)\b/.test(line)) return true;
   const bundled = /\b(?:includ(?:e|es|ed|ing)|bundled|part of|added to|appl(?:y|ies|ied) (?:to|towards?)|(?:counts?|go(?:es)?) towards?|credited to|rolled into|factored into|built into)\b/g;
-  const ranchPayment = /\b(?:paid|payable|sent|goes?) (?:directly )?to red ranch|\b(?:(?:collected|charged|billed) by red ranch|pay red ranch|red ranch(?: dogs)? (?:collects|charges|receives|bills))\b/g;
-  return affirmative(line, bundled) || affirmative(line, ranchPayment) ||
+  const paymentInstruction = /\b(?:paid (?:directly )?to|payable to|pay|billed by|collect (?:delivery|transport)|zelle|venmo)\b/;
+  return affirmative(line, bundled) || paymentInstruction.test(line.replaceAll(transportPayment, "")) ||
     /\b(?:price|balance|total|quote|cost) (?:also )?(?:covers|pays for|reflects|combines|plus)|\b(?:transport|delivery) (?:fees? )?(?:increase|raise|add to)\b/.test(line) ||
     /\b(?:price|balance|quote) and (?:delivery|transport(?:ation)?) (?:fees? )?(?:combined|total|come to|are \$)/.test(line) ||
     /\$[\d,.]+\s*(?:\+|plus|with)\s*(?:delivery|transport)|\b(?:price|balance|total|quote)(?:\s*\+\s*| with )(?:delivery|transport)/.test(line);
@@ -40,7 +42,7 @@ function travelClaim(line) {
 
 export function policyFindings(source, required = []) {
   const lines = source.toLowerCase().replace(/[–—]/g, "-").replaceAll("’", "'")
-    .split(/[!?;\n]+|\.(?!\d)|\s+(?:but|whereas|while|and)\s+(?=(?:delivery|transport(?:ation)?)(?: fees?)? (?:is|are|costs?)\b)/)
+    .split(/[!?;\n]+|\.(?!\d|[a-z])|\s+(?:but|whereas|while|and)\s+(?=(?:delivery|transport(?:ation)?)(?: fees?)? (?:is|are|costs?)\b)/)
     .map(line => line.replace(/\s+/g, " ").trim()).filter(Boolean);
   const findings = new Set();
   const hasWindow = line => pick.test(line) && timing.test(line) && depositOrder.test(line);
@@ -50,8 +52,8 @@ export function policyFindings(source, required = []) {
   if (required.includes("waitlist") && !lines.some(line => /\bwaitlist families\b/.test(line) && hasWindow(line))) {
     findings.add("State that waitlist families pick at 2 to 4 weeks in deposit order.");
   }
-  if (required.includes("travel") && !lines.some(line => travel.test(line) && separate.test(line))) {
-    findings.add("State that delivery and transport are separate from the puppy price.");
+  if (required.includes("travel") && (!lines.some(line => travel.test(line) && separate.test(line)) || !lines.some(line => line.includes(transportPayment)))) {
+    findings.add("State the separate transport fee and Red Ranch Dogs Zelle instructions.");
   }
   for (const [index, line] of lines.entries()) {
     if (refundClaim(line)) findings.add("Stud fee refund conflicts with the nonrefundable fee.");
@@ -66,7 +68,7 @@ export function policyFindings(source, required = []) {
     const previous = lines[index - 1] || "";
     const continuation = travel.test(previous) && /^(?:they|these fees|those costs|this fee|it) /.test(line);
     if (travelClaim(continuation ? "delivery " + line : line)) {
-      findings.add("Travel must be separate from the puppy price, balance and Red Ranch receipts.");
+      findings.add("Check the separate transport charge and Red Ranch Dogs Zelle instructions.");
     }
   }
   return [...findings];

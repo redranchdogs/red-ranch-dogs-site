@@ -87,7 +87,7 @@ const litterBySlug = new Map(litters.map((litter) => [litter.slug, litter]));
 const currentLitters = litters.filter(litter => normalize(litter.status) === "current litter");
 const currentGoldendoodles = currentLitters.filter(litter => litter.breedSlug === "goldendoodle-puppies");
 const lunaArchived = litterBySlug.get("luna-rose-sundance-december-2026").status === "Previous Litter";
-const mabelArchived = litterBySlug.get("mabel-bram-december-2026").status === "Previous Litter";
+
 const archiveDetail = { expectedStatus: "Previous litter", archive: true, allowArchivedPuppies: true };
 const noCurrent = ["no current litters are listed right now.", "view upcoming litters"];
 const latestLitterWeek = (slug) => puppies.find((puppy) => puppy.litterSlug === slug)?.weeklyPhotos?.[0]?.week;
@@ -103,7 +103,9 @@ const decemberPuppies = [...lunaRosePuppies, ...mabelBramPuppies];
 const decemberNotListed = decemberPuppies.filter(p => !listedAvailablePuppies.includes(p)).map(p => p.name);
 if (!mabelBramPuppies.some(isAvailable)) decemberNotListed.push("mabel + bram");
 const luna = records.bySlug.get("luna-rose-sundance-december-2026");
-const mabel = records.bySlug.get("mabel-bram-december-2026");
+if (litterBySlug.has("mabel-bram-december-2026") || mabelBramPuppies.length) {
+  throw new Error("Waitlist hold violated. Review litter and puppy visibility.");
+}
 function detailText(litter) {
   if (litter.stage === "previous") return ["previous litter"];
   const expected = [litterLabel(litter, true), litter.priceRange];
@@ -180,9 +182,8 @@ const routeExpectations = [
     expectedLitterOrder: currentGoldendoodles.map(litter => litter.name),
     requiredText: ["current litters",
       ...(currentLitters.length ? [] : noCurrent),
-      ...(lunaArchived ? [] : ["luna rose + sundance", "petite mini multigen goldendoodle", "15–20 pounds", "estimated january 23 - 24, 2027", litterCardLabel("luna-rose-sundance-december-2026")]),
-      ...(mabelArchived ? [] : ["mabel + bram", "micro goldendoodle", "birth date", "december 16, 2026", "estimated february 10–14, 2027", litterCardLabel(mabel.slug)])],
-    forbiddenText: ["whitley + wyatt", "winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon", "birdie + waylon", "december 12-14, 2026", "timing to be announced", ...lunaRosePuppies.map((puppy) => puppy.name), ...mabelBramPuppies.map((puppy) => puppy.name)],
+      ...(lunaArchived ? [] : ["luna rose + sundance", "petite mini multigen goldendoodle", "15–20 pounds", "estimated january 23 - 24, 2027", litterCardLabel("luna-rose-sundance-december-2026")])],
+    forbiddenText: ["mabel + bram", "whitley + wyatt", "winnie + wyatt", "lulu + bram", "evie + waylon", "beatrix + enzo", "daisy + waylon", "birdie + waylon", "december 12-14, 2026", "timing to be announced", ...lunaRosePuppies.map((puppy) => puppy.name), ...mabelBramPuppies.map((puppy) => puppy.name)],
     requiredSelectors: [".litter-browser", currentGoldendoodles.length ? ".litter-browser-card" : ".litter-browser-empty",
       ...currentGoldendoodles.map(litter => `.litter-browser-card a[href="/litters/${litter.slug}"]`)],
     litterBrowserCheck: { mode: "current", selectedBreed: "goldendoodle-puppies" },
@@ -225,17 +226,10 @@ const routeExpectations = [
     finderNavCheck: { mode: "upcoming", selectedBreed: "goldendoodle-puppies" }
   },
   {
-    route: "/litters/mabel-bram-december-2026",
-    requiredText: ["mabel + bram", "micro goldendoodle", "december 16, 2026", "week 2",
-      ...detailText(mabel), ...mabelBramPuppies.map((puppy) => puppy.name)],
-    forbiddenText: ["let's get you back on track", "pregnancy confirmed", "estimated december 16–20", "planned litter", ...(mabel.roster.some(isAvailable) ? [] : ["puppies are available"]), "this litter is currently reserved", "puppy photos and details will be shared", "individual puppy profiles are not posted yet", "puppy profiles are coming soon"],
-    requiredSelectors: [".litter-detail-hero", ".litter-puppy-list", mabelArchived ? '.litter-detail-back[href="/puppies/previous-litters"]' : '.litter-detail-back[href="/puppies/current-litters?breed=goldendoodle-puppies"]'],
-    litterDetailCheck: { ...(mabelArchived ? archiveDetail : { expectedStatus: litterLabel(mabel, true) }), expectedPuppies: mabelBramPuppies.length, expectedGalleryImages: galleryCount("mabel-bram-december-2026"), expectedDescriptor: "Micro Goldendoodles", expectedSize: "10–15 lbs", testParentBack: true }
-  },
-  {
     route: "/parents/mabel",
-    requiredText: ["mabel", "16-pound", "silky-soft", "mabel + bram"],
-    requiredSelectors: ["main", 'a[href="/litters/mabel-bram-december-2026"]']
+    requiredText: ["mabel", "16-pound", "silky-soft"],
+    forbiddenText: ["mabel + bram"],
+    forbiddenSelectors: ['a[href*="mabel-bram"]', 'a[href*="/puppies/mabel-"]']
   },
   {
     route: "/puppies/upcoming-litters?breed=cavapoo-puppies",
@@ -286,22 +280,14 @@ const routeExpectations = [
       ...detailText(luna), ...(lunaArchived ? [] : ["january 23 - 24, 2027"]), ...lunaRosePuppies.map((puppy) => puppy.name)],
     forbiddenText: ["timing to be announced", "this litter is currently reserved", ...(luna.roster.some(p => statusLabel(p) === "waitlist pending") ? [] : ["waitlist pending"])],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    litterDetailCheck: { ...(lunaArchived ? archiveDetail : { expectedStatus: litterLabel(luna, true) }), expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Petite Mini Multigen Goldendoodles", expectedSize: "15–20 pounds", expectedAboutText: ["beautiful red chocolates", "B locus", "chocolate pigment", "straight coats", "TT shedding genotype"], testParentBack: true }
+    litterDetailCheck: { ...(lunaArchived ? archiveDetail : { expectedStatus: litterLabel(luna, true) }), expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Petite Mini Multigen Goldendoodles", expectedSize: "15–20 pounds", expectedAboutText: ["beautiful red chocolates", "B locus", "chocolate pigment", "straight coats", "TT shedding genotype", "no breeding rights"], testParentBack: true }
   },
   ...lunaRosePuppies.map((puppy) => ({
     route: `/puppies/${puppy.slug}`,
     requiredText: [puppy.name, "luna rose + sundance", "petite mini multigen goldendoodle", "15–20 pounds", "january 23 - 24, 2027",
-      ...profileText(puppy), profileActionLabel(puppy), "week 4", "week 3", "week 2"],
-    forbiddenText: ["timing to be announced", ...(statusLabel(puppy) === "waitlist pending" ? [] : ["waitlist pending"]), "this litter is currently reserved"],
+      ...profileText(puppy), ...(lunaArchived ? [] : ["$3,500", puppy.availabilityNote]), "no breeding rights", profileActionLabel(puppy), "week 4", "week 3", "week 2"],
+    forbiddenText: ["timing to be announced", ...(isAvailable(puppy) ? [] : ["available. contact", "apply for " + puppy.name]), ...(statusLabel(puppy) === "waitlist pending" ? [] : ["waitlist pending"]), "this litter is currently reserved"],
     requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
-  })),
-  ...mabelBramPuppies.map((puppy) => ({
-    route: `/puppies/${puppy.slug}`,
-    requiredText: [puppy.name, "mabel + bram", "micro goldendoodle", "10–15 lbs full grown", "february 10–14, 2027",
-      ...profileText(puppy), profileActionLabel(puppy), "week 2"],
-    forbiddenText: ["timing to be announced", ...(isAvailable(puppy) ? [] : ["available. contact", "apply for " + puppy.name]), "this litter is currently reserved", "watch video", "collar"],
-    requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group"],
-    forbiddenSelectors: [".puppy-video-section", ".puppy-video-link"]
   })),
   {
     route: "/previous-litters-goldendoodles",
@@ -789,7 +775,7 @@ async function auditRoute(context, config, viewportName) {
 
     if (["/apply", "/process/pricing", "/process/pickup-and-delivery", "/process/faq"].includes(config.route)) {
       const terms = normalize(await page.locator("main").textContent());
-      for (const phrase of ["delivery and transport are arranged separately", "paid directly to nicole scott and geoff scott, not to red ranch dogs", "never count toward your puppy’s balance"]) {
+      for (const phrase of ["delivery and transport are arranged separately", "families always pay red ranch dogs by zelle (adam@redranchdogs.com) for delivery and transport", "never count toward your puppy’s balance"]) {
         if (!terms.includes(phrase)) failures.push(`Missing transport term: ${phrase}`);
       }
     }
@@ -1190,6 +1176,8 @@ async function auditRoute(context, config, viewportName) {
       if (config.litterDetailCheck.testParentBack) {
         const originalUrl = page.url();
         const firstParent = page.locator(".litter-parent-portrait-link").first();
+        // Measure the same font metrics before navigation and after Back.
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
         await firstParent.scrollIntoViewIfNeeded();
         const savedScrollY = await page.evaluate(() => window.scrollY);
         await firstParent.click();

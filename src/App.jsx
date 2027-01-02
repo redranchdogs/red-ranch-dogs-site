@@ -2152,11 +2152,14 @@ function PuppyCard({ puppy, variant = "default", photoLoading, availableCount, p
   const isLitterVariant = variant === "litter";
   const isAvailableVariant = variant === "available";
   const note = puppy.personalityNote || puppy.description || "";
-  const puppyNote = hideLitterPrice ? archiveText(note) : note;
+  const personality = /personality notes (will|are)/i.test(note) ? "" : hideLitterPrice ? archiveText(note) : note;
+  const puppyNote = puppy.litterSlug === "luna-rose-sundance-december-2026"
+    ? [personality, "Companion only. No breeding rights."].filter(Boolean).join(" ")
+    : personality;
   const availabilityNote = hideLitterPrice ? archiveText(puppy.availabilityNote) : puppy.availabilityNote;
   const cardProps = {
     puppy, breed, gender, photo, litterName, goHome, weight, price, Link,
-    puppyNote: !isLitterVariant && !/personality notes (will|are)/i.test(puppyNote) ? puppyNote : "",
+    puppyNote: isLitterVariant ? "" : puppyNote,
     availabilityNote: !litterRecord?.archivedBySelection && !isLitterVariant && !isWaitlistMatchingPuppy(puppy) ? availabilityNote : "",
     inquiryHref: isAvailable && puppy.litterSlug === "beatrix-enzo-planned-2026"
       ? `/litters/${puppy.litterSlug}?interest=${encodeURIComponent(puppy.slug)}#beatrix-inquiry`

@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/jan2-website-current-litters": false,
       "codex/lead-source-tracking-v2": false
     }
   },

@@ -263,7 +263,7 @@ function checkTerms(routes, phrases) {
 }
 const indexes = ["/llms.txt", "/llms-full.txt"];
 checkTerms([...indexes, "/apply", "/process/faq", "/process/pricing", "/process/pickup-and-delivery"], [
-  "paid directly to Nicole Scott and Geoff Scott, not to Red Ranch Dogs", "never count toward your puppy’s balance"
+  "Families always pay Red Ranch Dogs by Zelle (adam@redranchdogs.com) for delivery and transport", "never count toward your puppy’s balance"
 ]);
 checkTerms([...indexes, "/stud-services", "/stud-services/reproductive-services"], [
   "stud fee is nonrefundable once paid", "within 30 days before the first breeding session or shipment"

@@ -9,7 +9,8 @@ export const isSelectedPuppy = puppy => selections.has(normalize(puppy?.status))
 // An old link or a stale puppy status must not reopen a historical litter.
 export function canApplyForPuppy(puppy, litter) {
   return normalize(puppy?.status) === "available" && normalize(litter?.status) === "current litter" &&
-    puppy.litterSlug === litter.slug;
+    ["", "public"].includes(normalize(puppy.visibility)) &&
+    ["", "public"].includes(normalize(litter.visibility)) && puppy.litterSlug === litter.slug;
 }
 
 // An empty availability feed, a partial roster, or a missing profile is not

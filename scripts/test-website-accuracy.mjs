@@ -232,7 +232,7 @@ test("litter browser counts, ranges, links, profile status and archive actions a
   }
 });
 
-const correct = "The stud fee is nonrefundable. Unused shipment fees may be refunded. Waitlist families pick when puppies are between 2 and 4 weeks old, in deposit order. Delivery and transport are separate from the puppy price. They never count toward a puppy’s balance.";
+const correct = "The stud fee is nonrefundable. Unused shipment fees may be refunded. Waitlist families pick when puppies are between 2 and 4 weeks old, in deposit order. Delivery and transport are separate from the puppy price. Families always pay Red Ranch Dogs by Zelle (adam@redranchdogs.com) for delivery and transport. These fees never count toward a puppy’s balance.";
 const required = ["stud", "waitlist", "travel"];
 test("require all three policies and catch contradictory claims alongside good wording", () => {
   assert.deepEqual(policyFindings(correct, required), []);
@@ -241,8 +241,12 @@ test("require all three policies and catch contradictory claims alongside good w
     "The stud fee is refundable.", "We refund the stud fee.", "Stud fees can be refunded.",
     "Families pick at six weeks.", "Waitlist families pick in application order.",
     "Waitlist families pick at 2 to 4 weeks old.", "Waitlist families pick at 2-4 weeks in reverse deposit order.",
+    "Pay the driver for transport.", "Pay Alex for delivery.",
+    "Families always pay Red Ranch Dogs by Zelle (other@example.test) for delivery and transport.",
     "Puppy price includes delivery.", "Transport is added to your balance.",
-    "Delivery fees count toward the puppy price.", "Transport is paid to Red Ranch Dogs.",
+    "Delivery fees count toward the puppy price.", "Transport is paid to the driver.", "Delivery is paid directly to another person.",
+    "Red Ranch Dogs does not collect transport payments.", "You do not pay Red Ranch for transport.",
+    "Transport costs are never billed by Red Ranch Dogs.", "Pay Red Ranch Dogs by Venmo for transport.",
     "$2,000 plus transport.", "Transport fees are part of the puppy’s total."
   ]) assert.ok(policyFindings(correct + " " + wrong, required).length, wrong);
   assert.deepEqual(policyFindings("The balance must clear before pickup or delivery. Delivery is not included in the puppy price."), []);
@@ -303,7 +307,7 @@ test("a valid sentence cannot hide a refund promise, another pick window or a tr
   ]) assert.ok(policyFindings(correct + " " + conflict, required).length, conflict);
   for (const valid of [
     "We do not refund the stud fee.", "The stud fee is non-refundable. We refund unused shipping fees.",
-    "Red Ranch Dogs does not collect transport payments.", "You do not pay Red Ranch for transport.",
+    "Families always pay Red Ranch Dogs by Zelle (adam@redranchdogs.com) for delivery and transport.",
     "Delivery is separate. These fees never count toward your puppy balance.",
     "The puppy price does not cover delivery.", "Pick up at eight weeks."
   ]) assert.deepEqual(policyFindings(correct + " " + valid, required), [], valid);
@@ -323,7 +327,7 @@ test("fee reversals, combined totals and reversed or negated selection rules can
     "No refunds on stud fees.", "We do not offer refunds on the stud fee.", "You cannot get your stud fee back.",
     "You will not receive a refund of your stud fee.", "We never give a refund for the stud fee.",
     "We do not offer a refund of the stud fee.", "Delivery fees will not be added to your balance.",
-    "Transport fees are not applied to your balance.", "Transport costs are never billed by Red Ranch Dogs.",
+    "Transport fees are not applied to your balance.",
     "The delivery fee is never bundled with the puppy price.",
     "The puppy price and delivery are separate.", "The price includes a health guarantee, but delivery is separate.",
     "The puppy price includes a health guarantee and delivery is separate.",
