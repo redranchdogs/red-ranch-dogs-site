@@ -256,18 +256,21 @@ const routeExpectations = [
   {
     route: "/litters/luna-rose-sundance-december-2026",
     requiredText: ["luna rose + sundance", "petite mini multigen goldendoodles", "birth date", "december 1, 2026", "week 4",
-      ...(lunaArchived ? ["previous litter"] : ["5 available", "puppies are available", "january 23 - 24, 2027", "$3,500"]), ...lunaRosePuppies.map((puppy) => puppy.name)],
+      ...(lunaArchived ? ["previous litter"] : ["4 available", "puppies are available", "january 23 - 24, 2027", "$3,500"]), ...lunaRosePuppies.map((puppy) => puppy.name)],
     forbiddenText: ["timing to be announced", "this litter is currently reserved", ...(!lunaArchived ? ["waitlist pending"] : [])],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
-    litterDetailCheck: { ...(lunaArchived ? archiveDetail : { expectedStatus: "5 available" }), expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Petite Mini Multigen Goldendoodles", expectedSize: "15–20 pounds", expectedAboutText: ["beautiful red chocolates", "B locus", "chocolate pigment", "straight coats", "TT shedding genotype"], testParentBack: true }
+    litterDetailCheck: { ...(lunaArchived ? archiveDetail : { expectedStatus: "4 available" }), expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Petite Mini Multigen Goldendoodles", expectedSize: "15–20 pounds", expectedAboutText: ["beautiful red chocolates", "B locus", "chocolate pigment", "straight coats", "TT shedding genotype"], testParentBack: true }
   },
-  ...lunaRosePuppies.map((puppy) => ({
-    route: `/puppies/${puppy.slug}`,
-    requiredText: [puppy.name, "luna rose + sundance", "petite mini multigen goldendoodle", "15–20 pounds", "january 23 - 24, 2027",
-      ...(lunaArchived ? ["reserved"] : ["available", "$3,500", "available. contact red ranch dogs for details."]), profileActionLabel(puppy), "week 4", "week 3", "week 2"],
-    forbiddenText: ["timing to be announced", "waitlist pending", "this litter is currently reserved"],
-    requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
-  })),
+  ...lunaRosePuppies.map((puppy) => {
+    const available = normalize(puppy.status) === "available";
+    return {
+      route: `/puppies/${puppy.slug}`,
+      requiredText: [puppy.name, "luna rose + sundance", "petite mini multigen goldendoodle", "15–20 pounds", "january 23 - 24, 2027",
+        ...(lunaArchived ? ["reserved"] : available ? ["available", "$3,500", "available. contact red ranch dogs for details."] : ["reserved", puppy.availabilityNote, "$3,500"]), profileActionLabel(puppy), "week 4", "week 3", "week 2"],
+      forbiddenText: ["timing to be announced", "waitlist pending", "this litter is currently reserved", ...(!available && !lunaArchived ? [`apply for ${puppy.name}`, "available. contact red ranch dogs for details."] : [])],
+      requiredSelectors: [".detail-puppy-card", ".puppy-weekly-photo-group", ".puppy-video-section"]
+    };
+  }),
   ...mabelBramPuppies.map((puppy) => ({
     route: `/puppies/${puppy.slug}`,
     requiredText: [puppy.name, "mabel + bram", "micro goldendoodle", "10–15 lbs full grown", "february 10–14, 2027",
