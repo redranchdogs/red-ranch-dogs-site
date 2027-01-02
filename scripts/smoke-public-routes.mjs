@@ -463,6 +463,7 @@ const routeExpectations = [
   { route: "/about/meet-the-team", requiredSelectors: [".team-page-hero"] },
   { route: "/about/reviews", requiredSelectors: [".reviews-page-hero"] },
   { route: "/privacy", requiredText: ["Privacy"] },
+  { route: "/accessibility", requiredText: ["Accessibility", "WCAG 2.1 AA", "support@redranchdogs.com"] },
   {
     route: "/guardian-program/application",
     requiredText: ["guardian application", "guardian interest", "distance from salado", "secure fenced yard"],
