@@ -461,3 +461,6 @@ assert(
 );
 
 console.log("Focused form security regression tests passed without sending external emails or sheet rows.");
+
+// Start the configuration tests only after the handler and bridge checks finish.
+await import("./test-website-config.mjs");
