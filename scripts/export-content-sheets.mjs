@@ -1,12 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { listsOnAvailablePuppyPages } from "../src/litterCardAvailability.js";
 
 const root = process.cwd();
 const outputDir = path.join(root, "outputs", "content-sheet-exports");
-const litterData = JSON.parse(fs.readFileSync(path.join(root, "src/data/litters.json"), "utf8"));
-const littersBySlug = new Map(litterData.map((litter) => [litter.slug, litter]));
-const shouldListAvailablePuppy = (puppy) =>
+const shouldListAvailablePuppy = (puppy, littersBySlug) =>
   puppy.visibility === "public" && listsOnAvailablePuppyPages(puppy, littersBySlug.get(puppy.litterSlug));
 
 const SHEETS = {
@@ -40,7 +39,7 @@ const SHEETS = {
       "public_page",
       "internal_notes",
     ],
-    mapRecord: (puppy) => ({
+    mapRecord: (puppy, littersBySlug) => ({
       publish_status: puppy.visibility === "public" ? "Public" : "Private",
       puppy_name: puppy.name,
       slug: puppy.slug,
@@ -55,8 +54,8 @@ const SHEETS = {
       estimated_adult_weight: puppy.estimatedAdultWeight,
       price: puppy.price,
       availability_status: puppy.status,
-      display_on_available_puppies: shouldListAvailablePuppy(puppy) ? "Yes" : "No",
-      display_on_homepage: shouldListAvailablePuppy(puppy) ? "Yes" : "No",
+      display_on_available_puppies: shouldListAvailablePuppy(puppy, littersBySlug) ? "Yes" : "No",
+      display_on_homepage: shouldListAvailablePuppy(puppy, littersBySlug) ? "Yes" : "No",
       matched_family_display: puppy.matchedFamilyDisplay || "",
       main_photo_file: fileName(puppy.mainPhoto),
       gallery_folder: photoFolder(puppy.weeklyPhotos),
@@ -305,15 +304,16 @@ function toTsv(rows) {
   return rows.map((row) => row.map(clean).join("\t")).join("\n");
 }
 
-function writeSheet({ fileName, source, columns, mapRecord }) {
-  const records = readJson(source).map(mapRecord);
-  const rows = [
-    columns,
-    ...records.map((record) => columns.map((column) => record[column])),
-  ];
-
-  fs.writeFileSync(path.join(outputDir, fileName), `${toTsv(rows)}\n`);
-  return { fileName, rows: records.length, columns };
+// The offline comparison must not write exports, or overwrite its own input.
+export function websiteSheets() {
+  const litters = new Map(readJson(SHEETS.litters.source).map(litter => [litter.slug, litter]));
+  return Object.values(SHEETS).map(({ fileName, source, columns, mapRecord }) => {
+    const rows = readJson(source).map(item => {
+      const record = mapRecord(item, litters);
+      return columns.map(column => clean(record[column]));
+    });
+    return { fileName, columns, rows: rows.length, values: [columns, ...rows] };
+  });
 }
 
 function writeColumnGuide(results) {
@@ -328,13 +328,16 @@ function writeColumnGuide(results) {
   fs.writeFileSync(path.join(outputDir, "column-guide.tsv"), `${toTsv(rows)}\n`);
 }
 
-fs.mkdirSync(outputDir, { recursive: true });
-
-const results = Object.values(SHEETS).map(writeSheet);
-writeColumnGuide(results);
-
-console.log(`Exported sheet-ready TSV files to ${path.relative(root, outputDir)}:`);
-results.forEach((result) => {
-  console.log(`- ${result.fileName}: ${result.rows} rows, ${result.columns.length} columns`);
-});
-console.log("- column-guide.tsv: field notes for the sheet columns");
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  fs.mkdirSync(outputDir, { recursive: true });
+  const results = websiteSheets();
+  for (const { fileName, values } of results) {
+    fs.writeFileSync(path.join(outputDir, fileName), `${toTsv(values)}\n`);
+  }
+  writeColumnGuide(results);
+  console.log(`Exported sheet-ready TSV files to ${path.relative(root, outputDir)}:`);
+  results.forEach((result) => {
+    console.log(`- ${result.fileName}: ${result.rows} rows, ${result.columns.length} columns`);
+  });
+  console.log("- column-guide.tsv: field notes for the sheet columns");
+}

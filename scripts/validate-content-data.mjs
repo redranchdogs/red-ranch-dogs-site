@@ -16,7 +16,8 @@ const waitlist = readJson("src/data/waitlist.json");
 const errors = [];
 const warnings = [];
 const normalizedStatus = (value = "") => String(value).trim().toLowerCase();
-const puppyStatuses = new Set(["available", "pending", "reserved", "matched", "guardian candidate", "waitlist matching", "waitlist pending", "availability to be confirmed"]);
+const puppyStatuses = new Set(["available", "pending", "reserved", "matched", "selected", "sold", "gone home",
+  "guardian candidate", "waitlist matching", "waitlist pending", "availability to be confirmed"]);
 const publicLitterStatuses = new Set(["current litter", "planned litter", "previous litter"]);
 const parentRoles = new Set(["mama", "stud"]);
 

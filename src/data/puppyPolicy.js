@@ -5,7 +5,7 @@ export const quote = "Your written quote confirms your total. If you have a sepa
 export const balance = "We’ll confirm your balance, payment deadline and go-home date in writing. Unless a signed payment plan sets a different schedule, your balance must be paid in full in cleared funds before pickup or delivery.";
 export const pickupWindow = "Pickup or delivery must take place within 7 days after the go-home date we set, unless we agree otherwise in writing. There’s no holding fee.";
 export const missedPickup = "If you miss payment or pickup, we’ll reach out. If we don’t hear back within 14 days of that message, we may release the reservation. You can still use your deposit toward a future puppy.";
-export const deliveryFees = "Delivery and transport are arranged separately from the cost of your puppy. Delivery and transport fees are paid directly to Nicole Scott and Geoff Scott, not to Red Ranch Dogs, and never count toward your puppy’s balance.";
+export const deliveryFees = "Delivery and transport are arranged separately from the cost of your puppy. Families always pay Red Ranch Dogs by Zelle (adam@redranchdogs.com) for delivery and transport. These fees never count toward your puppy’s balance.";
 export const handoff = "You take responsibility for your puppy at handoff, whether you pick up or arrange delivery.";
 
 export const returnQuestions = [

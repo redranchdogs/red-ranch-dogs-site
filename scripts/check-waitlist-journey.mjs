@@ -156,7 +156,7 @@ try {
     assert.match(text, /11:59 PM CT on the 14th calendar day after that date.*first handoff we offer/);
     assert.match(text, /\$500 deposit, deducted once.*original payment method within 14 calendar days/);
     assert.match(text, /actually paid.*cancel remaining installments.*default.*section 7/);
-    assert.match(text, /Nicole Scott and Geoff Scott, not to Red Ranch Dogs.*never count toward your puppy’s balance/);
+    assert.match(text, /Families always pay Red Ranch Dogs by Zelle \(adam@redranchdogs\.com\) for delivery and transport.*never count toward your puppy’s balance/);
     assert.doesNotMatch(text, /vet visit required|training treats/i);
   }
   console.log("Waitlist journey passed with synthetic rows, failure and retry states, 12 routes and the backup FAQ. No external requests or writes.");
