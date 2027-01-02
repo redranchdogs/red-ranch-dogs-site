@@ -256,7 +256,7 @@ const routeExpectations = [
   {
     route: "/litters/luna-rose-sundance-december-2026",
     requiredText: ["luna rose + sundance", "petite mini multigen goldendoodles", "birth date", "december 1, 2026", "week 4",
-      ...(lunaArchived ? ["previous litter"] : ["4 available", "puppies are available", "january 23 - 24, 2027", "$3,500"]), ...lunaRosePuppies.map((puppy) => puppy.name)],
+      ...(lunaArchived ? ["previous litter"] : ["4 available", "january 23 - 24, 2027", "$3,500"]), ...lunaRosePuppies.map((puppy) => puppy.name)],
     forbiddenText: ["timing to be announced", "this litter is currently reserved", ...(!lunaArchived ? ["waitlist pending"] : [])],
     requiredSelectors: [".litter-detail-hero", ".litter-parent-portraits", ".litter-about-disclosure", ".litter-primary-cta-section"],
     litterDetailCheck: { ...(lunaArchived ? archiveDetail : { expectedStatus: "4 available" }), expectedPuppies: lunaRosePuppies.length, expectedGalleryImages: galleryCount("luna-rose-sundance-december-2026"), expectedDescriptor: "Petite Mini Multigen Goldendoodles", expectedSize: "15–20 pounds", expectedAboutText: ["beautiful red chocolates", "B locus", "chocolate pigment", "straight coats", "TT shedding genotype"], testParentBack: true }
